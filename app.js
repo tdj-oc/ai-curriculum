@@ -1,0 +1,490 @@
+/* Local Models, Clearly — dependency-free course application. */
+(function () {
+  'use strict';
+
+  var course = window.LOCAL_AI_COURSE || { modules: [] };
+  var modules = course.modules || [];
+  var progressKey = 'local-ai-course-progress-v1';
+  var themeKey = 'local-ai-course-theme-v1';
+  var state = { done: {}, answers: {}, current: null, paletteIndex: 0, returnFocus: null, drawerReturnFocus: null, storageAvailable: true };
+
+  function $(selector, root) { return (root || document).querySelector(selector); }
+  function $$(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character];
+    });
+  }
+  function slug(value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''); }
+  function stripHtml(value) {
+    var scratch = document.createElement('div');
+    scratch.innerHTML = String(value || '');
+    return scratch.textContent || '';
+  }
+  function moduleById(id) { return modules.find(function (module) { return module.id === id; }); }
+  function currentIndex() { return modules.findIndex(function (module) { return module.id === state.current; }); }
+
+  function loadState() {
+    if (!state.storageAvailable) return;
+    try {
+      var stored = JSON.parse(localStorage.getItem(progressKey) || '{}');
+      state.done = stored.done && typeof stored.done === 'object' && !Array.isArray(stored.done) ? stored.done : {};
+      state.answers = stored.answers && typeof stored.answers === 'object' && !Array.isArray(stored.answers) ? stored.answers : {};
+    } catch (error) {
+      state.done = {};
+      state.answers = {};
+    }
+  }
+  function saveState() {
+    if (!state.storageAvailable) return;
+    try { localStorage.setItem(progressKey, JSON.stringify({ done: state.done, answers: state.answers })); } catch (error) { /* Storage can be unavailable. */ }
+  }
+  function completedCount() { return modules.filter(function (module) { return Boolean(state.done[module.id]); }).length; }
+  function progressPercent() { return modules.length ? Math.round((completedCount() / modules.length) * 100) : 0; }
+  function updateProgress() {
+    var percent = progressPercent();
+    var label = $('#navProgress');
+    var bar = $('#globalProgress');
+    if (label) label.textContent = percent + '%';
+    if (bar) {
+      bar.style.width = percent + '%';
+      bar.parentElement.setAttribute('aria-valuenow', String(percent));
+    }
+  }
+
+  function renderNavigation() {
+    var nav = $('#courseNav');
+    if (!nav) return;
+    nav.innerHTML = modules.map(function (module) {
+      var classes = ['nav-item'];
+      if (module.id === state.current) classes.push('active');
+      if (state.done[module.id]) classes.push('complete');
+      return '<a class="' + classes.join(' ') + '" href="#/module/' + encodeURIComponent(module.id) + '"' +
+        (module.id === state.current ? ' aria-current="page"' : '') + '><span class="nav-number">' +
+        String(module.number).padStart(2, '0') + '</span><span>' + escapeHtml(module.title) + '</span></a>';
+    }).join('');
+    updateProgress();
+  }
+
+  function moduleCard(module) {
+    return '<a class="module-card' + (state.done[module.id] ? ' complete' : '') + '" href="#/module/' + encodeURIComponent(module.id) + '"><div>' +
+      '<span class="card-number">MODULE ' + String(module.number).padStart(2, '0') + '</span><h3>' + escapeHtml(module.title) + '</h3><p>' +
+      escapeHtml(module.summary) + '</p></div><div class="module-meta">' + escapeHtml(module.duration) + ' · ' + escapeHtml(module.level) +
+      '</div><span class="card-arrow" aria-hidden="true">↗</span></a>';
+  }
+  function renderOverview() {
+    state.current = null;
+    $('#courseOverview').hidden = false;
+    $('#moduleView').hidden = true;
+    $('#moduleGrid').innerHTML = modules.map(moduleCard).join('');
+    $('#moduleCount').textContent = modules.length;
+    $('#quizCount').textContent = modules.reduce(function (sum, module) { return sum + (module.quiz || []).length; }, 0);
+    var next = modules.find(function (module) { return !state.done[module.id]; }) || modules[0];
+    if (next) {
+      $('#continueBtn').dataset.module = next.id;
+      $('#continueBtn').innerHTML = (completedCount() ? 'Continue: ' + escapeHtml(next.title) : 'Start with the mental model') + ' <span aria-hidden="true">→</span>';
+    }
+    renderNavigation();
+  }
+
+  function renderEquation(equation) {
+    if (typeof equation === 'string') equation = { latex: equation };
+    return '<figure class="equation-card"><header><span>' + escapeHtml(equation.label || 'Equation') +
+      '</span><span>read left → right</span></header><div class="equation" role="math">' + escapeHtml(equation.latex || '') + '</div>' +
+      (equation.explain ? '<figcaption class="equation-explain">' + escapeHtml(equation.explain) + '</figcaption>' : '') + '</figure>';
+  }
+  function diagramPosition(index, columns, nodeWidth, xGap, yGap) {
+    var row = Math.floor(index / columns);
+    var offset = index % columns;
+    var column = row % 2 ? columns - 1 - offset : offset;
+    return { x: 24 + column * (nodeWidth + xGap), y: 24 + row * yGap };
+  }
+  function renderDiagram(diagram, sectionId) {
+    var steps = diagram.steps || [];
+    if (!steps.length) return '';
+    var columns = steps.length <= 4 ? steps.length : Math.min(3, steps.length);
+    var nodeWidth = columns === 1 ? 260 : 188;
+    var nodeHeight = 68;
+    var xGap = 48;
+    var yGap = 118;
+    var rows = Math.ceil(steps.length / columns);
+    var width = 48 + columns * nodeWidth + (columns - 1) * xGap;
+    var height = 48 + rows * nodeHeight + (rows - 1) * (yGap - nodeHeight);
+    var positions = steps.map(function (_, index) { return diagramPosition(index, columns, nodeWidth, xGap, yGap); });
+    var edges = diagram.edges && diagram.edges.length ? diagram.edges : steps.slice(1).map(function (_, index) { return [index, index + 1]; });
+    var markerId = 'arrow-' + slug(sectionId + '-' + diagram.title);
+    var edgeMarkup = edges.map(function (edge) {
+      var from = Number(Array.isArray(edge) ? edge[0] : edge.from);
+      var to = Number(Array.isArray(edge) ? edge[1] : edge.to);
+      var label = Array.isArray(edge) ? edge[2] : edge.label;
+      if (!positions[from] || !positions[to]) return '';
+      var a = positions[from], b = positions[to];
+      var ax = a.x + nodeWidth / 2, ay = a.y + nodeHeight / 2, bx = b.x + nodeWidth / 2, by = b.y + nodeHeight / 2;
+      var path = from > to ? 'M' + ax + ',' + ay + ' Q' + (width - 10) + ',' + (Math.min(ay, by) - 45) + ' ' + bx + ',' + by : 'M' + ax + ',' + ay + ' L' + bx + ',' + by;
+      return '<path class="diagram-edge" d="' + path + '" marker-end="url(#' + markerId + ')"></path>' +
+        (label ? '<text class="diagram-edge-label" x="' + ((ax + bx) / 2) + '" y="' + (((ay + by) / 2) - 7) + '">' + escapeHtml(label) + '</text>' : '');
+    }).join('');
+    var nodeMarkup = steps.map(function (step, index) {
+      var position = positions[index];
+      return '<g class="diagram-node"><rect x="' + position.x + '" y="' + position.y + '" width="' + nodeWidth + '" height="' + nodeHeight + '" rx="9"></rect>' +
+        '<text x="' + (position.x + nodeWidth / 2) + '" y="' + (position.y + 28) + '" text-anchor="middle">' + escapeHtml(step.label) + '</text>' +
+        '<text x="' + (position.x + nodeWidth / 2) + '" y="' + (position.y + 47) + '" text-anchor="middle" opacity=".62">' + escapeHtml(step.detail || '') + '</text></g>';
+    }).join('');
+    return '<figure class="diagram-card"><header><h3>' + escapeHtml(diagram.title) + '</h3><p>' + escapeHtml(diagram.description || '') +
+      '</p></header><div class="diagram-stage"><svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + escapeHtml(diagram.title) + '"><defs>' +
+      '<marker id="' + markerId + '" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path class="diagram-arrow" d="M0,0 L0,6 L7,3 z"></path></marker>' +
+      '</defs>' + edgeMarkup + nodeMarkup + '</svg></div><ol class="diagram-key">' + steps.map(function (step) {
+        return '<li><strong>' + escapeHtml(step.label) + '</strong>' + escapeHtml(step.detail || '') + '</li>';
+      }).join('') + '</ol></figure>';
+  }
+  function renderTable(table) {
+    return '<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable comparison table"><table class="data-table"><thead><tr>' +
+      (table.headers || []).map(function (header) { return '<th scope="col">' + escapeHtml(header) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (table.rows || []).map(function (row) { return '<tr>' + row.map(function (cell, index) {
+        return (index === 0 ? '<th scope="row">' : '<td>') + escapeHtml(cell) + (index === 0 ? '</th>' : '</td>');
+      }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+  }
+  function renderLab(lab, sectionId) {
+    var labId = slug(sectionId + '-' + lab.title);
+    return '<section class="lab-card" data-lab="' + labId + '"><p class="eyebrow">Interactive calculator</p><h3>' + escapeHtml(lab.title) + '</h3><p>' +
+      escapeHtml(lab.intro || '') + '</p><div class="lab-controls">' + (lab.controls || []).map(function (control) {
+        var inputId = labId + '-' + control.id;
+        return '<label class="lab-control" for="' + inputId + '"><span>' + escapeHtml(control.label) + '<output data-output-for="' + control.id + '">' +
+          escapeHtml(control.value) + (control.unit ? ' ' + escapeHtml(control.unit) : '') + '</output></span><input id="' + inputId + '" data-control="' + escapeHtml(control.id) +
+          '" data-unit="' + escapeHtml(control.unit || '') + '" type="range" min="' + escapeHtml(control.min) + '" max="' + escapeHtml(control.max) + '" step="' +
+          escapeHtml(control.step) + '" value="' + escapeHtml(control.value) + '"></label>';
+      }).join('') + '</div><div class="lab-output" aria-live="polite"></div><p class="lab-note">' + escapeHtml(lab.output || '') + '</p></section>';
+  }
+  function formatBytes(bytes) {
+    if (bytes >= 1024 ** 3) return (bytes / 1024 ** 3).toFixed(2) + ' GiB';
+    if (bytes >= 1024 ** 2) return (bytes / 1024 ** 2).toFixed(1) + ' MiB';
+    return Math.round(bytes / 1024) + ' KiB';
+  }
+  function metric(label, value) { return '<div class="lab-metric"><strong>' + escapeHtml(value) + '</strong><span>' + escapeHtml(label) + '</span></div>'; }
+  function calculateLabMetrics(values) {
+    if (values.params != null && values.bits != null) {
+      var rawGb = values.params * values.bits / 8;
+      return [['raw weights', rawGb.toFixed(2) + ' GB'], ['with 25% overhead', (rawGb * 1.25).toFixed(2) + ' GB'], ['compression vs FP16', (16 / values.bits).toFixed(1) + '×']];
+    }
+    if (values.layers != null && values['kv-heads'] != null && values['head-dim'] != null && values.context != null) {
+      var bytesPerElement = values.bytes || 2;
+      var concurrency = values.concurrency || 1;
+      var perToken = 2 * values.layers * values['kv-heads'] * values['head-dim'] * bytesPerElement;
+      var total = perToken * values.context * concurrency;
+      return [['KV per token', formatBytes(perToken)], ['active KV total', formatBytes(total)], ['per sequence', formatBytes(total / concurrency)]];
+    }
+    if (values.temperature != null) {
+      var logits = [4, 3, 2, 1];
+      var exps = logits.map(function (logit) { return Math.exp((logit - 4) / Math.max(.05, values.temperature)); });
+      var sum = exps.reduce(function (a, b) { return a + b; }, 0);
+      var probabilities = exps.map(function (value) { return value / sum; });
+      var entropy = -probabilities.reduce(function (total, value) { return total + value * Math.log2(value); }, 0);
+      return [['top-token probability', (probabilities[0] * 100).toFixed(1) + '%'], ['entropy', entropy.toFixed(2) + ' bits'], ['distribution', probabilities.map(function (p) { return (p * 100).toFixed(0); }).join(' / ') + '%']];
+    }
+    if (values.bandwidth != null && (values['model-size'] != null || values.model != null)) {
+      var modelSize = values['model-size'] || values.model;
+      var utilization = (values.utilization || 70) / 100;
+      var ceiling = values.bandwidth * utilization / modelSize;
+      return [['bandwidth ceiling', ceiling.toFixed(1) + ' tok/s'], [values.concurrency ? 'ceiling per sequence' : 'bytes per decode', values.concurrency ? (ceiling / values.concurrency).toFixed(1) + ' tok/s' : modelSize.toFixed(1) + ' GB'], ['effective bandwidth', (values.bandwidth * utilization).toFixed(0) + ' GB/s']];
+    }
+    if (values.references != null && values.tools != null && values.steps != null) {
+      return [['context sources', values.references + ' files'], ['maximum tool calls', (values.tools * values.steps).toLocaleString()], ['capability surface', values.tools + ' tools × ' + values.steps + ' steps']];
+    }
+    if (values.system != null && values.history != null && values.retrieval != null && values.output != null && values.window != null) {
+      var used = values.system + values.history + values.retrieval + values.output;
+      var remaining = values.window - used;
+      return [['budget used', used.toLocaleString() + ' tokens'], [remaining >= 0 ? 'headroom' : 'over budget', Math.abs(remaining).toLocaleString() + ' tokens'], ['window utilization', (used / values.window * 100).toFixed(1) + '%']];
+    }
+    if (values['training-samples'] != null && values.epochs != null && values['adapter-rank'] != null) {
+      var exposures = values['training-samples'] * values.epochs;
+      var ratio = exposures / Math.max(1, values['adapter-rank']);
+      var risk = values.epochs >= 5 && values['training-samples'] < 2000 ? 'high—watch holdout loss' : 'measure on holdout';
+      return [['sample exposures', exposures.toLocaleString()], ['examples per rank', ratio.toFixed(0)], ['overfit signal', risk]];
+    }
+    if (values.verified != null && values.template != null && values.stop != null && values.bound != null) {
+      var gates = [['checksum', values.verified], ['chat template', values.template], ['cancel path', values.stop], ['loopback bind', values.bound]];
+      var passed = gates.filter(function (gate) { return gate[1] === 1; }).length;
+      var nextGate = gates.find(function (gate) { return gate[1] !== 1; });
+      return [['gates passed', passed + ' / 4'], ['release state', passed === 4 ? 'ready for local test' : 'blocked'], ['next gate', nextGate ? nextGate[0] : 'archive command']];
+    }
+    if (values.n != null && values.base != null && values.candidate != null) {
+      var baseRate = values.base / values.n * 100;
+      var candidateRate = values.candidate / values.n * 100;
+      var validCounts = values.base <= values.n && values.candidate <= values.n;
+      if (!validCounts) return [['input error', 'passes exceed cases'], ['cases', values.n.toLocaleString()], ['fix', 'lower passes or raise N']];
+      return [['baseline pass rate', baseRate.toFixed(1) + '%'], ['candidate pass rate', candidateRate.toFixed(1) + '%'], ['quality delta', (candidateRate - baseRate >= 0 ? '+' : '') + (candidateRate - baseRate).toFixed(1) + ' points']];
+    }
+    if (values.vision != null && values.embedding != null && values.stream != null && values.capacity != null) {
+      var families = [];
+      if (values.vision) families.push('VLM');
+      if (values.embedding) families.push('encoder');
+      if (values.stream) families.push('decoder');
+      if (values.capacity) families.push('MoE');
+      return [['active constraints', String(values.vision + values.embedding + values.stream + values.capacity)], ['candidate families', families.length ? families.join(' + ') : 'dense decoder baseline'], ['verify next', 'runtime operators']];
+    }
+    if (values.examples != null && values.batch != null && values.accumulation != null && values.epochs != null) {
+      var effectiveBatch = values.batch * values.accumulation;
+      var optimizerSteps = Math.ceil(values.examples / effectiveBatch) * values.epochs;
+      return [['effective batch', effectiveBatch.toLocaleString() + ' examples'], ['optimizer steps', optimizerSteps.toLocaleString()], ['sample exposures', (values.examples * values.epochs).toLocaleString()]];
+    }
+    if (values.documents != null && values['chunks-per-doc'] != null && values['top-k'] != null && values['rerank-k'] != null) {
+      var totalChunks = values.documents * values['chunks-per-doc'];
+      return [['indexed chunks', totalChunks.toLocaleString()], ['retrieval candidates', values['top-k'].toLocaleString()], ['reranked into context', Math.min(values['top-k'], values['rerank-k']).toLocaleString()]];
+    }
+    var sampleCount = values['sample-count'] || values.samples || values.cases;
+    var baseline = values['baseline-pass'] || values.baseline;
+    var candidate = values['candidate-pass'] || values.candidate;
+    if (sampleCount != null && baseline != null && candidate != null) {
+      var delta = candidate - baseline;
+      var standardError = Math.sqrt(Math.max(.0001, (candidate / 100) * (1 - candidate / 100) / sampleCount)) * 100;
+      return [['quality delta', (delta >= 0 ? '+' : '') + delta.toFixed(1) + ' points'], ['candidate passes', Math.round(sampleCount * candidate / 100) + ' / ' + sampleCount], ['approx. uncertainty', '±' + (1.96 * standardError).toFixed(1) + ' points']];
+    }
+    return [['configured inputs', Object.keys(values).length.toString()], ['status', 'scenario ready'], ['next step', 'change one variable']];
+  }
+  function updateLab(labElement) {
+    var values = {};
+    $$('[data-control]', labElement).forEach(function (input) {
+      values[input.dataset.control] = Number(input.value);
+      var output = $('[data-output-for="' + input.dataset.control + '"]', labElement);
+      if (output) output.textContent = input.value + (input.dataset.unit ? ' ' + input.dataset.unit : '');
+    });
+    var outputElement = $('.lab-output', labElement);
+    if (!outputElement) return;
+    outputElement.innerHTML = calculateLabMetrics(values).map(function (entry) { return metric(entry[0], entry[1]); }).join('');
+  }
+
+  function renderSection(section, index) {
+    var callout = section.callout;
+    return '<section class="content-section" id="section-' + escapeHtml(section.id) + '"><h2><span class="section-index">' + String(index + 1).padStart(2, '0') + '</span>' +
+      escapeHtml(section.title) + '</h2><div class="prose">' + (section.body || '') + '</div>' +
+      (section.equations ? '<div class="equations">' + section.equations.map(renderEquation).join('') + '</div>' : '') +
+      (callout ? '<aside class="callout ' + escapeHtml(callout.type || '') + '"><h3>' + escapeHtml(callout.title || 'Note') + '</h3><p>' + escapeHtml(callout.body || '') + '</p></aside>' : '') +
+      (section.diagram ? renderDiagram(section.diagram, section.id) : '') + (section.table ? renderTable(section.table) : '') + (section.lab ? renderLab(section.lab, section.id) : '') + '</section>';
+  }
+  function renderQuiz(module) {
+    return '<section class="quiz" aria-labelledby="quiz-title"><p class="eyebrow">Knowledge check</p><h2 id="quiz-title">Test the mental model</h2>' + module.quiz.map(function (question, qIndex) {
+      return '<fieldset class="quiz-question" data-question="' + qIndex + '"><legend><span>Q' + (qIndex + 1) + '</span>' + escapeHtml(question.question) + '</legend><div class="quiz-options">' +
+        question.options.map(function (option, optionIndex) { return '<label class="quiz-option"><input type="radio" name="quiz-' + escapeHtml(module.id) + '-' + qIndex +
+          '" value="' + optionIndex + '"><span>' + escapeHtml(option) + '</span></label>'; }).join('') + '</div><p class="feedback" aria-live="polite" hidden></p></fieldset>';
+    }).join('') + '</section>';
+  }
+  function renderModule(module) {
+    state.current = module.id;
+    $('#courseOverview').hidden = true;
+    $('#moduleView').hidden = false;
+    var content = $('#moduleContent');
+    content.innerHTML = '<header class="module-header"><a class="breadcrumb" href="#/">← All modules</a><p class="eyebrow">' + escapeHtml(module.eyebrow) + ' · Module ' +
+      String(module.number).padStart(2, '0') + '</p><h1>' + escapeHtml(module.title) + '</h1><p class="lede">' + escapeHtml(module.summary) + '</p><div class="module-meta"><span>' +
+      escapeHtml(module.duration) + '</span><span>' + escapeHtml(module.level) + '</span><span>' + module.sections.length + ' lessons</span></div></header>' +
+      '<section class="objectives"><h2>By the end, you can</h2><ol>' + module.objectives.map(function (objective) { return '<li>' + escapeHtml(objective) + '</li>'; }).join('') +
+      '</ol></section>' + module.sections.map(renderSection).join('') + renderQuiz(module) + '<section class="takeaways"><h2>Carry these forward</h2><ul>' +
+      module.takeaways.map(function (takeaway) { return '<li>' + escapeHtml(takeaway) + '</li>'; }).join('') + '</ul></section>';
+    $$('.lab-card', content).forEach(updateLab);
+    restoreQuiz(module);
+    updateModuleButtons();
+    renderNavigation();
+    requestAnimationFrame(function () {
+      content.setAttribute('tabindex', '-1');
+      content.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    });
+  }
+  function gradeQuestion(fieldset, module, questionIndex, chosen, persist) {
+    var question = module.quiz[questionIndex];
+    var correct = chosen === question.answer;
+    $$('.quiz-option', fieldset).forEach(function (label, index) {
+      label.classList.toggle('correct', index === question.answer);
+      label.classList.toggle('incorrect', index === chosen && !correct);
+    });
+    var feedback = $('.feedback', fieldset);
+    feedback.hidden = false;
+    feedback.className = 'feedback ' + (correct ? 'correct' : 'incorrect');
+    feedback.textContent = (correct ? 'Correct. ' : 'Not quite. ') + question.explanation;
+    if (persist) { state.answers[module.id + ':' + questionIndex] = chosen; saveState(); }
+  }
+  function restoreQuiz(module) {
+    $$('.quiz-question', $('#moduleContent')).forEach(function (fieldset) {
+      var qIndex = Number(fieldset.dataset.question);
+      var saved = state.answers[module.id + ':' + qIndex];
+      if (!Number.isInteger(saved) || saved < 0 || saved >= module.quiz[qIndex].options.length) return;
+      var input = $$('input', fieldset).find(function (candidate) { return Number(candidate.value) === saved; });
+      if (input) input.checked = true;
+      gradeQuestion(fieldset, module, qIndex, Number(saved), false);
+    });
+  }
+  function updateModuleButtons() {
+    var index = currentIndex();
+    var complete = Boolean(state.done[state.current]);
+    $('#markComplete').textContent = complete ? '✓ Module complete' : 'Mark complete';
+    $('#markComplete').setAttribute('aria-pressed', String(complete));
+    $('#prevModule').disabled = index <= 0;
+    $('#prevModule').hidden = index <= 0;
+    $('#nextModule').disabled = index < 0 || index >= modules.length - 1;
+    $('#nextModule').hidden = index >= modules.length - 1;
+  }
+  function navigateFromHash() {
+    var match = location.hash.match(/^#\/module\/([^/?]+)/);
+    var decoded = '';
+    try { decoded = match ? decodeURIComponent(match[1]) : ''; } catch (error) { decoded = ''; }
+    var module = decoded ? moduleById(decoded) : null;
+    if (module) renderModule(module); else renderOverview();
+    closeSidebar();
+  }
+
+  function searchableText(module) {
+    return [module.title, module.summary, module.eyebrow].concat(module.objectives || [], (module.sections || []).map(function (section) {
+      return section.title + ' ' + stripHtml(section.body) + ' ' + (section.callout ? section.callout.body : '');
+    })).join(' ').toLowerCase();
+  }
+  function searchModules(query) {
+    var words = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return modules;
+    return modules.filter(function (module) { var text = searchableText(module); return words.every(function (word) { return text.includes(word); }); });
+  }
+  function resultMarkup(module, className, index) {
+    return '<a class="' + className + (index === state.paletteIndex && className === 'palette-result' ? ' active' : '') + '" data-result-index="' + index + '" href="#/module/' +
+      encodeURIComponent(module.id) + '"' + (className === 'palette-result' ? ' role="listitem"' : '') + '><strong>' + escapeHtml(module.title) + '</strong><small>' + escapeHtml(module.summary) + '</small></a>';
+  }
+  function renderSearch(query, target, palette) {
+    var trimmed = String(query || '').trim();
+    var owner = palette ? $('#paletteInput') : $('#searchInput');
+    if (!trimmed && !palette) { target.hidden = true; target.innerHTML = ''; owner.setAttribute('aria-expanded', 'false'); return; }
+    var results = searchModules(trimmed).slice(0, palette ? 15 : 7);
+    state.paletteIndex = Math.min(state.paletteIndex, Math.max(0, results.length - 1));
+    target.innerHTML = results.length ? results.map(function (module, index) { return resultMarkup(module, palette ? 'palette-result' : 'search-result', index); }).join('') : '<p class="no-results">No matching modules. Try a broader systems term.</p>';
+    target.hidden = false;
+    owner.setAttribute('aria-expanded', 'true');
+  }
+  function openPalette() {
+    state.returnFocus = document.activeElement;
+    $('#commandPalette').hidden = false;
+    state.paletteIndex = 0;
+    $('#paletteInput').value = '';
+    renderSearch('', $('#paletteResults'), true);
+    requestAnimationFrame(function () { $('#paletteInput').focus(); });
+  }
+  function closePalette() {
+    var palette = $('#commandPalette');
+    if (palette.hidden) return;
+    palette.hidden = true;
+    $('#paletteInput').setAttribute('aria-expanded', 'false');
+    if (state.returnFocus && typeof state.returnFocus.focus === 'function') state.returnFocus.focus();
+    state.returnFocus = null;
+  }
+  function openSidebar() {
+    state.drawerReturnFocus = document.activeElement;
+    $('#sidebar').classList.add('is-open');
+    $('#sidebar').setAttribute('aria-modal', 'true');
+    $('#sidebar').setAttribute('role', 'dialog');
+    $('#menuToggle').setAttribute('aria-expanded', 'true');
+    $('#sidebarScrim').hidden = false;
+    requestAnimationFrame(function () { $('#menuClose').focus(); });
+  }
+  function closeSidebar() {
+    var wasOpen = $('#sidebar').classList.contains('is-open');
+    $('#sidebar').classList.remove('is-open');
+    $('#sidebar').removeAttribute('aria-modal');
+    $('#sidebar').removeAttribute('role');
+    $('#menuToggle').setAttribute('aria-expanded', 'false');
+    $('#sidebarScrim').hidden = true;
+    if (wasOpen && state.drawerReturnFocus && typeof state.drawerReturnFocus.focus === 'function') state.drawerReturnFocus.focus();
+    state.drawerReturnFocus = null;
+  }
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    $('#themeToggle').setAttribute('aria-label', 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' theme');
+  }
+  function trapFocus(event, container) {
+    if (event.key !== 'Tab') return false;
+    var focusable = $$('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])', container).filter(function (element) { return !element.hidden; });
+    if (!focusable.length) return false;
+    var first = focusable[0], last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); return true; }
+    if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); return true; }
+    return false;
+  }
+
+  function bindEvents() {
+    window.addEventListener('hashchange', navigateFromHash);
+    $('#continueBtn').addEventListener('click', function () { if (this.dataset.module) location.hash = '#/module/' + encodeURIComponent(this.dataset.module); });
+    $('#markComplete').addEventListener('click', function () {
+      if (!state.current) return;
+      state.done[state.current] = !state.done[state.current];
+      saveState();
+      updateModuleButtons();
+      renderNavigation();
+    });
+    $('#prevModule').addEventListener('click', function () { var index = currentIndex(); if (index > 0) location.hash = '#/module/' + encodeURIComponent(modules[index - 1].id); });
+    $('#nextModule').addEventListener('click', function () { var index = currentIndex(); if (modules[index + 1]) location.hash = '#/module/' + encodeURIComponent(modules[index + 1].id); });
+    $('#resetProgress').addEventListener('click', function () {
+      if (!window.confirm('Reset completed modules and quiz answers on this device?')) return;
+      state.done = {}; state.answers = {}; saveState(); navigateFromHash();
+    });
+    $('#themeToggle').addEventListener('click', function () {
+      var theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(theme);
+      try { localStorage.setItem(themeKey, theme); } catch (error) { /* Ignore unavailable storage. */ }
+    });
+    $('#menuToggle').addEventListener('click', openSidebar);
+    $('#menuClose').addEventListener('click', closeSidebar);
+    $('#sidebarScrim').addEventListener('click', closeSidebar);
+    $('#searchInput').addEventListener('input', function () { renderSearch(this.value, $('#searchResults'), false); });
+    $('#searchInput').addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') { this.value = ''; renderSearch('', $('#searchResults'), false); this.blur(); }
+      if (event.key === 'ArrowDown') { var first = $('.search-result'); if (first) { event.preventDefault(); first.focus(); } }
+    });
+    $('#searchResults').addEventListener('keydown', function (event) {
+      var results = $$('.search-result', this);
+      var index = results.indexOf(document.activeElement);
+      if (event.key === 'Escape') { event.preventDefault(); this.hidden = true; $('#searchInput').setAttribute('aria-expanded', 'false'); $('#searchInput').focus(); }
+      if (['ArrowDown', 'ArrowUp'].includes(event.key) && index >= 0) { event.preventDefault(); results[(index + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length].focus(); }
+    });
+    $('#paletteInput').addEventListener('input', function () { state.paletteIndex = 0; renderSearch(this.value, $('#paletteResults'), true); });
+    $('#paletteClose').addEventListener('click', closePalette);
+    $('#commandPalette').addEventListener('click', function (event) { if (event.target === this) closePalette(); });
+    document.addEventListener('change', function (event) {
+      if (event.target.matches('[data-control]')) updateLab(event.target.closest('.lab-card'));
+      if (event.target.matches('.quiz-option input') && state.current) {
+        var fieldset = event.target.closest('.quiz-question');
+        gradeQuestion(fieldset, moduleById(state.current), Number(fieldset.dataset.question), Number(event.target.value), true);
+      }
+    });
+    document.addEventListener('click', function (event) {
+      if (event.target.closest('.search-result')) { $('#searchResults').hidden = true; $('#searchInput').setAttribute('aria-expanded', 'false'); }
+      if (!event.target.closest('.search-wrap')) { $('#searchResults').hidden = true; $('#searchInput').setAttribute('aria-expanded', 'false'); }
+      if (event.target.closest('.palette-result')) closePalette();
+    });
+    document.addEventListener('keydown', function (event) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openPalette(); return; }
+      if (event.key === 'Escape') { closePalette(); closeSidebar(); return; }
+      if (!$('#commandPalette').hidden && trapFocus(event, $('.palette-panel'))) return;
+      if ($('#sidebar').classList.contains('is-open') && trapFocus(event, $('#sidebar'))) return;
+      if ($('#commandPalette').hidden || !['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) return;
+      var results = $$('.palette-result');
+      if (!results.length) return;
+      event.preventDefault();
+      if (event.key === 'Enter') { results[state.paletteIndex].click(); return; }
+      state.paletteIndex = (state.paletteIndex + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
+      results.forEach(function (result, index) { result.classList.toggle('active', index === state.paletteIndex); });
+      results[state.paletteIndex].scrollIntoView({ block: 'nearest' });
+    });
+  }
+  function init() {
+    try {
+      localStorage.setItem('local-ai-storage-test', '1');
+      localStorage.removeItem('local-ai-storage-test');
+    } catch (error) {
+      state.storageAvailable = false;
+      $('#storageNotice').hidden = false;
+    }
+    loadState();
+    var storedTheme;
+    try { storedTheme = localStorage.getItem(themeKey); } catch (error) { /* Ignore unavailable storage. */ }
+    applyTheme(storedTheme === 'light' ? 'light' : 'dark');
+    bindEvents();
+    navigateFromHash();
+  }
+  window.LOCAL_AI_COURSE_INTERNALS = { calculateLabMetrics: calculateLabMetrics, formatBytes: formatBytes };
+  if (typeof document === 'undefined') return;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+}());

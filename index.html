@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b0f14">
+    <meta name="description" content="A rigorous, interactive course on running AI models locally—from tensor math and transformer inference to serving, agents, and production operations.">
+    <title>Local Models, Clearly — Interactive Course</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#mainContent">Skip to course content</a>
+
+    <div class="app-shell" id="app">
+      <aside class="sidebar" id="sidebar" aria-label="Course navigation">
+        <div class="brand">
+          <a class="brand-home" href="#/" aria-label="Local Models, Clearly home">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 36 36" role="img">
+                <path d="M8 10h20M8 18h20M8 26h20"></path>
+                <circle cx="11" cy="10" r="3"></circle>
+                <circle cx="24" cy="18" r="3"></circle>
+                <circle cx="15" cy="26" r="3"></circle>
+              </svg>
+            </span>
+            <span><strong>Local Models</strong><small>clearly, from first principles</small></span>
+          </a>
+          <button class="icon-btn mobile-only" id="menuClose" type="button" aria-label="Close course navigation">×</button>
+        </div>
+
+        <div class="nav-progress" aria-label="Course progress">
+          <div><span>Course progress</span><strong id="navProgress">0%</strong></div>
+          <div class="progress-track" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress-fill" id="globalProgress" style="width: 0%"></span></div>
+        </div>
+
+        <nav class="course-nav" id="courseNav" aria-label="Modules"></nav>
+
+        <div class="sidebar-foot">
+          <button class="btn ghost" id="resetProgress" type="button">Reset progress</button>
+          <p>Everything runs in your browser.<br>No account. No telemetry.</p>
+        </div>
+      </aside>
+
+      <div class="main-shell">
+        <header class="topbar">
+          <button class="icon-btn mobile-only" id="menuToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open course navigation">
+            <span aria-hidden="true">☰</span>
+          </button>
+
+          <div class="search-wrap">
+            <label class="sr-only" for="searchInput">Search the course</label>
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="searchInput" type="search" aria-controls="searchResults" aria-expanded="false" autocomplete="off" placeholder="Search tensors, KV cache, LiteLLM…">
+            <kbd>⌘ K</kbd>
+            <div class="search-results" id="searchResults" role="region" aria-label="Course search results" hidden></div>
+          </div>
+
+          <button class="icon-btn" id="themeToggle" type="button" aria-label="Switch to light theme" title="Toggle theme">
+            <span class="theme-glyph" aria-hidden="true">◐</span>
+          </button>
+        </header>
+
+        <main id="mainContent" tabindex="-1">
+          <p class="storage-notice" id="storageNotice" role="status" hidden>Progress cannot persist in this browser context. Run <code>npm run dev</code> and open the HTTP address to enable reliable local progress.</p>
+          <section class="course-overview" id="courseOverview" aria-labelledby="courseTitle">
+            <div class="hero">
+              <div class="hero-grid" aria-hidden="true"></div>
+              <div class="hero-copy-wrap">
+                <p class="hero-kicker"><span></span> An interactive systems course</p>
+                <h1 class="hero-title" id="courseTitle">Run local AI.<br><em>Know what is happening.</em></h1>
+                <p class="hero-copy">Trace one token from text to tensor to transformer and back. Then learn how memory, hardware, runtimes, serving layers, and agent loops change the system around it.</p>
+                <div class="hero-actions">
+                  <button class="btn primary" id="continueBtn" type="button">Start with the mental model <span aria-hidden="true">→</span></button>
+                  <a class="btn ghost" href="#curriculum">Explore curriculum</a>
+                </div>
+              </div>
+
+              <div class="hero-terminal" aria-label="Illustration of a local model inference pipeline">
+                <div class="terminal-bar"><span></span><span></span><span></span><small>inference.trace</small></div>
+                <ol class="trace-list">
+                  <li><b>01</b><span>tokens</span><code>[128000, 4321, 29889]</code></li>
+                  <li><b>02</b><span>embedding</span><code>3 × 4096 · BF16</code></li>
+                  <li><b>03</b><span>prefill</span><code>32 layers · 184 tok/s</code></li>
+                  <li><b>04</b><span>KV cache</span><code>K,V → GPU 0 · 768 MiB</code></li>
+                  <li class="active"><b>05</b><span>decode</span><code>logits → sample → token</code></li>
+                </ol>
+                <div class="terminal-pulse"><i></i><span>model resident · ready</span></div>
+              </div>
+            </div>
+
+            <div class="stat-grid" aria-label="Course facts">
+              <div class="stat"><strong id="moduleCount">25</strong><span>deep modules</span></div>
+              <div class="stat"><strong id="quizCount">75</strong><span>knowledge checks</span></div>
+              <div class="stat"><strong>0</strong><span>black boxes</span></div>
+              <div class="stat"><strong>∞</strong><span>revisits encouraged</span></div>
+            </div>
+
+            <section class="curriculum" id="curriculum" aria-labelledby="curriculumTitle">
+              <div class="section-heading">
+                <div><p class="eyebrow">Start to finish</p><h2 id="curriculumTitle">The whole inference stack</h2></div>
+                <p>Follow the path in order for a complete mental model, or jump directly to the layer you are debugging.</p>
+              </div>
+              <div class="module-grid" id="moduleGrid"></div>
+            </section>
+          </section>
+
+          <article class="module-view" id="moduleView" aria-live="polite" hidden>
+            <div id="moduleContent"></div>
+            <footer class="module-footer">
+              <button class="btn ghost" id="prevModule" type="button">← Previous</button>
+              <button class="btn primary" id="markComplete" type="button">Mark complete</button>
+              <button class="btn ghost" id="nextModule" type="button">Next →</button>
+            </footer>
+          </article>
+        </main>
+      </div>
+    </div>
+
+    <div class="sidebar-scrim" id="sidebarScrim" hidden></div>
+
+    <div class="command-palette" id="commandPalette" role="dialog" aria-modal="true" aria-labelledby="paletteTitle" hidden>
+      <div class="palette-panel">
+        <div class="palette-head">
+          <h2 class="sr-only" id="paletteTitle">Navigate course</h2>
+          <span aria-hidden="true">⌕</span>
+          <label class="sr-only" for="paletteInput">Search modules and lessons</label>
+          <input id="paletteInput" type="search" aria-controls="paletteResults" autocomplete="off" placeholder="Jump to any concept…">
+          <button id="paletteClose" type="button" aria-label="Close search">Esc</button>
+        </div>
+        <div class="palette-results" id="paletteResults" role="list" aria-live="polite"></div>
+        <p class="palette-hint"><kbd>↑</kbd><kbd>↓</kbd> navigate <kbd>Enter</kbd> open <kbd>Esc</kbd> close</p>
+      </div>
+    </div>
+
+    <noscript><div class="noscript">This interactive course needs JavaScript enabled. Its content and progress remain entirely local to your browser.</div></noscript>
+    <script src="course-data.js"></script>
+    <script src="course-data-practical.js"></script>
+    <script src="course-data-advanced.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,81 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const source = fs.readFileSync(path.resolve(__dirname, '..', 'app.js'), 'utf8');
+const sandbox = { window: { LOCAL_AI_COURSE: { modules: [] } } };
+vm.runInNewContext(source, sandbox, { filename: 'app.js' });
+const calculate = sandbox.window.LOCAL_AI_COURSE_INTERNALS.calculateLabMetrics;
+
+function metrics(values) {
+  return Object.fromEntries(Array.from(calculate(values), (entry) => Array.from(entry)));
+}
+
+test('weight-memory lab computes raw size and quantization ratio', () => {
+  const result = metrics({ params: 7, bits: 4 });
+  assert.equal(result['raw weights'], '3.50 GB');
+  assert.equal(result['compression vs FP16'], '4.0×');
+});
+
+test('KV lab implements the exact K+V layer/head/context formula', () => {
+  const result = metrics({ layers: 32, 'kv-heads': 8, 'head-dim': 128, context: 8192, bytes: 2, concurrency: 1 });
+  assert.equal(result['KV per token'], '128 KiB');
+  assert.equal(result['active KV total'], '1.00 GiB');
+});
+
+test('context lab accounts for every budget category and reports overflow', () => {
+  const fitting = metrics({ system: 500, history: 2000, retrieval: 1500, output: 1000, window: 8192 });
+  assert.equal(fitting['budget used'], '5,000 tokens');
+  assert.equal(fitting.headroom, '3,192 tokens');
+  const overflow = metrics({ system: 1000, history: 4000, retrieval: 3000, output: 2000, window: 8192 });
+  assert.equal(overflow['over budget'], '1,808 tokens');
+});
+
+test('capability and adapter labs produce scenario-specific metrics', () => {
+  const capability = metrics({ references: 3, tools: 2, steps: 8 });
+  assert.equal(capability['maximum tool calls'], '16');
+  const adapter = metrics({ 'training-samples': 1000, epochs: 3, 'adapter-rank': 16 });
+  assert.equal(adapter['sample exposures'], '3,000');
+  assert.notEqual(adapter['overfit signal'], 'exploratory');
+});
+
+test('temperature lab visibly sharpens a fixed logit distribution', () => {
+  const low = Number(metrics({ temperature: 0.3 })['top-token probability'].replace('%', ''));
+  const high = Number(metrics({ temperature: 1.5 })['top-token probability'].replace('%', ''));
+  assert.ok(low > high);
+});
+
+test('first-run, evaluation, and architecture labs use their own decision rules', () => {
+  const firstRun = metrics({ verified: 1, template: 1, stop: 0, bound: 1 });
+  assert.equal(firstRun['gates passed'], '3 / 4');
+  assert.equal(firstRun['next gate'], 'cancel path');
+
+  const evaluation = metrics({ n: 100, base: 92, candidate: 89 });
+  assert.equal(evaluation['baseline pass rate'], '92.0%');
+  assert.equal(evaluation['quality delta'], '-3.0 points');
+  const invalidEvaluation = metrics({ n: 20, base: 92, candidate: 89 });
+  assert.equal(invalidEvaluation['input error'], 'passes exceed cases');
+  assert.equal(invalidEvaluation['baseline pass rate'], undefined);
+
+  const architecture = metrics({ vision: 1, embedding: 0, stream: 1, capacity: 0 });
+  assert.equal(architecture['candidate families'], 'VLM + decoder');
+});
+
+test('training and RAG labs calculate effective work and retrieval fan-out', () => {
+  const training = metrics({ examples: 10_000, batch: 8, accumulation: 4, epochs: 3 });
+  assert.equal(training['effective batch'], '32 examples');
+  assert.equal(training['optimizer steps'], '939');
+  assert.equal(training['sample exposures'], '30,000');
+
+  const rag = metrics({ documents: 500, 'chunks-per-doc': 6, 'top-k': 20, 'rerank-k': 5 });
+  assert.equal(rag['indexed chunks'], '3,000');
+  assert.equal(rag['reranked into context'], '5');
+});
+
+test('performance lab separates aggregate bandwidth ceiling from per-sequence share', () => {
+  const result = metrics({ 'model-size': 8, bandwidth: 800, utilization: 75, concurrency: 4 });
+  assert.equal(result['bandwidth ceiling'], '75.0 tok/s');
+  assert.equal(result['ceiling per sequence'], '18.8 tok/s');
+});
