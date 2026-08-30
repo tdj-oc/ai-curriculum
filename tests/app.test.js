@@ -19,6 +19,12 @@ test('weight-memory lab computes raw size and quantization ratio', () => {
   assert.equal(result['compression vs FP16'], '4.0×');
 });
 
+test('course time formatter reports hours and remaining minutes', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  assert.equal(internals.formatCourseDuration(2090), '34h 50m');
+  assert.equal(internals.formatCourseDuration(120), '2h');
+});
+
 test('KV lab implements the exact K+V layer/head/context formula', () => {
   const result = metrics({ layers: 32, 'kv-heads': 8, 'head-dim': 128, context: 8192, bytes: 2, concurrency: 1 });
   assert.equal(result['KV per token'], '128 KiB');
@@ -100,4 +106,41 @@ test('diagram rendering binds concrete data and respects branch-aware trace orde
   assert.match(rendered, /data-trace-output="[^"]+"/);
   const staticTrace = rendered.slice(rendered.indexOf('<ol class="diagram-key">'));
   assert.ok(staticTrace.indexOf('Audit boundary') < staticTrace.indexOf('Model'), 'static trace should follow the actual join before the model');
+});
+
+test('lesson routes move from terms through lessons, quiz, and the next module', () => {
+  const routeSandbox = { window: {} };
+  for (const filename of [
+    'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
+    'course-data-hosting-labs.js', 'course-data-primers.js', 'course-data-math-notes.js',
+    'course-data-flow-examples.js', 'app.js'
+  ]) {
+    vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), routeSandbox, { filename });
+  }
+  const course = routeSandbox.window.LOCAL_AI_COURSE;
+  const internals = routeSandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const first = course.modules[0];
+  const second = course.modules[1];
+  const firstSteps = Array.from(internals.moduleSteps(first));
+
+  assert.equal(firstSteps[0].id, 'primer');
+  assert.equal(firstSteps[0].type, 'lesson');
+  assert.equal(firstSteps.at(-1).type, 'quiz');
+  assert.equal(internals.stepRoute(first, firstSteps[0]), '#/module/mental-model/lesson/primer');
+  assert.equal(internals.stepRoute(first, firstSteps.at(-1)), '#/module/mental-model/quiz');
+
+  const legacy = internals.parseCourseRoute('#/module/mental-model');
+  assert.equal(legacy.step.id, 'primer', 'legacy module routes should open terms first');
+  const lesson = internals.parseCourseRoute('#/module/mental-model/lesson/pipeline');
+  assert.equal(lesson.step.id, 'pipeline');
+  assert.equal(internals.parseCourseRoute('#/module/mental-model/quiz').step.type, 'quiz');
+
+  const quizAfterLastLesson = internals.adjacentCourseStep(first, firstSteps.at(-2), 1);
+  assert.equal(quizAfterLastLesson.step.type, 'quiz');
+  const nextModule = internals.adjacentCourseStep(first, firstSteps.at(-1), 1);
+  assert.equal(nextModule.module.id, second.id);
+  assert.equal(nextModule.step.id, 'primer');
+  const priorQuiz = internals.adjacentCourseStep(second, Array.from(internals.moduleSteps(second))[0], -1);
+  assert.equal(priorQuiz.module.id, first.id);
+  assert.equal(priorQuiz.step.type, 'quiz');
 });

@@ -33,6 +33,15 @@ The primer table uses Term, Meaning, and Concrete example columns. The definitio
 
 Long, multi-stage modules may define `sectionGroups`. This is a reading hierarchy, not a second navigation system: the primer remains outside the groups, each group contains at least two related lessons, and the flattened group IDs must match every non-primer section ID exactly once and in the same order. Use a beginner-readable group title and one-sentence purpose. Keep short modules flat so headings remain useful landmarks instead of visual noise.
 
+## Lesson route contract
+
+The interface renders one section at a time. Canonical routes are:
+
+- `#/module/<module-id>/lesson/<section-id>` for the primer and each lesson;
+- `#/module/<module-id>/quiz` for the knowledge check and takeaways.
+
+Module-only legacy routes open the primer. The ordered sequence is primer, lessons in data order, quiz, then the next module's primer. Previous and next controls cross module boundaries, search results link to the matching lesson, and local progress stores the last exact step so Continue resumes in place. `sectionGroups` supply a compact part label on relevant lesson pages; they do not wrap multiple lessons into one page.
+
 ## Diagram contract
 
 A section diagram defines labelled visual steps. course-data-flow-examples.js attaches:

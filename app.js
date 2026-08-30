@@ -6,7 +6,7 @@
   var modules = course.modules || [];
   var progressKey = 'local-ai-course-progress-v1';
   var themeKey = 'local-ai-course-theme-v1';
-  var state = { done: {}, answers: {}, current: null, paletteIndex: 0, returnFocus: null, drawerReturnFocus: null, storageAvailable: true };
+  var state = { done: {}, answers: {}, current: null, step: null, position: null, paletteIndex: 0, returnFocus: null, drawerReturnFocus: null, storageAvailable: true };
   var diagramObserver = null;
   var activeDiagramCards = [];
   var diagramStepDelay = 4800;
@@ -25,7 +25,68 @@
     return scratch.textContent || '';
   }
   function moduleById(id) { return modules.find(function (module) { return module.id === id; }); }
-  function currentIndex() { return modules.findIndex(function (module) { return module.id === state.current; }); }
+  function groupForSection(module, sectionId) {
+    var groups = Array.isArray(module.sectionGroups) ? module.sectionGroups : [];
+    var groupIndex = groups.findIndex(function (group) { return (group.sections || []).includes(sectionId); });
+    return groupIndex < 0 ? null : { group: groups[groupIndex], index: groupIndex, total: groups.length };
+  }
+  function moduleSteps(module) {
+    var lessonTotal = module.sections.filter(function (section) { return section.id !== 'primer'; }).length;
+    var lessonNumber = 0;
+    var steps = module.sections.map(function (section, sectionIndex) {
+      var isPrimer = section.id === 'primer';
+      if (!isPrimer) lessonNumber += 1;
+      return {
+        key: 'lesson:' + section.id,
+        type: 'lesson',
+        id: section.id,
+        title: section.title,
+        section: section,
+        sectionIndex: sectionIndex,
+        lessonNumber: isPrimer ? 0 : lessonNumber,
+        lessonTotal: lessonTotal,
+        groupContext: groupForSection(module, section.id)
+      };
+    });
+    steps.push({ key: 'quiz', type: 'quiz', id: 'quiz', title: 'Knowledge check', lessonTotal: lessonTotal });
+    return steps;
+  }
+  function stepRoute(module, step) {
+    var base = '#/module/' + encodeURIComponent(module.id);
+    return step.type === 'quiz' ? base + '/quiz' : base + '/lesson/' + encodeURIComponent(step.id);
+  }
+  function moduleStartRoute(module) { return stepRoute(module, moduleSteps(module)[0]); }
+  function parseCourseRoute(hash) {
+    var match = String(hash || '').match(/^#\/module\/([^/?#]+)(?:\/(quiz)|\/lesson\/([^/?#]+))?\/?$/);
+    if (!match) return null;
+    var moduleId = '';
+    var sectionId = '';
+    try {
+      moduleId = decodeURIComponent(match[1]);
+      sectionId = match[3] ? decodeURIComponent(match[3]) : '';
+    } catch (error) { return null; }
+    var module = moduleById(moduleId);
+    if (!module) return null;
+    var steps = moduleSteps(module);
+    var step = match[2] === 'quiz' ? steps[steps.length - 1] : steps.find(function (candidate) { return candidate.type === 'lesson' && candidate.id === sectionId; });
+    return { module: module, step: step || steps[0] };
+  }
+  function adjacentCourseStep(module, step, direction) {
+    var moduleIndex = modules.indexOf(module);
+    var steps = moduleSteps(module);
+    var stepIndex = steps.findIndex(function (candidate) { return candidate.key === step.key; });
+    if (direction < 0) {
+      if (stepIndex > 0) return { module: module, step: steps[stepIndex - 1] };
+      if (moduleIndex <= 0) return null;
+      var previousModule = modules[moduleIndex - 1];
+      var previousSteps = moduleSteps(previousModule);
+      return { module: previousModule, step: previousSteps[previousSteps.length - 1] };
+    }
+    if (stepIndex < steps.length - 1) return { module: module, step: steps[stepIndex + 1] };
+    if (moduleIndex >= modules.length - 1) return null;
+    var nextModule = modules[moduleIndex + 1];
+    return { module: nextModule, step: moduleSteps(nextModule)[0] };
+  }
 
   function loadState() {
     if (!state.storageAvailable) return;
@@ -33,6 +94,7 @@
       var stored = JSON.parse(localStorage.getItem(progressKey) || '{}');
       state.done = stored.done && typeof stored.done === 'object' && !Array.isArray(stored.done) ? stored.done : {};
       state.answers = stored.answers && typeof stored.answers === 'object' && !Array.isArray(stored.answers) ? stored.answers : {};
+      state.position = stored.position && typeof stored.position === 'object' && !Array.isArray(stored.position) ? stored.position : null;
     } catch (error) {
       state.done = {};
       state.answers = {};
@@ -40,9 +102,20 @@
   }
   function saveState() {
     if (!state.storageAvailable) return;
-    try { localStorage.setItem(progressKey, JSON.stringify({ done: state.done, answers: state.answers })); } catch (error) { /* Storage can be unavailable. */ }
+    try { localStorage.setItem(progressKey, JSON.stringify({ done: state.done, answers: state.answers, position: state.position })); } catch (error) { /* Storage can be unavailable. */ }
   }
   function completedCount() { return modules.filter(function (module) { return Boolean(state.done[module.id]); }).length; }
+  function courseDurationMinutes() {
+    return modules.reduce(function (total, module) {
+      var match = String(module.duration || '').match(/(\d+)\s*min/i);
+      return total + (match ? Number(match[1]) : 0);
+    }, 0);
+  }
+  function formatCourseDuration(minutes) {
+    var hours = Math.floor(minutes / 60);
+    var remainder = minutes % 60;
+    return hours + 'h' + (remainder ? ' ' + remainder + 'm' : '');
+  }
   function progressPercent() { return modules.length ? Math.round((completedCount() / modules.length) * 100) : 0; }
   function updateProgress() {
     var percent = progressPercent();
@@ -62,7 +135,8 @@
       var classes = ['nav-item'];
       if (module.id === state.current) classes.push('active');
       if (state.done[module.id]) classes.push('complete');
-      return '<a class="' + classes.join(' ') + '" href="#/module/' + encodeURIComponent(module.id) + '"' +
+      var route = module.id === state.current && state.step ? stepRoute(module, moduleSteps(module).find(function (step) { return step.key === state.step; }) || moduleSteps(module)[0]) : moduleStartRoute(module);
+      return '<a class="' + classes.join(' ') + '" href="' + route + '"' +
         (module.id === state.current ? ' aria-current="page"' : '') + '><span class="nav-number">' +
         String(module.number).padStart(2, '0') + '</span><span>' + escapeHtml(module.title) + '</span></a>';
     }).join('');
@@ -70,7 +144,7 @@
   }
 
   function moduleCard(module) {
-    return '<a class="module-card' + (state.done[module.id] ? ' complete' : '') + '" href="#/module/' + encodeURIComponent(module.id) + '"><div>' +
+    return '<a class="module-card' + (state.done[module.id] ? ' complete' : '') + '" href="' + moduleStartRoute(module) + '"><div>' +
       '<span class="card-number">MODULE ' + String(module.number).padStart(2, '0') + '</span><h3>' + escapeHtml(module.title) + '</h3><p>' +
       escapeHtml(module.summary) + '</p></div><div class="module-meta">' + escapeHtml(module.duration) + ' · ' + escapeHtml(module.level) +
       '</div><span class="card-arrow" aria-hidden="true">↗</span></a>';
@@ -78,15 +152,21 @@
   function renderOverview() {
     cleanupDiagramAnimations();
     state.current = null;
+    state.step = null;
     $('#courseOverview').hidden = false;
     $('#moduleView').hidden = true;
     $('#moduleGrid').innerHTML = modules.map(moduleCard).join('');
     $('#moduleCount').textContent = modules.length;
     $('#quizCount').textContent = modules.reduce(function (sum, module) { return sum + (module.quiz || []).length; }, 0);
+    $('#courseTime').textContent = formatCourseDuration(courseDurationMinutes());
     var next = modules.find(function (module) { return !state.done[module.id]; }) || modules[0];
     if (next) {
-      $('#continueBtn').dataset.module = next.id;
-      $('#continueBtn').innerHTML = (completedCount() ? 'Continue: ' + escapeHtml(next.title) : 'Start with the mental model') + ' <span aria-hidden="true">→</span>';
+      var storedModule = state.position && moduleById(state.position.moduleId);
+      var storedStep = storedModule && !state.done[storedModule.id] ? moduleSteps(storedModule).find(function (step) { return step.key === state.position.stepKey; }) : null;
+      var resumeModule = storedStep ? storedModule : next;
+      var resumeStep = storedStep || moduleSteps(next)[0];
+      $('#continueBtn').dataset.route = stepRoute(resumeModule, resumeStep);
+      $('#continueBtn').innerHTML = (storedStep || completedCount() ? 'Continue: ' + escapeHtml(resumeStep.title) : 'Start with the terms') + ' <span aria-hidden="true">→</span>';
     }
     renderNavigation();
   }
@@ -460,39 +540,16 @@
     outputElement.innerHTML = calculateLabMetrics(values).map(function (entry) { return metric(entry[0], entry[1]); }).join('');
   }
 
-  function renderSection(section, index, headingLevel) {
+  function renderSection(section, index, headingLevel, standalone) {
     var callout = section.callout;
     var isPrimer = section.id === 'primer';
     var isNotation = section.id.indexOf('notation-') === 0;
     var headingTag = headingLevel === 'h3' ? 'h3' : 'h2';
-    return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + (isNotation ? ' notation-section' : '') + '" id="section-' + escapeHtml(section.id) + '"><' + headingTag + ' class="lesson-heading"><span class="section-index">' + (isPrimer ? 'TERMS' : String(index + 1).padStart(2, '0')) + '</span>' +
-      escapeHtml(section.title) + '</' + headingTag + '><div class="prose">' + (section.body || '') + '</div>' +
+    var heading = standalone ? '' : '<' + headingTag + ' class="lesson-heading"><span class="section-index">' + (isPrimer ? 'TERMS' : String(index + 1).padStart(2, '0')) + '</span>' + escapeHtml(section.title) + '</' + headingTag + '>';
+    return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + (isNotation ? ' notation-section' : '') + '" id="section-' + escapeHtml(section.id) + '"' + (standalone ? ' aria-labelledby="lessonTitle"' : '') + '>' + heading + '<div class="prose">' + (section.body || '') + '</div>' +
       (section.equations ? '<div class="equations">' + section.equations.map(renderEquation).join('') + '</div>' : '') +
       (callout ? '<aside class="callout ' + escapeHtml(callout.type || '') + '"><h3>' + escapeHtml(callout.title || 'Note') + '</h3><p>' + escapeHtml(callout.body || '') + '</p></aside>' : '') +
       (section.diagram ? renderDiagram(section.diagram, section.id) : '') + (section.table ? renderTable(section.table) : '') + (section.lab ? renderLab(section.lab, section.id) : '') + '</section>';
-  }
-  function renderLessonSections(module, lessonSections) {
-    var groups = Array.isArray(module.sectionGroups) ? module.sectionGroups : [];
-    if (!groups.length) return lessonSections.map(function (section, index) { return renderSection(section, index); }).join('');
-    var sectionsById = new Map(lessonSections.map(function (section) { return [section.id, section]; }));
-    var lessonIndexById = new Map(lessonSections.map(function (section, index) { return [section.id, index]; }));
-    var rendered = new Set();
-    var groupedMarkup = groups.map(function (group, groupIndex) {
-      var groupId = 'lesson-group-' + slug(module.id + '-' + group.id);
-      var sectionMarkup = (group.sections || []).map(function (sectionId) {
-        var section = sectionsById.get(sectionId);
-        if (!section || rendered.has(sectionId)) return '';
-        rendered.add(sectionId);
-        return renderSection(section, lessonIndexById.get(sectionId), 'h3');
-      }).join('');
-      if (!sectionMarkup) return '';
-      return '<section class="lesson-group" aria-labelledby="' + groupId + '"><header class="lesson-group-header"><p class="lesson-group-kicker">Part ' +
-        String(groupIndex + 1).padStart(2, '0') + '</p><h2 id="' + groupId + '">' + escapeHtml(group.title) + '</h2><p>' + escapeHtml(group.summary) + '</p></header>' + sectionMarkup + '</section>';
-    }).join('');
-    var ungroupedMarkup = lessonSections.filter(function (section) { return !rendered.has(section.id); }).map(function (section) {
-      return renderSection(section, lessonIndexById.get(section.id));
-    }).join('');
-    return groupedMarkup + ungroupedMarkup;
   }
   function renderQuiz(module) {
     return '<section class="quiz" aria-labelledby="quiz-title"><p class="eyebrow">Knowledge check</p><h2 id="quiz-title">Test the mental model</h2>' + module.quiz.map(function (question, qIndex) {
@@ -501,27 +558,38 @@
           '" value="' + optionIndex + '"><span>' + escapeHtml(option) + '</span></label>'; }).join('') + '</div><p class="feedback" aria-live="polite" hidden></p></fieldset>';
     }).join('') + '</section>';
   }
-  function renderModule(module) {
+  function renderObjectives(module) {
+    return '<section class="objectives"><h2>What this module will help you do</h2><ol>' + module.objectives.map(function (objective) { return '<li>' + escapeHtml(objective) + '</li>'; }).join('') + '</ol></section>';
+  }
+  function renderTakeaways(module) {
+    return '<section class="takeaways"><h2>Carry these forward</h2><ul>' + module.takeaways.map(function (takeaway) { return '<li>' + escapeHtml(takeaway) + '</li>'; }).join('') + '</ul></section>';
+  }
+  function renderStepHeader(module, step, steps) {
+    var stepIndex = steps.findIndex(function (candidate) { return candidate.key === step.key; });
+    var stepNumber = stepIndex + 1;
+    var percent = Math.round((stepNumber / steps.length) * 100);
+    var descriptor = step.type === 'quiz' ? 'Knowledge check' : (step.id === 'primer' ? 'Terms first' : 'Lesson ' + step.lessonNumber + ' of ' + step.lessonTotal);
+    var lede = step.type === 'quiz' ? 'Answer each question, read the explanation, and keep the module’s main ideas for the next module.' : (step.id === 'primer' ? 'Start here. These definitions appear in the lessons that follow, with a concrete example for every term.' : (step.groupContext ? step.groupContext.group.summary : module.summary));
+    var groupMarkup = step.groupContext ? '<div class="lesson-part-context"><span>Part ' + (step.groupContext.index + 1) + ' of ' + step.groupContext.total + '</span><strong>' + escapeHtml(step.groupContext.group.title) + '</strong></div>' : '';
+    return '<header class="module-header lesson-page-header"><a class="breadcrumb" href="#/">← All modules</a><p class="eyebrow">Module ' + String(module.number).padStart(2, '0') + ' of ' + modules.length + ' · ' + escapeHtml(module.eyebrow) + '</p><p class="module-context-title">' + escapeHtml(module.title) + '</p><h1 id="lessonTitle">' + escapeHtml(step.title) + '</h1><p class="lede">' + escapeHtml(lede) + '</p>' + groupMarkup + '<div class="module-meta"><span>' + escapeHtml(module.duration) + '</span><span>' + escapeHtml(module.level) + '</span><span>' + escapeHtml(descriptor) + '</span><span>Step ' + stepNumber + ' of ' + steps.length + '</span></div><div class="lesson-progress-track" role="progressbar" aria-label="Progress through this module" aria-valuemin="1" aria-valuemax="' + steps.length + '" aria-valuenow="' + stepNumber + '"><span style="width:' + percent + '%"></span></div></header>';
+  }
+  function renderCourseStep(module, step) {
     cleanupDiagramAnimations();
     state.current = module.id;
+    state.step = step.key;
+    state.position = { moduleId: module.id, stepKey: step.key };
+    saveState();
     $('#courseOverview').hidden = true;
     $('#moduleView').hidden = false;
+    $('#moduleView').classList.toggle('is-quiz-page', step.type === 'quiz');
     var content = $('#moduleContent');
-    var primer = module.sections[0] && module.sections[0].id === 'primer' ? module.sections[0] : null;
-    var lessonSections = primer ? module.sections.slice(1) : module.sections;
-    var sectionGroups = Array.isArray(module.sectionGroups) ? module.sectionGroups : [];
-    var lessonCountLabel = lessonSections.length + ' lessons' + (sectionGroups.length ? ' in ' + sectionGroups.length + ' parts' : '') + (primer ? ' + terms' : '');
-    content.innerHTML = '<header class="module-header"><a class="breadcrumb" href="#/">← All modules</a><p class="eyebrow">' + escapeHtml(module.eyebrow) + ' · Module ' +
-      String(module.number).padStart(2, '0') + '</p><h1>' + escapeHtml(module.title) + '</h1><p class="lede">' + escapeHtml(module.summary) + '</p><div class="module-meta"><span>' +
-      escapeHtml(module.duration) + '</span><span>' + escapeHtml(module.level) + '</span><span>' + escapeHtml(lessonCountLabel) + '</span></div></header>' +
-      (primer ? renderSection(primer, 0) : '') +
-      '<section class="objectives"><h2>By the end, you can</h2><ol>' + module.objectives.map(function (objective) { return '<li>' + escapeHtml(objective) + '</li>'; }).join('') +
-      '</ol></section>' + renderLessonSections(module, lessonSections) + renderQuiz(module) + '<section class="takeaways"><h2>Carry these forward</h2><ul>' +
-      module.takeaways.map(function (takeaway) { return '<li>' + escapeHtml(takeaway) + '</li>'; }).join('') + '</ul></section>';
+    var steps = moduleSteps(module);
+    var body = step.type === 'quiz' ? renderQuiz(module) + renderTakeaways(module) : renderSection(step.section, step.sectionIndex, 'h2', true) + (step.id === 'primer' ? renderObjectives(module) : '');
+    content.innerHTML = renderStepHeader(module, step, steps) + '<div class="lesson-page-body">' + body + '</div>';
     $$('.lab-card', content).forEach(updateLab);
     initializeDiagramAnimations(content);
-    restoreQuiz(module);
-    updateModuleButtons();
+    if (step.type === 'quiz') restoreQuiz(module);
+    updateStepButtons(module, step);
     renderNavigation();
     requestAnimationFrame(function () {
       content.setAttribute('tabindex', '-1');
@@ -552,55 +620,71 @@
       gradeQuestion(fieldset, module, qIndex, Number(saved), false);
     });
   }
-  function updateModuleButtons() {
-    var index = currentIndex();
-    var complete = Boolean(state.done[state.current]);
-    $('#markComplete').textContent = complete ? '✓ Module complete' : 'Mark complete';
-    $('#markComplete').setAttribute('aria-pressed', String(complete));
-    $('#prevModule').disabled = index <= 0;
-    $('#prevModule').hidden = index <= 0;
-    $('#nextModule').disabled = index < 0 || index >= modules.length - 1;
-    $('#nextModule').hidden = index >= modules.length - 1;
+  function updateStepButtons(module, step) {
+    var previous = adjacentCourseStep(module, step, -1);
+    var next = adjacentCourseStep(module, step, 1);
+    var complete = Boolean(state.done[module.id]);
+    var markButton = $('#markComplete');
+    var previousButton = $('#prevModule');
+    var nextButton = $('#nextModule');
+    markButton.hidden = step.type !== 'quiz';
+    markButton.textContent = complete ? '✓ Module complete' : 'Mark module complete';
+    markButton.setAttribute('aria-pressed', String(complete));
+    previousButton.hidden = !previous;
+    previousButton.disabled = !previous;
+    previousButton.dataset.route = previous ? stepRoute(previous.module, previous.step) : '';
+    previousButton.textContent = previous ? '← ' + (previous.step.type === 'quiz' ? 'Previous module quiz' : 'Previous lesson') : '← Previous lesson';
+    previousButton.setAttribute('aria-label', previous ? 'Go to ' + previous.module.title + ': ' + previous.step.title : 'No previous lesson');
+    nextButton.hidden = !next;
+    nextButton.disabled = !next;
+    nextButton.dataset.route = next ? stepRoute(next.module, next.step) : '';
+    nextButton.textContent = next ? (next.step.type === 'quiz' ? 'Start quiz →' : (next.module.id === module.id ? 'Next lesson →' : 'Next module →')) : 'Course complete';
+    nextButton.setAttribute('aria-label', next ? 'Go to ' + next.module.title + ': ' + next.step.title : 'Course complete');
   }
   function navigateFromHash() {
-    var match = location.hash.match(/^#\/module\/([^/?]+)/);
-    var decoded = '';
-    try { decoded = match ? decodeURIComponent(match[1]) : ''; } catch (error) { decoded = ''; }
-    var module = decoded ? moduleById(decoded) : null;
-    if (module) renderModule(module); else renderOverview();
+    var route = parseCourseRoute(location.hash);
+    if (route) renderCourseStep(route.module, route.step); else renderOverview();
     closeSidebar();
   }
 
-  function searchableText(module) {
-    var groupText = (module.sectionGroups || []).map(function (group) { return group.title + ' ' + group.summary; });
-    return [module.title, module.summary, module.eyebrow].concat(module.objectives || [], groupText, (module.sections || []).map(function (section) {
-      var tableText = section.table ? (section.table.headers || []).concat((section.table.rows || []).flat()).join(' ') : '';
-      var equationText = section.equations ? section.equations.map(function (equation) {
-        return [equation.label, equation.latex, equation.explain, equation.read, equation.shape, equation.example]
-          .concat((equation.symbols || []).flat()).join(' ');
-      }).join(' ') : '';
-      var diagramText = section.diagram ? [section.diagram.title, section.diagram.description, section.diagram.example && section.diagram.example.scenario]
-        .concat((section.diagram.steps || []).map(function (step) { return step.label + ' ' + step.detail; }))
-        .concat(((section.diagram.example && section.diagram.example.steps) || []).map(function (step) { return [step.input, step.action, step.output, step.note].join(' '); })).join(' ') : '';
-      return section.title + ' ' + stripHtml(section.body) + ' ' + (section.callout ? section.callout.body : '') + ' ' + tableText + ' ' + equationText + ' ' + diagramText;
-    })).join(' ').toLowerCase();
+  function searchableSectionText(module, section) {
+    var groupContext = groupForSection(module, section.id);
+    var tableText = section.table ? (section.table.headers || []).concat((section.table.rows || []).flat()).join(' ') : '';
+    var equationText = section.equations ? section.equations.map(function (equation) {
+      return [equation.label, equation.latex, equation.explain, equation.read, equation.shape, equation.example]
+        .concat((equation.symbols || []).flat()).join(' ');
+    }).join(' ') : '';
+    var diagramText = section.diagram ? [section.diagram.title, section.diagram.description, section.diagram.example && section.diagram.example.scenario]
+      .concat((section.diagram.steps || []).map(function (diagramStep) { return diagramStep.label + ' ' + diagramStep.detail; }))
+      .concat(((section.diagram.example && section.diagram.example.steps) || []).map(function (exampleStep) { return [exampleStep.input, exampleStep.action, exampleStep.output, exampleStep.note].join(' '); })).join(' ') : '';
+    return [module.title, module.summary, module.eyebrow, section.title, stripHtml(section.body), section.callout && section.callout.body,
+      groupContext && groupContext.group.title, groupContext && groupContext.group.summary, tableText, equationText, diagramText].join(' ').toLowerCase();
   }
-  function searchModules(query) {
-    var words = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return modules;
-    return modules.filter(function (module) { var text = searchableText(module); return words.every(function (word) { return text.includes(word); }); });
+  function searchCourseEntries(query) {
+    var stopWords = new Set(['a', 'an', 'and', 'are', 'do', 'does', 'for', 'how', 'in', 'is', 'of', 'the', 'to', 'what', 'why']);
+    var rawWords = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var words = rawWords.filter(function (word) { return !stopWords.has(word); });
+    if (!words.length) words = rawWords;
+    return modules.reduce(function (results, module) {
+      moduleSteps(module).forEach(function (step) {
+        if (step.type === 'quiz') return;
+        var text = searchableSectionText(module, step.section);
+        if (!words.length || words.every(function (word) { return text.includes(word); })) results.push({ module: module, step: step });
+      });
+      return results;
+    }, []);
   }
-  function resultMarkup(module, className, index) {
-    return '<a class="' + className + (index === state.paletteIndex && className === 'palette-result' ? ' active' : '') + '" data-result-index="' + index + '" href="#/module/' +
-      encodeURIComponent(module.id) + '"' + (className === 'palette-result' ? ' role="listitem"' : '') + '><strong>' + escapeHtml(module.title) + '</strong><small>' + escapeHtml(module.summary) + '</small></a>';
+  function resultMarkup(result, className, index) {
+    return '<a class="' + className + (index === state.paletteIndex && className === 'palette-result' ? ' active' : '') + '" data-result-index="' + index + '" href="' +
+      stepRoute(result.module, result.step) + '"' + (className === 'palette-result' ? ' role="listitem"' : '') + '><strong>' + escapeHtml(result.step.title) + '</strong><small>Module ' + result.module.number + ' · ' + escapeHtml(result.module.title) + '</small></a>';
   }
   function renderSearch(query, target, palette) {
     var trimmed = String(query || '').trim();
     var owner = palette ? $('#paletteInput') : $('#searchInput');
     if (!trimmed && !palette) { target.hidden = true; target.innerHTML = ''; owner.setAttribute('aria-expanded', 'false'); return; }
-    var results = searchModules(trimmed).slice(0, palette ? 15 : 7);
+    var results = searchCourseEntries(trimmed).slice(0, palette ? 15 : 7);
     state.paletteIndex = Math.min(state.paletteIndex, Math.max(0, results.length - 1));
-    target.innerHTML = results.length ? results.map(function (module, index) { return resultMarkup(module, palette ? 'palette-result' : 'search-result', index); }).join('') : '<p class="no-results">No matching modules. Try a broader systems term.</p>';
+    target.innerHTML = results.length ? results.map(function (result, index) { return resultMarkup(result, palette ? 'palette-result' : 'search-result', index); }).join('') : '<p class="no-results">No matching lessons. Try a broader word or question.</p>';
     target.hidden = false;
     owner.setAttribute('aria-expanded', 'true');
   }
@@ -655,19 +739,21 @@
 
   function bindEvents() {
     window.addEventListener('hashchange', navigateFromHash);
-    $('#continueBtn').addEventListener('click', function () { if (this.dataset.module) location.hash = '#/module/' + encodeURIComponent(this.dataset.module); });
+    $('#continueBtn').addEventListener('click', function () { if (this.dataset.route) location.hash = this.dataset.route; });
     $('#markComplete').addEventListener('click', function () {
       if (!state.current) return;
       state.done[state.current] = !state.done[state.current];
       saveState();
-      updateModuleButtons();
+      var module = moduleById(state.current);
+      var step = module && moduleSteps(module).find(function (candidate) { return candidate.key === state.step; });
+      if (module && step) updateStepButtons(module, step);
       renderNavigation();
     });
-    $('#prevModule').addEventListener('click', function () { var index = currentIndex(); if (index > 0) location.hash = '#/module/' + encodeURIComponent(modules[index - 1].id); });
-    $('#nextModule').addEventListener('click', function () { var index = currentIndex(); if (modules[index + 1]) location.hash = '#/module/' + encodeURIComponent(modules[index + 1].id); });
+    $('#prevModule').addEventListener('click', function () { if (this.dataset.route) location.hash = this.dataset.route; });
+    $('#nextModule').addEventListener('click', function () { if (this.dataset.route) location.hash = this.dataset.route; });
     $('#resetProgress').addEventListener('click', function () {
       if (!window.confirm('Reset completed modules and quiz answers on this device?')) return;
-      state.done = {}; state.answers = {}; saveState(); navigateFromHash();
+      state.done = {}; state.answers = {}; state.position = null; saveState(); navigateFromHash();
     });
     $('#themeToggle').addEventListener('click', function () {
       var theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -739,7 +825,13 @@
     calculateLabMetrics: calculateLabMetrics,
     formatBytes: formatBytes,
     renderDiagram: renderDiagram,
-    renderEquation: renderEquation
+    renderEquation: renderEquation,
+    courseDurationMinutes: courseDurationMinutes,
+    formatCourseDuration: formatCourseDuration,
+    moduleSteps: moduleSteps,
+    stepRoute: stepRoute,
+    parseCourseRoute: parseCourseRoute,
+    adjacentCourseStep: adjacentCourseStep
   };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

@@ -623,6 +623,9 @@ html[data-theme='light'] .module-footer { background:linear-gradient(180deg,#f4f
   #markComplete { grid-column:1 / -1; grid-row:1; }
   #prevModule { grid-column:1; grid-row:2; }
   #nextModule { grid-column:2; grid-row:2; }
+  .module-view:not(.is-quiz-page) #prevModule { grid-column:1; grid-row:1; }
+  .module-view:not(.is-quiz-page) #nextModule { grid-column:2; grid-row:1; }
+  .module-view:not(.is-quiz-page) .module-footer:has(#prevModule[hidden]) #nextModule { grid-column:1 / -1; }
   .command-palette { padding-top:max(12px,env(safe-area-inset-top)); }
   .palette-panel { width:calc(100% - 20px); max-height:calc(100dvh - 24px); }
   .palette-results { max-height:calc(100dvh - 150px); }
@@ -846,54 +849,53 @@ html[data-theme='light'] .primer-section .table-wrap { background:#ffffff8c; }
 .command-example pre { max-width:100%; margin:0; padding:16px; overflow-x:auto; overscroll-behavior-inline:contain; -webkit-overflow-scrolling:touch; }
 .command-example code { display:block; width:max-content; min-width:100%; padding:0; color:var(--lime); background:none; font:12px/1.65 var(--mono); white-space:pre; }
 
-/* Long modules use a light hierarchy; shorter modules keep their simple flat flow. */
-.lesson-group {
-  margin:72px 0;
-  padding-top:28px;
-  border-top:1px solid #ffffff14;
+/* One focused lesson per route. Module groupings remain as a compact orientation cue. */
+.lesson-page-header { position:relative; overflow:hidden; }
+.lesson-page-header::after {
+  content:"";
+  position:absolute;
+  width:360px;
+  height:230px;
+  right:-150px;
+  bottom:-145px;
+  border-radius:50%;
+  background:radial-gradient(circle,#72dce612,transparent 68%);
+  pointer-events:none;
 }
-.lesson-group-header {
-  max-width:760px;
-  margin:0 0 38px;
-  padding:0 0 18px;
-  background:linear-gradient(100deg,#72dce608,transparent 72%);
-}
-.lesson-group-kicker {
+.module-context-title {
   margin:0 0 8px;
-  color:var(--cyan);
-  font:700 10px/1.4 var(--mono);
-  letter-spacing:.12em;
-  text-transform:uppercase;
-}
-.lesson-group-header h2 {
-  margin:0;
-  font-size:clamp(1.7rem,3.5vw,2.5rem);
-  line-height:1.12;
-  letter-spacing:-.04em;
-}
-.lesson-group-header > p:last-child {
-  max-width:650px;
-  margin:10px 0 0;
   color:var(--muted);
+  font:600 12px/1.5 var(--mono);
 }
-.lesson-group .content-section {
-  margin:46px 0;
-  padding-left:22px;
-  border-left:1px solid #72dce61c;
-}
-.content-section > .lesson-heading {
+.lesson-page-header h1 { max-width:900px; overflow-wrap:anywhere; font-size:clamp(2.25rem,5vw,4.5rem); }
+.lesson-part-context {
   display:flex;
-  align-items:flex-start;
-  gap:14px;
-  margin-top:0;
-  padding-bottom:12px;
-  border-bottom:1px solid #ffffff12;
-  font-size:1.8rem;
-  line-height:1.2;
-  letter-spacing:-.03em;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px 12px;
+  width:max-content;
+  max-width:100%;
+  margin-top:20px;
+  padding:8px 11px;
+  border:1px solid #72dce624;
+  border-radius:999px;
+  background:linear-gradient(100deg,#72dce60b,#b9e97807);
 }
-.content-section > h3.lesson-heading { font-size:1.55rem; }
-.notation-section > .lesson-heading { margin-top:0; }
+.lesson-part-context span { color:var(--cyan); font:700 9px/1.3 var(--mono); text-transform:uppercase; letter-spacing:.1em; }
+.lesson-part-context strong { font-size:12px; }
+.lesson-progress-track {
+  height:5px;
+  margin-top:24px;
+  overflow:hidden;
+  border-radius:99px;
+  background:var(--surface-3);
+}
+.lesson-progress-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--cyan),var(--lime)); transition:width .25s ease; }
+.lesson-page-body { min-height:42vh; }
+.lesson-page-body > .content-section { margin:0; }
+.lesson-page-body > .primer-section { margin:0 0 26px; }
+.lesson-page-body > .quiz { margin-top:0; }
+.lesson-page-body > .takeaways { margin-top:26px; }
 
 @keyframes diagramFlow { to { stroke-dashoffset:-32; } }
 @keyframes buildingBlockPulse { 50% { transform:scale(1.025); } }
@@ -909,10 +911,7 @@ html[data-theme='light'] .diagram-example { border-color:#1877841a; background:l
 html[data-theme='light'] .diagram-data-cell { border-color:#18352b12; background:#ffffff9c; }
 html[data-theme='light'] .command-example { border-color:#173a311c; background:#f5f8f4; }
 html[data-theme='light'] .command-example figcaption { border-color:#173a3115; background:#1c766307; }
-html[data-theme='light'] .lesson-group { border-color:#173a311a; }
-html[data-theme='light'] .lesson-group-header { background:linear-gradient(100deg,#4baeb40b,transparent 72%); }
-html[data-theme='light'] .lesson-group .content-section { border-color:#18778420; }
-html[data-theme='light'] .content-section > .lesson-heading { border-color:#173a3118; }
+html[data-theme='light'] .lesson-part-context { border-color:#18778424; background:linear-gradient(100deg,#4baeb40c,#86b84b0b); }
 
 @media (max-width:760px) {
   .diagram-example-heading { display:block; }
@@ -924,12 +923,8 @@ html[data-theme='light'] .content-section > .lesson-heading { border-color:#173a
 }
 
 @media (max-width:560px) {
-  .lesson-group { margin:54px 0; padding-top:22px; }
-  .lesson-group-header { margin-bottom:28px; padding-bottom:10px; }
-  .lesson-group-header h2 { font-size:1.65rem; }
-  .lesson-group .content-section { margin:38px 0; padding-left:0; border-left:0; }
-  .content-section > .lesson-heading { font-size:1.48rem; }
-  .content-section > h3.lesson-heading { font-size:1.32rem; }
+  .lesson-page-header h1 { font-size:clamp(2rem,11vw,3.25rem); }
+  .lesson-part-context { width:100%; border-radius:11px; }
   .command-example { margin-inline:-2px; border-radius:9px; }
   .command-example figcaption { padding:9px 11px; }
   .command-example pre { padding:13px 11px; }
@@ -980,8 +975,7 @@ html[data-theme='light'] .content-section > .lesson-heading { border-color:#173a
 
 @media print {
   .diagram-play,.diagram-instruction,.diagram-progress { display:none !important; }
-  .lesson-group { break-before:auto; border-top:1px solid #bbb; }
-  .lesson-group-header { break-after:avoid; background:none; }
+  .lesson-page-header::after { display:none; }
   .flow-ready .diagram-node,.flow-ready .diagram-edge,.flow-ready .diagram-edge-label,.flow-ready .diagram-key li { opacity:1 !important; animation:none !important; transform:none !important; }
   .command-example { break-inside:avoid; box-shadow:none; }
   .command-example pre { overflow:visible; white-space:pre-wrap; }

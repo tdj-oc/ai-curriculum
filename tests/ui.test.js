@@ -69,17 +69,24 @@ test('equations expose plain-language and symbol-level teaching surfaces', () =>
   assert.match(css, /\.notation-section \.data-table \{ display:block; min-width:0; \}/);
 });
 
-test('long modules render calm accessible parts while short modules remain flat', () => {
+test('each route renders one lesson, followed by the quiz, with compact part context', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-  assert.match(app, /function renderLessonSections/);
-  assert.match(app, /class="lesson-group" aria-labelledby=/);
-  assert.match(app, /class="lesson-group-kicker">Part/);
-  assert.match(app, /renderSection\(section, lessonIndexById\.get\(sectionId\), 'h3'\)/);
-  assert.match(app, /if \(!groups\.length\).*renderSection\(section, index\)/);
-  assert.match(app, /group\.title \+ ' ' \+ group\.summary/);
-  assert.match(css, /\.lesson-group \{[\s\S]+border-top:1px solid/);
-  assert.match(css, /@media \(max-width:560px\)[\s\S]+\.lesson-group \.content-section \{[^}]+padding-left:0[^}]+border-left:0/);
-  assert.match(css, /\.content-section > h3\.lesson-heading/);
+  assert.match(app, /function renderCourseStep\(module, step\)/);
+  assert.match(app, /step\.type === 'quiz' \? renderQuiz\(module\) \+ renderTakeaways\(module\) : renderSection/);
+  assert.match(app, /#\/module\//);
+  assert.match(app, /\/lesson\//);
+  assert.match(app, /\/quiz/);
+  assert.match(app, /Start quiz →/);
+  assert.match(app, /Next module →/);
+  assert.match(app, /state\.position = \{ moduleId: module\.id, stepKey: step\.key \}/);
+  assert.match(app, /class="lesson-part-context"><span>Part/);
+  assert.match(app, /class="lesson-progress-track" role="progressbar"/);
+  assert.match(app, /stepRoute\(result\.module, result\.step\)/, 'search results must open the matching lesson');
+  assert.match(app, /var stopWords = new Set/, 'question-like searches should ignore filler words');
+  assert.match(css, /\.lesson-page-body > \.content-section \{ margin:0; \}/);
+  assert.match(css, /\.module-view:not\(\.is-quiz-page\) #nextModule/);
+  assert.doesNotMatch(app, /function renderLessonSections/);
+  assert.doesNotMatch(css, /\.lesson-group \{/);
 });
 
 test('stylesheet remains structurally balanced', () => {

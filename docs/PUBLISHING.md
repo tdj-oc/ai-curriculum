@@ -14,7 +14,7 @@ A Gist is not the site host. GitHub describes Gists as repositories for sharing 
 
 - The deliverable is static HTML, CSS, SVG, and JavaScript.
 - Every stylesheet, script, and image URL is relative, so the project path /ai-curriculum/ does not break assets.
-- Module navigation uses URL fragments such as #/module/mental-model. A fragment is not sent to the server, so refreshing a module does not require rewrite rules.
+- Lesson navigation uses URL fragments such as #/module/mental-model/lesson/pipeline and #/module/mental-model/quiz. A fragment is not sent to the server, so refreshing a lesson does not require rewrite rules.
 - There are no server APIs, pathname routes, remote fonts, analytics scripts, service workers, or runtime package dependencies.
 - The deployable files are small and can be allowlisted rather than publishing the whole repository.
 
@@ -149,14 +149,16 @@ No repository secret is required for standard Pages deployment. The deploy job r
 Test both:
 
     https://tdj-oc.github.io/ai-curriculum/
-    https://tdj-oc.github.io/ai-curriculum/#/module/mental-model
+    https://tdj-oc.github.io/ai-curriculum/#/module/mental-model/lesson/primer
+    https://tdj-oc.github.io/ai-curriculum/#/module/mental-model/quiz
 
 Acceptance criteria:
 
 - all HTML, CSS, SVG, and JavaScript requests return 200;
 - no browser-console error or mixed-content warning appears;
-- search, quizzes, theme, progress, diagrams, calculators, and command palette work;
-- progress persists after a reload on the same origin;
+- previous/next moves through one lesson at a time, then the quiz, then the next module;
+- search opens the matching lesson, and quizzes, theme, diagrams, calculators, and command palette work;
+- the exact current lesson and completion progress persist after a reload on the same origin;
 - keyboard use, focus order, status announcements, and reduced motion work;
 - the layout has no page-level horizontal scroll at 320 px;
 - the privacy and educational disclaimers are visible and accurate.

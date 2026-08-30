@@ -25,7 +25,7 @@ test('the static shell exposes every interaction hook', () => {
     'searchResults', 'themeToggle', 'menuToggle', 'sidebar', 'continueBtn',
     'courseOverview', 'moduleView', 'moduleContent', 'prevModule', 'nextModule',
     'markComplete', 'resetProgress', 'commandPalette', 'paletteInput',
-    'paletteResults', 'paletteClose', 'moduleGrid', 'sidebarScrim'
+    'paletteResults', 'paletteClose', 'moduleGrid', 'sidebarScrim', 'courseTime'
   ];
   for (const id of requiredIds) assert.match(html, new RegExp(`id=["']${id}["']`), `missing #${id}`);
 });
@@ -45,6 +45,14 @@ test('curriculum is broad, ordered, and structurally complete', () => {
     assert.ok(module.takeaways.length >= 3, `${module.id} needs takeaways`);
     assert.ok(module.quiz.length >= 3, `${module.id} needs a real knowledge check`);
   });
+});
+
+test('the published guided-study estimate matches all module durations', () => {
+  const course = loadCourse();
+  const minutes = course.modules.reduce((total, module) => total + Number(module.duration.match(/(\d+)\s*min/i)[1]), 0);
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.equal(minutes, 2090);
+  assert.match(html, /id="courseTime">34h 50m<\/strong><span>guided study time/);
 });
 
 test('every quiz has valid choices, one in-range answer, and an explanation', () => {
@@ -73,7 +81,8 @@ test('the requested concepts appear in substantive curriculum content', () => {
     'cross-entropy', 'backpropagation', 'adamw', 'distillation', 'cosine', 'bm25',
     'reranking', 'flashattention', 'numa', 'roofline', 'docker compose',
     'open webui', 'reverse proxy', 'least privilege', 'hugging face', 'deepseek',
-    'oh my pi', 'safetensors', 'approval mode', 'remote code'
+    'oh my pi', 'safetensors', 'approval mode', 'remote code',
+    'direct prompt injection', 'indirect prompt injection', 'jailbreak', 'egress allowlist'
   ];
   for (const topic of topics) assert.ok(text.includes(topic), `missing topic: ${topic}`);
 });
@@ -161,6 +170,56 @@ test('module one explains prefill and decode before tracing the pipeline', () =>
   assert.match(primerText, /kv cache[^.]{0,160}(key|value|attention)/);
 });
 
+test('temperature is defined before first use and then taught with visible probabilities', () => {
+  const course = loadCourse();
+  const first = course.modules.find((module) => module.id === 'mental-model');
+  const sampling = course.modules.find((module) => module.id === 'sampling');
+  const firstPrimer = JSON.stringify(first.sections[0]).toLowerCase();
+  const temperatureLesson = JSON.stringify(sampling.sections.find((section) => section.id === 'logits')).toLowerCase();
+  const firstTrace = JSON.stringify(first.sections.find((section) => section.id === 'pipeline').diagram.example).toLowerCase();
+
+  assert.match(firstPrimer, /temperature[^.]{0,180}(probabilit|highest-scoring)/);
+  assert.match(firstPrimer, /not physical heat/);
+  for (const value of ['0.665', '0.245', '0.090', '0.867', '0.117', '0.016', '0.506', '0.307', '0.186']) {
+    assert.ok(temperatureLesson.includes(value), `temperature example must include ${value}`);
+  }
+  assert.match(temperatureLesson, /division by zero is undefined/);
+  assert.match(firstTrace, /special request for greedy selection/);
+  assert.match(firstTrace, /api contract/);
+});
+
+test('recurring terms are explained at or before their first important use', () => {
+  const course = loadCourse();
+  const module = (id) => course.modules.find((candidate) => candidate.id === id);
+  assert.match(JSON.stringify(module('mental-model').sections[0]).toLowerCase(), /context window[^.]{0,180}(maximum|model-visible)/);
+  assert.match(JSON.stringify(module('mental-model').sections.find((section) => section.id === 'pipeline')).toLowerCase(), /parametric knowledge[^.]{0,180}statistical/);
+  assert.match(JSON.stringify(module('attention').sections.find((section) => section.id === 'math')).toLowerCase(), /softmax[^.]{0,180}(nonnegative|sum|total)/);
+  assert.match(JSON.stringify(module('serving').sections.find((section) => section.id === 'api')).toLowerCase(), /tool call[^.]{0,220}(structured|proposal)/);
+  assert.match(JSON.stringify(module('operations').sections.find((section) => section.id === 'bench')).toLowerCase(), /seed[^.]{0,220}pseudorandom/);
+  assert.match(JSON.stringify(module('reasoning-custom').sections.find((section) => section.id === 'types')).toLowerCase(), /custom model[^.]{0,220}(adapted|fine-tuning|distillation)/);
+});
+
+test('prompt injection safety distinguishes attacks and demonstrates enforced controls', () => {
+  const agents = loadCourse().modules.find((module) => module.id === 'agents');
+  assert.deepEqual(Array.from(agents.sections, (section) => section.id).slice(0, 5), ['primer', 'loops', 'rag', 'prompt-injection', 'security']);
+  const primer = JSON.stringify(agents.sections[0]).toLowerCase();
+  const injection = agents.sections.find((section) => section.id === 'prompt-injection');
+  const security = agents.sections.find((section) => section.id === 'security');
+  const text = `${primer} ${JSON.stringify(injection)} ${JSON.stringify(security)}`.toLowerCase();
+
+  for (const concept of [
+    'direct prompt injection', 'indirect prompt injection', 'jailbreak', 'not the same as sql',
+    '../.env', 'evil.example', 'least privilege', 'egress', 'no universal prompt-only defense',
+    'skill.md', 'mcp', 'cannot override', 'cannot grant itself permission'
+  ]) assert.ok(text.includes(concept), `prompt-injection lesson missing ${concept}`);
+
+  assert.equal(injection.diagram.example.steps.length, 6);
+  const trace = JSON.stringify(injection.diagram.example).toLowerCase();
+  assert.match(trace, /secret_bytes_read=0/);
+  assert.match(trace, /outbound_requests=0/);
+  assert.match(trace, /decision=deny/);
+});
+
 test('important acronyms are expanded where they are first taught', () => {
   const course = loadCourse();
   const primerText = Object.fromEntries(course.modules.map((module) => [module.id, JSON.stringify(module.sections[0]).toLowerCase()]));
@@ -209,7 +268,7 @@ test('every formal equation has a spoken reading, symbol key, dimensional check,
 
 test('every process diagram has enough labelled blocks for guided interaction', () => {
   const diagrams = loadCourse().modules.flatMap((module) => module.sections.map((section) => section.diagram).filter(Boolean));
-  assert.ok(diagrams.length >= 20);
+  assert.ok(diagrams.length >= 21);
   for (const diagram of diagrams) {
     assert.ok(diagram.steps.length >= 4, `${diagram.title} needs a meaningful flow`);
     for (const step of diagram.steps) {
@@ -235,7 +294,7 @@ test('every animated block traces practical input through a change to measured o
       assert.match(`${step.input} ${step.output}`, /[=:→\[\]{},0-9]/, `${diagram.title} step ${index} needs visible data, not only prose`);
     });
   }
-  assert.ok(traceSteps >= 104, 'expected a concrete trace for every animated block');
+  assert.ok(traceSteps >= 110, 'expected a concrete trace for every animated block');
 });
 
 test('module summaries use plain outcomes instead of unexplained specialist shorthand', () => {
