@@ -33,6 +33,13 @@ test('term tables become stacked definitions on narrow phones', () => {
   assert.match(phoneRules, /content:attr\(data-label\)/);
 });
 
+test('hosting command examples remain readable on narrow phones and in print', () => {
+  assert.match(css, /\.command-example pre \{[^}]+overflow-x:auto/);
+  assert.match(css, /\.command-example code \{[^}]+white-space:pre/);
+  assert.match(css, /@media \(max-width:560px\)[\s\S]+\.command-example code \{ font-size:10\.5px/);
+  assert.match(css, /@media print[\s\S]+\.command-example code \{[^}]+white-space:pre-wrap/);
+});
+
 test('flow diagrams have guided animation, controls, and a reduced-motion path', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   assert.match(app, /class=\"btn ghost diagram-play\"/);

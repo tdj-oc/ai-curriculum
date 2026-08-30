@@ -841,6 +841,10 @@ html[data-theme='light'] .primer-section .table-wrap { background:#ffffff8c; }
 }
 .diagram-key li.is-active .diagram-key-number { border-color:var(--lime); background:var(--lime); color:#07100b; }
 .diagram-key li.is-complete .diagram-key-number { border-color:#72dce670; }
+.command-example { min-width:0; margin:20px 0; overflow:hidden; border:1px solid var(--line); border-radius:11px; background:#050708; box-shadow:0 14px 34px #00000018; }
+.command-example figcaption { padding:10px 14px; border-bottom:1px solid #ffffff10; color:var(--cyan); background:#ffffff04; font:10px/1.45 var(--mono); text-transform:uppercase; letter-spacing:.07em; }
+.command-example pre { max-width:100%; margin:0; padding:16px; overflow-x:auto; overscroll-behavior-inline:contain; -webkit-overflow-scrolling:touch; }
+.command-example code { display:block; width:max-content; min-width:100%; padding:0; color:var(--lime); background:none; font:12px/1.65 var(--mono); white-space:pre; }
 @keyframes diagramFlow { to { stroke-dashoffset:-32; } }
 @keyframes buildingBlockPulse { 50% { transform:scale(1.025); } }
 @keyframes diagramDataIn { from { opacity:.35; transform:translateY(5px); } }
@@ -853,6 +857,8 @@ html[data-theme='light'] .notation-example { background:linear-gradient(110deg,#
 html[data-theme='light'] .notation-section { border-color:#6c934d20; background:linear-gradient(135deg,#86b84b0c,#4baeb408); }
 html[data-theme='light'] .diagram-example { border-color:#1877841a; background:linear-gradient(135deg,#4baeb40a,#86b84b0b); }
 html[data-theme='light'] .diagram-data-cell { border-color:#18352b12; background:#ffffff9c; }
+html[data-theme='light'] .command-example { border-color:#173a311c; background:#f5f8f4; }
+html[data-theme='light'] .command-example figcaption { border-color:#173a3115; background:#1c766307; }
 
 @media (max-width:760px) {
   .diagram-example-heading { display:block; }
@@ -864,6 +870,10 @@ html[data-theme='light'] .diagram-data-cell { border-color:#18352b12; background
 }
 
 @media (max-width:560px) {
+  .command-example { margin-inline:-2px; border-radius:9px; }
+  .command-example figcaption { padding:9px 11px; }
+  .command-example pre { padding:13px 11px; }
+  .command-example code { font-size:10.5px; line-height:1.6; }
   .equation-card header { display:block; }
   .equation-card header span { display:block; }
   .equation-card header span + span { margin-top:4px; }
@@ -911,6 +921,9 @@ html[data-theme='light'] .diagram-data-cell { border-color:#18352b12; background
 @media print {
   .diagram-play,.diagram-instruction,.diagram-progress { display:none !important; }
   .flow-ready .diagram-node,.flow-ready .diagram-edge,.flow-ready .diagram-edge-label,.flow-ready .diagram-key li { opacity:1 !important; animation:none !important; transform:none !important; }
+  .command-example { break-inside:avoid; box-shadow:none; }
+  .command-example pre { overflow:visible; white-space:pre-wrap; }
+  .command-example code { width:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
 }
 
 @media (prefers-reduced-motion:reduce) {

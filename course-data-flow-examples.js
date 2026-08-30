@@ -49,6 +49,18 @@
     ]
   });
 
+  attach('runtimes', 'hosting-layers', {
+    scenario: 'Priya sends one invoice question through Open WebUI to a loopback Ollama service; each block shows the exact data it owns.',
+    order: [0, 1, 2, 3, 4],
+    steps: [
+      { input: 'Priya types: “Add invoice lines 19.50 and 4.25.”', action: 'The browser captures the text and submits it through the signed-in Open WebUI session.', output: 'UI event={conversation_id:“c17”, text:“Add invoice lines 19.50 and 4.25.”}', note: 'The browser is a client. It collects user input but does not load model weights or generate tokens.' },
+      { input: 'user=priya; conversation=c17; selected model=local-small', action: 'Open WebUI checks the account and conversation settings, stores permitted history, and selects the configured provider.', output: 'provider=ollama-local; history_messages=1; account_allowed=true', note: 'The UI owns accounts and history; those records can remain in its persistent data volume.' },
+      { input: 'provider=ollama-local; message text; stream=false', action: 'The provider connector constructs a typed JSON request and sends it to the private Ollama API address.', output: 'POST http://ollama:11434/api/chat {model:“local-small”,messages:[…]}', note: 'The API boundary is observable: route, status, size, and timing can be checked before inspecting model quality.' },
+      { input: 'model=local-small; prompt text=37 characters', action: 'Ollama applies the chat template, tokenizes the message, runs model calculations, and chooses output tokens.', output: 'message.content=“23.75”; prompt_eval_count=18; eval_count=4', note: 'The runtime owns model execution. Docker may contain this process, but Docker never chooses the answer token.' },
+      { input: 'HTTP 200; content=“23.75”; input tokens=18; output tokens=4', action: 'Open WebUI associates the response with conversation c17 and the browser renders the returned content.', output: 'screen={conversation:“c17”, assistant_text:“23.75”, status:“complete”}', note: 'A displayed answer proves transport succeeded, not that arithmetic is correct; client validation remains necessary.' }
+    ]
+  });
+
   attach('serving', 'routing', {
     scenario: 'A private arithmetic request is admitted by a gateway and streamed from a local model server.',
     order: [0, 1, 2, 3],
@@ -262,5 +274,5 @@
       });
     });
   });
-  if (diagramCount !== 19) throw new Error('Expected practical traces for 19 diagrams; found ' + diagramCount);
+  if (diagramCount !== 20) throw new Error('Expected practical traces for 20 diagrams; found ' + diagramCount);
 }());

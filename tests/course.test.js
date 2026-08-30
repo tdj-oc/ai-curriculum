@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 
 function loadCourse() {
   const sandbox = { window: {} };
-  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js']) {
+  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js']) {
     const source = fs.readFileSync(path.join(root, filename), 'utf8');
     vm.runInNewContext(source, sandbox, { filename });
   }
@@ -71,7 +71,8 @@ test('the requested concepts appear in substantive curriculum content', () => {
     'recall', 'reasoning', 'thinking', 'lora', 'custom model', 'checksum',
     'troubleshooting', 'recall@k', 'mixture-of-experts', 'multimodal', 'capstone',
     'cross-entropy', 'backpropagation', 'adamw', 'distillation', 'cosine', 'bm25',
-    'reranking', 'flashattention', 'numa', 'roofline'
+    'reranking', 'flashattention', 'numa', 'roofline', 'docker compose',
+    'open webui', 'reverse proxy', 'least privilege'
   ];
   for (const topic of topics) assert.ok(text.includes(topic), `missing topic: ${topic}`);
 });
@@ -97,7 +98,8 @@ test('application selectors and script order agree with the static shell', () =>
   for (const id of new Set(ids)) assert.match(html, new RegExp(`id=["']${id}["']`), `app.js expects missing #${id}`);
   assert.ok(html.indexOf('course-data.js') < html.indexOf('course-data-practical.js'));
   assert.ok(html.indexOf('course-data-practical.js') < html.indexOf('course-data-advanced.js'));
-  assert.ok(html.indexOf('course-data-advanced.js') < html.indexOf('course-data-primers.js'));
+  assert.ok(html.indexOf('course-data-advanced.js') < html.indexOf('course-data-hosting-labs.js'));
+  assert.ok(html.indexOf('course-data-hosting-labs.js') < html.indexOf('course-data-primers.js'));
   assert.ok(html.indexOf('course-data-primers.js') < html.indexOf('course-data-math-notes.js'));
   assert.ok(html.indexOf('course-data-math-notes.js') < html.indexOf('course-data-flow-examples.js'));
   assert.ok(html.indexOf('course-data-flow-examples.js') < html.indexOf('app.js'));
@@ -183,7 +185,7 @@ test('every formal equation has a spoken reading, symbol key, dimensional check,
 
 test('every process diagram has enough labelled blocks for guided interaction', () => {
   const diagrams = loadCourse().modules.flatMap((module) => module.sections.map((section) => section.diagram).filter(Boolean));
-  assert.ok(diagrams.length >= 19);
+  assert.ok(diagrams.length >= 20);
   for (const diagram of diagrams) {
     assert.ok(diagram.steps.length >= 4, `${diagram.title} needs a meaningful flow`);
     for (const step of diagram.steps) {
@@ -209,5 +211,53 @@ test('every animated block traces practical input through a change to measured o
       assert.match(`${step.input} ${step.output}`, /[=:→\[\]{},0-9]/, `${diagram.title} step ${index} needs visible data, not only prose`);
     });
   }
-  assert.ok(traceSteps >= 99, 'expected a concrete trace for every animated block');
+  assert.ok(traceSteps >= 104, 'expected a concrete trace for every animated block');
+});
+
+test('module summaries use plain outcomes instead of unexplained specialist shorthand', () => {
+  const course = loadCourse();
+  const forbidden = /\b(?:dtype|prefill|logits|kv cache|gguf|gptq|awq|exl2|rag|mcp|numa|roofline|backpropagation|quantization)\b/i;
+  for (const module of course.modules) {
+    assert.doesNotMatch(module.summary, forbidden, `${module.id} summary should be beginner-readable`);
+    assert.ok(module.summary.split(/\s+/).length <= 34, `${module.id} summary should stay direct`);
+  }
+  assert.equal(course.modules.find((module) => module.id === 'tensors').summary, 'See how models store numbers in lists and grids, and how their sizes and number formats decide which calculations work and fit in memory.');
+});
+
+test('hosting lessons are ordered, runnable after substitution, and explicit about product roles', () => {
+  const course = loadCourse();
+  const runtimes = course.modules.find((module) => module.id === 'runtimes');
+  const firstRun = course.modules.find((module) => module.id === 'first-local-model');
+  const ids = firstRun.sections.map((section) => section.id);
+  const expectedOrder = [
+    'primer', 'prerequisites', 'hosting-safety-contract', 'runtime-artifact', 'conversation',
+    'ollama-hosting-lab', 'llama-cpp-hosting-lab', 'open-webui-compose-lab',
+    'vllm-other-hosting-paths', 'hosting-operations-checklist', 'first-lab'
+  ];
+  expectedOrder.forEach((id, index) => assert.equal(ids[index], id, `hosting lesson order should introduce ${id} at step ${index}`));
+
+  const text = JSON.stringify({ runtimes, firstRun }).toLowerCase();
+  for (const required of [
+    'docker compose up -d', '127.0.0.1:11434:11434', '127.0.0.1:3000:8080',
+    '/api/chat', '/v1/chat/completions', 'ghcr.io/ggml-org/llama.cpp',
+    'ghcr.io/open-webui/open-webui', 'vllm/vllm-openai', 'host.docker.internal'
+  ]) assert.ok(text.includes(required), `hosting lab missing ${required}`);
+  assert.match(text, /open webui[^.]{0,180}(not the model runtime|does not calculate|not an inference engine)/);
+  assert.match(text, /docker[^.]{0,160}(never predicts|does not run model|not a virtual machine)/);
+});
+
+test('hosting examples fail closed and explain security and data-loss boundaries', () => {
+  const firstRun = loadCourse().modules.find((module) => module.id === 'first-local-model');
+  const text = JSON.stringify(firstRun).toLowerCase();
+  const commands = firstRun.sections.flatMap((section) => [...String(section.body || '').matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g)].map((match) => match[1])).join('\n');
+  for (const safeguard of [
+    'learning deployments', 'no authentication', 'loopback', 'reverse proxy', 'authentication',
+    'authorization', 'firewall', 'rate limits', 'least privilege', 'docker socket',
+    'read-only', 'secret manager', 'persistent-data deletion', 'human review', 'rollback'
+  ]) assert.ok(text.includes(safeguard), `hosting security guidance missing ${safeguard}`);
+  assert.ok(text.includes('docker compose down preserves named volumes'));
+  assert.ok(text.includes('adding -v'));
+  assert.doesNotMatch(text, /webui_auth(?:=|:\s*)false/);
+  assert.doesNotMatch(commands, /-p (?:3000|8080|11434):/i, 'published learning ports must include an explicit loopback address');
+  assert.doesNotMatch(commands, /--privileged(?:\s|&lt;)/i, 'learning commands must not grant privileged mode');
 });

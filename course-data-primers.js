@@ -174,7 +174,7 @@
     },
     runtimes: {
       title: 'Files do not run themselves',
-      body: '<p>A <strong>model artifact</strong> is a collection of learned tensors and metadata. A <strong>runtime</strong> or inference engine loads that artifact, chooses a hardware <strong>backend</strong>, allocates memory, schedules kernels, implements tokenization/sampling, and may expose an API. The file format and runtime are separate compatibility decisions.</p><p>A <strong>kernel</strong> is the low-level implementation of one operation for particular hardware and numeric formats. A model can parse successfully yet fail or run slowly because a backend lacks an optimized kernel for its architecture or quantization.</p>',
+      body: '<p>A <strong>model artifact</strong> is a collection of learned tensors and metadata. A <strong>runtime</strong> or inference engine loads that artifact, chooses a hardware <strong>backend</strong>, allocates memory, schedules kernels, implements tokenization/sampling, and may expose an API. The file format and runtime are separate compatibility decisions.</p><p>A <strong>kernel</strong> is the low-level implementation of one operation for particular hardware and numeric formats. A model can parse successfully yet fail or run slowly because a backend lacks an optimized kernel for its architecture or quantization.</p><p>A <strong>container</strong> is an isolated operating-system process plus a packaged filesystem, commonly started from a Docker image. A <strong>web user interface</strong> is a browser-facing client, while a <strong>gateway</strong> applies shared routing and policy. These layers can be combined, but they are not synonyms for the runtime that performs model calculations.</p>',
       terms: [
         ['Model artifact', 'Versioned weight tensors plus configuration/tokenizer/template metadata.', 'A GGUF file or a safetensors checkpoint directory.'],
         ['Runtime / inference engine', 'Software that turns an artifact and request into executed tensor operations and tokens.', 'llama.cpp, vLLM, MLX, or a Transformers/PyTorch stack.'],
@@ -184,7 +184,11 @@
         ['Memory mapping', 'Mapping a file into virtual memory so pages load on demand instead of copying the whole file first.', 'Fast startup can still incur later page faults.'],
         ['Server', 'A long-lived runtime process accepting requests from clients.', 'An HTTP process holding weights resident in VRAM.'],
         ['llama.cpp / Ollama', 'Portable low-level inference project / higher-level local model management and API experience.', 'Both can run supported local models but expose different control surfaces.'],
-        ['vLLM / MLX', 'GPU-serving-oriented engine / Apple-silicon array and model framework.', 'Choose based on workload and hardware rather than name recognition.']
+        ['vLLM / MLX', 'GPU-serving-oriented engine / Apple-silicon array and model framework.', 'Choose based on workload and hardware rather than name recognition.'],
+        ['Docker image / container', 'Versioned packaged filesystem / one running isolated process created from that image.', 'Start an Open WebUI container from a pinned image.'],
+        ['Docker Compose', 'A declarative file and command for running related containers, networks, volumes, and settings.', 'Describe separate Ollama and Open WebUI services in compose.yaml.'],
+        ['Web UI / Open WebUI', 'Browser-facing user interface / one project that connects chat users to model providers.', 'The UI forwards a message to Ollama; it does not calculate the model output itself.'],
+        ['Gateway / LiteLLM', 'Policy-routing layer / one gateway and client project supporting many model backends.', 'Authenticate and route an approved request to a local server.']
       ]
     },
     serving: {
@@ -278,7 +282,7 @@
     },
     'first-local-model': {
       title: 'The pieces required for a first local run',
-      body: '<p>An <strong>instruct model artifact</strong> combines weights with configuration and tokenizer/template metadata intended for task following. A <strong>runtime</strong> loads it and selects CPU or accelerator kernels. A <strong>quantized</strong> artifact uses compressed numerical weights so the model needs less memory.</p><p>Safe setup also needs artifact identity: a version/revision, license, expected digest, and trusted source. A <strong>chat template</strong> must match training. Binding a server to <strong>loopback</strong> keeps it reachable only from the same machine unless explicitly exposed.</p>',
+      body: '<p>An <strong>instruct model artifact</strong> combines weights with configuration and tokenizer/template metadata intended for task following. A <strong>runtime</strong> loads it and selects CPU or accelerator kernels. A <strong>quantized</strong> artifact uses compressed numerical weights so the model needs less memory.</p><p>Safe setup also needs artifact identity: a version/revision, license, expected digest, and trusted source. A <strong>chat template</strong> must match training. Binding a server to <strong>loopback</strong> keeps it reachable only from the same machine unless explicitly exposed.</p><p>A <strong>port</strong> is a numbered network entry point. A Docker <strong>volume</strong> preserves data outside a replaceable container. An <strong>environment variable</strong> supplies a named setting to a process. A <strong>reverse proxy</strong> is a controlled front door that can add encrypted transport, authentication, limits, and routing before a private model service.</p>',
       terms: [
         ['Instruct model', 'A model adapted for following commands or chat interactions.', 'Choose this rather than a raw base model for a first assistant.'],
         ['Artifact', 'Exact files and metadata loaded by the runtime.', 'Weights + tokenizer + config + chat template.'],
@@ -288,7 +292,18 @@
         ['OS / architecture', 'Operating system / processor instruction-set family targeted by software.', 'Linux on x86-64 versus macOS on ARM64 needs different binaries.'],
         ['Chat template', 'Serialization rules converting roles/messages into model tokens.', 'Adds system, user, assistant, and end-of-turn markers.'],
         ['Digest / SHA-256', 'A cryptographic fingerprint / one specific digest algorithm.', 'Compare local bytes with an authenticated publisher manifest.'],
-        ['Loopback / LAN', 'Same-host-only network interface / local area network connecting nearby machines.', '127.0.0.1 is loopback; exposing to a LAN requires authentication and firewall policy.']
+        ['Loopback / LAN', 'Same-host-only network interface / local area network connecting nearby machines.', '127.0.0.1 is loopback; exposing to a LAN requires authentication and firewall policy.'],
+        ['Port / bind address', 'Numbered network entry point / the interface address on which a server accepts connections.', '127.0.0.1:11434 means Ollama on loopback port 11434.'],
+        ['Docker image / container', 'Packaged program filesystem / one running process instance created from it.', 'An Open WebUI image becomes a named running container.'],
+        ['Volume', 'Docker-managed persistent storage whose lifetime is separate from one container.', 'Keep model downloads or chat history when a container is replaced.'],
+        ['Environment variable', 'Named configuration value supplied to a process at startup.', 'OLLAMA_BASE_URL tells Open WebUI where its Ollama API lives.'],
+        ['Web UI / Open WebUI', 'Human-facing browser interface / a project that connects to model APIs.', 'Type a chat message in a browser while Ollama performs model inference.'],
+        ['Reverse proxy / TLS', 'Front-door server / Transport Layer Security: controlled routing and encrypted network transport.', 'Authenticate and encrypt a shared service without exposing the raw model port.'],
+        ['Secret', 'Credential or cryptographic value whose disclosure grants access or weakens protection.', 'Keep an API key out of Git, prompts, logs, and a shared shell history.'],
+        ['Least privilege', 'Grant only the minimum files, devices, network access, and actions required.', 'Mount a model directory read-only and never mount the Docker control socket into a UI.'],
+        ['Firewall / allowlist', 'Network filter / an explicit list of identities, addresses, or actions that are permitted.', 'Reject traffic that did not arrive through the approved private route.'],
+        ['Rate limit', 'Maximum accepted request count or work over a period of time.', 'Allow one user 30 chat starts per minute, then reject excess work.'],
+        ['Bind mount', 'A host file or directory made visible at a chosen path inside a container.', 'Expose ./models inside a container as /models:ro, where ro means read-only.']
       ]
     },
     'artifacts-drivers-troubleshooting': {

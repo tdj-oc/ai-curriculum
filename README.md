@@ -26,13 +26,14 @@ The checks validate JavaScript syntax, the curriculum schema, unique navigation 
 - `course-data.js` — core curriculum from tensor math through customization
 - `course-data-practical.js` — setup, diagnosis, evaluation, architecture families, and capstone modules
 - `course-data-advanced.js` — training math, end-to-end RAG, and performance engineering
+- `course-data-hosting-labs.js` — security-conscious native, Docker, Compose, Ollama, llama.cpp, Open WebUI, and vLLM walkthroughs
 - `course-data-primers.js` — term-first primers loaded before every module’s deeper lessons
 - `course-data-math-notes.js` — notation primers plus spoken, symbol-level, shape/unit, and worked-example guides for every equation
 - `course-data-flow-examples.js` — concrete input, transformation, output, and interpretation data for every animated diagram step
 - `app.js` — rendering, navigation, search, progress, quizzes, diagrams, and calculators
 - `tests/` — dependency-free Node test suite
 
-The curriculum includes prefill/decode math, KV cache, context and recall, quantization, hardware and runtimes, LiteLLM-style routing, reasoning models, LoRA/customization, agent harnesses, interaction types, `AGENTS.md`, skills, commands, MCP, safe model acquisition, troubleshooting, evaluation, MoE/multimodal systems, and an end-to-end capstone. Every module begins with a term-and-acronym primer, then builds into practical examples and a knowledge check. Mathematical notation is introduced before use and every formal equation can be expanded into a spoken reading, symbol key, shape/unit check, and numeric example. Flow diagrams autoplay once when scrolled into view, include pause/replay controls, and trace concrete data through input → transformation → output at every block. The numbered static view retains every example result, while reduced-motion mode becomes a manual step-through.
+The curriculum includes prefill/decode math, KV cache, context and recall, quantization, hardware and runtimes, native and Docker hosting with Ollama, llama.cpp, Open WebUI, and vLLM, LiteLLM-style routing, reasoning models, LoRA/customization, agent harnesses, interaction types, `AGENTS.md`, skills, commands, MCP, safe model acquisition, troubleshooting, evaluation, MoE/multimodal systems, and an end-to-end capstone. Every module begins with a term-and-acronym primer, then builds into practical examples and a knowledge check. Mathematical notation is introduced before use and every formal equation can be expanded into a spoken reading, symbol key, shape/unit check, and numeric example. Flow diagrams autoplay once when scrolled into view, include pause/replay controls, and trace concrete data through input → transformation → output at every block. The numbered static view retains every example result, while reduced-motion mode becomes a manual step-through.
 
 Progress and theme preferences use browser `localStorage`. There are no accounts, analytics, network calls, or remote fonts. Serving over HTTP with `npm run dev` is recommended because some browsers restrict persistence for pages opened directly with `file://`.
 

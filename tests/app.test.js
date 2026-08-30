@@ -84,6 +84,7 @@ test('diagram rendering binds concrete data and respects branch-aware trace orde
   const traceSandbox = { window: {} };
   for (const filename of [
     'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
+    'course-data-hosting-labs.js',
     'course-data-primers.js', 'course-data-math-notes.js',
     'course-data-flow-examples.js', 'app.js'
   ]) {
