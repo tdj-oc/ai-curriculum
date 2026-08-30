@@ -27,8 +27,8 @@ test('agent guidance shares one canonical project contract', () => {
   assert.match(agents, /Do not commit, push.*unless the user explicitly asks/s);
 });
 
-test('both project skills have valid minimal frontmatter and supporting resources', () => {
-  for (const name of ['manage-ai-curriculum', 'audit-ai-curriculum-personas']) {
+test('project skills have valid minimal frontmatter and supporting resources', () => {
+  for (const name of ['manage-ai-curriculum', 'audit-ai-curriculum-personas', 'validate-ai-curriculum-browser']) {
     const skill = fs.readFileSync(path.join(skillsRoot, name, 'SKILL.md'), 'utf8');
     assert.match(skill, new RegExp('^---\\nname: ' + name + '\\ndescription: [^\\n]{40,}\\n---'));
     assert.doesNotMatch(skill, /TODO/);
@@ -37,6 +37,7 @@ test('both project skills have valid minimal frontmatter and supporting resource
 
   assert.equal(fs.existsSync(path.join(skillsRoot, 'manage-ai-curriculum', 'references', 'site-architecture.md')), true);
   assert.equal(fs.existsSync(path.join(skillsRoot, 'audit-ai-curriculum-personas', 'references', 'personas.md')), true);
+  assert.equal(fs.existsSync(path.join(skillsRoot, 'validate-ai-curriculum-browser', 'references', 'browser-matrix.md')), true);
   assert.equal(fs.existsSync(searchScript), true);
 });
 
@@ -46,17 +47,30 @@ test('persona search loads the full course and returns relevant section evidence
 
   assert.equal(report.persona.id, 'security-reviewer');
   assert.deepEqual(report.searchedFiles, [
+    'persona-data.js',
     'course-data.js',
     'course-data-practical.js',
     'course-data-advanced.js',
     'course-data-hosting-labs.js',
     'course-data-primers.js',
     'course-data-math-notes.js',
-    'course-data-flow-examples.js'
+    'course-data-flow-examples.js',
+    'course-data-resources.js'
   ]);
   assert.ok(report.matches.length >= 3);
   assert.ok(report.matches.some((match) => match.moduleId === 'first-local-model'));
   assert.ok(report.matches.every((match) => match.sectionId && match.excerpt.length >= 80));
+});
+
+test('shared persona search includes learner and professional lenses from browser data', async () => {
+  const { searchCourse } = await import(pathToFileURL(searchScript).href);
+  const product = searchCourse({ root, persona: 'product-manager', query: 'latency release', limit: 4 });
+  const teenager = searchCourse({ root, persona: 'teen', query: 'temperature probability', limit: 4 });
+
+  assert.equal(product.persona.name, 'Product manager');
+  assert.equal(teenager.persona.id, 'teenager');
+  assert.ok(product.matches.some((match) => match.moduleId === 'local-service-capstone' || match.moduleId === 'evaluation-regressions'));
+  assert.ok(teenager.matches.some((match) => match.moduleId === 'sampling' || match.moduleId === 'mental-model'));
 });
 
 test('publication plan chooses Pages without silently enabling a deployment', () => {

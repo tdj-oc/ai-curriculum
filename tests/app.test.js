@@ -92,7 +92,7 @@ test('diagram rendering binds concrete data and respects branch-aware trace orde
     'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js',
     'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'app.js'
+    'course-data-flow-examples.js', 'course-data-resources.js', 'app.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), traceSandbox, { filename });
   }
@@ -113,7 +113,7 @@ test('lesson routes move from terms through lessons, quiz, and the next module',
   for (const filename of [
     'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'app.js'
+    'course-data-flow-examples.js', 'course-data-resources.js', 'app.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), routeSandbox, { filename });
   }
@@ -143,4 +143,31 @@ test('lesson routes move from terms through lessons, quiz, and the next module',
   const priorQuiz = internals.adjacentCourseStep(second, Array.from(internals.moduleSteps(second))[0], -1);
   assert.equal(priorQuiz.module.id, first.id);
   assert.equal(priorQuiz.step.type, 'quiz');
+});
+
+test('lesson shortcuts require a deliberate modifier chord and preserve browser history keys', () => {
+  const shortcutDirection = sandbox.window.LOCAL_AI_COURSE_INTERNALS.lessonShortcutDirection;
+  const shortcut = (key, overrides = {}) => shortcutDirection({
+    key,
+    altKey: true,
+    shiftKey: true,
+    ctrlKey: false,
+    metaKey: false,
+    repeat: false,
+    ...overrides
+  });
+
+  assert.equal(shortcut('ArrowLeft'), -1);
+  assert.equal(shortcut('ArrowRight'), 1);
+  assert.equal(shortcut('ArrowLeft', { shiftKey: false }), 0, 'Alt+Left remains available for browser history');
+  assert.equal(shortcut('ArrowRight', { repeat: true }), 0, 'holding the chord must not skip several lessons');
+  assert.equal(shortcut('ArrowRight', { metaKey: true }), 0);
+});
+
+test('shortcut labels match the learner operating system without changing the keys', () => {
+  const labels = sandbox.window.LOCAL_AI_COURSE_INTERNALS.platformShortcutLabels;
+  assert.deepEqual({ ...labels('Win32', 0) }, { command: 'Ctrl K', alternate: 'Alt' });
+  assert.deepEqual({ ...labels('Linux x86_64', 0) }, { command: 'Ctrl K', alternate: 'Alt' });
+  assert.deepEqual({ ...labels('MacIntel', 0) }, { command: '⌘ K', alternate: 'Option' });
+  assert.deepEqual({ ...labels('iPhone', 5) }, { command: '⌘ K', alternate: 'Option' });
 });

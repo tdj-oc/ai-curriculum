@@ -14,12 +14,18 @@ Read **references/personas.md** and choose the persona named by the user. If non
 Available IDs are:
 
 - first-time-learner
+- teenager
+- university-student
+- software-engineer
 - local-ai-operator
 - security-reviewer
 - agent-builder
 - systems-learner
+- product-manager
 - accessible-mobile-learner
 - instructor-editor
+
+The browser offers ten selectable learning lenses. `accessible-mobile-learner` is an audit-only lens because accessibility is a requirement for every path, not a mode learners should have to opt into. “Full course — no learning lens” is the browser default and is not a persona: it retains all modules and full explanations.
 
 Do not invent demographic traits. A persona is a set of goals, prior knowledge, constraints, and questions.
 

@@ -13,59 +13,10 @@ const courseFiles = [
   'course-data-hosting-labs.js',
   'course-data-primers.js',
   'course-data-math-notes.js',
-  'course-data-flow-examples.js'
+  'course-data-flow-examples.js',
+  'course-data-resources.js'
 ];
-
-const personas = {
-  'first-time-learner': {
-    name: 'First-time learner',
-    lens: 'Find definitions, plain-language explanations, concrete examples, and prerequisites before jargon.',
-    signals: ['term', 'meaning', 'concrete example', 'practical example', 'primer', 'in plain language', 'input', 'output']
-  },
-  'local-ai-operator': {
-    name: 'Local AI operator',
-    lens: 'Find runnable setup, verification, troubleshooting, cleanup, and framework trade-offs.',
-    signals: ['command', 'docker', 'ollama', 'llama.cpp', 'open webui', 'vllm', 'health', 'troubleshooting', 'cleanup']
-  },
-  'security-reviewer': {
-    name: 'Security reviewer',
-    lens: 'Find trust boundaries, provenance, network exposure, secrets, least privilege, and concrete mitigations.',
-    signals: ['security', 'checksum', 'secret', 'authentication', 'authorization', 'least privilege', 'network', 'read-only', 'prompt injection']
-  },
-  'agent-builder': {
-    name: 'Agent builder',
-    lens: 'Find clear boundaries among models, harnesses, tools, skills, commands, MCP, context, and control loops.',
-    signals: ['harness', 'tool', 'skill', 'command', 'model context protocol', 'mcp', 'context window', 'reasoning', 'approval']
-  },
-  'systems-learner': {
-    name: 'Systems learner',
-    lens: 'Find worked shapes, units, memory calculations, performance measurements, and explicit assumptions.',
-    signals: ['shape', 'unit', 'memory', 'bandwidth', 'latency', 'tokens per second', 'worked example', 'measure', 'estimate']
-  },
-  'accessible-mobile-learner': {
-    name: 'Accessible and mobile learner',
-    lens: 'Find keyboard, screen-reader, narrow-screen, reduced-motion, and non-visual interaction support.',
-    signals: ['mobile', 'keyboard', 'screen reader', 'reduced motion', 'pause', 'focus', 'narrow', 'accessibility']
-  },
-  'instructor-editor': {
-    name: 'Instructor and editor',
-    lens: 'Find definitions, prerequisite order, aligned practice, misconceptions, quizzes, and version-sensitive claims.',
-    signals: ['objective', 'primer', 'practical example', 'quiz', 'explanation', 'takeaway', 'prerequisite', 'version']
-  }
-};
-
-const aliases = {
-  beginner: 'first-time-learner',
-  newcomer: 'first-time-learner',
-  operator: 'local-ai-operator',
-  security: 'security-reviewer',
-  agent: 'agent-builder',
-  systems: 'systems-learner',
-  mobile: 'accessible-mobile-learner',
-  accessibility: 'accessible-mobile-learner',
-  instructor: 'instructor-editor',
-  editor: 'instructor-editor'
-};
+const personaFile = 'persona-data.js';
 
 function usage() {
   return [
@@ -80,7 +31,7 @@ function usage() {
   ].join('\n');
 }
 
-function parseArgs(argv) {
+function parseArgs(argv, catalog) {
   const options = { persona: 'first-time-learner', query: '', limit: 8, json: false, listPersonas: false };
   for (let index = 0; index < argv.length; index += 1) {
     const value = argv[index];
@@ -95,8 +46,8 @@ function parseArgs(argv) {
   if (!Number.isInteger(options.limit) || options.limit < 1 || options.limit > 50) {
     throw new Error('--limit must be an integer from 1 to 50');
   }
-  options.persona = aliases[options.persona] || options.persona;
-  if (!personas[options.persona]) {
+  options.persona = catalog.aliases[options.persona] || options.persona;
+  if (!catalog.personas[options.persona]) {
     throw new Error('Unknown persona: ' + options.persona + '. Use --list-personas.');
   }
   return options;
@@ -119,6 +70,20 @@ function loadCourse(root) {
     vm.runInNewContext(source, sandbox, { filename });
   }
   return sandbox.window.LOCAL_AI_COURSE;
+}
+
+function loadPersonaCatalog(root) {
+  const sandbox = { window: {} };
+  const source = fs.readFileSync(path.join(root, personaFile), 'utf8');
+  vm.runInNewContext(source, sandbox, { filename: personaFile });
+  const catalog = sandbox.window.AI_CURRICULUM_PERSONAS;
+  if (!catalog || !Array.isArray(catalog.profiles)) {
+    throw new Error(personaFile + ' did not define window.AI_CURRICULUM_PERSONAS.profiles.');
+  }
+  return {
+    aliases: { ...(catalog.aliases || {}) },
+    personas: Object.fromEntries(catalog.profiles.map((profile) => [profile.id, profile]))
+  };
 }
 
 function collectStrings(value, output = []) {
@@ -172,8 +137,7 @@ function excerpt(text, needles) {
   return (start > 0 ? '…' : '') + text.slice(start, end).trim() + (end < text.length ? '…' : '');
 }
 
-function search(course, personaId, query, limit) {
-  const persona = personas[personaId];
+function search(course, persona, query, limit) {
   const queryTerms = termsFor(query);
   const normalizedPhrase = normalize(query);
   const signalTerms = persona.signals.map(normalize);
@@ -189,7 +153,8 @@ function search(course, personaId, query, limit) {
         objectives: module.objectives,
         sectionGroup,
         section,
-        takeaways: module.takeaways
+        takeaways: module.takeaways,
+        resources: module.resources
       });
       const normalizedTitle = normalize(title);
       const normalizedText = normalize(text);
@@ -248,28 +213,32 @@ function renderText(report) {
 }
 
 export function searchCourse({ root, persona = 'first-time-learner', query = '', limit = 8 } = {}) {
-  const personaId = aliases[persona] || persona;
-  if (!personas[personaId]) throw new Error('Unknown persona: ' + persona + '. Use --list-personas.');
-  if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new Error('limit must be an integer from 1 to 50');
   const repositoryRoot = root ? path.resolve(root) : findRepositoryRoot(path.dirname(fileURLToPath(import.meta.url)));
+  const catalog = loadPersonaCatalog(repositoryRoot);
+  const personaId = catalog.aliases[persona] || persona;
+  const profile = catalog.personas[personaId];
+  if (!profile) throw new Error('Unknown persona: ' + persona + '. Use --list-personas.');
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new Error('limit must be an integer from 1 to 50');
   return {
-    persona: { id: personaId, name: personas[personaId].name, lens: personas[personaId].lens },
+    persona: { id: personaId, name: profile.name, lens: profile.lens },
     query,
-    searchedFiles: Array.from(courseFiles),
-    matches: search(loadCourse(repositoryRoot), personaId, query, limit)
+    searchedFiles: [personaFile, ...courseFiles],
+    matches: search(loadCourse(repositoryRoot), profile, query, limit)
   };
 }
 
 const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 if (isMain) {
   try {
-    const options = parseArgs(process.argv.slice(2));
+    const repositoryRoot = findRepositoryRoot(path.dirname(fileURLToPath(import.meta.url)));
+    const catalog = loadPersonaCatalog(repositoryRoot);
+    const options = parseArgs(process.argv.slice(2), catalog);
     if (options.help) {
       console.log(usage());
       process.exit(0);
     }
     if (options.listPersonas) {
-      for (const [id, persona] of Object.entries(personas)) {
+      for (const [id, persona] of Object.entries(catalog.personas)) {
         console.log(id + '\t' + persona.name + '\t' + persona.lens);
       }
       process.exit(0);

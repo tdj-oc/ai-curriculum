@@ -30,8 +30,16 @@
         </div>
 
         <div class="nav-progress" aria-label="Course progress">
-          <div><span>Course progress</span><strong id="navProgress">0%</strong></div>
+          <div><span id="progressLabel">Course progress</span><strong id="navProgress">0%</strong></div>
           <div class="progress-track" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress-fill" id="globalProgress" style="width: 0%"></span></div>
+        </div>
+
+        <div class="sidebar-persona">
+          <label for="personaSelectSidebar">Learning lens</label>
+          <select id="personaSelectSidebar" aria-describedby="personaSidebarSummary">
+            <option value="">Full course — no learning lens</option>
+          </select>
+          <small id="personaSidebarSummary">All 25 modules with full explanations.</small>
         </div>
 
         <nav class="course-nav" id="courseNav" aria-label="Modules"></nav>
@@ -51,8 +59,8 @@
           <div class="search-wrap">
             <label class="sr-only" for="searchInput">Search the course</label>
             <span class="search-icon" aria-hidden="true">⌕</span>
-            <input id="searchInput" type="search" aria-controls="searchResults" aria-expanded="false" autocomplete="off" placeholder="Search by a word or question…">
-            <kbd>⌘ K</kbd>
+            <input id="searchInput" type="search" aria-controls="searchResults" aria-expanded="false" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" placeholder="Search by a word or question…">
+            <kbd id="searchShortcut" aria-label="Keyboard shortcut">Ctrl K</kbd>
             <div class="search-results" id="searchResults" role="region" aria-label="Course search results" hidden></div>
           </div>
 
@@ -68,7 +76,7 @@
               <div class="hero-grid" aria-hidden="true"></div>
               <div class="hero-copy-wrap">
                 <p class="hero-kicker"><span></span> An interactive systems course</p>
-                <h1 class="hero-title" id="courseTitle">Run local AI.<br><em>Know what is happening.</em></h1>
+                <h1 class="hero-title" id="courseTitle" tabindex="-1">Run local AI.<br><em>Know what is happening.</em></h1>
                 <p class="hero-copy">Follow text as it becomes numbers, passes through an AI model, and returns as an answer. Each new term is explained before the course asks you to use it.</p>
                 <div class="hero-actions">
                   <button class="btn primary" id="continueBtn" type="button">Start with the mental model <span aria-hidden="true">→</span></button>
@@ -89,17 +97,37 @@
               </div>
             </div>
 
+            <section class="learning-path-panel" id="learningPathPanel" aria-labelledby="learningPathTitle">
+              <div class="learning-path-copy">
+                <p class="eyebrow">Choose how the course meets you</p>
+                <h2 id="learningPathTitle">Full course — no learning lens</h2>
+                <p id="learningPathSummary">Follow all 25 modules in order with every definition, example, equation, lab, and safety boundary visible.</p>
+                <p class="learning-path-assumptions" id="learningPathAssumptions">No prior artificial-intelligence knowledge is assumed.</p>
+              </div>
+              <div class="learning-path-controls">
+                <label for="personaSelect">My current goal or role</label>
+                <select id="personaSelect" aria-describedby="learningPathSummary learningPathAssumptions">
+                  <option value="">Full course — no learning lens</option>
+                </select>
+                <div class="learning-path-actions">
+                  <button class="btn ghost" id="pathToggle" type="button" hidden>Show complete course</button>
+                  <button class="btn ghost" id="detailToggle" type="button" hidden>Use full explanations</button>
+                </div>
+                <small>Your selection and progress stay only in this browser. You can change paths at any time.</small>
+              </div>
+            </section>
+
             <div class="stat-grid" aria-label="Course facts">
-              <div class="stat"><strong id="moduleCount">25</strong><span>deep modules</span></div>
-              <div class="stat"><strong id="quizCount">79</strong><span>knowledge checks</span></div>
-              <div class="stat"><strong id="courseTime">34h 50m</strong><span>guided study time</span></div>
+              <div class="stat"><strong id="moduleCount">25</strong><span id="moduleCountLabel">deep modules</span></div>
+              <div class="stat"><strong id="quizCount">79</strong><span id="quizCountLabel">knowledge checks</span></div>
+              <div class="stat"><strong id="courseTime">34h 50m</strong><span id="courseTimeLabel">guided study time</span></div>
               <div class="stat"><strong>∞</strong><span>revisits encouraged</span></div>
             </div>
 
             <section class="curriculum" id="curriculum" aria-labelledby="curriculumTitle">
               <div class="section-heading">
                 <div><p class="eyebrow">Start to finish</p><h2 id="curriculumTitle">How the whole system fits together</h2></div>
-                <p>Follow the lessons in order, beginning with definitions, or search for one idea you want to understand.</p>
+                <p id="curriculumDescription">Follow the lessons in order, beginning with definitions, or search for one idea you want to understand.</p>
               </div>
               <div class="module-grid" id="moduleGrid"></div>
             </section>
@@ -107,10 +135,10 @@
 
           <article class="module-view" id="moduleView" aria-live="polite" hidden>
             <div id="moduleContent"></div>
-            <footer class="module-footer">
-              <button class="btn ghost" id="prevModule" type="button">← Previous lesson</button>
+            <footer class="module-footer" aria-label="Lesson navigation">
+              <button class="btn ghost" id="prevModule" type="button" aria-keyshortcuts="Alt+Shift+ArrowLeft">← Previous lesson</button>
               <button class="btn primary" id="markComplete" type="button">Mark module complete</button>
-              <button class="btn ghost" id="nextModule" type="button">Next lesson →</button>
+              <button class="btn ghost" id="nextModule" type="button" aria-keyshortcuts="Alt+Shift+ArrowRight">Next lesson →</button>
             </footer>
           </article>
         </main>
@@ -134,6 +162,7 @@
     </div>
 
     <noscript><div class="noscript">This interactive course needs JavaScript enabled. Its content and progress remain entirely local to your browser.</div></noscript>
+    <script src="persona-data.js"></script>
     <script src="course-data.js"></script>
     <script src="course-data-practical.js"></script>
     <script src="course-data-advanced.js"></script>
@@ -141,6 +170,7 @@
     <script src="course-data-primers.js"></script>
     <script src="course-data-math-notes.js"></script>
     <script src="course-data-flow-examples.js"></script>
+    <script src="course-data-resources.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

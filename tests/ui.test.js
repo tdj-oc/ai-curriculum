@@ -24,6 +24,19 @@ test('mobile navigation and content have explicit small-screen behavior', () => 
   assert.match(css, /env\(safe-area-inset-bottom\)/);
   assert.match(css, /\.diagram-stage svg \{ min-width:460px; \}/);
   assert.match(css, /#markComplete \{ grid-column:1 \/ -1; grid-row:1; \}/);
+  assert.match(css, /\.learning-path-panel \{ grid-template-columns:1fr; gap:22px; \}/);
+  assert.match(css, /\.persona-example-grid \{ grid-template-columns:1fr; \}/);
+  assert.match(css, /\.sidebar-persona select,\.learning-path-controls select \{ min-height:46px; font-size:16px; \}/);
+});
+
+test('core controls use portable browser features and platform-neutral defaults', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(html, /id="searchShortcut"[^>]*>Ctrl K<\/kbd>/, 'the no-script default should suit Windows and Linux');
+  assert.match(html, /aria-keyshortcuts="Control\+K Meta\+K"/);
+  assert.match(app, /function platformShortcutLabels\(platform, maxTouchPoints\)/);
+  assert.doesNotMatch(css, /:has\(/, 'core layout and focus must not rely on relational selectors');
+  assert.match(css, /max-height:calc\(100vh - 24px\); max-height:calc\(100dvh - 24px\)/, 'dynamic viewport units need a classic fallback');
+  assert.match(css, /\.quiz-option:focus-within/);
 });
 
 test('term tables become stacked definitions on narrow phones', () => {
@@ -72,12 +85,12 @@ test('equations expose plain-language and symbol-level teaching surfaces', () =>
 test('each route renders one lesson, followed by the quiz, with compact part context', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   assert.match(app, /function renderCourseStep\(module, step\)/);
-  assert.match(app, /step\.type === 'quiz' \? renderQuiz\(module\) \+ renderTakeaways\(module\) : renderSection/);
+  assert.match(app, /step\.type === 'quiz' \? renderQuiz\(module\) \+ renderTakeaways\(module\) \+ renderResources\(module\) : renderSection/);
   assert.match(app, /#\/module\//);
   assert.match(app, /\/lesson\//);
   assert.match(app, /\/quiz/);
-  assert.match(app, /Start quiz →/);
-  assert.match(app, /Next module →/);
+  assert.match(app, /Start quiz/);
+  assert.match(app, /Next module/);
   assert.match(app, /state\.position = \{ moduleId: module\.id, stepKey: step\.key \}/);
   assert.match(app, /class="lesson-part-context"><span>Part/);
   assert.match(app, /class="lesson-progress-track" role="progressbar"/);
@@ -87,6 +100,44 @@ test('each route renders one lesson, followed by the quiz, with compact part con
   assert.match(css, /\.module-view:not\(\.is-quiz-page\) #nextModule/);
   assert.doesNotMatch(app, /function renderLessonSections/);
   assert.doesNotMatch(css, /\.lesson-group \{/);
+});
+
+test('lesson navigation resets the viewport, focuses the new heading, and exposes safe shortcuts', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /function resetRouteViewport\(focusTarget\)/);
+  assert.match(app, /root\.classList\.add\('route-scroll-reset'\)/);
+  assert.match(app, /scrollDocumentToTop\(\);[\s\S]+requestAnimationFrame[\s\S]+scrollDocumentToTop\(\)/);
+  assert.match(app, /focusTarget\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(app, /resetRouteViewport\(\$\('#lessonTitle', content\)\)/);
+  assert.match(app, /location\.hash !== '#curriculum'\) resetRouteViewport\(\$\('#courseTitle'\)\)/);
+  assert.match(html, /id="courseTitle" tabindex="-1"/);
+  assert.match(html, /id="prevModule"[^>]+aria-keyshortcuts="Alt\+Shift\+ArrowLeft"/);
+  assert.match(html, /id="nextModule"[^>]+aria-keyshortcuts="Alt\+Shift\+ArrowRight"/);
+  assert.match(css, /html\.route-scroll-reset \{ scroll-behavior:auto !important; \}/);
+  assert.match(css, /@media \(max-width:760px\)[\s\S]+\.nav-shortcut \{ display:none; \}/);
+});
+
+test('learning lenses preserve a calm, readable flow rather than adding another card grid', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(css, /\.learning-path-panel[\s\S]+radial-gradient/);
+  assert.match(css, /\.persona-recap-terms > div \{ display:grid/);
+  assert.match(app, /Full course — no learning lens/);
+  assert.match(app, /Use full explanations/);
+  assert.match(app, /Input<\/span>/);
+  assert.match(app, /Action<\/span>/);
+  assert.match(app, /Output<\/span>/);
+  assert.match(app, /Meaning<\/span>/);
+});
+
+test('optional external resources are explicit, privacy-safe, and mobile readable', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /function renderResources\(module\)/);
+  assert.match(app, /target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer"/);
+  assert.match(app, /the course does not load these pages automatically/);
+  assert.match(app, /Do not upload private course, work, or personal data/);
+  assert.match(css, /\.additional-resources li \{ display:grid/);
+  assert.match(css, /@media \(max-width:700px\)[\s\S]+\.additional-resources li \{ display:block; \}/);
+  assert.match(css, /\.additional-resources a::after \{ content:' \(' attr\(href\) '\)'/);
 });
 
 test('stylesheet remains structurally balanced', () => {

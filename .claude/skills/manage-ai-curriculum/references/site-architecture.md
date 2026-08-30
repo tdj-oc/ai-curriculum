@@ -2,20 +2,28 @@
 
 ## Runtime shape
 
-The site is static HTML, CSS, and browser JavaScript. It has no compilation step, server API, remote font, analytics request, or runtime package dependency. Browser progress and theme state stay in localStorage.
+The site is static HTML, CSS, and browser JavaScript. It has no compilation step, server API, remote font, analytics request, or runtime package dependency. Browser progress, theme, and learning-lens preferences stay in localStorage.
 
 The document loads these files in order:
 
-1. course-data.js creates window.LOCAL_AI_COURSE and the base modules.
-2. course-data-practical.js adds practical operating modules.
-3. course-data-advanced.js adds deeper math and systems modules.
-4. course-data-hosting-labs.js adds native and container hosting labs.
-5. course-data-primers.js inserts vocabulary primers at section index zero.
-6. course-data-math-notes.js enriches notation and equations.
-7. course-data-flow-examples.js attaches concrete traces to diagrams and validates them.
-8. app.js renders and operates the interface.
+1. persona-data.js defines the shared learner catalog, recommended paths, emphasis, assumptions, and practical examples.
+2. course-data.js creates window.LOCAL_AI_COURSE and the base modules.
+3. course-data-practical.js adds practical operating modules.
+4. course-data-advanced.js adds deeper math and systems modules.
+5. course-data-hosting-labs.js adds native and container hosting labs.
+6. course-data-primers.js inserts vocabulary primers at section index zero.
+7. course-data-math-notes.js enriches notation and equations.
+8. course-data-flow-examples.js attaches concrete traces to diagrams and validates them.
+9. course-data-resources.js attaches curated optional primary and official sources to each module.
+10. app.js renders and operates the interface.
 
 Tests and scripts that load the course must use the same order in a VM sandbox with a window object.
+
+## Learning-lens contract
+
+`persona-data.js` is the sole persona catalog for the browser and repository search tool. A learning lens may select a canonical subset of modules, alter emphasis, rank search results, or replace a few foundation pages with complete term recaps. It must not clone lesson bodies or create alternative progress IDs.
+
+“Full course — no learning lens” is the permanent default: every module and full explanation is visible. Changing lenses is reversible, never clears progress, stays only in local storage, and always offers a route back to the complete course and full explanations. Recommended paths preserve canonical module order. Accessibility remains universal rather than an optional selectable lens.
 
 ## Module contract
 
@@ -52,6 +60,12 @@ A section diagram defines labelled visual steps. course-data-flow-examples.js at
 - input, action, output, and interpretation text for every step.
 
 The file ends with an explicit expected diagram count. Treat that count as a deliberate review checkpoint: update it only after every new or removed diagram has a matching trace and test coverage.
+
+## Additional-resource contract
+
+`course-data-resources.js` owns one shared source catalog and maps at least two optional resources to each canonical module. Prefer original papers, standards, government guidance, official project documentation, and established educational material. Every entry states why it is useful. Validate HTTPS URLs and allowed domains; do not add affiliate links, search-result URLs, remote scripts, tracking parameters, or resources that duplicate required lesson explanations.
+
+Resources appear after a module quiz and are not prerequisites for the next module. The browser must not request an external resource until the learner activates its link. External links use no-referrer and opener protections and display a privacy/data warning.
 
 ## Interface contract
 

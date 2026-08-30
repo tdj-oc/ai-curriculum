@@ -4,12 +4,18 @@
 
   var course = window.LOCAL_AI_COURSE || { modules: [] };
   var modules = course.modules || [];
+  var personaCatalog = window.AI_CURRICULUM_PERSONAS || { groups: [], profiles: [], aliases: {} };
+  var personaProfiles = personaCatalog.profiles || [];
   var progressKey = 'local-ai-course-progress-v1';
   var themeKey = 'local-ai-course-theme-v1';
-  var state = { done: {}, answers: {}, current: null, step: null, position: null, paletteIndex: 0, returnFocus: null, drawerReturnFocus: null, storageAvailable: true };
+  var personaKey = 'ai-curriculum-learning-lens-v1';
+  var state = { done: {}, answers: {}, current: null, step: null, position: null, paletteIndex: 0, returnFocus: null, drawerReturnFocus: null, storageAvailable: true, personaId: '', pathOnly: false, fullDetail: false };
   var diagramObserver = null;
   var activeDiagramCards = [];
   var diagramStepDelay = 4800;
+  var routeFocusFrame = 0;
+  var routeScrollFrame = 0;
+  var shortcutLabels = { command: 'Ctrl K', alternate: 'Alt' };
 
   function $(selector, root) { return (root || document).querySelector(selector); }
   function $$(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
@@ -19,6 +25,27 @@
     });
   }
   function slug(value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''); }
+  function profileById(id) {
+    var resolved = (personaCatalog.aliases || {})[id] || id;
+    return personaProfiles.find(function (profile) { return profile.id === resolved; }) || null;
+  }
+  function selectedProfile() {
+    var profile = profileById(state.personaId);
+    return profile && profile.selectable !== false ? profile : null;
+  }
+  function activeModules() {
+    var profile = selectedProfile();
+    if (!profile || !state.pathOnly) return modules;
+    var recommended = new Set(profile.recommendedModules || []);
+    var filtered = modules.filter(function (module) { return recommended.has(module.id); });
+    return filtered.length ? filtered : modules;
+  }
+  function isRecommendedModule(module, profile) {
+    return Boolean(profile && (profile.recommendedModules || []).includes(module.id));
+  }
+  function moduleFocusFor(profile, module) {
+    return profile && profile.moduleFocus && profile.moduleFocus[module.id] ? profile.moduleFocus[module.id] : '';
+  }
   function stripHtml(value) {
     var scratch = document.createElement('div');
     scratch.innerHTML = String(value || '');
@@ -71,21 +98,70 @@
     var step = match[2] === 'quiz' ? steps[steps.length - 1] : steps.find(function (candidate) { return candidate.type === 'lesson' && candidate.id === sectionId; });
     return { module: module, step: step || steps[0] };
   }
-  function adjacentCourseStep(module, step, direction) {
-    var moduleIndex = modules.indexOf(module);
+  function adjacentCourseStep(module, step, direction, moduleSequence) {
+    var sequence = Array.isArray(moduleSequence) && moduleSequence.includes(module) ? moduleSequence : modules;
+    var moduleIndex = sequence.indexOf(module);
     var steps = moduleSteps(module);
     var stepIndex = steps.findIndex(function (candidate) { return candidate.key === step.key; });
     if (direction < 0) {
       if (stepIndex > 0) return { module: module, step: steps[stepIndex - 1] };
       if (moduleIndex <= 0) return null;
-      var previousModule = modules[moduleIndex - 1];
+      var previousModule = sequence[moduleIndex - 1];
       var previousSteps = moduleSteps(previousModule);
       return { module: previousModule, step: previousSteps[previousSteps.length - 1] };
     }
     if (stepIndex < steps.length - 1) return { module: module, step: steps[stepIndex + 1] };
-    if (moduleIndex >= modules.length - 1) return null;
-    var nextModule = modules[moduleIndex + 1];
+    if (moduleIndex >= sequence.length - 1) return null;
+    var nextModule = sequence[moduleIndex + 1];
     return { module: nextModule, step: moduleSteps(nextModule)[0] };
+  }
+  function lessonShortcutDirection(event) {
+    if (!event || event.repeat || !event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey) return 0;
+    if (event.key === 'ArrowLeft') return -1;
+    if (event.key === 'ArrowRight') return 1;
+    return 0;
+  }
+  function platformShortcutLabels(platform, maxTouchPoints) {
+    var name = String(platform || '').toLowerCase();
+    var isApple = /mac|iphone|ipad|ipod/.test(name) || (name === 'macintel' && Number(maxTouchPoints) > 1);
+    return isApple ? { command: '⌘ K', alternate: 'Option' } : { command: 'Ctrl K', alternate: 'Alt' };
+  }
+  function applyPlatformShortcutLabels() {
+    var platform = '';
+    if (typeof navigator !== 'undefined') {
+      platform = navigator.userAgentData && navigator.userAgentData.platform ? navigator.userAgentData.platform : navigator.platform;
+      shortcutLabels = platformShortcutLabels(platform, navigator.maxTouchPoints);
+    }
+    var searchShortcut = $('#searchShortcut');
+    if (searchShortcut) {
+      searchShortcut.textContent = shortcutLabels.command;
+      searchShortcut.setAttribute('aria-label', 'Search shortcut: ' + shortcutLabels.command.replace('⌘', 'Command'));
+    }
+  }
+  function isEditableTarget(target) {
+    return Boolean(target && typeof target.closest === 'function' && target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]'));
+  }
+  function scrollDocumentToTop() {
+    document.documentElement.scrollTop = 0;
+    if (document.body) document.body.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }
+  function resetRouteViewport(focusTarget) {
+    if (routeFocusFrame) cancelAnimationFrame(routeFocusFrame);
+    if (routeScrollFrame) cancelAnimationFrame(routeScrollFrame);
+    var root = document.documentElement;
+    root.classList.add('route-scroll-reset');
+    scrollDocumentToTop();
+    routeFocusFrame = requestAnimationFrame(function () {
+      scrollDocumentToTop();
+      if (focusTarget && document.contains(focusTarget)) focusTarget.focus({ preventScroll: true });
+      routeScrollFrame = requestAnimationFrame(function () {
+        scrollDocumentToTop();
+        root.classList.remove('route-scroll-reset');
+        routeFocusFrame = 0;
+        routeScrollFrame = 0;
+      });
+    });
   }
 
   function loadState() {
@@ -100,13 +176,31 @@
       state.answers = {};
     }
   }
+  function loadPersonaPreference() {
+    if (!state.storageAvailable) return;
+    try {
+      var stored = JSON.parse(localStorage.getItem(personaKey) || '{}');
+      var profile = profileById(stored.personaId);
+      state.personaId = profile && profile.selectable !== false ? profile.id : '';
+      state.pathOnly = Boolean(state.personaId && stored.pathOnly !== false);
+      state.fullDetail = Boolean(stored.fullDetail);
+    } catch (error) {
+      state.personaId = '';
+      state.pathOnly = false;
+      state.fullDetail = false;
+    }
+  }
+  function savePersonaPreference() {
+    if (!state.storageAvailable) return;
+    try { localStorage.setItem(personaKey, JSON.stringify({ personaId: state.personaId, pathOnly: state.pathOnly, fullDetail: state.fullDetail })); } catch (error) { /* Storage can be unavailable. */ }
+  }
   function saveState() {
     if (!state.storageAvailable) return;
     try { localStorage.setItem(progressKey, JSON.stringify({ done: state.done, answers: state.answers, position: state.position })); } catch (error) { /* Storage can be unavailable. */ }
   }
-  function completedCount() { return modules.filter(function (module) { return Boolean(state.done[module.id]); }).length; }
-  function courseDurationMinutes() {
-    return modules.reduce(function (total, module) {
+  function completedCount(moduleList) { return (moduleList || modules).filter(function (module) { return Boolean(state.done[module.id]); }).length; }
+  function courseDurationMinutes(moduleList) {
+    return (moduleList || modules).reduce(function (total, module) {
       var match = String(module.duration || '').match(/(\d+)\s*min/i);
       return total + (match ? Number(match[1]) : 0);
     }, 0);
@@ -116,22 +210,94 @@
     var remainder = minutes % 60;
     return hours + 'h' + (remainder ? ' ' + remainder + 'm' : '');
   }
-  function progressPercent() { return modules.length ? Math.round((completedCount() / modules.length) * 100) : 0; }
+  function progressPercent() {
+    var visible = activeModules();
+    return visible.length ? Math.round((completedCount(visible) / visible.length) * 100) : 0;
+  }
   function updateProgress() {
     var percent = progressPercent();
+    var profile = selectedProfile();
     var label = $('#navProgress');
     var bar = $('#globalProgress');
+    var progressLabel = $('#progressLabel');
+    if (progressLabel) progressLabel.textContent = profile && state.pathOnly ? 'Path progress' : 'Course progress';
     if (label) label.textContent = percent + '%';
     if (bar) {
       bar.style.width = percent + '%';
       bar.parentElement.setAttribute('aria-valuenow', String(percent));
+      bar.parentElement.setAttribute('aria-label', profile && state.pathOnly ? profile.name + ' path progress' : 'Course progress');
     }
+  }
+
+  function personaOptionsMarkup() {
+    var groups = personaCatalog.groups || [];
+    var options = '<option value="">Full course — no learning lens</option>';
+    groups.forEach(function (group) {
+      var profiles = personaProfiles.filter(function (profile) { return profile.selectable !== false && profile.group === group.id; });
+      if (!profiles.length) return;
+      options += '<optgroup label="' + escapeHtml(group.label) + '">' + profiles.map(function (profile) {
+        return '<option value="' + escapeHtml(profile.id) + '">' + escapeHtml(profile.name) + '</option>';
+      }).join('') + '</optgroup>';
+    });
+    return options;
+  }
+  function renderPersonaControls() {
+    var profile = selectedProfile();
+    var optionMarkup = personaOptionsMarkup();
+    [$('#personaSelect'), $('#personaSelectSidebar')].forEach(function (select) {
+      if (!select) return;
+      if (select.dataset.ready !== 'true') { select.innerHTML = optionMarkup; select.dataset.ready = 'true'; }
+      select.value = profile ? profile.id : '';
+    });
+    document.documentElement.dataset.persona = profile ? profile.id : 'full-course';
+    document.documentElement.dataset.density = profile ? profile.density : 'full';
+    var title = $('#learningPathTitle');
+    var summary = $('#learningPathSummary');
+    var assumptions = $('#learningPathAssumptions');
+    var sidebarSummary = $('#personaSidebarSummary');
+    var pathToggle = $('#pathToggle');
+    var detailToggle = $('#detailToggle');
+    if (!profile) {
+      if (title) title.textContent = 'Full course — no learning lens';
+      if (summary) summary.textContent = 'Follow all 25 modules in order with every definition, example, equation, lab, and safety boundary visible.';
+      if (assumptions) assumptions.textContent = 'No prior artificial-intelligence knowledge is assumed.';
+      if (sidebarSummary) sidebarSummary.textContent = 'All 25 modules with full explanations.';
+    } else {
+      if (title) title.textContent = profile.name + ' learning lens';
+      if (summary) summary.textContent = profile.goal + ' ' + profile.short;
+      if (assumptions) assumptions.textContent = 'This path assumes: ' + (profile.assumedKnowledge || []).join('; ') + '. Anything else remains explained or expandable.';
+      if (sidebarSummary) sidebarSummary.textContent = state.pathOnly ? (profile.recommendedModules || []).length + '-module recommended path.' : 'Lens active across the full course.';
+    }
+    if (pathToggle) {
+      pathToggle.hidden = !profile;
+      pathToggle.textContent = state.pathOnly ? 'Show complete course' : 'Show recommended path';
+    }
+    if (detailToggle) {
+      detailToggle.hidden = !profile || !(profile.condensedModules || []).length;
+      detailToggle.textContent = state.fullDetail ? 'Use condensed recaps' : 'Use full explanations';
+    }
+  }
+  function choosePersona(personaId) {
+    var profile = profileById(personaId);
+    state.personaId = profile && profile.selectable !== false ? profile.id : '';
+    state.pathOnly = Boolean(state.personaId);
+    state.fullDetail = false;
+    savePersonaPreference();
+    renderPersonaControls();
+    navigateFromHash();
   }
 
   function renderNavigation() {
     var nav = $('#courseNav');
     if (!nav) return;
-    nav.innerHTML = modules.map(function (module) {
+    var visible = activeModules();
+    var currentModule = state.current && moduleById(state.current);
+    if (currentModule && !visible.includes(currentModule)) {
+      var visibleIds = new Set(visible.map(function (module) { return module.id; }).concat(currentModule.id));
+      visible = modules.filter(function (module) { return visibleIds.has(module.id); });
+    }
+    nav.setAttribute('aria-label', selectedProfile() && state.pathOnly ? 'Recommended path modules' : 'Modules');
+    nav.innerHTML = visible.map(function (module) {
       var classes = ['nav-item'];
       if (module.id === state.current) classes.push('active');
       if (state.done[module.id]) classes.push('complete');
@@ -144,9 +310,13 @@
   }
 
   function moduleCard(module) {
-    return '<a class="module-card' + (state.done[module.id] ? ' complete' : '') + '" href="' + moduleStartRoute(module) + '"><div>' +
+    var profile = selectedProfile();
+    var recommended = isRecommendedModule(module, profile);
+    var focus = recommended ? moduleFocusFor(profile, module) : '';
+    var badge = profile ? '<span class="persona-module-badge">' + (recommended ? 'Recommended' : 'Reference') + '</span>' : '';
+    return '<a class="module-card' + (state.done[module.id] ? ' complete' : '') + (profile ? (recommended ? ' persona-recommended' : ' persona-reference') : '') + '" href="' + moduleStartRoute(module) + '"><div>' +
       '<span class="card-number">MODULE ' + String(module.number).padStart(2, '0') + '</span><h3>' + escapeHtml(module.title) + '</h3><p>' +
-      escapeHtml(module.summary) + '</p></div><div class="module-meta">' + escapeHtml(module.duration) + ' · ' + escapeHtml(module.level) +
+      escapeHtml(focus || module.summary) + '</p>' + badge + '</div><div class="module-meta">' + escapeHtml(module.duration) + ' · ' + escapeHtml(module.level) +
       '</div><span class="card-arrow" aria-hidden="true">↗</span></a>';
   }
   function renderOverview() {
@@ -155,20 +325,29 @@
     state.step = null;
     $('#courseOverview').hidden = false;
     $('#moduleView').hidden = true;
-    $('#moduleGrid').innerHTML = modules.map(moduleCard).join('');
-    $('#moduleCount').textContent = modules.length;
-    $('#quizCount').textContent = modules.reduce(function (sum, module) { return sum + (module.quiz || []).length; }, 0);
-    $('#courseTime').textContent = formatCourseDuration(courseDurationMinutes());
-    var next = modules.find(function (module) { return !state.done[module.id]; }) || modules[0];
+    var profile = selectedProfile();
+    var visible = activeModules();
+    $('#moduleGrid').innerHTML = visible.map(moduleCard).join('');
+    $('#moduleCount').textContent = visible.length;
+    $('#quizCount').textContent = visible.reduce(function (sum, module) { return sum + (module.quiz || []).length; }, 0);
+    $('#courseTime').textContent = formatCourseDuration(courseDurationMinutes(visible));
+    $('#moduleCountLabel').textContent = profile && state.pathOnly ? 'recommended modules' : 'deep modules';
+    $('#quizCountLabel').textContent = profile && state.pathOnly ? 'path knowledge checks' : 'knowledge checks';
+    $('#courseTimeLabel').textContent = profile && state.pathOnly ? 'recommended path time' : 'guided study time';
+    $('#curriculumTitle').textContent = profile && state.pathOnly ? profile.name + ' recommended path' : 'How the whole system fits together';
+    $('#curriculumDescription').textContent = profile && state.pathOnly ? 'The full course remains available. This shorter path keeps the modules most relevant to your stated goal in their original prerequisite order.' : 'Follow the lessons in order, beginning with definitions, or search for one idea you want to understand.';
+    var next = visible.find(function (module) { return !state.done[module.id]; }) || visible[0];
     if (next) {
       var storedModule = state.position && moduleById(state.position.moduleId);
-      var storedStep = storedModule && !state.done[storedModule.id] ? moduleSteps(storedModule).find(function (step) { return step.key === state.position.stepKey; }) : null;
+      var storedStep = storedModule && visible.includes(storedModule) && !state.done[storedModule.id] ? moduleSteps(storedModule).find(function (step) { return step.key === state.position.stepKey; }) : null;
       var resumeModule = storedStep ? storedModule : next;
       var resumeStep = storedStep || moduleSteps(next)[0];
       $('#continueBtn').dataset.route = stepRoute(resumeModule, resumeStep);
-      $('#continueBtn').innerHTML = (storedStep || completedCount() ? 'Continue: ' + escapeHtml(resumeStep.title) : 'Start with the terms') + ' <span aria-hidden="true">→</span>';
+      $('#continueBtn').innerHTML = (storedStep || completedCount(visible) ? 'Continue: ' + escapeHtml(resumeStep.title) : (profile && state.pathOnly ? 'Start ' + escapeHtml(profile.name) + ' path' : 'Start with the terms')) + ' <span aria-hidden="true">→</span>';
     }
+    renderPersonaControls();
     renderNavigation();
+    if (location.hash !== '#curriculum') resetRouteViewport($('#courseTitle'));
   }
 
   function renderEquation(equation) {
@@ -540,6 +719,34 @@
     outputElement.innerHTML = calculateLabMetrics(values).map(function (entry) { return metric(entry[0], entry[1]); }).join('');
   }
 
+  function personaExampleMarkup(profile, module, step) {
+    var example = profile && profile.example;
+    if (!example || example.moduleId !== module.id || step.type !== 'lesson' || step.id !== 'primer') return '';
+    return '<section class="persona-example" aria-labelledby="persona-example-title"><p class="eyebrow">Practical example for this learning lens</p><h2 id="persona-example-title">' + escapeHtml(example.title) + '</h2><div class="persona-example-grid">' +
+      '<div><span>Input</span><p>' + escapeHtml(example.input) + '</p></div>' +
+      '<div><span>Action</span><p>' + escapeHtml(example.action) + '</p></div>' +
+      '<div><span>Output</span><p>' + escapeHtml(example.output) + '</p></div>' +
+      '<div><span>Meaning</span><p>' + escapeHtml(example.meaning) + '</p></div>' +
+      '</div></section>';
+  }
+  function personaGuideMarkup(profile, module, step) {
+    if (!profile) return '';
+    var recommended = isRecommendedModule(module, profile);
+    var focus = moduleFocusFor(profile, module) || (recommended ? profile.short : 'This module is outside the shorter recommended path, but the learning lens still highlights the parts relevant to your goal.');
+    var condensed = step.type === 'lesson' && step.id === 'primer' && !state.fullDetail && (profile.condensedModules || []).includes(module.id);
+    return '<aside class="persona-guide"><div><p class="eyebrow">' + escapeHtml(profile.name) + ' lens · ' + (recommended ? 'recommended' : 'reference') + '</p><h2>' + (condensed ? 'Fast recap before the lesson' : 'Why this matters for your goal') + '</h2><p>' + escapeHtml(focus) + '</p></div>' +
+      (condensed ? '<button class="btn ghost" type="button" data-persona-action="full-detail">Use full explanations</button>' : '') + '</aside>' + personaExampleMarkup(profile, module, step);
+  }
+  function condensedPrimerMarkup(module, section, profile) {
+    var rows = section.table && Array.isArray(section.table.rows) ? section.table.rows.slice(0, 8) : [];
+    var remaining = section.table && Array.isArray(section.table.rows) ? Math.max(0, section.table.rows.length - rows.length) : 0;
+    return '<section class="persona-recap" aria-labelledby="persona-recap-title"><p class="eyebrow">Condensed foundation</p><h2 id="persona-recap-title">Essential terms for ' + escapeHtml(module.title) + '</h2><p>' + escapeHtml(module.summary) + '</p><p><strong>This recap assumes:</strong> ' + escapeHtml((profile.assumedKnowledge || []).join('; ')) + '. If a definition is unfamiliar, open the complete terms before continuing.</p>' +
+      (rows.length ? '<dl class="persona-recap-terms">' + rows.map(function (row) {
+        return '<div><dt>' + escapeHtml(row[0]) + '</dt><dd>' + escapeHtml(row[1]) + '<small>Example: ' + escapeHtml(row[2]) + '</small></dd></div>';
+      }).join('') + '</dl>' : '') +
+      (remaining ? '<p class="persona-recap-more">The complete reference contains ' + remaining + ' more defined term' + (remaining === 1 ? '' : 's') + ' and examples.</p>' : '') + '</section>';
+  }
+
   function renderSection(section, index, headingLevel, standalone) {
     var callout = section.callout;
     var isPrimer = section.id === 'primer';
@@ -564,6 +771,14 @@
   function renderTakeaways(module) {
     return '<section class="takeaways"><h2>Carry these forward</h2><ul>' + module.takeaways.map(function (takeaway) { return '<li>' + escapeHtml(takeaway) + '</li>'; }).join('') + '</ul></section>';
   }
+  function renderResources(module) {
+    var resources = Array.isArray(module.resources) ? module.resources : [];
+    if (!resources.length) return '';
+    return '<section class="additional-resources" aria-labelledby="additionalResourcesTitle"><div class="additional-resources-heading"><div><p class="eyebrow">Continue learning</p><h2 id="additionalResourcesTitle">Additional resources</h2></div><p>These optional primary and official sources take the topic further. They are not required for the next module.</p></div><ul>' + resources.map(function (resource) {
+      var label = resource.title + ' — external site, opens in a new tab';
+      return '<li><div><span class="resource-kind">' + escapeHtml(resource.kind) + '</span><a href="' + escapeHtml(resource.href) + '" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer" aria-label="' + escapeHtml(label) + '">' + escapeHtml(resource.title) + ' <span aria-hidden="true">↗</span></a></div><p>' + escapeHtml(resource.why) + '</p></li>';
+    }).join('') + '</ul><p class="external-resource-notice"><strong>External-site note:</strong> the course does not load these pages automatically. If you open one, that site’s privacy, cookie, account, and accessibility policies apply. Do not upload private course, work, or personal data to an interactive tool.</p></section>';
+  }
   function renderStepHeader(module, step, steps) {
     var stepIndex = steps.findIndex(function (candidate) { return candidate.key === step.key; });
     var stepNumber = stepIndex + 1;
@@ -571,7 +786,7 @@
     var descriptor = step.type === 'quiz' ? 'Knowledge check' : (step.id === 'primer' ? 'Terms first' : 'Lesson ' + step.lessonNumber + ' of ' + step.lessonTotal);
     var lede = step.type === 'quiz' ? 'Answer each question, read the explanation, and keep the module’s main ideas for the next module.' : (step.id === 'primer' ? 'Start here. These definitions appear in the lessons that follow, with a concrete example for every term.' : (step.groupContext ? step.groupContext.group.summary : module.summary));
     var groupMarkup = step.groupContext ? '<div class="lesson-part-context"><span>Part ' + (step.groupContext.index + 1) + ' of ' + step.groupContext.total + '</span><strong>' + escapeHtml(step.groupContext.group.title) + '</strong></div>' : '';
-    return '<header class="module-header lesson-page-header"><a class="breadcrumb" href="#/">← All modules</a><p class="eyebrow">Module ' + String(module.number).padStart(2, '0') + ' of ' + modules.length + ' · ' + escapeHtml(module.eyebrow) + '</p><p class="module-context-title">' + escapeHtml(module.title) + '</p><h1 id="lessonTitle">' + escapeHtml(step.title) + '</h1><p class="lede">' + escapeHtml(lede) + '</p>' + groupMarkup + '<div class="module-meta"><span>' + escapeHtml(module.duration) + '</span><span>' + escapeHtml(module.level) + '</span><span>' + escapeHtml(descriptor) + '</span><span>Step ' + stepNumber + ' of ' + steps.length + '</span></div><div class="lesson-progress-track" role="progressbar" aria-label="Progress through this module" aria-valuemin="1" aria-valuemax="' + steps.length + '" aria-valuenow="' + stepNumber + '"><span style="width:' + percent + '%"></span></div></header>';
+    return '<header class="module-header lesson-page-header"><a class="breadcrumb" href="#/">← All modules</a><p class="eyebrow">Module ' + String(module.number).padStart(2, '0') + ' of ' + modules.length + ' · ' + escapeHtml(module.eyebrow) + '</p><p class="module-context-title">' + escapeHtml(module.title) + '</p><h1 id="lessonTitle" tabindex="-1">' + escapeHtml(step.title) + '</h1><p class="lede">' + escapeHtml(lede) + '</p>' + groupMarkup + '<div class="module-meta"><span>' + escapeHtml(module.duration) + '</span><span>' + escapeHtml(module.level) + '</span><span>' + escapeHtml(descriptor) + '</span><span>Step ' + stepNumber + ' of ' + steps.length + '</span></div><div class="lesson-progress-track" role="progressbar" aria-label="Progress through this module" aria-valuemin="1" aria-valuemax="' + steps.length + '" aria-valuenow="' + stepNumber + '"><span style="width:' + percent + '%"></span></div></header>';
   }
   function renderCourseStep(module, step) {
     cleanupDiagramAnimations();
@@ -584,18 +799,17 @@
     $('#moduleView').classList.toggle('is-quiz-page', step.type === 'quiz');
     var content = $('#moduleContent');
     var steps = moduleSteps(module);
-    var body = step.type === 'quiz' ? renderQuiz(module) + renderTakeaways(module) : renderSection(step.section, step.sectionIndex, 'h2', true) + (step.id === 'primer' ? renderObjectives(module) : '');
-    content.innerHTML = renderStepHeader(module, step, steps) + '<div class="lesson-page-body">' + body + '</div>';
+    var profile = selectedProfile();
+    var condensedPrimer = profile && step.type === 'lesson' && step.id === 'primer' && !state.fullDetail && (profile.condensedModules || []).includes(module.id);
+    var fullLesson = step.type === 'quiz' ? renderQuiz(module) + renderTakeaways(module) + renderResources(module) : renderSection(step.section, step.sectionIndex, 'h2', true) + (step.id === 'primer' ? renderObjectives(module) : '');
+    var body = condensedPrimer ? condensedPrimerMarkup(module, step.section, profile) + '<details class="persona-full-foundation"><summary>Review every term, concrete example, and objective</summary><div>' + fullLesson + '</div></details>' : fullLesson;
+    content.innerHTML = renderStepHeader(module, step, steps) + personaGuideMarkup(profile, module, step) + '<div class="lesson-page-body">' + body + '</div>';
     $$('.lab-card', content).forEach(updateLab);
     initializeDiagramAnimations(content);
     if (step.type === 'quiz') restoreQuiz(module);
     updateStepButtons(module, step);
     renderNavigation();
-    requestAnimationFrame(function () {
-      content.setAttribute('tabindex', '-1');
-      content.focus({ preventScroll: true });
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    });
+    resetRouteViewport($('#lessonTitle', content));
   }
   function gradeQuestion(fieldset, module, questionIndex, chosen, persist) {
     var question = module.quiz[questionIndex];
@@ -621,25 +835,29 @@
     });
   }
   function updateStepButtons(module, step) {
-    var previous = adjacentCourseStep(module, step, -1);
-    var next = adjacentCourseStep(module, step, 1);
+    var previous = adjacentCourseStep(module, step, -1, activeModules());
+    var next = adjacentCourseStep(module, step, 1, activeModules());
     var complete = Boolean(state.done[module.id]);
     var markButton = $('#markComplete');
     var previousButton = $('#prevModule');
     var nextButton = $('#nextModule');
+    var footer = $('.module-footer');
+    if (footer) footer.classList.toggle('has-no-previous', !previous);
     markButton.hidden = step.type !== 'quiz';
     markButton.textContent = complete ? '✓ Module complete' : 'Mark module complete';
     markButton.setAttribute('aria-pressed', String(complete));
     previousButton.hidden = !previous;
     previousButton.disabled = !previous;
     previousButton.dataset.route = previous ? stepRoute(previous.module, previous.step) : '';
-    previousButton.textContent = previous ? '← ' + (previous.step.type === 'quiz' ? 'Previous module quiz' : 'Previous lesson') : '← Previous lesson';
+    previousButton.innerHTML = '<span aria-hidden="true">←</span><span>' + (previous && previous.step.type === 'quiz' ? 'Previous module quiz' : 'Previous lesson') + '</span><kbd class="nav-shortcut" aria-hidden="true">' + shortcutLabels.alternate + ' Shift ←</kbd>';
     previousButton.setAttribute('aria-label', previous ? 'Go to ' + previous.module.title + ': ' + previous.step.title : 'No previous lesson');
+    previousButton.title = previous ? 'Previous lesson (' + shortcutLabels.alternate + ' + Shift + Left Arrow)' : '';
     nextButton.hidden = !next;
     nextButton.disabled = !next;
     nextButton.dataset.route = next ? stepRoute(next.module, next.step) : '';
-    nextButton.textContent = next ? (next.step.type === 'quiz' ? 'Start quiz →' : (next.module.id === module.id ? 'Next lesson →' : 'Next module →')) : 'Course complete';
+    nextButton.innerHTML = '<span>' + (next ? (next.step.type === 'quiz' ? 'Start quiz' : (next.module.id === module.id ? 'Next lesson' : 'Next module')) : 'Course complete') + '</span><span aria-hidden="true">→</span><kbd class="nav-shortcut" aria-hidden="true">' + shortcutLabels.alternate + ' Shift →</kbd>';
     nextButton.setAttribute('aria-label', next ? 'Go to ' + next.module.title + ': ' + next.step.title : 'Course complete');
+    nextButton.title = next ? 'Next lesson (' + shortcutLabels.alternate + ' + Shift + Right Arrow)' : '';
   }
   function navigateFromHash() {
     var route = parseCourseRoute(location.hash);
@@ -650,6 +868,7 @@
   function searchableSectionText(module, section) {
     var groupContext = groupForSection(module, section.id);
     var tableText = section.table ? (section.table.headers || []).concat((section.table.rows || []).flat()).join(' ') : '';
+    var resourceText = (module.resources || []).map(function (resource) { return [resource.title, resource.kind, resource.why].join(' '); }).join(' ');
     var equationText = section.equations ? section.equations.map(function (equation) {
       return [equation.label, equation.latex, equation.explain, equation.read, equation.shape, equation.example]
         .concat((equation.symbols || []).flat()).join(' ');
@@ -658,9 +877,10 @@
       .concat((section.diagram.steps || []).map(function (diagramStep) { return diagramStep.label + ' ' + diagramStep.detail; }))
       .concat(((section.diagram.example && section.diagram.example.steps) || []).map(function (exampleStep) { return [exampleStep.input, exampleStep.action, exampleStep.output, exampleStep.note].join(' '); })).join(' ') : '';
     return [module.title, module.summary, module.eyebrow, section.title, stripHtml(section.body), section.callout && section.callout.body,
-      groupContext && groupContext.group.title, groupContext && groupContext.group.summary, tableText, equationText, diagramText].join(' ').toLowerCase();
+      groupContext && groupContext.group.title, groupContext && groupContext.group.summary, tableText, equationText, diagramText, resourceText].join(' ').toLowerCase();
   }
   function searchCourseEntries(query) {
+    var profile = selectedProfile();
     var stopWords = new Set(['a', 'an', 'and', 'are', 'do', 'does', 'for', 'how', 'in', 'is', 'of', 'the', 'to', 'what', 'why']);
     var rawWords = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
     var words = rawWords.filter(function (word) { return !stopWords.has(word); });
@@ -669,14 +889,20 @@
       moduleSteps(module).forEach(function (step) {
         if (step.type === 'quiz') return;
         var text = searchableSectionText(module, step.section);
-        if (!words.length || words.every(function (word) { return text.includes(word); })) results.push({ module: module, step: step });
+        if (!words.length || words.every(function (word) { return text.includes(word); })) {
+          var recommendedIndex = profile ? (profile.recommendedModules || []).indexOf(module.id) : -1;
+          var signalMatches = profile ? (profile.signals || []).filter(function (signal) { return text.includes(String(signal).toLowerCase()); }).length : 0;
+          results.push({ module: module, step: step, recommended: recommendedIndex >= 0, personaScore: (recommendedIndex >= 0 ? 1000 - recommendedIndex : 0) + signalMatches });
+        }
       });
       return results;
-    }, []);
+    }, []).sort(function (left, right) { return right.personaScore - left.personaScore || left.module.number - right.module.number || left.step.sectionIndex - right.step.sectionIndex; });
   }
   function resultMarkup(result, className, index) {
+    var profile = selectedProfile();
+    var lensLabel = profile && result.recommended ? ' · Recommended for ' + profile.name : '';
     return '<a class="' + className + (index === state.paletteIndex && className === 'palette-result' ? ' active' : '') + '" data-result-index="' + index + '" href="' +
-      stepRoute(result.module, result.step) + '"' + (className === 'palette-result' ? ' role="listitem"' : '') + '><strong>' + escapeHtml(result.step.title) + '</strong><small>Module ' + result.module.number + ' · ' + escapeHtml(result.module.title) + '</small></a>';
+      stepRoute(result.module, result.step) + '"' + (className === 'palette-result' ? ' role="listitem"' : '') + '><strong>' + escapeHtml(result.step.title) + '</strong><small>Module ' + result.module.number + ' · ' + escapeHtml(result.module.title + lensLabel) + '</small></a>';
   }
   function renderSearch(query, target, palette) {
     var trimmed = String(query || '').trim();
@@ -729,7 +955,7 @@
   }
   function trapFocus(event, container) {
     if (event.key !== 'Tab') return false;
-    var focusable = $$('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])', container).filter(function (element) { return !element.hidden; });
+    var focusable = $$('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])', container).filter(function (element) { return !element.hidden; });
     if (!focusable.length) return false;
     var first = focusable[0], last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); return true; }
@@ -739,6 +965,23 @@
 
   function bindEvents() {
     window.addEventListener('hashchange', navigateFromHash);
+    [$('#personaSelect'), $('#personaSelectSidebar')].forEach(function (select) {
+      select.addEventListener('change', function () { choosePersona(this.value); });
+    });
+    $('#pathToggle').addEventListener('click', function () {
+      if (!selectedProfile()) return;
+      state.pathOnly = !state.pathOnly;
+      savePersonaPreference();
+      renderPersonaControls();
+      navigateFromHash();
+    });
+    $('#detailToggle').addEventListener('click', function () {
+      if (!selectedProfile()) return;
+      state.fullDetail = !state.fullDetail;
+      savePersonaPreference();
+      renderPersonaControls();
+      navigateFromHash();
+    });
     $('#continueBtn').addEventListener('click', function () { if (this.dataset.route) location.hash = this.dataset.route; });
     $('#markComplete').addEventListener('click', function () {
       if (!state.current) return;
@@ -785,6 +1028,14 @@
       }
     });
     document.addEventListener('click', function (event) {
+      var personaAction = event.target.closest('[data-persona-action]');
+      if (personaAction && personaAction.dataset.personaAction === 'full-detail') {
+        state.fullDetail = true;
+        savePersonaPreference();
+        renderPersonaControls();
+        navigateFromHash();
+        return;
+      }
       var diagramButton = event.target.closest('.diagram-play');
       if (diagramButton) toggleDiagram(diagramButton.closest('.diagram-card'));
       if (event.target.closest('.search-result')) { $('#searchResults').hidden = true; $('#searchInput').setAttribute('aria-expanded', 'false'); }
@@ -794,16 +1045,25 @@
     document.addEventListener('keydown', function (event) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openPalette(); return; }
       if (event.key === 'Escape') { closePalette(); closeSidebar(); return; }
-      if (!$('#commandPalette').hidden && trapFocus(event, $('.palette-panel'))) return;
-      if ($('#sidebar').classList.contains('is-open') && trapFocus(event, $('#sidebar'))) return;
-      if ($('#commandPalette').hidden || !['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) return;
-      var results = $$('.palette-result');
-      if (!results.length) return;
+      if (!$('#commandPalette').hidden) {
+        if (trapFocus(event, $('.palette-panel'))) return;
+        if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) return;
+        var results = $$('.palette-result');
+        if (!results.length) return;
+        event.preventDefault();
+        if (event.key === 'Enter') { results[state.paletteIndex].click(); return; }
+        state.paletteIndex = (state.paletteIndex + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
+        results.forEach(function (result, index) { result.classList.toggle('active', index === state.paletteIndex); });
+        results[state.paletteIndex].scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      if ($('#sidebar').classList.contains('is-open')) { trapFocus(event, $('#sidebar')); return; }
+      var shortcutDirection = lessonShortcutDirection(event);
+      if (!shortcutDirection || !state.current || isEditableTarget(event.target)) return;
+      var shortcutButton = shortcutDirection < 0 ? $('#prevModule') : $('#nextModule');
+      if (!shortcutButton || shortcutButton.hidden || shortcutButton.disabled || !shortcutButton.dataset.route) return;
       event.preventDefault();
-      if (event.key === 'Enter') { results[state.paletteIndex].click(); return; }
-      state.paletteIndex = (state.paletteIndex + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
-      results.forEach(function (result, index) { result.classList.toggle('active', index === state.paletteIndex); });
-      results[state.paletteIndex].scrollIntoView({ block: 'nearest' });
+      location.hash = shortcutButton.dataset.route;
     });
   }
   function init() {
@@ -815,9 +1075,12 @@
       $('#storageNotice').hidden = false;
     }
     loadState();
+    loadPersonaPreference();
     var storedTheme;
     try { storedTheme = localStorage.getItem(themeKey); } catch (error) { /* Ignore unavailable storage. */ }
     applyTheme(storedTheme === 'light' ? 'light' : 'dark');
+    applyPlatformShortcutLabels();
+    renderPersonaControls();
     bindEvents();
     navigateFromHash();
   }
@@ -831,7 +1094,9 @@
     moduleSteps: moduleSteps,
     stepRoute: stepRoute,
     parseCourseRoute: parseCourseRoute,
-    adjacentCourseStep: adjacentCourseStep
+    adjacentCourseStep: adjacentCourseStep,
+    lessonShortcutDirection: lessonShortcutDirection,
+    platformShortcutLabels: platformShortcutLabels
   };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

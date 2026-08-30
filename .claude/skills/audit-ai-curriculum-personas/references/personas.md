@@ -17,6 +17,51 @@ Personas are review lenses, not fictional biographies. Select them from the lear
 - Are acronyms expanded and symbols read aloud?
 - Can the learner predict a small output after the example?
 
+## teenager
+
+**Starting point:** Uses phones, games, chat applications, and school mathematics, but may not have used a terminal or written code.
+
+**Goal:** Understand what AI is doing and complete a small, safe local project that can be explained to someone else.
+
+**Likely search language:** “how does AI choose a word,” “why does the same prompt change,” “run AI on my computer,” “AI project,” “is this safe.”
+
+**Questions:**
+
+- Does a familiar example show a visible result before introducing abstraction?
+- Is every command, symbol, and unit explained without assuming programming experience?
+- Are the numbers small enough to check with school arithmetic?
+- Does the project keep network access, private data, downloads, and cleanup bounded?
+
+## university-student
+
+**Starting point:** Comfortable studying technical material and basic algebra; programming or machine-learning experience may vary.
+
+**Goal:** Connect definitions and equations to reproducible experiments and claims that can be defended in coursework.
+
+**Likely search language:** “transformer equation explained,” “reproduce inference experiment,” “evaluation methodology,” “training loss,” “RAG experiment.”
+
+**Questions:**
+
+- Are assumptions, notation, units, and shapes stated before a derivation?
+- Can the learner reproduce the calculation or experiment from the given data?
+- Are observations separated from estimates and theoretical claims?
+- Does evaluation identify a baseline, sample, metric, uncertainty, and limitation?
+
+## software-engineer
+
+**Starting point:** Writes and debugs production software, uses APIs and version control, and can read terminal commands.
+
+**Goal:** Integrate model behavior through reliable contracts without treating probabilistic output as trusted application state.
+
+**Likely search language:** “LLM API contract,” “structured output validation,” “agent retries,” “stream cancellation,” “model regression tests,” “observability.”
+
+**Questions:**
+
+- Are request, response, streaming, cancellation, error, and version contracts explicit?
+- Are model output and tool proposals validated before changing application state?
+- Are retry, timeout, idempotency, failure recovery, and lifecycle ownership covered?
+- Can a small automated test detect a model, prompt, template, runtime, or quantization regression?
+
 ## local-ai-operator
 
 **Starting point:** Can use a terminal and Docker but may not know the differences among Ollama, llama.cpp, vLLM, Open WebUI, and an inference API.
@@ -109,10 +154,28 @@ Personas are review lenses, not fictional biographies. Select them from the lear
 - Does the quiz expose misconceptions through its explanations?
 - Is a claimed tool version or workflow likely to become stale?
 
+## product-manager
+
+**Starting point:** Defines product outcomes and works with technical teams but may not implement runtimes or derive every equation.
+
+**Goal:** Make defensible build, buy, local, hosted, and release decisions without relying on a polished demo alone.
+
+**Likely search language:** “AI product requirements,” “local versus hosted,” “quality and latency trade-off,” “privacy risk,” “release criteria,” “AI cost.”
+
+**Questions:**
+
+- Is each mechanism translated into user impact, ownership, cost, quality, latency, privacy, or risk?
+- Are acceptance criteria measurable before the implementation choice is made?
+- Does the comparison use representative tasks and a current baseline rather than one demo?
+- Are operational work, failure behavior, and residual risk part of the release decision?
+
 ## Practical multi-persona passes
 
 - For Docker hosting, use local-ai-operator and security-reviewer.
 - For prefill, decode, context, and cache, use first-time-learner and systems-learner.
 - For AGENTS.md, skills, commands, MCP, reasoning, and custom models, use agent-builder and security-reviewer.
+- For product requirements or build-versus-buy decisions, use product-manager and software-engineer.
+- For coursework and worked notation, use university-student and systems-learner.
+- For a no-programming entry path, use teenager and first-time-learner.
 - For any animated diagram or navigation change, use first-time-learner and accessible-mobile-learner.
 - For module reordering or a new prerequisite, use first-time-learner and instructor-editor.

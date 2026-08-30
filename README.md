@@ -1,6 +1,6 @@
 # AI Curriculum
 
-A dependency-free, 25-module interactive course that explains local model inference from tensor math and training dynamics to production operations. It is designed for technical learners who want the real mechanics, equations, memory calculations, runnable workflows, and trade-offs—not just a list of tools.
+A dependency-free, 25-module interactive course that explains local model inference from first principles through production operation. It serves newcomers, students, builders, operators, reviewers, and decision-makers with definitions, practical data, equations read in words, runnable workflows, and honest trade-offs—not just a list of tools.
 
 ## Run it
 
@@ -11,6 +11,8 @@ pnpm dev
 ```
 
 Open <http://localhost:4173>. Because the site has no build step or external assets, opening `index.html` directly also works.
+
+The supported target is the current and previous major release of Chrome, Edge, Firefox, and Safari on Windows, macOS, Linux, Android, and iOS/iPadOS where the browser is available. Core reading and navigation do not depend on experimental CSS. Dynamic viewport units have classic fallbacks, reduced motion remains meaningful, and shortcut labels follow the operating system: `Ctrl+K` on Windows/Linux and `⌘K` on Apple platforms.
 
 ## Verify it
 
@@ -31,6 +33,7 @@ The project pins pnpm 11.22.0 through `packageManager`. `minimumReleaseAgeStrict
 
 - `index.html` — semantic application shell and accessibility landmarks
 - `styles.css` — responsive dark/light visual system
+- `persona-data.js` — shared learning lenses, recommended canonical paths, assumptions, emphasis, and practical examples
 - `course-data.js` — core curriculum from tensor math through customization
 - `course-data-practical.js` — setup, diagnosis, evaluation, architecture families, and capstone modules
 - `course-data-advanced.js` — training math, end-to-end RAG, and performance engineering
@@ -38,21 +41,25 @@ The project pins pnpm 11.22.0 through `packageManager`. `minimumReleaseAgeStrict
 - `course-data-primers.js` — term-first primers loaded before every module’s deeper lessons
 - `course-data-math-notes.js` — notation primers plus spoken, symbol-level, shape/unit, and worked-example guides for every equation
 - `course-data-flow-examples.js` — concrete input, transformation, output, and interpretation data for every animated diagram step
-- `app.js` — one-lesson-per-route rendering, previous/next navigation, lesson-level search, exact-step progress, quizzes, diagrams, and calculators
+- `course-data-resources.js` — curated original papers, standards, official documentation, and established further-learning guides for every module
+- `app.js` — persona-aware paths, one-lesson-per-route rendering, previous/next navigation, lesson-level search, exact-step progress, quizzes, diagrams, and calculators
 - `tests/` — dependency-free Node test suite
 - `AGENTS.md` and `CLAUDE.md` — shared project instructions for coding agents
 - `.claude/skills/` — reusable site-management and learner-persona audit workflows; `.agents/skills` points to the same directory in a normal checkout
 
 The curriculum includes prefill/decode math, KV cache, context and recall, quantization, hardware and runtimes, native and Docker hosting with Ollama, llama.cpp, Open WebUI, and vLLM, Hugging Face model acquisition, DeepSeek model families, Pi and can1357/Oh My Pi harness labs, LiteLLM-style routing, reasoning models, LoRA/customization, interaction types, `AGENTS.md`, skills, commands, MCP, prompt injection and agent safety, troubleshooting, evaluation, MoE/multimodal systems, and an end-to-end capstone. Every module begins on its own term-and-acronym primer page, then advances through one lesson per page, a knowledge check, and the next module. Search opens the matching lesson and Continue resumes the exact saved step. Mathematical notation is introduced before use and every formal equation can be expanded into a spoken reading, symbol key, shape/unit check, and numeric example. Flow diagrams autoplay once when scrolled into view, include pause/replay controls, and trace concrete data through input → transformation → output at every block. The numbered static view retains every example result, while reduced-motion mode becomes a manual step-through.
 
-Progress and theme preferences use browser `localStorage`. There are no accounts, analytics, network calls, or remote fonts. Serving over HTTP with `pnpm dev` is recommended because some browsers restrict persistence for pages opened directly with `file://`.
+The default is **Full course — no learning lens**, which keeps all 25 modules and complete explanations. A learner can optionally choose one of ten lenses: curious beginner, teenager, university student, professional software engineer, agent builder, local AI operator, ML and systems engineer, product manager, security reviewer, or instructor. Lenses reuse the canonical lessons: they select an ordered path, change emphasis, rank search results, and sometimes provide an expandable foundation recap. They never create a duplicate curriculum or separate progress record, and the full course remains one click away.
+
+Progress, theme, and learning-lens preferences use browser `localStorage`. There are no accounts, analytics, network calls, or remote fonts. Serving over HTTP with `pnpm dev` is recommended because some browsers restrict persistence for pages opened directly with `file://`.
 
 ## Agent workflows
 
-The repository includes two practical skills:
+The repository includes three practical skills:
 
 - `manage-ai-curriculum` explains how to make content, interaction, package, and release changes without breaking the teaching sequence or accessibility contract.
-- `audit-ai-curriculum-personas` searches and reviews the course as a newcomer, local-AI operator, security reviewer, agent builder, systems learner, accessible/mobile learner, or instructor.
+- `audit-ai-curriculum-personas` searches and reviews the course through the same learner and professional lenses used by the interface, plus an accessibility/mobile audit lens that applies to every path.
+- `validate-ai-curriculum-browser` turns desktop, 320 px mobile, keyboard, reduced-motion, storage, and cross-engine checks into a repeatable Playwright-oriented workflow without silently installing packages or browsers.
 
 For example, this dependency-free command finds Docker material through the security-reviewer lens and returns machine-readable evidence:
 

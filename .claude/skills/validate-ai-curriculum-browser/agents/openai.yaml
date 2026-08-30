@@ -1,0 +1,4 @@
+interface:
+  display_name: "Validate AI Curriculum Browser"
+  short_description: "Test course journeys in a real browser"
+  default_prompt: "Use $validate-ai-curriculum-browser to verify the changed course journey across desktop, mobile, keyboard, and reduced-motion states."

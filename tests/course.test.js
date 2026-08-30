@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 
 function loadCourse() {
   const sandbox = { window: {} };
-  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js']) {
+  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-resources.js']) {
     const source = fs.readFileSync(path.join(root, filename), 'utf8');
     vm.runInNewContext(source, sandbox, { filename });
   }
@@ -25,7 +25,10 @@ test('the static shell exposes every interaction hook', () => {
     'searchResults', 'themeToggle', 'menuToggle', 'sidebar', 'continueBtn',
     'courseOverview', 'moduleView', 'moduleContent', 'prevModule', 'nextModule',
     'markComplete', 'resetProgress', 'commandPalette', 'paletteInput',
-    'paletteResults', 'paletteClose', 'moduleGrid', 'sidebarScrim', 'courseTime'
+    'paletteResults', 'paletteClose', 'moduleGrid', 'sidebarScrim', 'courseTime',
+    'personaSelect', 'personaSelectSidebar', 'learningPathPanel', 'learningPathTitle',
+    'learningPathSummary', 'learningPathAssumptions', 'pathToggle', 'detailToggle',
+    'searchShortcut', 'progressLabel'
   ];
   for (const id of requiredIds) assert.match(html, new RegExp(`id=["']${id}["']`), `missing #${id}`);
 });
@@ -52,7 +55,7 @@ test('the published guided-study estimate matches all module durations', () => {
   const minutes = course.modules.reduce((total, module) => total + Number(module.duration.match(/(\d+)\s*min/i)[1]), 0);
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.equal(minutes, 2090);
-  assert.match(html, /id="courseTime">34h 50m<\/strong><span>guided study time/);
+  assert.match(html, /id="courseTime">34h 50m<\/strong><span id="courseTimeLabel">guided study time/);
 });
 
 test('every quiz has valid choices, one in-range answer, and an explanation', () => {
@@ -124,18 +127,45 @@ test('every module teaches through at least one explicit practical example', () 
   }
 });
 
+test('every module ends with curated HTTPS resources from primary or canonical sources', () => {
+  const allowedHosts = new Set([
+    'arxiv.org', 'developers.google.com', 'projector.tensorflow.org', 'docs.pytorch.org',
+    'huggingface.co', 'docs.nvidia.com', 'github.com', 'docs.ollama.com', 'docs.vllm.ai',
+    'www.rfc-editor.org', 'genai.owasp.org', 'www.nist.gov', 'prometheus.io',
+    'docs.docker.com', 'modelcontextprotocol.io', 'agentskills.io', 'docs.openwebui.com'
+  ]);
+  const kinds = new Set();
+  for (const module of loadCourse().modules) {
+    assert.ok(Array.isArray(module.resources) && module.resources.length >= 2, `${module.id} needs at least two optional resources`);
+    assert.equal(new Set(module.resources.map((resource) => resource.href)).size, module.resources.length, `${module.id} repeats a resource`);
+    for (const resource of module.resources) {
+      const url = new URL(resource.href);
+      kinds.add(resource.kind);
+      assert.equal(url.protocol, 'https:');
+      assert.ok(allowedHosts.has(url.hostname), `${module.id} uses an unreviewed resource host: ${url.hostname}`);
+      assert.equal(url.search, '', `${module.id} resource must not carry tracking or mutable query parameters`);
+      assert.ok(resource.title.length >= 12 && resource.why.length >= 60 && resource.kind.length >= 8);
+    }
+  }
+  assert.ok([...kinds].some((kind) => /research paper/i.test(kind)));
+  assert.ok([...kinds].some((kind) => /official/i.test(kind)));
+  assert.ok([...kinds].some((kind) => /security|risk/i.test(kind)));
+});
+
 test('application selectors and script order agree with the static shell', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   const ids = [...app.matchAll(/\$\('#([A-Za-z][\w-]*)'\)/g)].map((match) => match[1]);
   for (const id of new Set(ids)) assert.match(html, new RegExp(`id=["']${id}["']`), `app.js expects missing #${id}`);
+  assert.ok(html.indexOf('persona-data.js') < html.indexOf('course-data.js'));
   assert.ok(html.indexOf('course-data.js') < html.indexOf('course-data-practical.js'));
   assert.ok(html.indexOf('course-data-practical.js') < html.indexOf('course-data-advanced.js'));
   assert.ok(html.indexOf('course-data-advanced.js') < html.indexOf('course-data-hosting-labs.js'));
   assert.ok(html.indexOf('course-data-hosting-labs.js') < html.indexOf('course-data-primers.js'));
   assert.ok(html.indexOf('course-data-primers.js') < html.indexOf('course-data-math-notes.js'));
   assert.ok(html.indexOf('course-data-math-notes.js') < html.indexOf('course-data-flow-examples.js'));
-  assert.ok(html.indexOf('course-data-flow-examples.js') < html.indexOf('app.js'));
+  assert.ok(html.indexOf('course-data-flow-examples.js') < html.indexOf('course-data-resources.js'));
+  assert.ok(html.indexOf('course-data-resources.js') < html.indexOf('app.js'));
   assert.doesNotMatch(html, /<(?:script|link)[^>]+(?:src|href)=["']https?:/i, 'course must not require remote assets');
 });
 

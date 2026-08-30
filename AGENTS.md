@@ -10,6 +10,7 @@ Maintain a dependency-free, interactive course that teaches local and agentic AI
 - For curriculum edits, read the module primer, the target section, and the preceding section. Check that every referenced idea has already been introduced.
 - Use the `manage-ai-curriculum` skill for implementation and release work.
 - Use the `audit-ai-curriculum-personas` skill when reviewing discoverability or teaching quality from different learner perspectives.
+- Use the `validate-ai-curriculum-browser` skill for real-browser, keyboard, mobile, reduced-motion, storage, or compatibility verification.
 - The canonical skills live in `.claude/skills`. `.agents/skills` is a repository symlink to the same directory so Codex and Claude use one source of truth.
 
 ## Teaching contract
@@ -29,18 +30,24 @@ Maintain a dependency-free, interactive course that teaches local and agentic AI
 
 The browser loads curriculum extensions in this exact order:
 
-1. `course-data.js`
-2. `course-data-practical.js`
-3. `course-data-advanced.js`
-4. `course-data-hosting-labs.js`
-5. `course-data-primers.js`
-6. `course-data-math-notes.js`
-7. `course-data-flow-examples.js`
-8. `app.js`
+1. `persona-data.js`
+2. `course-data.js`
+3. `course-data-practical.js`
+4. `course-data-advanced.js`
+5. `course-data-hosting-labs.js`
+6. `course-data-primers.js`
+7. `course-data-math-notes.js`
+8. `course-data-flow-examples.js`
+9. `course-data-resources.js`
+10. `app.js`
 
 The extension files mutate `window.LOCAL_AI_COURSE`. Preserve this order in `index.html`, tests, and any tool that loads the course. Every module begins with a `primer` section, contains at least one explicit practical example, has three or more useful quiz questions, and ends with plain-language takeaways.
 
 `course-data-flow-examples.js` enforces one complete data trace per diagram. When adding or removing a diagram, update the trace and its explicit diagram-count invariant together.
+
+`course-data-resources.js` maps each module to optional primary or canonical external sources without making runtime requests. Prefer original research, standards, government guidance, official project docs, and established educational references. Every link needs a plain explanation of what it adds, HTTPS, no affiliate/tracking parameters, and an external-site privacy warning.
+
+`persona-data.js` is the shared source for browser learning lenses and repository persona search. Keep “Full course — no learning lens” as the default; preserve one canonical lesson body and one set of progress IDs. A lens can filter the canonical module sequence, change emphasis, rank search, and condense selected foundation pages, but it must offer the complete path and full explanations at any time.
 
 ## Interface contract
 
