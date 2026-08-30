@@ -79,3 +79,24 @@ test('performance lab separates aggregate bandwidth ceiling from per-sequence sh
   assert.equal(result['bandwidth ceiling'], '75.0 tok/s');
   assert.equal(result['ceiling per sequence'], '18.8 tok/s');
 });
+
+test('diagram rendering binds concrete data and respects branch-aware trace order', () => {
+  const traceSandbox = { window: {} };
+  for (const filename of [
+    'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
+    'course-data-primers.js', 'course-data-math-notes.js',
+    'course-data-flow-examples.js', 'app.js'
+  ]) {
+    vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), traceSandbox, { filename });
+  }
+  const harnesses = traceSandbox.window.LOCAL_AI_COURSE.modules.find((module) => module.id === 'harnesses');
+  const mcp = harnesses.sections.find((section) => section.id === 'mcp').diagram;
+  const rendered = traceSandbox.window.LOCAL_AI_COURSE_INTERNALS.renderDiagram(mcp, 'mcp');
+  assert.match(rendered, /data-flow-order="0,1,2,3,5,4"/);
+  assert.match(rendered, /Practical example with data/);
+  assert.match(rendered, /data-trace-input="[^"]+"/);
+  assert.match(rendered, /data-trace-action="[^"]+"/);
+  assert.match(rendered, /data-trace-output="[^"]+"/);
+  const staticTrace = rendered.slice(rendered.indexOf('<ol class="diagram-key">'));
+  assert.ok(staticTrace.indexOf('Audit boundary') < staticTrace.indexOf('Model'), 'static trace should follow the actual join before the model');
+});

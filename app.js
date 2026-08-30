@@ -1,4 +1,4 @@
-/* Local Models, Clearly — dependency-free course application. */
+/* AI Curriculum — dependency-free course application. */
 (function () {
   'use strict';
 
@@ -9,7 +9,7 @@
   var state = { done: {}, answers: {}, current: null, paletteIndex: 0, returnFocus: null, drawerReturnFocus: null, storageAvailable: true };
   var diagramObserver = null;
   var activeDiagramCards = [];
-  var diagramStepDelay = 1150;
+  var diagramStepDelay = 4800;
 
   function $(selector, root) { return (root || document).querySelector(selector); }
   function $$(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
@@ -114,6 +114,9 @@
   function renderDiagram(diagram, sectionId) {
     var steps = diagram.steps || [];
     if (!steps.length) return '';
+    var example = diagram.example || { scenario: '', steps: [] };
+    var exampleSteps = example.steps || [];
+    var flowOrder = example.order && example.order.length === steps.length ? example.order : steps.map(function (_, index) { return index; });
     var columns = steps.length <= 4 ? steps.length : Math.min(3, steps.length);
     var nodeWidth = columns === 1 ? 260 : 188;
     var nodeHeight = 68;
@@ -143,14 +146,23 @@
         '<text x="' + (position.x + nodeWidth / 2) + '" y="' + (position.y + 47) + '" text-anchor="middle" opacity=".62">' + escapeHtml(step.detail || '') + '</text></g>';
     }).join('');
     var diagramId = 'diagram-' + slug(sectionId + '-' + diagram.title);
-    return '<figure class="diagram-card" data-flow-state="ready" data-flow-step="-1"><header><div><p class="eyebrow">Interactive building-block flow</p><h3>' + escapeHtml(diagram.title) + '</h3><p>' + escapeHtml(diagram.description || '') +
-      '</p></div><button class="btn ghost diagram-play" type="button" aria-controls="' + diagramId + '" aria-pressed="false">Play flow</button></header>' +
-      '<p class="diagram-instruction">Follow the highlighted block and moving connection. Pause at any point, or use the numbered list below as a static version.</p>' +
+    var traceId = diagramId + '-trace';
+    var firstTrace = exampleSteps[flowOrder[0]] || { input: 'Example data', action: '', output: '', note: '' };
+    var tracePanel = '<section class="diagram-example" id="' + traceId + '" aria-label="Practical data trace"><div class="diagram-example-heading"><div><p class="eyebrow">Practical example with data</p><strong class="diagram-trace-title">Starting data</strong></div><span>input → change → output</span></div>' +
+      '<p class="diagram-scenario">' + escapeHtml(example.scenario || '') + '</p><div class="diagram-data-grid"><div class="diagram-data-cell"><span>Input data</span><code class="diagram-trace-input">' + escapeHtml(firstTrace.input) + '</code></div>' +
+      '<span class="diagram-data-arrow" aria-hidden="true">→</span><div class="diagram-data-cell diagram-data-action"><span>What happens</span><p class="diagram-trace-action">Press Play flow to follow these values through each block.</p></div>' +
+      '<span class="diagram-data-arrow" aria-hidden="true">→</span><div class="diagram-data-cell"><span>Output data</span><code class="diagram-trace-output">Waiting for step 1</code></div></div>' +
+      '<p class="diagram-trace-note">The example updates with the highlighted block; the numbered list keeps every result visible.</p></section>';
+    return '<figure class="diagram-card" data-flow-state="ready" data-flow-step="-1" data-flow-node="-1" data-flow-order="' + flowOrder.join(',') + '"><header><div><p class="eyebrow">Interactive building-block flow</p><h3>' + escapeHtml(diagram.title) + '</h3><p>' + escapeHtml(diagram.description || '') +
+      '</p></div><button class="btn ghost diagram-play" type="button" aria-controls="' + diagramId + ' ' + traceId + '" aria-pressed="false">Play flow</button></header>' +
+      '<p class="diagram-instruction">Watch concrete data enter each highlighted block, see what changes, and inspect the resulting output. Pause at any point, or use the numbered list as the static version.</p>' +
       '<div class="diagram-stage" id="' + diagramId + '"><svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + escapeHtml(diagram.title) + '"><defs>' +
       '<marker id="' + markerId + '" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path class="diagram-arrow" d="M0,0 L0,6 L7,3 z"></path></marker>' +
       '</defs>' + edgeMarkup + nodeMarkup + '</svg></div><div class="diagram-progress"><span class="diagram-status" aria-live="polite">Ready: ' + steps.length + ' building blocks</span><span aria-hidden="true">Step <b class="diagram-count">0</b> / ' + steps.length + '</span></div>' +
-      '<ol class="diagram-key">' + steps.map(function (step, index) {
-        return '<li data-step="' + index + '"><span class="diagram-key-number">' + (index + 1) + '</span><span><strong>' + escapeHtml(step.label) + '</strong>' + escapeHtml(step.detail || '') + '</span></li>';
+      tracePanel + '<ol class="diagram-key">' + flowOrder.map(function (stepIndex, flowIndex) {
+        var step = steps[stepIndex];
+        var trace = exampleSteps[stepIndex] || { input: '', action: '', output: '', note: '' };
+        return '<li data-step="' + stepIndex + '" data-trace-input="' + escapeHtml(trace.input) + '" data-trace-action="' + escapeHtml(trace.action) + '" data-trace-output="' + escapeHtml(trace.output) + '" data-trace-note="' + escapeHtml(trace.note) + '"><span class="diagram-key-number">' + (flowIndex + 1) + '</span><span class="diagram-key-copy"><strong>' + escapeHtml(step.label) + '</strong><span class="diagram-key-detail">' + escapeHtml(step.detail || '') + '</span><small class="diagram-key-example"><span>Example output</span><code>' + escapeHtml(trace.output) + '</code></small></span></li>';
       }).join('') + '</ol></figure>';
   }
 
@@ -167,39 +179,82 @@
     var item = $('.diagram-key li[data-step="' + step + '"]', card);
     if (!item) return 'Step ' + (step + 1);
     var strong = $('strong', item);
-    var label = strong ? strong.textContent : 'Step ' + (step + 1);
-    var detail = item.textContent.replace(String(step + 1), '').replace(label, '').trim();
-    return 'Step ' + (step + 1) + ': ' + label + (detail ? ' — ' + detail : '');
+    var number = $('.diagram-key-number', item);
+    var detail = $('.diagram-key-detail', item);
+    var label = strong ? strong.textContent : 'Block';
+    return 'Step ' + (number ? number.textContent : step + 1) + ': ' + label + (detail && detail.textContent ? ' — ' + detail.textContent : '');
+  }
+  function diagramOrder(card) {
+    return String(card.dataset.flowOrder || '').split(',').filter(Boolean).map(Number).filter(function (value) { return Number.isInteger(value); });
+  }
+  function updateDiagramTrace(card, nodeIndex) {
+    var panel = $('.diagram-example', card);
+    var firstItem = $('.diagram-key li', card);
+    var item = nodeIndex >= 0 ? $('.diagram-key li[data-step="' + nodeIndex + '"]', card) : firstItem;
+    if (!panel || !item) return;
+    var title = $('.diagram-trace-title', panel);
+    var input = $('.diagram-trace-input', panel);
+    var action = $('.diagram-trace-action', panel);
+    var output = $('.diagram-trace-output', panel);
+    var note = $('.diagram-trace-note', panel);
+    if (nodeIndex < 0) {
+      if (title) title.textContent = 'Starting data';
+      if (input) input.textContent = item.dataset.traceInput || 'Example data';
+      if (action) action.textContent = 'Press Play flow to follow these values through each block.';
+      if (output) output.textContent = 'Waiting for step 1';
+      if (note) note.textContent = 'The example updates with the highlighted block; the numbered list keeps every result visible.';
+    } else {
+      if (title) title.textContent = diagramStepText(card, nodeIndex);
+      if (input) input.textContent = item.dataset.traceInput || '';
+      if (action) action.textContent = item.dataset.traceAction || '';
+      if (output) output.textContent = item.dataset.traceOutput || '';
+      if (note) note.textContent = item.dataset.traceNote || '';
+    }
+    panel.classList.remove('is-updating');
+    if (!prefersReducedMotion()) {
+      void panel.offsetWidth;
+      panel.classList.add('is-updating');
+    }
   }
   function setDiagramStep(card, step) {
     var nodes = $$('.diagram-node', card);
     var keys = $$('.diagram-key li', card);
     var edges = $$('.diagram-edge', card);
     var labels = $$('.diagram-edge-label', card);
-    var bounded = Math.max(-1, Math.min(step, nodes.length - 1));
+    var order = diagramOrder(card);
+    if (!order.length) order = nodes.map(function (_, index) { return index; });
+    var bounded = Math.max(-1, Math.min(step, order.length - 1));
+    var currentNode = bounded >= 0 ? order[bounded] : -1;
+    var completedNodes = bounded < 0 ? [] : order.slice(0, bounded);
     card.dataset.flowStep = String(bounded);
+    card.dataset.flowNode = String(currentNode);
     nodes.forEach(function (node, index) {
-      node.classList.toggle('is-active', index === bounded);
-      node.classList.toggle('is-complete', index < bounded);
+      node.classList.toggle('is-active', index === currentNode);
+      node.classList.toggle('is-complete', completedNodes.includes(index));
     });
-    keys.forEach(function (item, index) {
-      item.classList.toggle('is-active', index === bounded);
-      item.classList.toggle('is-complete', index < bounded);
-      if (index === bounded) item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
+    keys.forEach(function (item) {
+      var nodeIndex = Number(item.dataset.step);
+      item.classList.toggle('is-active', nodeIndex === currentNode);
+      item.classList.toggle('is-complete', completedNodes.includes(nodeIndex));
+      if (nodeIndex === currentNode) item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
     });
     function updateEdge(edge) {
       var from = Number(edge.dataset.from);
       var to = Number(edge.dataset.to);
-      var isLoop = from > to;
-      edge.classList.toggle('is-active', bounded > 0 && (to === bounded || (isLoop && from === bounded)));
-      edge.classList.toggle('is-complete', !isLoop && to < bounded);
+      var arrivesNow = to === currentNode && completedNodes.includes(from);
+      var returnsNow = from === currentNode && completedNodes.includes(to);
+      edge.classList.toggle('is-active', arrivesNow || returnsNow);
+      edge.classList.toggle('is-complete', completedNodes.includes(from) && completedNodes.includes(to));
     }
     edges.forEach(updateEdge);
     labels.forEach(updateEdge);
     var count = $('.diagram-count', card);
     if (count) count.textContent = String(bounded + 1);
     var status = $('.diagram-status', card);
-    if (status) status.textContent = bounded < 0 ? 'Ready: ' + nodes.length + ' building blocks' : diagramStepText(card, bounded);
+    var currentKey = currentNode >= 0 ? $('.diagram-key li[data-step="' + currentNode + '"]', card) : null;
+    var outputSummary = currentKey && currentKey.dataset.traceOutput ? '. Output: ' + currentKey.dataset.traceOutput : '';
+    if (status) status.textContent = bounded < 0 ? 'Ready: ' + order.length + ' building blocks with example data' : diagramStepText(card, currentNode) + outputSummary;
+    updateDiagramTrace(card, currentNode);
   }
   function finishDiagram(card) {
     clearDiagramTimer(card);
@@ -210,7 +265,7 @@
       element.removeAttribute('aria-current');
     });
     var count = $('.diagram-count', card);
-    var total = $$('.diagram-node', card).length;
+    var total = diagramOrder(card).length || $$('.diagram-node', card).length;
     if (count) count.textContent = String(total);
     var status = $('.diagram-status', card);
     if (status) status.textContent = 'Flow complete: all ' + total + ' building blocks connected';
@@ -218,7 +273,7 @@
     if (button) { button.textContent = 'Replay flow'; button.setAttribute('aria-pressed', 'false'); }
   }
   function advanceReducedMotionDiagram(card) {
-    var total = $$('.diagram-node', card).length;
+    var total = diagramOrder(card).length || $$('.diagram-node', card).length;
     var next = Number(card.dataset.flowStep || -1) + 1;
     if (next >= total) { finishDiagram(card); return; }
     setDiagramStep(card, next);
@@ -241,7 +296,7 @@
     function tick() {
       if (card.dataset.flowState !== 'running') return;
       var next = Number(card.dataset.flowStep || -1) + 1;
-      if (next >= $$('.diagram-node', card).length) { finishDiagram(card); return; }
+      if (next >= (diagramOrder(card).length || $$('.diagram-node', card).length)) { finishDiagram(card); return; }
       setDiagramStep(card, next);
       card._flowTimer = window.setTimeout(tick, diagramStepDelay);
     }
@@ -253,7 +308,7 @@
     var button = $('.diagram-play', card);
     if (button) { button.textContent = 'Continue flow'; button.setAttribute('aria-pressed', 'false'); }
     var status = $('.diagram-status', card);
-    if (status) status.textContent = 'Paused at ' + diagramStepText(card, Number(card.dataset.flowStep || 0)).toLowerCase();
+    if (status) status.textContent = 'Paused at ' + diagramStepText(card, Number(card.dataset.flowNode || 0)).toLowerCase();
   }
   function toggleDiagram(card) {
     card.dataset.autoplayed = 'true';
@@ -285,7 +340,7 @@
         if (diagramObserver) diagramObserver.unobserve(entry.target);
         playDiagram(entry.target);
       });
-    }, { threshold: 0.35 });
+    }, { threshold: 0.15 });
     activeDiagramCards.forEach(function (card) { diagramObserver.observe(card); });
   }
   function renderTable(table) {
@@ -497,7 +552,10 @@
         return [equation.label, equation.latex, equation.explain, equation.read, equation.shape, equation.example]
           .concat((equation.symbols || []).flat()).join(' ');
       }).join(' ') : '';
-      return section.title + ' ' + stripHtml(section.body) + ' ' + (section.callout ? section.callout.body : '') + ' ' + tableText + ' ' + equationText;
+      var diagramText = section.diagram ? [section.diagram.title, section.diagram.description, section.diagram.example && section.diagram.example.scenario]
+        .concat((section.diagram.steps || []).map(function (step) { return step.label + ' ' + step.detail; }))
+        .concat(((section.diagram.example && section.diagram.example.steps) || []).map(function (step) { return [step.input, step.action, step.output, step.note].join(' '); })).join(' ') : '';
+      return section.title + ' ' + stripHtml(section.body) + ' ' + (section.callout ? section.callout.body : '') + ' ' + tableText + ' ' + equationText + ' ' + diagramText;
     })).join(' ').toLowerCase();
   }
   function searchModules(query) {

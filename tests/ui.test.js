@@ -42,6 +42,13 @@ test('flow diagrams have guided animation, controls, and a reduced-motion path',
   assert.match(css, /@keyframes buildingBlockPulse/);
   assert.match(css, /prefers-reduced-motion:reduce[\s\S]+advances one block at a time/);
   assert.match(css, /@media \(max-width:560px\)[\s\S]+\.diagram-card \.diagram-play \{ width:100%/);
+  assert.match(app, /Practical example with data/);
+  assert.match(app, /Input data/);
+  assert.match(app, /What happens/);
+  assert.match(app, /Output data/);
+  assert.match(app, /data-flow-order/);
+  assert.match(css, /\.diagram-data-grid[\s\S]+grid-template-columns/);
+  assert.match(css, /@media \(max-width:760px\)[\s\S]+\.diagram-data-grid \{ grid-template-columns:1fr; \}/);
 });
 
 test('equations expose plain-language and symbol-level teaching surfaces', () => {

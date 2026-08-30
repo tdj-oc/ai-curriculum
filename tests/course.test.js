@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 
 function loadCourse() {
   const sandbox = { window: {} };
-  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-primers.js', 'course-data-math-notes.js']) {
+  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js']) {
     const source = fs.readFileSync(path.join(root, filename), 'utf8');
     vm.runInNewContext(source, sandbox, { filename });
   }
@@ -17,6 +17,9 @@ function loadCourse() {
 
 test('the static shell exposes every interaction hook', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(html, /<title>AI Curriculum — Interactive Course<\/title>/);
+  assert.match(html, /<strong>AI Curriculum<\/strong>/);
+  assert.doesNotMatch(html, /Local Models, Clearly|<strong>Local Models<\/strong>/);
   const requiredIds = [
     'app', 'courseNav', 'navProgress', 'globalProgress', 'searchInput',
     'searchResults', 'themeToggle', 'menuToggle', 'sidebar', 'continueBtn',
@@ -96,7 +99,8 @@ test('application selectors and script order agree with the static shell', () =>
   assert.ok(html.indexOf('course-data-practical.js') < html.indexOf('course-data-advanced.js'));
   assert.ok(html.indexOf('course-data-advanced.js') < html.indexOf('course-data-primers.js'));
   assert.ok(html.indexOf('course-data-primers.js') < html.indexOf('course-data-math-notes.js'));
-  assert.ok(html.indexOf('course-data-math-notes.js') < html.indexOf('app.js'));
+  assert.ok(html.indexOf('course-data-math-notes.js') < html.indexOf('course-data-flow-examples.js'));
+  assert.ok(html.indexOf('course-data-flow-examples.js') < html.indexOf('app.js'));
   assert.doesNotMatch(html, /<(?:script|link)[^>]+(?:src|href)=["']https?:/i, 'course must not require remote assets');
 });
 
@@ -186,4 +190,24 @@ test('every process diagram has enough labelled blocks for guided interaction', 
       assert.ok(step.label.length >= 1 && step.detail.length >= 2, `${diagram.title} has an unexplained block`);
     }
   }
+});
+
+test('every animated block traces practical input through a change to measured output', () => {
+  const diagrams = loadCourse().modules.flatMap((module) => module.sections.map((section) => section.diagram).filter(Boolean));
+  let traceSteps = 0;
+  for (const diagram of diagrams) {
+    assert.ok(diagram.example.scenario.length >= 60, `${diagram.title} needs a concrete scenario`);
+    assert.equal(diagram.example.steps.length, diagram.steps.length);
+    const sortedOrder = Array.from(diagram.example.order).sort((a, b) => a - b);
+    assert.deepEqual(sortedOrder, Array.from({ length: diagram.steps.length }, (_, index) => index), `${diagram.title} trace order must visit each block once`);
+    diagram.example.steps.forEach((step, index) => {
+      traceSteps += 1;
+      assert.ok(step.input.length >= 3, `${diagram.title} step ${index} needs input data`);
+      assert.ok(step.action.length >= 35, `${diagram.title} step ${index} must explain what happens`);
+      assert.ok(step.output.length >= 10, `${diagram.title} step ${index} needs output data`);
+      assert.ok(step.note.length >= 30, `${diagram.title} step ${index} needs interpretation`);
+      assert.match(`${step.input} ${step.output}`, /[=:→\[\]{},0-9]/, `${diagram.title} step ${index} needs visible data, not only prose`);
+    });
+  }
+  assert.ok(traceSteps >= 99, 'expected a concrete trace for every animated block');
 });
