@@ -7,6 +7,9 @@
   var progressKey = 'local-ai-course-progress-v1';
   var themeKey = 'local-ai-course-theme-v1';
   var state = { done: {}, answers: {}, current: null, paletteIndex: 0, returnFocus: null, drawerReturnFocus: null, storageAvailable: true };
+  var diagramObserver = null;
+  var activeDiagramCards = [];
+  var diagramStepDelay = 1150;
 
   function $(selector, root) { return (root || document).querySelector(selector); }
   function $$(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
@@ -73,6 +76,7 @@
       '</div><span class="card-arrow" aria-hidden="true">↗</span></a>';
   }
   function renderOverview() {
+    cleanupDiagramAnimations();
     state.current = null;
     $('#courseOverview').hidden = false;
     $('#moduleView').hidden = true;
@@ -89,9 +93,17 @@
 
   function renderEquation(equation) {
     if (typeof equation === 'string') equation = { latex: equation };
+    var symbols = (equation.symbols || []).map(function (entry) {
+      return '<div class="notation-row"><dt><code>' + escapeHtml(entry[0]) + '</code></dt><dd>' + escapeHtml(entry[1]) + '</dd></div>';
+    }).join('');
     return '<figure class="equation-card"><header><span>' + escapeHtml(equation.label || 'Equation') +
-      '</span><span>read left → right</span></header><div class="equation" role="math">' + escapeHtml(equation.latex || '') + '</div>' +
-      (equation.explain ? '<figcaption class="equation-explain">' + escapeHtml(equation.explain) + '</figcaption>' : '') + '</figure>';
+      '</span><span>plain-language guide included</span></header><div class="equation" role="math" aria-label="' + escapeHtml(equation.read || equation.latex || '') + '">' + escapeHtml(equation.latex || '') + '</div>' +
+      (equation.read ? '<p class="equation-reading"><strong>Read it aloud:</strong> ' + escapeHtml(equation.read) + '</p>' : '') +
+      (equation.explain ? '<figcaption class="equation-explain"><strong>What it does:</strong> ' + escapeHtml(equation.explain) + '</figcaption>' : '') +
+      ((symbols || equation.shape || equation.example) ? '<details class="notation-help"><summary>Decode this notation</summary>' +
+        (symbols ? '<dl class="notation-list">' + symbols + '</dl>' : '') +
+        (equation.shape ? '<p class="notation-check"><strong>Shape and unit check:</strong> ' + escapeHtml(equation.shape) + '</p>' : '') +
+        (equation.example ? '<p class="notation-example"><strong>Worked example:</strong> ' + escapeHtml(equation.example) + '</p>' : '') + '</details>' : '') + '</figure>';
   }
   function diagramPosition(index, columns, nodeWidth, xGap, yGap) {
     var row = Math.floor(index / columns);
@@ -113,7 +125,7 @@
     var positions = steps.map(function (_, index) { return diagramPosition(index, columns, nodeWidth, xGap, yGap); });
     var edges = diagram.edges && diagram.edges.length ? diagram.edges : steps.slice(1).map(function (_, index) { return [index, index + 1]; });
     var markerId = 'arrow-' + slug(sectionId + '-' + diagram.title);
-    var edgeMarkup = edges.map(function (edge) {
+    var edgeMarkup = edges.map(function (edge, edgeIndex) {
       var from = Number(Array.isArray(edge) ? edge[0] : edge.from);
       var to = Number(Array.isArray(edge) ? edge[1] : edge.to);
       var label = Array.isArray(edge) ? edge[2] : edge.label;
@@ -121,21 +133,160 @@
       var a = positions[from], b = positions[to];
       var ax = a.x + nodeWidth / 2, ay = a.y + nodeHeight / 2, bx = b.x + nodeWidth / 2, by = b.y + nodeHeight / 2;
       var path = from > to ? 'M' + ax + ',' + ay + ' Q' + (width - 10) + ',' + (Math.min(ay, by) - 45) + ' ' + bx + ',' + by : 'M' + ax + ',' + ay + ' L' + bx + ',' + by;
-      return '<path class="diagram-edge" d="' + path + '" marker-end="url(#' + markerId + ')"></path>' +
-        (label ? '<text class="diagram-edge-label" x="' + ((ax + bx) / 2) + '" y="' + (((ay + by) / 2) - 7) + '">' + escapeHtml(label) + '</text>' : '');
+      return '<path class="diagram-edge" data-edge="' + edgeIndex + '" data-from="' + from + '" data-to="' + to + '" d="' + path + '" marker-end="url(#' + markerId + ')"></path>' +
+        (label ? '<text class="diagram-edge-label" data-edge="' + edgeIndex + '" data-from="' + from + '" data-to="' + to + '" x="' + ((ax + bx) / 2) + '" y="' + (((ay + by) / 2) - 7) + '">' + escapeHtml(label) + '</text>' : '');
     }).join('');
     var nodeMarkup = steps.map(function (step, index) {
       var position = positions[index];
-      return '<g class="diagram-node"><rect x="' + position.x + '" y="' + position.y + '" width="' + nodeWidth + '" height="' + nodeHeight + '" rx="9"></rect>' +
+      return '<g class="diagram-node" data-step="' + index + '"><rect x="' + position.x + '" y="' + position.y + '" width="' + nodeWidth + '" height="' + nodeHeight + '" rx="9"></rect>' +
         '<text x="' + (position.x + nodeWidth / 2) + '" y="' + (position.y + 28) + '" text-anchor="middle">' + escapeHtml(step.label) + '</text>' +
         '<text x="' + (position.x + nodeWidth / 2) + '" y="' + (position.y + 47) + '" text-anchor="middle" opacity=".62">' + escapeHtml(step.detail || '') + '</text></g>';
     }).join('');
-    return '<figure class="diagram-card"><header><h3>' + escapeHtml(diagram.title) + '</h3><p>' + escapeHtml(diagram.description || '') +
-      '</p></header><div class="diagram-stage"><svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + escapeHtml(diagram.title) + '"><defs>' +
+    var diagramId = 'diagram-' + slug(sectionId + '-' + diagram.title);
+    return '<figure class="diagram-card" data-flow-state="ready" data-flow-step="-1"><header><div><p class="eyebrow">Interactive building-block flow</p><h3>' + escapeHtml(diagram.title) + '</h3><p>' + escapeHtml(diagram.description || '') +
+      '</p></div><button class="btn ghost diagram-play" type="button" aria-controls="' + diagramId + '" aria-pressed="false">Play flow</button></header>' +
+      '<p class="diagram-instruction">Follow the highlighted block and moving connection. Pause at any point, or use the numbered list below as a static version.</p>' +
+      '<div class="diagram-stage" id="' + diagramId + '"><svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + escapeHtml(diagram.title) + '"><defs>' +
       '<marker id="' + markerId + '" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path class="diagram-arrow" d="M0,0 L0,6 L7,3 z"></path></marker>' +
-      '</defs>' + edgeMarkup + nodeMarkup + '</svg></div><ol class="diagram-key">' + steps.map(function (step) {
-        return '<li><strong>' + escapeHtml(step.label) + '</strong>' + escapeHtml(step.detail || '') + '</li>';
+      '</defs>' + edgeMarkup + nodeMarkup + '</svg></div><div class="diagram-progress"><span class="diagram-status" aria-live="polite">Ready: ' + steps.length + ' building blocks</span><span aria-hidden="true">Step <b class="diagram-count">0</b> / ' + steps.length + '</span></div>' +
+      '<ol class="diagram-key">' + steps.map(function (step, index) {
+        return '<li data-step="' + index + '"><span class="diagram-key-number">' + (index + 1) + '</span><span><strong>' + escapeHtml(step.label) + '</strong>' + escapeHtml(step.detail || '') + '</span></li>';
       }).join('') + '</ol></figure>';
+  }
+
+  function prefersReducedMotion() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  function clearDiagramTimer(card) {
+    if (card && card._flowTimer) {
+      window.clearTimeout(card._flowTimer);
+      card._flowTimer = null;
+    }
+  }
+  function diagramStepText(card, step) {
+    var item = $('.diagram-key li[data-step="' + step + '"]', card);
+    if (!item) return 'Step ' + (step + 1);
+    var strong = $('strong', item);
+    var label = strong ? strong.textContent : 'Step ' + (step + 1);
+    var detail = item.textContent.replace(String(step + 1), '').replace(label, '').trim();
+    return 'Step ' + (step + 1) + ': ' + label + (detail ? ' — ' + detail : '');
+  }
+  function setDiagramStep(card, step) {
+    var nodes = $$('.diagram-node', card);
+    var keys = $$('.diagram-key li', card);
+    var edges = $$('.diagram-edge', card);
+    var labels = $$('.diagram-edge-label', card);
+    var bounded = Math.max(-1, Math.min(step, nodes.length - 1));
+    card.dataset.flowStep = String(bounded);
+    nodes.forEach(function (node, index) {
+      node.classList.toggle('is-active', index === bounded);
+      node.classList.toggle('is-complete', index < bounded);
+    });
+    keys.forEach(function (item, index) {
+      item.classList.toggle('is-active', index === bounded);
+      item.classList.toggle('is-complete', index < bounded);
+      if (index === bounded) item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
+    });
+    function updateEdge(edge) {
+      var from = Number(edge.dataset.from);
+      var to = Number(edge.dataset.to);
+      var isLoop = from > to;
+      edge.classList.toggle('is-active', bounded > 0 && (to === bounded || (isLoop && from === bounded)));
+      edge.classList.toggle('is-complete', !isLoop && to < bounded);
+    }
+    edges.forEach(updateEdge);
+    labels.forEach(updateEdge);
+    var count = $('.diagram-count', card);
+    if (count) count.textContent = String(bounded + 1);
+    var status = $('.diagram-status', card);
+    if (status) status.textContent = bounded < 0 ? 'Ready: ' + nodes.length + ' building blocks' : diagramStepText(card, bounded);
+  }
+  function finishDiagram(card) {
+    clearDiagramTimer(card);
+    card.dataset.flowState = 'complete';
+    $$('.diagram-node,.diagram-key li,.diagram-edge,.diagram-edge-label', card).forEach(function (element) {
+      element.classList.remove('is-active');
+      element.classList.add('is-complete');
+      element.removeAttribute('aria-current');
+    });
+    var count = $('.diagram-count', card);
+    var total = $$('.diagram-node', card).length;
+    if (count) count.textContent = String(total);
+    var status = $('.diagram-status', card);
+    if (status) status.textContent = 'Flow complete: all ' + total + ' building blocks connected';
+    var button = $('.diagram-play', card);
+    if (button) { button.textContent = 'Replay flow'; button.setAttribute('aria-pressed', 'false'); }
+  }
+  function advanceReducedMotionDiagram(card) {
+    var total = $$('.diagram-node', card).length;
+    var next = Number(card.dataset.flowStep || -1) + 1;
+    if (next >= total) { finishDiagram(card); return; }
+    setDiagramStep(card, next);
+    card.dataset.flowState = 'paused';
+    var button = $('.diagram-play', card);
+    if (button) button.textContent = next === total - 1 ? 'Finish flow' : 'Next block';
+  }
+  function playDiagram(card) {
+    if (!card) return;
+    if (prefersReducedMotion()) {
+      if (card.dataset.flowState === 'complete') setDiagramStep(card, -1);
+      advanceReducedMotionDiagram(card);
+      return;
+    }
+    clearDiagramTimer(card);
+    if (card.dataset.flowState === 'complete') setDiagramStep(card, -1);
+    card.dataset.flowState = 'running';
+    var button = $('.diagram-play', card);
+    if (button) { button.textContent = 'Pause flow'; button.setAttribute('aria-pressed', 'true'); }
+    function tick() {
+      if (card.dataset.flowState !== 'running') return;
+      var next = Number(card.dataset.flowStep || -1) + 1;
+      if (next >= $$('.diagram-node', card).length) { finishDiagram(card); return; }
+      setDiagramStep(card, next);
+      card._flowTimer = window.setTimeout(tick, diagramStepDelay);
+    }
+    tick();
+  }
+  function pauseDiagram(card) {
+    clearDiagramTimer(card);
+    card.dataset.flowState = 'paused';
+    var button = $('.diagram-play', card);
+    if (button) { button.textContent = 'Continue flow'; button.setAttribute('aria-pressed', 'false'); }
+    var status = $('.diagram-status', card);
+    if (status) status.textContent = 'Paused at ' + diagramStepText(card, Number(card.dataset.flowStep || 0)).toLowerCase();
+  }
+  function toggleDiagram(card) {
+    card.dataset.autoplayed = 'true';
+    if (diagramObserver) diagramObserver.unobserve(card);
+    if (card.dataset.flowState === 'running') pauseDiagram(card); else playDiagram(card);
+  }
+  function cleanupDiagramAnimations() {
+    if (diagramObserver) { diagramObserver.disconnect(); diagramObserver = null; }
+    activeDiagramCards.forEach(clearDiagramTimer);
+    activeDiagramCards = [];
+  }
+  function initializeDiagramAnimations(root) {
+    cleanupDiagramAnimations();
+    activeDiagramCards = $$('.diagram-card', root);
+    activeDiagramCards.forEach(function (card) {
+      card.classList.add('flow-ready');
+      setDiagramStep(card, -1);
+      if (prefersReducedMotion()) {
+        card.dataset.motion = 'reduced';
+        var button = $('.diagram-play', card);
+        if (button) button.textContent = 'Show first block';
+      }
+    });
+    if (prefersReducedMotion() || typeof window.IntersectionObserver !== 'function') return;
+    diagramObserver = new window.IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting || entry.target.dataset.autoplayed === 'true') return;
+        entry.target.dataset.autoplayed = 'true';
+        if (diagramObserver) diagramObserver.unobserve(entry.target);
+        playDiagram(entry.target);
+      });
+    }, { threshold: 0.35 });
+    activeDiagramCards.forEach(function (card) { diagramObserver.observe(card); });
   }
   function renderTable(table) {
     return '<div class="table-wrap" tabindex="0" role="region" aria-label="Comparison table"><table class="data-table"><thead><tr>' +
@@ -257,7 +408,8 @@
   function renderSection(section, index) {
     var callout = section.callout;
     var isPrimer = section.id === 'primer';
-    return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + '" id="section-' + escapeHtml(section.id) + '"><h2><span class="section-index">' + (isPrimer ? 'TERMS' : String(index + 1).padStart(2, '0')) + '</span>' +
+    var isNotation = section.id.indexOf('notation-') === 0;
+    return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + (isNotation ? ' notation-section' : '') + '" id="section-' + escapeHtml(section.id) + '"><h2><span class="section-index">' + (isPrimer ? 'TERMS' : String(index + 1).padStart(2, '0')) + '</span>' +
       escapeHtml(section.title) + '</h2><div class="prose">' + (section.body || '') + '</div>' +
       (section.equations ? '<div class="equations">' + section.equations.map(renderEquation).join('') + '</div>' : '') +
       (callout ? '<aside class="callout ' + escapeHtml(callout.type || '') + '"><h3>' + escapeHtml(callout.title || 'Note') + '</h3><p>' + escapeHtml(callout.body || '') + '</p></aside>' : '') +
@@ -271,6 +423,7 @@
     }).join('') + '</section>';
   }
   function renderModule(module) {
+    cleanupDiagramAnimations();
     state.current = module.id;
     $('#courseOverview').hidden = true;
     $('#moduleView').hidden = false;
@@ -285,6 +438,7 @@
       '</ol></section>' + lessonSections.map(renderSection).join('') + renderQuiz(module) + '<section class="takeaways"><h2>Carry these forward</h2><ul>' +
       module.takeaways.map(function (takeaway) { return '<li>' + escapeHtml(takeaway) + '</li>'; }).join('') + '</ul></section>';
     $$('.lab-card', content).forEach(updateLab);
+    initializeDiagramAnimations(content);
     restoreQuiz(module);
     updateModuleButtons();
     renderNavigation();
@@ -339,7 +493,10 @@
   function searchableText(module) {
     return [module.title, module.summary, module.eyebrow].concat(module.objectives || [], (module.sections || []).map(function (section) {
       var tableText = section.table ? (section.table.headers || []).concat((section.table.rows || []).flat()).join(' ') : '';
-      var equationText = section.equations ? section.equations.map(function (equation) { return [equation.label, equation.latex, equation.explain].join(' '); }).join(' ') : '';
+      var equationText = section.equations ? section.equations.map(function (equation) {
+        return [equation.label, equation.latex, equation.explain, equation.read, equation.shape, equation.example]
+          .concat((equation.symbols || []).flat()).join(' ');
+      }).join(' ') : '';
       return section.title + ' ' + stripHtml(section.body) + ' ' + (section.callout ? section.callout.body : '') + ' ' + tableText + ' ' + equationText;
     })).join(' ').toLowerCase();
   }
@@ -457,6 +614,8 @@
       }
     });
     document.addEventListener('click', function (event) {
+      var diagramButton = event.target.closest('.diagram-play');
+      if (diagramButton) toggleDiagram(diagramButton.closest('.diagram-card'));
       if (event.target.closest('.search-result')) { $('#searchResults').hidden = true; $('#searchInput').setAttribute('aria-expanded', 'false'); }
       if (!event.target.closest('.search-wrap')) { $('#searchResults').hidden = true; $('#searchInput').setAttribute('aria-expanded', 'false'); }
       if (event.target.closest('.palette-result')) closePalette();
@@ -491,7 +650,12 @@
     bindEvents();
     navigateFromHash();
   }
-  window.LOCAL_AI_COURSE_INTERNALS = { calculateLabMetrics: calculateLabMetrics, formatBytes: formatBytes };
+  window.LOCAL_AI_COURSE_INTERNALS = {
+    calculateLabMetrics: calculateLabMetrics,
+    formatBytes: formatBytes,
+    renderDiagram: renderDiagram,
+    renderEquation: renderEquation
+  };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 }());

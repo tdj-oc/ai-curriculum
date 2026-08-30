@@ -27,10 +27,32 @@ test('mobile navigation and content have explicit small-screen behavior', () => 
 });
 
 test('term tables become stacked definitions on narrow phones', () => {
-  const phoneRules = css.slice(css.lastIndexOf('@media (max-width:560px)'));
+  const phoneRules = css.slice(css.indexOf('@media (max-width:560px)'));
   assert.match(phoneRules, /\.primer-section \.data-table \{ display:block; min-width:0; \}/);
   assert.match(phoneRules, /\.primer-section \.data-table tr[\s\S]+display:block/);
   assert.match(phoneRules, /content:attr\(data-label\)/);
+});
+
+test('flow diagrams have guided animation, controls, and a reduced-motion path', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /class=\"btn ghost diagram-play\"/);
+  assert.match(app, /IntersectionObserver/);
+  assert.match(app, /aria-live=\"polite\"/);
+  assert.match(css, /@keyframes diagramFlow/);
+  assert.match(css, /@keyframes buildingBlockPulse/);
+  assert.match(css, /prefers-reduced-motion:reduce[\s\S]+advances one block at a time/);
+  assert.match(css, /@media \(max-width:560px\)[\s\S]+\.diagram-card \.diagram-play \{ width:100%/);
+});
+
+test('equations expose plain-language and symbol-level teaching surfaces', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /Read it aloud:/);
+  assert.match(app, /Decode this notation/);
+  assert.match(app, /Shape and unit check:/);
+  assert.match(app, /Worked example:/);
+  assert.match(css, /\.notation-row[\s\S]+grid-template-columns/);
+  assert.match(app, /notation-section/);
+  assert.match(css, /\.notation-section \.data-table \{ display:block; min-width:0; \}/);
 });
 
 test('stylesheet remains structurally balanced', () => {

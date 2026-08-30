@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 
 function loadCourse() {
   const sandbox = { window: {} };
-  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-primers.js']) {
+  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-primers.js', 'course-data-math-notes.js']) {
     const source = fs.readFileSync(path.join(root, filename), 'utf8');
     vm.runInNewContext(source, sandbox, { filename });
   }
@@ -95,7 +95,8 @@ test('application selectors and script order agree with the static shell', () =>
   assert.ok(html.indexOf('course-data.js') < html.indexOf('course-data-practical.js'));
   assert.ok(html.indexOf('course-data-practical.js') < html.indexOf('course-data-advanced.js'));
   assert.ok(html.indexOf('course-data-advanced.js') < html.indexOf('course-data-primers.js'));
-  assert.ok(html.indexOf('course-data-primers.js') < html.indexOf('app.js'));
+  assert.ok(html.indexOf('course-data-primers.js') < html.indexOf('course-data-math-notes.js'));
+  assert.ok(html.indexOf('course-data-math-notes.js') < html.indexOf('app.js'));
   assert.doesNotMatch(html, /<(?:script|link)[^>]+(?:src|href)=["']https?:/i, 'course must not require remote assets');
 });
 
@@ -146,5 +147,43 @@ test('important acronyms are expanded where they are first taught', () => {
   };
   for (const [moduleId, expansions] of Object.entries(expectations)) {
     for (const expansion of expansions) assert.ok(primerText[moduleId].includes(expansion), `${moduleId} must explain ${expansion}`);
+  }
+});
+
+test('mathematical notation is introduced before equations are used', () => {
+  const course = loadCourse();
+  const tensors = course.modules.find((module) => module.id === 'tensors');
+  const training = course.modules.find((module) => module.id === 'learning-loss-gradients-adaptation');
+  const retrieval = course.modules.find((module) => module.id === 'rag-ingestion-grounded-answer');
+  assert.equal(tensors.sections[1].id, 'notation-basics');
+  assert.equal(training.sections[1].id, 'notation-training');
+  assert.equal(retrieval.sections[1].id, 'notation-retrieval');
+  const basicNotation = JSON.stringify(tensors.sections[1]);
+  for (const symbol of ['∈', 'ℝ', 'Σ', '√', '||q||₂', '≤', '≈']) {
+    assert.ok(basicNotation.includes(symbol), `basic notation guide must explain ${symbol}`);
+  }
+  assert.match(JSON.stringify(training.sections[1]), /∂L\/∂w/);
+  assert.match(JSON.stringify(retrieval.sections[1]), /Recall@k/);
+});
+
+test('every formal equation has a spoken reading, symbol key, dimensional check, and worked example', () => {
+  const equations = loadCourse().modules.flatMap((module) => module.sections.flatMap((section) => section.equations || []));
+  assert.ok(equations.length >= 14);
+  for (const equation of equations) {
+    assert.ok(equation.read.length >= 35, `${equation.label} needs a useful spoken reading`);
+    assert.ok(equation.symbols.length >= 5, `${equation.label} needs symbol-level explanations`);
+    assert.ok(equation.shape.length >= 50, `${equation.label} needs a shape or unit check`);
+    assert.ok(equation.example.length >= 50, `${equation.label} needs a worked practical example`);
+  }
+});
+
+test('every process diagram has enough labelled blocks for guided interaction', () => {
+  const diagrams = loadCourse().modules.flatMap((module) => module.sections.map((section) => section.diagram).filter(Boolean));
+  assert.ok(diagrams.length >= 19);
+  for (const diagram of diagrams) {
+    assert.ok(diagram.steps.length >= 4, `${diagram.title} needs a meaningful flow`);
+    for (const step of diagram.steps) {
+      assert.ok(step.label.length >= 1 && step.detail.length >= 2, `${diagram.title} has an unexplained block`);
+    }
   }
 });

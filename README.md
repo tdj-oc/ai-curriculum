@@ -27,10 +27,11 @@ The checks validate JavaScript syntax, the curriculum schema, unique navigation 
 - `course-data-practical.js` — setup, diagnosis, evaluation, architecture families, and capstone modules
 - `course-data-advanced.js` — training math, end-to-end RAG, and performance engineering
 - `course-data-primers.js` — term-first primers loaded before every module’s deeper lessons
+- `course-data-math-notes.js` — notation primers plus spoken, symbol-level, shape/unit, and worked-example guides for every equation
 - `app.js` — rendering, navigation, search, progress, quizzes, diagrams, and calculators
 - `tests/` — dependency-free Node test suite
 
-The curriculum includes prefill/decode math, KV cache, context and recall, quantization, hardware and runtimes, LiteLLM-style routing, reasoning models, LoRA/customization, agent harnesses, interaction types, `AGENTS.md`, skills, commands, MCP, safe model acquisition, troubleshooting, evaluation, MoE/multimodal systems, and an end-to-end capstone. Every module begins with a term-and-acronym primer, then builds into practical examples and a knowledge check.
+The curriculum includes prefill/decode math, KV cache, context and recall, quantization, hardware and runtimes, LiteLLM-style routing, reasoning models, LoRA/customization, agent harnesses, interaction types, `AGENTS.md`, skills, commands, MCP, safe model acquisition, troubleshooting, evaluation, MoE/multimodal systems, and an end-to-end capstone. Every module begins with a term-and-acronym primer, then builds into practical examples and a knowledge check. Mathematical notation is introduced before use and every formal equation can be expanded into a spoken reading, symbol key, shape/unit check, and numeric example. Flow diagrams autoplay once when scrolled into view, include pause/replay controls, remain usable as static numbered lists, and become manual step-throughs when reduced motion is requested.
 
 Progress and theme preferences use browser `localStorage`. There are no accounts, analytics, network calls, or remote fonts. Serving over HTTP with `npm run dev` is recommended because some browsers restrict persistence for pages opened directly with `file://`.
 
