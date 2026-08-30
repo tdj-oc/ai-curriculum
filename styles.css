@@ -1139,6 +1139,77 @@ html[data-theme='light'] .persona-recap-terms dd { color:#34413f; }
   .persona-example,.persona-recap,.persona-guide { break-inside:avoid; background:none; }
 }
 
+/* Quiz results and history stay quiet until the learner asks for them. */
+.quiz-result-panel {
+  margin:34px 0 0;
+  padding:24px;
+  border:1px solid #ffffff12;
+  border-radius:14px;
+  background:linear-gradient(135deg,#60e5ee08,#bbf26406);
+}
+.quiz-result-heading { display:flex; justify-content:space-between; align-items:start; gap:20px; }
+.quiz-result-heading h3 { margin:4px 0 0; font-size:1.35rem; }
+.quiz-result-panel > p { color:var(--muted); }
+.quiz-result-metrics { display:grid; grid-template-columns:repeat(3,1fr); margin:20px 0; border-top:1px solid #ffffff10; border-bottom:1px solid #ffffff10; }
+.quiz-result-metrics > div { padding:14px; border-left:1px solid #ffffff10; }
+.quiz-result-metrics > div:first-child { border-left:0; }
+.quiz-result-metrics dt { color:var(--muted); font:9px var(--mono); letter-spacing:.09em; text-transform:uppercase; }
+.quiz-result-metrics dd { margin:4px 0 0; color:var(--lime); font-size:1.25rem; font-weight:800; }
+.quiz-storage-note { font-size:.85rem; }
+.quiz-attempt-history { margin-top:18px; border-top:1px solid #ffffff10; }
+.quiz-attempt-history summary { padding:15px 0 5px; color:var(--cyan); cursor:pointer; font-weight:700; }
+.quiz-attempt-history ol { margin:8px 0 0; padding-left:22px; }
+.quiz-attempt-history li { padding:8px 0; color:var(--muted); }
+.quiz-attempt-history li span,.quiz-attempt-history time { display:block; }
+.quiz-attempt-history time { margin-top:2px; font:10px var(--mono); }
+
+.course-history { margin:46px 0 0; border-top:1px solid #ffffff12; border-bottom:1px solid #ffffff12; }
+.course-history > summary { display:flex; justify-content:space-between; align-items:center; gap:24px; padding:22px 4px; cursor:pointer; list-style-position:outside; }
+.course-history > summary > span:first-child { display:grid; }
+.course-history > summary strong { margin-top:4px; font-size:1.35rem; }
+.course-history > summary > span:last-child { color:var(--muted); font-size:.86rem; text-align:right; }
+.course-history-content { padding:0 4px 26px; }
+.course-history-content > p { max-width:720px; color:var(--muted); }
+.course-history-list { margin:22px 0; padding:0; list-style:none; border-top:1px solid #ffffff10; }
+.course-history-list li { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:15px 0; border-bottom:1px solid #ffffff10; }
+.course-history-list li div { display:grid; }
+.course-history-list li span,.course-history-list time { color:var(--muted); }
+.course-history-list time { margin-top:3px; font:10px var(--mono); }
+.course-history-list a { flex:0 0 auto; }
+.course-history-empty,.history-clear-note { font-size:.86rem; }
+.history-clear { border-color:#ff7f8355; }
+.history-clear:hover { border-color:var(--red); }
+.history-clear:disabled { opacity:.45; cursor:not-allowed; }
+.history-clear-note { margin:10px 0 0; color:var(--muted); }
+
+html[data-theme='light'] .quiz-result-panel { border-color:#17312814; background:linear-gradient(135deg,#4baeb40b,#86b84b0b); }
+html[data-theme='light'] .quiz-result-metrics,
+html[data-theme='light'] .quiz-result-metrics > div,
+html[data-theme='light'] .quiz-attempt-history,
+html[data-theme='light'] .course-history,
+html[data-theme='light'] .course-history-list,
+html[data-theme='light'] .course-history-list li { border-color:#17312814; }
+
+@media (max-width:560px) {
+  .quiz-result-panel { margin-inline:-4px; padding:18px 15px; }
+  .quiz-result-heading { display:block; }
+  .quiz-result-heading .btn { width:100%; margin-top:14px; }
+  .quiz-result-metrics { grid-template-columns:1fr; }
+  .quiz-result-metrics > div { display:flex; justify-content:space-between; align-items:center; border-left:0; border-top:1px solid #ffffff10; }
+  .quiz-result-metrics > div:first-child { border-top:0; }
+  .quiz-result-metrics dd { margin:0; }
+  .course-history > summary,.course-history-list li { display:block; }
+  .course-history > summary > span:last-child { display:block; margin-top:8px; text-align:left; }
+  .course-history-list a { display:inline-block; margin-top:9px; }
+  .course-history-content .btn { width:100%; }
+}
+
+@media print {
+  .quiz-redo,.history-clear,.history-clear-note { display:none !important; }
+  .quiz-result-panel { break-inside:avoid; background:none; }
+  .course-history-content { display:block !important; }
+}
+
 /* Optional references stay visually secondary to the canonical lesson. */
 .additional-resources {
   margin:38px 0 0;

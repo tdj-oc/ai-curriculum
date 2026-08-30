@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "python3 -m http.server 4173",
     "test": "node --test tests/*.test.js",
-    "check": "node --check persona-data.js && node --check course-data.js && node --check course-data-practical.js && node --check course-data-advanced.js && node --check course-data-hosting-labs.js && node --check course-data-primers.js && node --check course-data-math-notes.js && node --check course-data-flow-examples.js && node --check course-data-resources.js && node --check app.js && pnpm test"
+    "check": "node --check persona-data.js && node --check course-data.js && node --check course-data-practical.js && node --check course-data-advanced.js && node --check course-data-hosting-labs.js && node --check course-data-hardware-practicals.js && node --check course-data-primers.js && node --check course-data-math-notes.js && node --check course-data-flow-examples.js && node --check course-data-resources.js && node --check app.js && pnpm test"
   },
   "engines": {
     "node": ">=22",

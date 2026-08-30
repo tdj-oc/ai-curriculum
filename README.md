@@ -1,6 +1,6 @@
 # AI Curriculum
 
-A dependency-free, 25-module interactive course that explains local model inference from first principles through production operation. It serves newcomers, students, builders, operators, reviewers, and decision-makers with definitions, practical data, equations read in words, runnable workflows, and honest trade-offs—not just a list of tools.
+A dependency-free, 25-module interactive course with about 37 hours 50 minutes of guided study that explains local model inference from first principles through production operation. It serves newcomers, students, builders, operators, reviewers, and decision-makers with definitions, practical data, equations read in words, runnable workflows, and honest trade-offs—not just a list of tools.
 
 ## Run it
 
@@ -38,6 +38,7 @@ The project pins pnpm 11.22.0 through `packageManager`. `minimumReleaseAgeStrict
 - `course-data-practical.js` — setup, diagnosis, evaluation, architecture families, and capstone modules
 - `course-data-advanced.js` — training math, end-to-end RAG, and performance engineering
 - `course-data-hosting-labs.js` — security-conscious native, Docker, Compose, Ollama, llama.cpp, Open WebUI, and vLLM walkthroughs
+- `course-data-hardware-practicals.js` — one-card NVIDIA, dual-card NVIDIA, and Mac mini lanes that converge on one Open WebUI, Pi, and tested coding practical
 - `course-data-primers.js` — term-first primers loaded before every module’s deeper lessons
 - `course-data-math-notes.js` — notation primers plus spoken, symbol-level, shape/unit, and worked-example guides for every equation
 - `course-data-flow-examples.js` — concrete input, transformation, output, and interpretation data for every animated diagram step
@@ -51,7 +52,9 @@ The curriculum includes prefill/decode math, KV cache, context and recall, quant
 
 The default is **Full course — no learning lens**, which keeps all 25 modules and complete explanations. A learner can optionally choose one of ten lenses: curious beginner, teenager, university student, professional software engineer, agent builder, local AI operator, ML and systems engineer, product manager, security reviewer, or instructor. Lenses reuse the canonical lessons: they select an ordered path, change emphasis, rank search results, and sometimes provide an expandable foundation recap. They never create a duplicate curriculum or separate progress record, and the full course remains one click away.
 
-Progress, theme, and learning-lens preferences use browser `localStorage`. There are no accounts, analytics, network calls, or remote fonts. Serving over HTTP with `pnpm dev` is recommended because some browsers restrict persistence for pages opened directly with `file://`.
+Module 18 contains optional hardware lanes for one RTX 5090/5070 Ti/5070, two RTX 3090/3090 Ti cards, or an Apple-silicon Mac mini with substantial unified memory. A learner completes one lane, then all lanes reuse the same Open WebUI connection, local Pi coding-harness exercise, study-log project, security gates, evidence record, and cleanup. The advertised course duration assumes one hardware lane rather than all three.
+
+Progress, current quiz answers, aggregate quiz results, a bounded attempt history, theme, and learning-lens preferences use browser `localStorage`. Quiz history stores module IDs, attempt numbers, numeric counts, and timestamps—not question text, names, prompts, or external identifiers. A learner can start a new attempt from any quiz or use **Clear course history** to remove progress, answers, results, attempt history, and the resume position while retaining theme and learning lens. There are no accounts, analytics, network calls, or remote fonts. Serving over HTTP with `pnpm dev` is recommended because some browsers restrict persistence for pages opened directly with `file://`.
 
 ## Agent workflows
 
@@ -71,6 +74,10 @@ node .claude/skills/audit-ai-curriculum-personas/scripts/search-course.mjs \
 ## Publishing
 
 [The publication plan](docs/PUBLISHING.md) recommends a test-gated GitHub Pages project site at `https://tdj-oc.github.io/ai-curriculum/`. It explains why a Gist is useful for snippets but not as this multi-file site's host, and includes repository settings, an allowlisted workflow template, smoke tests, custom-domain steps, privacy language, and rollback. The plan does not enable deployment.
+
+## Contributing
+
+[The contribution guide](CONTRIBUTING.md) explains how to propose substantive teaching material through a pull request. Useful additions include reproducible multi-GPU guides, larger-model measurements, different local runtimes or harnesses, significant security corrections, and complete practical exercises. Typo-only pull requests are intentionally out of scope so reviewer time stays focused on material that changes what learners can understand or do.
 
 ## Repository note
 

@@ -90,7 +90,7 @@ test('diagram rendering binds concrete data and respects branch-aware trace orde
   const traceSandbox = { window: {} };
   for (const filename of [
     'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
-    'course-data-hosting-labs.js',
+    'course-data-hosting-labs.js', 'course-data-hardware-practicals.js',
     'course-data-primers.js', 'course-data-math-notes.js',
     'course-data-flow-examples.js', 'course-data-resources.js', 'app.js'
   ]) {
@@ -112,7 +112,7 @@ test('lesson routes move from terms through lessons, quiz, and the next module',
   const routeSandbox = { window: {} };
   for (const filename of [
     'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
-    'course-data-hosting-labs.js', 'course-data-primers.js', 'course-data-math-notes.js',
+    'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
     'course-data-flow-examples.js', 'course-data-resources.js', 'app.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), routeSandbox, { filename });
@@ -170,4 +170,36 @@ test('shortcut labels match the learner operating system without changing the ke
   assert.deepEqual({ ...labels('Linux x86_64', 0) }, { command: 'Ctrl K', alternate: 'Alt' });
   assert.deepEqual({ ...labels('MacIntel', 0) }, { command: '⌘ K', alternate: 'Option' });
   assert.deepEqual({ ...labels('iPhone', 5) }, { command: '⌘ K', alternate: 'Option' });
+});
+
+test('quiz result records count valid saved answers without storing question text', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const module = {
+    id: 'demo',
+    quiz: [
+      { answer: 1, options: ['A', 'B', 'C'] },
+      { answer: 0, options: ['A', 'B', 'C'] },
+      { answer: 2, options: ['A', 'B', 'C'] }
+    ]
+  };
+  const answers = { 'demo:0': 1, 'demo:1': 2, 'demo:2': 9, 'other:0': 0 };
+  assert.deepEqual({ ...internals.quizResultFor(module, answers) }, { answered: 2, correct: 1, total: 3 });
+
+  const record = { ...internals.quizRecordFor(module, answers, 3, '2026-08-30T12:00:00.000Z') };
+  assert.deepEqual(record, {
+    moduleId: 'demo', attempt: 3, answered: 2, correct: 1, total: 3, updatedAt: '2026-08-30T12:00:00.000Z'
+  });
+  assert.equal('question' in record, false);
+  assert.equal('options' in record, false);
+});
+
+test('stored quiz history rejects impossible or unknown result shapes', () => {
+  const normalize = sandbox.window.LOCAL_AI_COURSE_INTERNALS.normalizeQuizRecord;
+  const module = { id: 'demo', quiz: [{ options: ['A', 'B'], answer: 0 }] };
+  assert.deepEqual({ ...normalize({ moduleId: 'wrong', attempt: 1, answered: 1, correct: 1, total: 99, updatedAt: '2026-08-30T12:00:00.000Z' }, module) }, {
+    moduleId: 'demo', attempt: 1, answered: 1, correct: 1, total: 1, updatedAt: '2026-08-30T12:00:00.000Z'
+  });
+  assert.equal(normalize({ attempt: 0, answered: 1, correct: 1 }, module), null);
+  assert.equal(normalize({ attempt: 1, answered: 2, correct: 1 }, module), null);
+  assert.equal(normalize({ attempt: 1, answered: 1, correct: 2 }, module), null);
 });

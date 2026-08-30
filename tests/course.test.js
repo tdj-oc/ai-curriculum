@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 
 function loadCourse() {
   const sandbox = { window: {} };
-  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-resources.js']) {
+  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-resources.js']) {
     const source = fs.readFileSync(path.join(root, filename), 'utf8');
     vm.runInNewContext(source, sandbox, { filename });
   }
@@ -28,7 +28,8 @@ test('the static shell exposes every interaction hook', () => {
     'paletteResults', 'paletteClose', 'moduleGrid', 'sidebarScrim', 'courseTime',
     'personaSelect', 'personaSelectSidebar', 'learningPathPanel', 'learningPathTitle',
     'learningPathSummary', 'learningPathAssumptions', 'pathToggle', 'detailToggle',
-    'searchShortcut', 'progressLabel'
+    'searchShortcut', 'progressLabel', 'courseHistory', 'courseHistorySummary',
+    'courseHistoryContent', 'historyStatus'
   ];
   for (const id of requiredIds) assert.match(html, new RegExp(`id=["']${id}["']`), `missing #${id}`);
 });
@@ -54,8 +55,8 @@ test('the published guided-study estimate matches all module durations', () => {
   const course = loadCourse();
   const minutes = course.modules.reduce((total, module) => total + Number(module.duration.match(/(\d+)\s*min/i)[1]), 0);
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.equal(minutes, 2090);
-  assert.match(html, /id="courseTime">34h 50m<\/strong><span id="courseTimeLabel">guided study time/);
+  assert.equal(minutes, 2270);
+  assert.match(html, /id="courseTime">37h 50m<\/strong><span id="courseTimeLabel">guided study time/);
 });
 
 test('every quiz has valid choices, one in-range answer, and an explanation', () => {
@@ -161,7 +162,8 @@ test('application selectors and script order agree with the static shell', () =>
   assert.ok(html.indexOf('course-data.js') < html.indexOf('course-data-practical.js'));
   assert.ok(html.indexOf('course-data-practical.js') < html.indexOf('course-data-advanced.js'));
   assert.ok(html.indexOf('course-data-advanced.js') < html.indexOf('course-data-hosting-labs.js'));
-  assert.ok(html.indexOf('course-data-hosting-labs.js') < html.indexOf('course-data-primers.js'));
+  assert.ok(html.indexOf('course-data-hosting-labs.js') < html.indexOf('course-data-hardware-practicals.js'));
+  assert.ok(html.indexOf('course-data-hardware-practicals.js') < html.indexOf('course-data-primers.js'));
   assert.ok(html.indexOf('course-data-primers.js') < html.indexOf('course-data-math-notes.js'));
   assert.ok(html.indexOf('course-data-math-notes.js') < html.indexOf('course-data-flow-examples.js'));
   assert.ok(html.indexOf('course-data-flow-examples.js') < html.indexOf('course-data-resources.js'));
@@ -343,9 +345,11 @@ test('hosting lessons are ordered, runnable after substitution, and explicit abo
   const firstRun = course.modules.find((module) => module.id === 'first-local-model');
   const ids = firstRun.sections.map((section) => section.id);
   const expectedOrder = [
-    'primer', 'prerequisites', 'hosting-safety-contract', 'runtime-artifact', 'conversation',
+    'primer', 'prerequisites', 'hosting-safety-contract', 'runtime-installation-check', 'runtime-artifact',
+    'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'conversation',
     'ollama-hosting-lab', 'llama-cpp-hosting-lab', 'open-webui-compose-lab',
-    'vllm-other-hosting-paths', 'hosting-operations-checklist', 'first-lab'
+    'vllm-other-hosting-paths', 'hardware-ui-harness-bridge', 'local-harness-capstone',
+    'hardware-track-evidence', 'hosting-operations-checklist', 'first-lab'
   ];
   expectedOrder.forEach((id, index) => assert.equal(ids[index], id, `hosting lesson order should introduce ${id} at step ${index}`));
 
@@ -373,4 +377,28 @@ test('hosting examples fail closed and explain security and data-loss boundaries
   assert.doesNotMatch(text, /webui_auth(?:=|:\s*)false/);
   assert.doesNotMatch(commands, /-p (?:3000|8080|11434):/i, 'published learning ports must include an explicit loopback address');
   assert.doesNotMatch(commands, /--privileged(?:\s|&lt;)/i, 'learning commands must not grant privileged mode');
+});
+
+test('hardware practicals use three alternative lanes and one shared UI, harness, and coding path', () => {
+  const firstRun = loadCourse().modules.find((module) => module.id === 'first-local-model');
+  const text = JSON.stringify(firstRun).toLowerCase();
+  const ids = firstRun.sections.map((section) => section.id);
+
+  for (const id of [
+    'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track',
+    'hardware-ui-harness-bridge', 'local-harness-capstone', 'hardware-track-evidence'
+  ]) assert.equal(ids.filter((candidate) => candidate === id).length, 1, `${id} should have one canonical lesson`);
+
+  for (const required of [
+    'rtx 5090', 'rtx 5070 ti', 'rtx 5070', 'two rtx 3090', 'mac mini',
+    'qwen2.5-coder', 'hugging face', 'ollama', 'llama.cpp', 'open webui',
+    'ggml_cuda=on', 'cmake --build', '@earendil-works/pi-coding-agent', '/login llama.cpp', 'node --test',
+    'prompt injection', 'no built-in sandbox', '127.0.0.1'
+  ]) assert.ok(text.includes(required), `hardware practical missing ${required}`);
+
+  assert.match(text, /two separate 24 gb memory devices, not one automatic 48 gb memory pool/);
+  assert.match(text, /all three lanes now converge/);
+  assert.match(text, /input → action → output → meaning/);
+  assert.match(text, /manufacturer specification or publisher file size|conservative starting estimates/);
+  assert.doesNotMatch(text, /--privileged(?:\s|&lt;)/i);
 });

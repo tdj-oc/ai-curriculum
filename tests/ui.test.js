@@ -129,6 +129,23 @@ test('learning lenses preserve a calm, readable flow rather than adding another 
   assert.match(app, /Meaning<\/span>/);
 });
 
+test('quiz results and bounded attempt history stay local and can be cleared or redone', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(html, /id="resetProgress"[^>]*>Clear course history<\/button>/);
+  assert.match(html, /id="courseHistorySummary"/);
+  assert.match(html, /id="historyStatus" role="status" aria-live="polite"/);
+  assert.match(app, /var quizHistoryLimit = 200/);
+  assert.match(app, /results: state\.results, history: state\.history, attempts: state\.attempts/);
+  assert.match(app, /state\.history = state\.history\.slice\(-quizHistoryLimit\)/);
+  assert.match(app, /function renderQuizResultPanel\(module\)/);
+  assert.match(app, /data-quiz-action="redo"/);
+  assert.match(app, /data-course-action="clear-history"/);
+  assert.match(app, /Your theme and learning lens will stay/);
+  assert.match(app, /state\.done = \{\}[\s\S]+state\.answers = \{\}[\s\S]+state\.results = \{\}[\s\S]+state\.history = \[\][\s\S]+state\.attempts = \{\}/);
+  assert.match(css, /\.quiz-result-metrics \{ display:grid; grid-template-columns:repeat\(3,1fr\)/);
+  assert.match(css, /@media \(max-width:560px\)[\s\S]+\.quiz-result-metrics \{ grid-template-columns:1fr; \}/);
+});
+
 test('optional external resources are explicit, privacy-safe, and mobile readable', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   assert.match(app, /function renderResources\(module\)/);

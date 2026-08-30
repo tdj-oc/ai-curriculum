@@ -52,6 +52,7 @@ test('persona search loads the full course and returns relevant section evidence
     'course-data-practical.js',
     'course-data-advanced.js',
     'course-data-hosting-labs.js',
+    'course-data-hardware-practicals.js',
     'course-data-primers.js',
     'course-data-math-notes.js',
     'course-data-flow-examples.js',
@@ -81,4 +82,16 @@ test('publication plan chooses Pages without silently enabling a deployment', ()
   assert.match(plan, /Stage public files only/);
   assert.match(plan, /This file is a plan/);
   assert.equal(fs.existsSync(path.join(root, '.github', 'workflows', 'pages.yml')), false);
+});
+
+test('contribution guide accepts substantive teaching work and rejects typo-only pull requests', () => {
+  const guide = fs.readFileSync(path.join(root, 'CONTRIBUTING.md'), 'utf8');
+  for (const required of [
+    /multi-GPU/i, /larger-model/i, /maintained local runtime/i, /coding harness/i,
+    /input or starting state/i, /representative output/i, /prompt-injection inputs/i,
+    /pnpm check/, /320 px/, /pull request against `tdj-oc\/ai-curriculum:main`/
+  ]) assert.match(guide, required);
+  assert.match(guide, /Typo-only.*excluded/i);
+  assert.match(guide, /measured results separated from estimates/i);
+  assert.match(guide, /Prefer a short hardware-specific section.*over copying/is);
 });

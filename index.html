@@ -45,8 +45,8 @@
         <nav class="course-nav" id="courseNav" aria-label="Modules"></nav>
 
         <div class="sidebar-foot">
-          <button class="btn ghost" id="resetProgress" type="button">Reset progress</button>
-          <p>Everything runs in your browser.<br>No account. No telemetry.</p>
+          <button class="btn ghost history-clear" id="resetProgress" type="button">Clear course history</button>
+          <p>Progress and quiz results stay here.<br>No account. No telemetry.</p>
         </div>
       </aside>
 
@@ -70,7 +70,8 @@
         </header>
 
         <main id="mainContent" tabindex="-1">
-          <p class="storage-notice" id="storageNotice" role="status" hidden>Progress cannot persist in this browser context. Run <code>pnpm dev</code> and open the HTTP address to enable reliable local progress.</p>
+          <p class="storage-notice" id="storageNotice" role="status" hidden>Progress, quiz results, and attempt history cannot persist in this browser context. Run <code>pnpm dev</code> and open the HTTP address to enable reliable local storage.</p>
+          <p class="sr-only" id="historyStatus" role="status" aria-live="polite"></p>
           <section class="course-overview" id="courseOverview" aria-labelledby="courseTitle">
             <div class="hero">
               <div class="hero-grid" aria-hidden="true"></div>
@@ -120,7 +121,7 @@
             <div class="stat-grid" aria-label="Course facts">
               <div class="stat"><strong id="moduleCount">25</strong><span id="moduleCountLabel">deep modules</span></div>
               <div class="stat"><strong id="quizCount">79</strong><span id="quizCountLabel">knowledge checks</span></div>
-              <div class="stat"><strong id="courseTime">34h 50m</strong><span id="courseTimeLabel">guided study time</span></div>
+              <div class="stat"><strong id="courseTime">37h 50m</strong><span id="courseTimeLabel">guided study time</span></div>
               <div class="stat"><strong>∞</strong><span>revisits encouraged</span></div>
             </div>
 
@@ -131,6 +132,13 @@
               </div>
               <div class="module-grid" id="moduleGrid"></div>
             </section>
+
+            <details class="course-history" id="courseHistory">
+              <summary><span><span class="eyebrow">Stored on this device</span><strong>Course history</strong></span><span id="courseHistorySummary">0 modules complete · 0 quiz attempts</span></summary>
+              <div class="course-history-content" id="courseHistoryContent">
+                <p>No quiz attempts yet. Answer a knowledge-check question and the result will appear here.</p>
+              </div>
+            </details>
           </section>
 
           <article class="module-view" id="moduleView" aria-live="polite" hidden>
@@ -167,6 +175,7 @@
     <script src="course-data-practical.js"></script>
     <script src="course-data-advanced.js"></script>
     <script src="course-data-hosting-labs.js"></script>
+    <script src="course-data-hardware-practicals.js"></script>
     <script src="course-data-primers.js"></script>
     <script src="course-data-math-notes.js"></script>
     <script src="course-data-flow-examples.js"></script>

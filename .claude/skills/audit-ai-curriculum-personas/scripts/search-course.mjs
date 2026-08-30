@@ -11,6 +11,7 @@ const courseFiles = [
   'course-data-practical.js',
   'course-data-advanced.js',
   'course-data-hosting-labs.js',
+  'course-data-hardware-practicals.js',
   'course-data-primers.js',
   'course-data-math-notes.js',
   'course-data-flow-examples.js',

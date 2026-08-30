@@ -96,6 +96,42 @@
       href: 'https://docs.ollama.com/quickstart',
       why: 'Provides current Windows, macOS, and Linux entry points plus the supported command and API paths for a first local response.'
     },
+    ollamaGpu: {
+      title: 'Ollama hardware and GPU support',
+      kind: 'Official guide',
+      href: 'https://docs.ollama.com/gpu',
+      why: 'Lists current NVIDIA, AMD, Apple Metal, and Vulkan support plus device-selection controls used to verify a hardware-specific run.'
+    },
+    ollamaFaq: {
+      title: 'Ollama frequently asked questions: model scheduling',
+      kind: 'Official guide',
+      href: 'https://docs.ollama.com/faq',
+      why: 'Explains how model fit, context, parallel requests, and available memory affect single- and multi-GPU loading decisions.'
+    },
+    qwenCoderGguf: {
+      title: 'Qwen2.5-Coder-32B-Instruct GGUF publisher repository',
+      kind: 'Official model repository',
+      href: 'https://huggingface.co/Qwen/Qwen2.5-Coder-32B-Instruct-GGUF',
+      why: 'Provides the publisher model card, license, quantization choices, file sizes, version history, and artifact metadata used in the practical.'
+    },
+    llamaMultiGpu: {
+      title: 'llama.cpp multi-GPU guide',
+      kind: 'Official project guide',
+      href: 'https://github.com/ggml-org/llama.cpp/blob/master/docs/multi-gpu.md',
+      why: 'Defines current device, layer-split, tensor-split, fit, cache, and topology behavior instead of relying on copied command folklore.'
+    },
+    llamaBuild: {
+      title: 'llama.cpp local build guide',
+      kind: 'Official project guide',
+      href: 'https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md',
+      why: 'Documents current CMake, compiler, CUDA, Metal, Windows, and other backend requirements for producing a reviewed local binary.'
+    },
+    piLlamaCpp: {
+      title: 'Pi coding agent: llama.cpp router guide',
+      kind: 'Official project guide',
+      href: 'https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/llama-cpp.md',
+      why: 'Documents router mode, explicit model loading, local provider configuration, context controls, and troubleshooting for a Pi-to-llama.cpp workflow.'
+    },
     vllm: {
       title: 'vLLM documentation',
       kind: 'Official guide',
@@ -248,7 +284,7 @@
     harnesses: ['mcp', 'agentSkills', 'owaspInjection'],
     'context-memory': ['lostMiddle', 'cache'],
     'reasoning-custom': ['lora', 'deepseekR1'],
-    'first-local-model': ['ollama', 'llamaCpp', 'hubSecurity'],
+    'first-local-model': ['ollama', 'ollamaGpu', 'ollamaFaq', 'llamaCpp', 'llamaBuild', 'llamaMultiGpu', 'qwenCoderGguf', 'piLlamaCpp', 'openWebUi', 'hubSecurity'],
     'artifacts-drivers-troubleshooting': ['pickleSecurity', 'dockerSecurity'],
     'evaluation-regressions': ['lmEval', 'nistGenAi'],
     'architecture-families': ['switchTransformer', 'clip'],

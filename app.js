@@ -9,7 +9,8 @@
   var progressKey = 'local-ai-course-progress-v1';
   var themeKey = 'local-ai-course-theme-v1';
   var personaKey = 'ai-curriculum-learning-lens-v1';
-  var state = { done: {}, answers: {}, current: null, step: null, position: null, paletteIndex: 0, returnFocus: null, drawerReturnFocus: null, storageAvailable: true, personaId: '', pathOnly: false, fullDetail: false };
+  var quizHistoryLimit = 200;
+  var state = { done: {}, answers: {}, results: {}, history: [], attempts: {}, current: null, step: null, position: null, paletteIndex: 0, returnFocus: null, drawerReturnFocus: null, storageAvailable: true, personaId: '', pathOnly: false, fullDetail: false };
   var diagramObserver = null;
   var activeDiagramCards = [];
   var diagramStepDelay = 4800;
@@ -164,16 +165,104 @@
     });
   }
 
+  function normalizeQuizRecord(record, module) {
+    if (!record || typeof record !== 'object' || Array.isArray(record) || !module || !Array.isArray(module.quiz)) return null;
+    var attempt = Number(record.attempt);
+    var answered = Number(record.answered);
+    var correct = Number(record.correct);
+    var total = module.quiz.length;
+    if (!Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(answered) || !Number.isInteger(correct)) return null;
+    if (answered < 0 || answered > total || correct < 0 || correct > answered) return null;
+    var updatedAt = typeof record.updatedAt === 'string' && Number.isFinite(Date.parse(record.updatedAt)) ? record.updatedAt : '';
+    return { moduleId: module.id, attempt: attempt, answered: answered, correct: correct, total: total, updatedAt: updatedAt };
+  }
+  function quizAnswerKey(moduleId, questionIndex) { return moduleId + ':' + questionIndex; }
+  function quizResultFor(module, answers) {
+    var result = { answered: 0, correct: 0, total: module && Array.isArray(module.quiz) ? module.quiz.length : 0 };
+    if (!module || !Array.isArray(module.quiz)) return result;
+    module.quiz.forEach(function (question, questionIndex) {
+      var chosen = answers && answers[quizAnswerKey(module.id, questionIndex)];
+      if (!Number.isInteger(chosen) || chosen < 0 || chosen >= question.options.length) return;
+      result.answered += 1;
+      if (chosen === question.answer) result.correct += 1;
+    });
+    return result;
+  }
+  function quizRecordFor(module, answers, attempt, updatedAt) {
+    var result = quizResultFor(module, answers);
+    return {
+      moduleId: module.id,
+      attempt: Math.max(1, Number.isInteger(attempt) ? attempt : 1),
+      answered: result.answered,
+      correct: result.correct,
+      total: result.total,
+      updatedAt: updatedAt || new Date().toISOString()
+    };
+  }
+  function quizAttemptNumber(moduleId) {
+    var saved = Number(state.attempts[moduleId]);
+    var latest = state.history.reduce(function (maximum, record) {
+      return record.moduleId === moduleId ? Math.max(maximum, record.attempt) : maximum;
+    }, 0);
+    var current = state.results[moduleId] ? state.results[moduleId].attempt : 0;
+    return Math.max(1, Number.isInteger(saved) ? saved : 0, latest, current);
+  }
+  function recordQuizResult(module) {
+    var attempt = quizAttemptNumber(module.id);
+    var record = quizRecordFor(module, state.answers, attempt);
+    state.attempts[module.id] = attempt;
+    state.results[module.id] = record;
+    var existingIndex = state.history.findIndex(function (entry) { return entry.moduleId === module.id && entry.attempt === attempt; });
+    if (existingIndex >= 0) state.history[existingIndex] = record; else state.history.push(record);
+    state.history = state.history.slice(-quizHistoryLimit);
+    return record;
+  }
+  function startNewQuizAttempt(module) {
+    var previousAttempt = quizAttemptNumber(module.id);
+    Object.keys(state.answers).forEach(function (key) {
+      if (key.indexOf(module.id + ':') === 0) delete state.answers[key];
+    });
+    delete state.results[module.id];
+    state.attempts[module.id] = previousAttempt + 1;
+    saveState();
+  }
+  function formatHistoryTime(value) {
+    if (!value || !Number.isFinite(Date.parse(value))) return 'Saved in this browser';
+    return new Date(value).toLocaleString();
+  }
+
   function loadState() {
     if (!state.storageAvailable) return;
     try {
       var stored = JSON.parse(localStorage.getItem(progressKey) || '{}');
       state.done = stored.done && typeof stored.done === 'object' && !Array.isArray(stored.done) ? stored.done : {};
       state.answers = stored.answers && typeof stored.answers === 'object' && !Array.isArray(stored.answers) ? stored.answers : {};
+      state.results = {};
+      if (stored.results && typeof stored.results === 'object' && !Array.isArray(stored.results)) {
+        Object.keys(stored.results).forEach(function (moduleId) {
+          var module = moduleById(moduleId);
+          var record = normalizeQuizRecord(stored.results[moduleId], module);
+          if (record) state.results[moduleId] = record;
+        });
+      }
+      state.history = (Array.isArray(stored.history) ? stored.history : []).map(function (record) {
+        return normalizeQuizRecord(record, record && moduleById(record.moduleId));
+      }).filter(Boolean).slice(-quizHistoryLimit);
+      state.attempts = {};
+      if (stored.attempts && typeof stored.attempts === 'object' && !Array.isArray(stored.attempts)) {
+        Object.keys(stored.attempts).forEach(function (moduleId) {
+          var attempt = Number(stored.attempts[moduleId]);
+          if (moduleById(moduleId) && Number.isInteger(attempt) && attempt > 0) state.attempts[moduleId] = attempt;
+        });
+      }
       state.position = stored.position && typeof stored.position === 'object' && !Array.isArray(stored.position) ? stored.position : null;
     } catch (error) {
       state.done = {};
       state.answers = {};
+      state.results = {};
+      state.history = [];
+      state.attempts = {};
+      state.position = null;
     }
   }
   function loadPersonaPreference() {
@@ -196,7 +285,7 @@
   }
   function saveState() {
     if (!state.storageAvailable) return;
-    try { localStorage.setItem(progressKey, JSON.stringify({ done: state.done, answers: state.answers, position: state.position })); } catch (error) { /* Storage can be unavailable. */ }
+    try { localStorage.setItem(progressKey, JSON.stringify({ done: state.done, answers: state.answers, results: state.results, history: state.history, attempts: state.attempts, position: state.position })); } catch (error) { /* Storage can be unavailable. */ }
   }
   function completedCount(moduleList) { return (moduleList || modules).filter(function (module) { return Boolean(state.done[module.id]); }).length; }
   function courseDurationMinutes(moduleList) {
@@ -309,6 +398,28 @@
     updateProgress();
   }
 
+  function renderCourseHistory() {
+    var summary = $('#courseHistorySummary');
+    var content = $('#courseHistoryContent');
+    if (!summary || !content) return;
+    var records = state.history.slice().reverse();
+    var completed = completedCount(modules);
+    var hasCurrentAnswers = Object.keys(state.answers).length > 0;
+    var hasHistory = completed > 0 || records.length > 0 || hasCurrentAnswers;
+    summary.textContent = completed + ' module' + (completed === 1 ? '' : 's') + ' complete · ' + records.length + ' quiz attempt' + (records.length === 1 ? '' : 's');
+    var storageCopy = state.storageAvailable ? 'Results are saved only in this browser. Clearing browser site data also removes them.' : 'Browser storage is unavailable, so results last only until this page is closed.';
+    var list = records.length ? '<ol class="course-history-list">' + records.slice(0, 10).map(function (record) {
+      var module = moduleById(record.moduleId);
+      if (!module) return '';
+      var quizStep = moduleSteps(module).slice(-1)[0];
+      var status = record.answered === record.total ? record.correct + ' of ' + record.total + ' correct' : record.answered + ' of ' + record.total + ' answered';
+      return '<li><div><strong>' + escapeHtml(module.title) + '</strong><span>Attempt ' + record.attempt + ' · ' + status + '</span><time datetime="' + escapeHtml(record.updatedAt) + '">' + escapeHtml(formatHistoryTime(record.updatedAt)) + '</time></div><a href="' + stepRoute(module, quizStep) + '">Review or redo quiz</a></li>';
+    }).join('') + '</ol>' : '<p class="course-history-empty">No quiz attempts yet. Answer a knowledge-check question and the result will appear here.</p>';
+    content.innerHTML = '<p>' + escapeHtml(storageCopy) + '</p>' + list +
+      '<button class="btn ghost history-clear" type="button" data-course-action="clear-history"' + (hasHistory ? '' : ' disabled') + '>Clear course history</button>' +
+      '<p class="history-clear-note">This clears module progress, current answers, quiz results, attempt history, and the resume position. Your theme and learning lens stay.</p>';
+  }
+
   function moduleCard(module) {
     var profile = selectedProfile();
     var recommended = isRecommendedModule(module, profile);
@@ -347,6 +458,7 @@
     }
     renderPersonaControls();
     renderNavigation();
+    renderCourseHistory();
     if (location.hash !== '#curriculum') resetRouteViewport($('#courseTitle'));
   }
 
@@ -758,12 +870,31 @@
       (callout ? '<aside class="callout ' + escapeHtml(callout.type || '') + '"><h3>' + escapeHtml(callout.title || 'Note') + '</h3><p>' + escapeHtml(callout.body || '') + '</p></aside>' : '') +
       (section.diagram ? renderDiagram(section.diagram, section.id) : '') + (section.table ? renderTable(section.table) : '') + (section.lab ? renderLab(section.lab, section.id) : '') + '</section>';
   }
+  function renderQuizResultPanel(module) {
+    var result = quizResultFor(module, state.answers);
+    var attempt = quizAttemptNumber(module.id);
+    var records = state.history.filter(function (record) { return record.moduleId === module.id; }).slice().reverse();
+    var status = result.answered === 0 ? 'No answers saved for this attempt yet.' :
+      (result.answered === result.total ? result.correct + ' of ' + result.total + ' correct. This attempt is complete.' : result.answered + ' of ' + result.total + ' answered. Keep going to complete this attempt.');
+    var persistence = state.storageAvailable ? 'Your result and attempt history stay only in this browser.' : 'Browser storage is unavailable; this result will disappear when the page closes.';
+    var history = records.length ? '<details class="quiz-attempt-history"><summary>Attempt history (' + records.length + ')</summary><ol>' + records.map(function (record) {
+      var recordStatus = record.answered === record.total ? record.correct + ' of ' + record.total + ' correct' : record.answered + ' of ' + record.total + ' answered';
+      return '<li><span>Attempt ' + record.attempt + ' · ' + recordStatus + '</span><time datetime="' + escapeHtml(record.updatedAt) + '">' + escapeHtml(formatHistoryTime(record.updatedAt)) + '</time></li>';
+    }).join('') + '</ol></details>' : '';
+    return '<section class="quiz-result-panel" id="quizResultPanel" aria-labelledby="quizResultTitle"><div class="quiz-result-heading"><div><p class="eyebrow">Saved locally</p><h3 id="quizResultTitle">Your quiz result</h3></div>' +
+      (result.answered ? '<button class="btn ghost quiz-redo" type="button" data-quiz-action="redo">Start a new attempt</button>' : '') + '</div>' +
+      '<p id="quizResultStatus" role="status" aria-live="polite">' + escapeHtml(status) + '</p><dl class="quiz-result-metrics"><div><dt>Attempt</dt><dd>' + attempt + '</dd></div><div><dt>Answered</dt><dd>' + result.answered + ' / ' + result.total + '</dd></div><div><dt>Correct</dt><dd>' + result.correct + ' / ' + result.total + '</dd></div></dl><p class="quiz-storage-note">' + escapeHtml(persistence) + '</p>' + history + '</section>';
+  }
+  function updateQuizResultPanel(module) {
+    var panel = document.getElementById('quizResultPanel');
+    if (panel) panel.outerHTML = renderQuizResultPanel(module);
+  }
   function renderQuiz(module) {
     return '<section class="quiz" aria-labelledby="quiz-title"><p class="eyebrow">Knowledge check</p><h2 id="quiz-title">Test the mental model</h2>' + module.quiz.map(function (question, qIndex) {
       return '<fieldset class="quiz-question" data-question="' + qIndex + '"><legend><span>Q' + (qIndex + 1) + '</span>' + escapeHtml(question.question) + '</legend><div class="quiz-options">' +
         question.options.map(function (option, optionIndex) { return '<label class="quiz-option"><input type="radio" name="quiz-' + escapeHtml(module.id) + '-' + qIndex +
           '" value="' + optionIndex + '"><span>' + escapeHtml(option) + '</span></label>'; }).join('') + '</div><p class="feedback" aria-live="polite" hidden></p></fieldset>';
-    }).join('') + '</section>';
+    }).join('') + renderQuizResultPanel(module) + '</section>';
   }
   function renderObjectives(module) {
     return '<section class="objectives"><h2>What this module will help you do</h2><ol>' + module.objectives.map(function (objective) { return '<li>' + escapeHtml(objective) + '</li>'; }).join('') + '</ol></section>';
@@ -822,12 +953,18 @@
     feedback.hidden = false;
     feedback.className = 'feedback ' + (correct ? 'correct' : 'incorrect');
     feedback.textContent = (correct ? 'Correct. ' : 'Not quite. ') + question.explanation;
-    if (persist) { state.answers[module.id + ':' + questionIndex] = chosen; saveState(); }
+    if (persist) {
+      state.answers[quizAnswerKey(module.id, questionIndex)] = chosen;
+      recordQuizResult(module);
+      saveState();
+      updateQuizResultPanel(module);
+      renderCourseHistory();
+    }
   }
   function restoreQuiz(module) {
     $$('.quiz-question', $('#moduleContent')).forEach(function (fieldset) {
       var qIndex = Number(fieldset.dataset.question);
-      var saved = state.answers[module.id + ':' + qIndex];
+      var saved = state.answers[quizAnswerKey(module.id, qIndex)];
       if (!Number.isInteger(saved) || saved < 0 || saved >= module.quiz[qIndex].options.length) return;
       var input = $$('input', fieldset).find(function (candidate) { return Number(candidate.value) === saved; });
       if (input) input.checked = true;
@@ -953,6 +1090,20 @@
     document.documentElement.dataset.theme = theme;
     $('#themeToggle').setAttribute('aria-label', 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' theme');
   }
+  function clearCourseHistory() {
+    if (!window.confirm('Clear module progress, current quiz answers, saved results, attempt history, and the resume position on this device? Your theme and learning lens will stay.')) return false;
+    state.done = {};
+    state.answers = {};
+    state.results = {};
+    state.history = [];
+    state.attempts = {};
+    state.position = null;
+    saveState();
+    navigateFromHash();
+    var status = $('#historyStatus');
+    if (status) status.textContent = 'Course history cleared. Quizzes are ready for a new attempt.';
+    return true;
+  }
   function trapFocus(event, container) {
     if (event.key !== 'Tab') return false;
     var focusable = $$('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])', container).filter(function (element) { return !element.hidden; });
@@ -994,10 +1145,7 @@
     });
     $('#prevModule').addEventListener('click', function () { if (this.dataset.route) location.hash = this.dataset.route; });
     $('#nextModule').addEventListener('click', function () { if (this.dataset.route) location.hash = this.dataset.route; });
-    $('#resetProgress').addEventListener('click', function () {
-      if (!window.confirm('Reset completed modules and quiz answers on this device?')) return;
-      state.done = {}; state.answers = {}; state.position = null; saveState(); navigateFromHash();
-    });
+    $('#resetProgress').addEventListener('click', clearCourseHistory);
     $('#themeToggle').addEventListener('click', function () {
       var theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
       applyTheme(theme);
@@ -1028,6 +1176,19 @@
       }
     });
     document.addEventListener('click', function (event) {
+      var courseAction = event.target.closest('[data-course-action]');
+      if (courseAction && courseAction.dataset.courseAction === 'clear-history') {
+        clearCourseHistory();
+        return;
+      }
+      var quizAction = event.target.closest('[data-quiz-action]');
+      if (quizAction && quizAction.dataset.quizAction === 'redo' && state.current) {
+        var quizModule = moduleById(state.current);
+        if (!quizModule || !window.confirm('Start a new attempt for this quiz? Your current score will remain in attempt history, and the selected answers will be cleared.')) return;
+        startNewQuizAttempt(quizModule);
+        navigateFromHash();
+        return;
+      }
       var personaAction = event.target.closest('[data-persona-action]');
       if (personaAction && personaAction.dataset.personaAction === 'full-detail') {
         state.fullDetail = true;
@@ -1096,7 +1257,10 @@
     parseCourseRoute: parseCourseRoute,
     adjacentCourseStep: adjacentCourseStep,
     lessonShortcutDirection: lessonShortcutDirection,
-    platformShortcutLabels: platformShortcutLabels
+    platformShortcutLabels: platformShortcutLabels,
+    quizResultFor: quizResultFor,
+    quizRecordFor: quizRecordFor,
+    normalizeQuizRecord: normalizeQuizRecord
   };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

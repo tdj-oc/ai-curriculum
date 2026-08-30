@@ -2,7 +2,7 @@
 
 ## Runtime shape
 
-The site is static HTML, CSS, and browser JavaScript. It has no compilation step, server API, remote font, analytics request, or runtime package dependency. Browser progress, theme, and learning-lens preferences stay in localStorage.
+The site is static HTML, CSS, and browser JavaScript. It has no compilation step, server API, remote font, analytics request, or runtime package dependency. Browser progress, quiz results and attempt history, theme, and learning-lens preferences stay in localStorage.
 
 The document loads these files in order:
 
@@ -11,11 +11,12 @@ The document loads these files in order:
 3. course-data-practical.js adds practical operating modules.
 4. course-data-advanced.js adds deeper math and systems modules.
 5. course-data-hosting-labs.js adds native and container hosting labs.
-6. course-data-primers.js inserts vocabulary primers at section index zero.
-7. course-data-math-notes.js enriches notation and equations.
-8. course-data-flow-examples.js attaches concrete traces to diagrams and validates them.
-9. course-data-resources.js attaches curated optional primary and official sources to each module.
-10. app.js renders and operates the interface.
+6. course-data-hardware-practicals.js adds alternative hardware lanes plus one shared UI, harness, coding, evidence, and cleanup path.
+7. course-data-primers.js inserts vocabulary primers at section index zero.
+8. course-data-math-notes.js enriches notation and equations.
+9. course-data-flow-examples.js attaches concrete traces to diagrams and validates them.
+10. course-data-resources.js attaches curated optional primary and official sources to each module.
+11. app.js renders and operates the interface.
 
 Tests and scripts that load the course must use the same order in a VM sandbox with a window object.
 
@@ -49,6 +50,12 @@ The interface renders one section at a time. Canonical routes are:
 - `#/module/<module-id>/quiz` for the knowledge check and takeaways.
 
 Module-only legacy routes open the primer. The ordered sequence is primer, lessons in data order, quiz, then the next module's primer. Previous and next controls cross module boundaries, search results link to the matching lesson, and local progress stores the last exact step so Continue resumes in place. `sectionGroups` supply a compact part label on relevant lesson pages; they do not wrap multiple lessons into one page.
+
+## Local history contract
+
+The existing `local-ai-course-progress-v1` record is backward-compatible and owns module completion, current quiz answers, aggregate quiz results, bounded attempt history, the current attempt number, and the resume position. History records only canonical module IDs, attempt numbers, answered/correct/total counts, and timestamps. Do not store question text, learner prompts, names, account identifiers, or telemetry.
+
+Keep at most 200 attempt records to avoid unbounded browser storage. A new quiz attempt clears only that module's current selections and latest result while retaining earlier attempt summaries. **Clear course history** removes completion, answers, results, attempts, history, and resume position, but retains theme and learning-lens preferences. Storage failure must leave the course readable and explain that the current session will not persist.
 
 ## Diagram contract
 

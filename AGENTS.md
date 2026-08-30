@@ -35,11 +35,12 @@ The browser loads curriculum extensions in this exact order:
 3. `course-data-practical.js`
 4. `course-data-advanced.js`
 5. `course-data-hosting-labs.js`
-6. `course-data-primers.js`
-7. `course-data-math-notes.js`
-8. `course-data-flow-examples.js`
-9. `course-data-resources.js`
-10. `app.js`
+6. `course-data-hardware-practicals.js`
+7. `course-data-primers.js`
+8. `course-data-math-notes.js`
+9. `course-data-flow-examples.js`
+10. `course-data-resources.js`
+11. `app.js`
 
 The extension files mutate `window.LOCAL_AI_COURSE`. Preserve this order in `index.html`, tests, and any tool that loads the course. Every module begins with a `primer` section, contains at least one explicit practical example, has three or more useful quiz questions, and ends with plain-language takeaways.
 
@@ -58,6 +59,7 @@ The extension files mutate `window.LOCAL_AI_COURSE`. Preserve this order in `ind
 - Respect `prefers-reduced-motion`. Meaning must remain available when animation is paused or disabled.
 - Keep the site self-contained: no remote fonts, analytics, trackers, or runtime CDN dependencies.
 - Preserve browser-storage fallbacks and avoid collecting learner data.
+- Keep quiz results and bounded attempt history in the existing local-only progress record. Store aggregate counts and timestamps rather than question text or learner prompts; clearing history must retain theme and learning-lens preferences.
 
 ## Package manager and commands
 
