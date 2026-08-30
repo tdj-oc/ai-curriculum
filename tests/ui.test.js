@@ -69,6 +69,19 @@ test('equations expose plain-language and symbol-level teaching surfaces', () =>
   assert.match(css, /\.notation-section \.data-table \{ display:block; min-width:0; \}/);
 });
 
+test('long modules render calm accessible parts while short modules remain flat', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /function renderLessonSections/);
+  assert.match(app, /class="lesson-group" aria-labelledby=/);
+  assert.match(app, /class="lesson-group-kicker">Part/);
+  assert.match(app, /renderSection\(section, lessonIndexById\.get\(sectionId\), 'h3'\)/);
+  assert.match(app, /if \(!groups\.length\).*renderSection\(section, index\)/);
+  assert.match(app, /group\.title \+ ' ' \+ group\.summary/);
+  assert.match(css, /\.lesson-group \{[\s\S]+border-top:1px solid/);
+  assert.match(css, /@media \(max-width:560px\)[\s\S]+\.lesson-group \.content-section \{[^}]+padding-left:0[^}]+border-left:0/);
+  assert.match(css, /\.content-section > h3\.lesson-heading/);
+});
+
 test('stylesheet remains structurally balanced', () => {
   assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length);
 });

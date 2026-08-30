@@ -72,9 +72,33 @@ test('the requested concepts appear in substantive curriculum content', () => {
     'troubleshooting', 'recall@k', 'mixture-of-experts', 'multimodal', 'capstone',
     'cross-entropy', 'backpropagation', 'adamw', 'distillation', 'cosine', 'bm25',
     'reranking', 'flashattention', 'numa', 'roofline', 'docker compose',
-    'open webui', 'reverse proxy', 'least privilege'
+    'open webui', 'reverse proxy', 'least privilege', 'hugging face', 'deepseek',
+    'oh my pi', 'safetensors', 'approval mode', 'remote code'
   ];
   for (const topic of topics) assert.ok(text.includes(topic), `missing topic: ${topic}`);
+});
+
+test('only long multi-stage modules use parts and every lesson appears exactly once', () => {
+  const course = loadCourse();
+  const groupedIds = Array.from(course.modules.filter((module) => module.sectionGroups), (module) => module.id);
+  assert.deepEqual(groupedIds, [
+    'harnesses',
+    'first-local-model',
+    'learning-loss-gradients-adaptation',
+    'rag-ingestion-grounded-answer'
+  ]);
+
+  for (const module of course.modules.filter((candidate) => candidate.sectionGroups)) {
+    assert.ok(module.sections.length >= 7, `${module.id} should only be grouped when it is long enough to benefit`);
+    const lessonIds = Array.from(module.sections).filter((section) => section.id !== 'primer').map((section) => section.id);
+    const groupedLessonIds = Array.from(module.sectionGroups).flatMap((group) => {
+      assert.ok(group.id && group.title.length >= 12 && group.summary.length >= 45, `${module.id} needs plain-language part labels`);
+      assert.ok(group.sections.length >= 2, `${module.id}/${group.id} is too small to justify a part`);
+      return Array.from(group.sections);
+    });
+    assert.deepEqual(groupedLessonIds, lessonIds, `${module.id} parts must preserve the lesson order`);
+    assert.equal(new Set(groupedLessonIds).size, lessonIds.length, `${module.id} parts must cover each lesson once`);
+  }
 });
 
 test('course includes equations, diagrams, labs, and comparison tables', () => {

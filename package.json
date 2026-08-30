@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "description": "A rigorous interactive course on running local AI models.",
+  "packageManager": "pnpm@11.22.0",
   "scripts": {
     "dev": "python3 -m http.server 4173",
     "test": "node --test tests/*.test.js",
-    "check": "node --check course-data.js && node --check course-data-practical.js && node --check course-data-advanced.js && node --check course-data-hosting-labs.js && node --check course-data-primers.js && node --check course-data-math-notes.js && node --check course-data-flow-examples.js && node --check app.js && npm test"
+    "check": "node --check course-data.js && node --check course-data-practical.js && node --check course-data-advanced.js && node --check course-data-hosting-labs.js && node --check course-data-primers.js && node --check course-data-math-notes.js && node --check course-data-flow-examples.js && node --check app.js && pnpm test"
   },
   "engines": {
-    "node": ">=18",
-    "npm": ">=11.10.0"
+    "node": ">=22",
+    "pnpm": ">=11.22.0 <12"
   }
 }

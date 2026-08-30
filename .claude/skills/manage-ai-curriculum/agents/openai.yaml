@@ -1,0 +1,4 @@
+interface:
+  display_name: "Manage AI Curriculum"
+  short_description: "Edit, validate, and safely publish the course"
+  default_prompt: "Edit or maintain the AI Curriculum site, preserve its teaching standards, and verify the result."

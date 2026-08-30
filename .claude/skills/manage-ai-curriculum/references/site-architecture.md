@@ -1,0 +1,73 @@
+# Site architecture and invariants
+
+## Runtime shape
+
+The site is static HTML, CSS, and browser JavaScript. It has no compilation step, server API, remote font, analytics request, or runtime package dependency. Browser progress and theme state stay in localStorage.
+
+The document loads these files in order:
+
+1. course-data.js creates window.LOCAL_AI_COURSE and the base modules.
+2. course-data-practical.js adds practical operating modules.
+3. course-data-advanced.js adds deeper math and systems modules.
+4. course-data-hosting-labs.js adds native and container hosting labs.
+5. course-data-primers.js inserts vocabulary primers at section index zero.
+6. course-data-math-notes.js enriches notation and equations.
+7. course-data-flow-examples.js attaches concrete traces to diagrams and validates them.
+8. app.js renders and operates the interface.
+
+Tests and scripts that load the course must use the same order in a VM sandbox with a window object.
+
+## Module contract
+
+Each module has:
+
+- stable id, sequential number, title, plain summary, duration, and level;
+- at least three objectives;
+- a primer as its first section;
+- at least three substantive sections after enrichment;
+- at least one explicitly labelled practical example;
+- at least three quiz questions with one valid answer and an explanation;
+- at least three takeaways.
+
+The primer table uses Term, Meaning, and Concrete example columns. The definition must add information rather than restate the term.
+
+Long, multi-stage modules may define `sectionGroups`. This is a reading hierarchy, not a second navigation system: the primer remains outside the groups, each group contains at least two related lessons, and the flattened group IDs must match every non-primer section ID exactly once and in the same order. Use a beginner-readable group title and one-sentence purpose. Keep short modules flat so headings remain useful landmarks instead of visual noise.
+
+## Diagram contract
+
+A section diagram defines labelled visual steps. course-data-flow-examples.js attaches:
+
+- a concrete scenario;
+- an order that visits each block exactly once;
+- one trace step per visual block;
+- input, action, output, and interpretation text for every step.
+
+The file ends with an explicit expected diagram count. Treat that count as a deliberate review checkpoint: update it only after every new or removed diagram has a matching trace and test coverage.
+
+## Interface contract
+
+index.html owns landmarks and stable element IDs. app.js expects those IDs and tests verify the relationship. styles.css owns both theme and responsive behavior.
+
+When adding an interaction:
+
+- use a native control where possible;
+- provide a programmatic label and visible focus;
+- support keyboard use and touch;
+- announce changing status when needed;
+- retain useful static content when JavaScript or animation is unavailable;
+- avoid motion as the only explanation;
+- prevent page-level horizontal scrolling at 320 px.
+
+## Package and supply-chain contract
+
+package.json pins pnpm and requires a compatible Node and pnpm engine. pnpm-workspace.yaml stores project settings. minimumReleaseAge is measured in minutes, so seven days is 7 × 24 × 60 = 10,080.
+
+Strict age enforcement, failure on missing publish times, lockfile re-verification, and blocked exotic transitive sources are intentional. No release-age exclusions are permitted by default.
+
+pnpm-lock.yaml is committed even while the project has no external dependencies. A future dependency change must update it through the pinned pnpm client.
+
+## Repository behavior
+
+The managed development environment mounts .git separately and uses .repo-git plus the ./repo-git wrapper. It also masks .agents as read-only; the Git tree contains .agents/skills as a symlink to the canonical .claude/skills directory. Normal clones expose that symlink.
+
+The expected publication source is the main branch of git@github.com:tdj-oc/ai-curriculum.git. Deployment configuration is separate from a Git push and must be explicitly authorized.

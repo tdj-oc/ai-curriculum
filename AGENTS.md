@@ -1,0 +1,81 @@
+# AI Curriculum repository guide
+
+## Purpose
+
+Maintain a dependency-free, interactive course that teaches local and agentic AI from first principles. A learner must not need prior AI vocabulary or comfort with mathematical notation. Each module should make the mechanics visible through concrete data, commands, outputs, trade-offs, and safe operating practices.
+
+## Start here
+
+- Read `README.md`, `package.json`, and the files you plan to change.
+- For curriculum edits, read the module primer, the target section, and the preceding section. Check that every referenced idea has already been introduced.
+- Use the `manage-ai-curriculum` skill for implementation and release work.
+- Use the `audit-ai-curriculum-personas` skill when reviewing discoverability or teaching quality from different learner perspectives.
+- The canonical skills live in `.claude/skills`. `.agents/skills` is a repository symlink to the same directory so Codex and Claude use one source of truth.
+
+## Teaching contract
+
+1. Define a term before its first use. Expand an acronym, state what it means in plain language, and give a concrete example.
+2. Build cumulatively. Do not rely on a concept, symbol, command, or file format until an earlier primer or section has explained it.
+3. Keep module summaries simple and outcome-focused. Avoid unexplained shorthand such as “tensor program,” `dtype`, “prefill,” or “RAG.”
+4. Prefer practical examples with visible data. Show the input, what changes, the output, and how to interpret it. A command example includes representative output and likely failure modes.
+5. Explain mathematical notation before using it. Read equations aloud in words, define each symbol, check shapes or units, and calculate a small numeric example.
+6. Make animations teach the operation. Every animated block must show concrete input, action, output, and interpretation data; decoration alone is not enough.
+7. State uncertainty and scope. Distinguish facts, estimates, measurements, and version-sensitive advice.
+8. Include security and privacy boundaries near the action they govern. Use least privilege, pinned artifacts, checksums, secret isolation, network restrictions, and explicit disclaimers where appropriate.
+9. Use neutral, inclusive examples. Never put real credentials, private data, or unsafe copy-paste commands in lessons.
+
+## Content architecture
+
+The browser loads curriculum extensions in this exact order:
+
+1. `course-data.js`
+2. `course-data-practical.js`
+3. `course-data-advanced.js`
+4. `course-data-hosting-labs.js`
+5. `course-data-primers.js`
+6. `course-data-math-notes.js`
+7. `course-data-flow-examples.js`
+8. `app.js`
+
+The extension files mutate `window.LOCAL_AI_COURSE`. Preserve this order in `index.html`, tests, and any tool that loads the course. Every module begins with a `primer` section, contains at least one explicit practical example, has three or more useful quiz questions, and ends with plain-language takeaways.
+
+`course-data-flow-examples.js` enforces one complete data trace per diagram. When adding or removing a diagram, update the trace and its explicit diagram-count invariant together.
+
+## Interface contract
+
+- Keep the visual hierarchy calm: spacious sections, restrained gradients, and no dense card grid.
+- Treat 320 px as a real target, not an edge case. Avoid horizontal page scrolling and test tap targets, drawers, diagrams, tables, code blocks, and controls on narrow screens.
+- Preserve semantic landmarks, labels, keyboard operation, visible focus, readable contrast, and status announcements.
+- Respect `prefers-reduced-motion`. Meaning must remain available when animation is paused or disabled.
+- Keep the site self-contained: no remote fonts, analytics, trackers, or runtime CDN dependencies.
+- Preserve browser-storage fallbacks and avoid collecting learner data.
+
+## Package manager and commands
+
+Use pnpm only. Do not use npm, Yarn, Bun, or `npx` for project dependency changes.
+
+```bash
+corepack enable
+pnpm install --frozen-lockfile
+pnpm dev
+pnpm test
+pnpm check
+```
+
+`pnpm-workspace.yaml` requires releases to be at least 10,080 minutes (seven days) old and fails closed when publish-time metadata is unavailable. Do not add an age-policy exclusion to make an install pass. Investigate the dependency, wait for the cooldown, or document and obtain explicit approval for a policy change.
+
+The application has no runtime or development dependencies today. Prefer the platform and existing code over adding a package. If a dependency is justified, pin deliberately, review its scripts and provenance, regenerate `pnpm-lock.yaml`, and run the full checks.
+
+## Verification
+
+- Run `pnpm check` for every code, content, configuration, or agent-file change.
+- Run the persona search script when course discoverability or sequencing changes.
+- For interface changes, serve the site over HTTP and inspect a narrow viewport, a desktop viewport, keyboard navigation, and reduced motion.
+- Run `./repo-git diff --check` and inspect the complete diff before committing.
+- Tests should verify behavior and structural invariants rather than exact prose unless the exact phrase is itself a product requirement.
+
+## Git and publishing
+
+This managed workspace exposes an immutable `.git` mount. Use `./repo-git` here for status, diff, log, add, commit, and push. In a normal clone, use standard `git` commands.
+
+The expected remote is `git@github.com:tdj-oc/ai-curriculum.git` and the release branch is `main`. Do not commit, push, change repository settings, create a Gist, or deploy unless the user explicitly asks. Before publishing, verify the remote, branch, clean diff, test result, and absence of secrets. Never force-push `main`.

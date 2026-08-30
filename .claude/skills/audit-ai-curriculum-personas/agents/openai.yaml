@@ -1,0 +1,4 @@
+interface:
+  display_name: "Audit AI Curriculum Personas"
+  short_description: "Review course content through learner perspectives"
+  default_prompt: "Search and audit the AI Curriculum as different learner personas, then report concrete gaps and examples."

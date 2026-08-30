@@ -5,12 +5,20 @@ const assert = require('node:assert/strict');
 
 const root = path.resolve(__dirname, '..');
 
-test('npm enforces a seven-day release-age cooldown with a compatible client', () => {
-  const npmrc = fs.readFileSync(path.join(root, '.npmrc'), 'utf8');
+test('pnpm enforces a fail-closed seven-day release-age cooldown', () => {
+  const workspace = fs.readFileSync(path.join(root, 'pnpm-workspace.yaml'), 'utf8');
   const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
-  assert.match(npmrc, /^min-release-age=7$/m);
-  assert.match(npmrc, /^engine-strict=true$/m);
-  assert.doesNotMatch(npmrc, /^min-release-age-exclude/m, 'the cooldown must cover every package');
-  assert.equal(packageJson.engines.npm, '>=11.10.0');
+  assert.match(workspace, /^minimumReleaseAge: 10080$/m);
+  assert.match(workspace, /^minimumReleaseAgeStrict: true$/m);
+  assert.match(workspace, /^minimumReleaseAgeIgnoreMissingTime: false$/m);
+  assert.match(workspace, /^trustLockfile: false$/m);
+  assert.match(workspace, /^blockExoticSubdeps: true$/m);
+  assert.doesNotMatch(workspace, /^minimumReleaseAgeExclude:/m, 'the cooldown must cover every package');
+  assert.equal(packageJson.packageManager, 'pnpm@11.22.0');
+  assert.equal(packageJson.engines.node, '>=22');
+  assert.equal(packageJson.engines.pnpm, '>=11.22.0 <12');
+  assert.equal(fs.existsSync(path.join(root, 'pnpm-lock.yaml')), true, 'pnpm lockfile must be committed');
+  assert.doesNotMatch(packageJson.scripts.check, /\bnpm\b/);
+  assert.equal(fs.existsSync(path.join(root, '.npmrc')), false, 'legacy npm policy must be removed');
 });

@@ -460,15 +460,39 @@
     outputElement.innerHTML = calculateLabMetrics(values).map(function (entry) { return metric(entry[0], entry[1]); }).join('');
   }
 
-  function renderSection(section, index) {
+  function renderSection(section, index, headingLevel) {
     var callout = section.callout;
     var isPrimer = section.id === 'primer';
     var isNotation = section.id.indexOf('notation-') === 0;
-    return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + (isNotation ? ' notation-section' : '') + '" id="section-' + escapeHtml(section.id) + '"><h2><span class="section-index">' + (isPrimer ? 'TERMS' : String(index + 1).padStart(2, '0')) + '</span>' +
-      escapeHtml(section.title) + '</h2><div class="prose">' + (section.body || '') + '</div>' +
+    var headingTag = headingLevel === 'h3' ? 'h3' : 'h2';
+    return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + (isNotation ? ' notation-section' : '') + '" id="section-' + escapeHtml(section.id) + '"><' + headingTag + ' class="lesson-heading"><span class="section-index">' + (isPrimer ? 'TERMS' : String(index + 1).padStart(2, '0')) + '</span>' +
+      escapeHtml(section.title) + '</' + headingTag + '><div class="prose">' + (section.body || '') + '</div>' +
       (section.equations ? '<div class="equations">' + section.equations.map(renderEquation).join('') + '</div>' : '') +
       (callout ? '<aside class="callout ' + escapeHtml(callout.type || '') + '"><h3>' + escapeHtml(callout.title || 'Note') + '</h3><p>' + escapeHtml(callout.body || '') + '</p></aside>' : '') +
       (section.diagram ? renderDiagram(section.diagram, section.id) : '') + (section.table ? renderTable(section.table) : '') + (section.lab ? renderLab(section.lab, section.id) : '') + '</section>';
+  }
+  function renderLessonSections(module, lessonSections) {
+    var groups = Array.isArray(module.sectionGroups) ? module.sectionGroups : [];
+    if (!groups.length) return lessonSections.map(function (section, index) { return renderSection(section, index); }).join('');
+    var sectionsById = new Map(lessonSections.map(function (section) { return [section.id, section]; }));
+    var lessonIndexById = new Map(lessonSections.map(function (section, index) { return [section.id, index]; }));
+    var rendered = new Set();
+    var groupedMarkup = groups.map(function (group, groupIndex) {
+      var groupId = 'lesson-group-' + slug(module.id + '-' + group.id);
+      var sectionMarkup = (group.sections || []).map(function (sectionId) {
+        var section = sectionsById.get(sectionId);
+        if (!section || rendered.has(sectionId)) return '';
+        rendered.add(sectionId);
+        return renderSection(section, lessonIndexById.get(sectionId), 'h3');
+      }).join('');
+      if (!sectionMarkup) return '';
+      return '<section class="lesson-group" aria-labelledby="' + groupId + '"><header class="lesson-group-header"><p class="lesson-group-kicker">Part ' +
+        String(groupIndex + 1).padStart(2, '0') + '</p><h2 id="' + groupId + '">' + escapeHtml(group.title) + '</h2><p>' + escapeHtml(group.summary) + '</p></header>' + sectionMarkup + '</section>';
+    }).join('');
+    var ungroupedMarkup = lessonSections.filter(function (section) { return !rendered.has(section.id); }).map(function (section) {
+      return renderSection(section, lessonIndexById.get(section.id));
+    }).join('');
+    return groupedMarkup + ungroupedMarkup;
   }
   function renderQuiz(module) {
     return '<section class="quiz" aria-labelledby="quiz-title"><p class="eyebrow">Knowledge check</p><h2 id="quiz-title">Test the mental model</h2>' + module.quiz.map(function (question, qIndex) {
@@ -485,12 +509,14 @@
     var content = $('#moduleContent');
     var primer = module.sections[0] && module.sections[0].id === 'primer' ? module.sections[0] : null;
     var lessonSections = primer ? module.sections.slice(1) : module.sections;
+    var sectionGroups = Array.isArray(module.sectionGroups) ? module.sectionGroups : [];
+    var lessonCountLabel = lessonSections.length + ' lessons' + (sectionGroups.length ? ' in ' + sectionGroups.length + ' parts' : '') + (primer ? ' + terms' : '');
     content.innerHTML = '<header class="module-header"><a class="breadcrumb" href="#/">← All modules</a><p class="eyebrow">' + escapeHtml(module.eyebrow) + ' · Module ' +
       String(module.number).padStart(2, '0') + '</p><h1>' + escapeHtml(module.title) + '</h1><p class="lede">' + escapeHtml(module.summary) + '</p><div class="module-meta"><span>' +
-      escapeHtml(module.duration) + '</span><span>' + escapeHtml(module.level) + '</span><span>' + lessonSections.length + ' lessons + terms</span></div></header>' +
+      escapeHtml(module.duration) + '</span><span>' + escapeHtml(module.level) + '</span><span>' + escapeHtml(lessonCountLabel) + '</span></div></header>' +
       (primer ? renderSection(primer, 0) : '') +
       '<section class="objectives"><h2>By the end, you can</h2><ol>' + module.objectives.map(function (objective) { return '<li>' + escapeHtml(objective) + '</li>'; }).join('') +
-      '</ol></section>' + lessonSections.map(renderSection).join('') + renderQuiz(module) + '<section class="takeaways"><h2>Carry these forward</h2><ul>' +
+      '</ol></section>' + renderLessonSections(module, lessonSections) + renderQuiz(module) + '<section class="takeaways"><h2>Carry these forward</h2><ul>' +
       module.takeaways.map(function (takeaway) { return '<li>' + escapeHtml(takeaway) + '</li>'; }).join('') + '</ul></section>';
     $$('.lab-card', content).forEach(updateLab);
     initializeDiagramAnimations(content);
@@ -546,7 +572,8 @@
   }
 
   function searchableText(module) {
-    return [module.title, module.summary, module.eyebrow].concat(module.objectives || [], (module.sections || []).map(function (section) {
+    var groupText = (module.sectionGroups || []).map(function (group) { return group.title + ' ' + group.summary; });
+    return [module.title, module.summary, module.eyebrow].concat(module.objectives || [], groupText, (module.sections || []).map(function (section) {
       var tableText = section.table ? (section.table.headers || []).concat((section.table.rows || []).flat()).join(' ') : '';
       var equationText = section.equations ? section.equations.map(function (equation) {
         return [equation.label, equation.latex, equation.explain, equation.read, equation.shape, equation.example]

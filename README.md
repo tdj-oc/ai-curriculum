@@ -5,7 +5,9 @@ A dependency-free, 25-module interactive course that explains local model infere
 ## Run it
 
 ```bash
-npm run dev
+corepack enable
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
 Open <http://localhost:4173>. Because the site has no build step or external assets, opening `index.html` directly also works.
@@ -13,17 +15,17 @@ Open <http://localhost:4173>. Because the site has no build step or external ass
 ## Verify it
 
 ```bash
-npm test
-npm run check
+pnpm test
+pnpm check
 ```
 
 The checks validate JavaScript syntax, the curriculum schema, unique navigation IDs, quiz answer bounds, required topic coverage, and the static document hooks used by the interaction layer.
 
 ## Package supply-chain policy
 
-Project-level npm configuration requires every package release to be at least seven days old before it can be selected. This cooldown reduces exposure to newly published package compromises; it does not replace lockfiles, integrity checks, provenance review, or vulnerability response.
+Project-level pnpm configuration requires every direct and transitive package release to be at least 10,080 minutes (seven days) old before it can be selected. This cooldown reduces exposure to newly published package compromises; it does not replace lockfiles, integrity checks, provenance review, or vulnerability response.
 
-The policy requires npm 11.10.0 or newer, the first npm release line with `min-release-age` support. `engine-strict=true` prevents an older npm client from silently ignoring the cooldown. No package exclusions are configured, so the rule applies to every future dependency and transitive dependency.
+The project pins pnpm 11.22.0 through `packageManager`. `minimumReleaseAgeStrict: true` fails when no allowed version satisfies the cooldown, `minimumReleaseAgeIgnoreMissingTime: false` prevents missing registry dates from bypassing it, and no exclusions are configured. Use Corepack to activate the pinned client. pnpm 11 requires Node.js 22 or newer.
 
 ## Architecture
 
@@ -38,10 +40,30 @@ The policy requires npm 11.10.0 or newer, the first npm release line with `min-r
 - `course-data-flow-examples.js` — concrete input, transformation, output, and interpretation data for every animated diagram step
 - `app.js` — rendering, navigation, search, progress, quizzes, diagrams, and calculators
 - `tests/` — dependency-free Node test suite
+- `AGENTS.md` and `CLAUDE.md` — shared project instructions for coding agents
+- `.claude/skills/` — reusable site-management and learner-persona audit workflows; `.agents/skills` points to the same directory in a normal checkout
 
-The curriculum includes prefill/decode math, KV cache, context and recall, quantization, hardware and runtimes, native and Docker hosting with Ollama, llama.cpp, Open WebUI, and vLLM, LiteLLM-style routing, reasoning models, LoRA/customization, agent harnesses, interaction types, `AGENTS.md`, skills, commands, MCP, safe model acquisition, troubleshooting, evaluation, MoE/multimodal systems, and an end-to-end capstone. Every module begins with a term-and-acronym primer, then builds into practical examples and a knowledge check. Mathematical notation is introduced before use and every formal equation can be expanded into a spoken reading, symbol key, shape/unit check, and numeric example. Flow diagrams autoplay once when scrolled into view, include pause/replay controls, and trace concrete data through input → transformation → output at every block. The numbered static view retains every example result, while reduced-motion mode becomes a manual step-through.
+The curriculum includes prefill/decode math, KV cache, context and recall, quantization, hardware and runtimes, native and Docker hosting with Ollama, llama.cpp, Open WebUI, and vLLM, Hugging Face model acquisition, DeepSeek model families, Pi and can1357/Oh My Pi harness labs, LiteLLM-style routing, reasoning models, LoRA/customization, interaction types, `AGENTS.md`, skills, commands, MCP, troubleshooting, evaluation, MoE/multimodal systems, and an end-to-end capstone. Every module begins with a term-and-acronym primer, then builds into practical examples and a knowledge check. Mathematical notation is introduced before use and every formal equation can be expanded into a spoken reading, symbol key, shape/unit check, and numeric example. Flow diagrams autoplay once when scrolled into view, include pause/replay controls, and trace concrete data through input → transformation → output at every block. The numbered static view retains every example result, while reduced-motion mode becomes a manual step-through.
 
-Progress and theme preferences use browser `localStorage`. There are no accounts, analytics, network calls, or remote fonts. Serving over HTTP with `npm run dev` is recommended because some browsers restrict persistence for pages opened directly with `file://`.
+Progress and theme preferences use browser `localStorage`. There are no accounts, analytics, network calls, or remote fonts. Serving over HTTP with `pnpm dev` is recommended because some browsers restrict persistence for pages opened directly with `file://`.
+
+## Agent workflows
+
+The repository includes two practical skills:
+
+- `manage-ai-curriculum` explains how to make content, interaction, package, and release changes without breaking the teaching sequence or accessibility contract.
+- `audit-ai-curriculum-personas` searches and reviews the course as a newcomer, local-AI operator, security reviewer, agent builder, systems learner, accessible/mobile learner, or instructor.
+
+For example, this dependency-free command finds Docker material through the security-reviewer lens and returns machine-readable evidence:
+
+```bash
+node .claude/skills/audit-ai-curriculum-personas/scripts/search-course.mjs \
+  --persona security-reviewer --query "Docker network secrets" --limit 5 --json
+```
+
+## Publishing
+
+[The publication plan](docs/PUBLISHING.md) recommends a test-gated GitHub Pages project site at `https://tdj-oc.github.io/ai-curriculum/`. It explains why a Gist is useful for snippets but not as this multi-file site's host, and includes repository settings, an allowlisted workflow template, smoke tests, custom-domain steps, privacy language, and rollback. The plan does not enable deployment.
 
 ## Repository note
 

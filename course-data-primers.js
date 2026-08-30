@@ -238,7 +238,7 @@
     },
     harnesses: {
       title: 'The software around the model',
-      body: '<p>A <strong>harness</strong> is the application layer that prepares context, calls the model, validates outputs, manages state, and controls tools. It is distinct from the model weights. An <strong>interaction type</strong> is the contract for one capability—plain completion, chat, embedding, structured output, streaming, or tool proposal.</p><p><strong>MCP</strong>, the Model Context Protocol, standardizes how a host application connects to capability servers. MCP describes tools, readable resources, and prompt templates; it does not grant trust or permission automatically.</p>',
+      body: '<p>A <strong>harness</strong> is the application layer that prepares context, calls the model, validates outputs, manages state, and controls tools. It is distinct from the model weights. An <strong>interaction type</strong> is the contract for one capability—plain completion, chat, embedding, structured output, streaming, or tool proposal.</p><p>A <strong>model hub</strong> distributes versioned artifacts; a <strong>model family</strong> names related learned checkpoints; a <strong>runtime</strong> loads the chosen checkpoint; a <strong>provider</strong> supplies an inference endpoint; and a <strong>coding harness</strong> connects that endpoint to files and tools. Keeping these layers separate prevents a name such as “DeepSeek” from silently meaning a model, hosted API, local server, and agent application at once.</p><p><strong>MCP</strong>, the Model Context Protocol, standardizes how a host application connects to capability servers. MCP describes tools, readable resources, and prompt templates; it does not grant trust or permission automatically.</p>',
       terms: [
         ['Harness', 'Trusted application code surrounding model inference.', 'Assemble instructions, enforce budgets, validate JSON, and save progress.'],
         ['Completion / chat', 'Text continuation / role-structured message interaction.', 'Code suffix completion versus a system-user-assistant conversation.'],
@@ -246,6 +246,15 @@
         ['Skill', 'Discoverable reusable instructions and supporting resources for a specialized workflow.', 'A release skill loads its checklist only when needed.'],
         ['Command', 'A named user workflow or a bounded process/tool invocation executed by the harness.', '“Run tests” maps to an allowlisted command in a fixed directory.'],
         ['AGENTS.md', 'A convention used by some coding harnesses for repository-scoped guidance.', 'Root guidance plus narrower rules for a docs directory.'],
+        ['Hugging Face Hub', 'A hosted Git repository service for versioned model, dataset, application, metadata, and sometimes code files.', 'Download one model repository at a full commit revision.'],
+        ['Revision / commit hash', 'A revision chooses repository history; a full commit hash identifies one exact state.', 'Pin 8a4f… instead of the moving main branch.'],
+        ['DeepSeek model family', 'Related checkpoints published by DeepSeek; the name alone does not specify size, revision, format, runtime, or local versus hosted use.', 'R1 Distill 1.5B and full R1 671B are different deployment choices.'],
+        ['Distilled model', 'A smaller model trained to reproduce useful behavior from a larger teacher, not a byte-compressed copy of that teacher.', 'A 7B distill may fit hardware that cannot load a 671B teacher.'],
+        ['Pi coding harness', 'A minimal terminal agent application that joins a selected model to context, sessions, and coding tools.', 'Start Pi with read and search tools only for a repository explanation.'],
+        ['Oh My Pi / OMP', 'The can1357/oh-my-pi feature-rich Pi fork used in this course; similarly named projects may be unrelated.', 'OMP can add language-server, debugger, browser, desktop, memory, and subagent tools.'],
+        ['Approval mode', 'Harness policy deciding which tool calls run automatically and which require a person to approve or deny them.', 'OMP always-ask auto-approves reads but prompts for writes and code execution.'],
+        ['Yolo mode', 'OMP mode that auto-approves read, write, and execution tools; the name describes convenience, not safety.', 'Use only inside a disposable external sandbox with no valuable data or secrets.'],
+        ['Remote code', 'Program code downloaded with an artifact and executed by a loader, extension, or package.', 'trust_remote_code can execute Python from a model repository.'],
         ['MCP', 'Model Context Protocol: a protocol for host/client connections to capability servers.', 'Connect a local assistant to a read-only filesystem server.'],
         ['Host / client / server', 'The app coordinating policy / protocol connection / process exposing MCP capabilities.', 'One host can create clients for several independently trusted servers.']
       ]

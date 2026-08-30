@@ -1,0 +1,13 @@
+packages:
+  - .
+
+# Seven days in minutes. The policy applies to direct and transitive packages.
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true
+
+# Fail rather than silently bypassing the cooldown when registry dates are absent.
+minimumReleaseAgeIgnoreMissingTime: false
+
+# Re-check lockfile entries and block untrusted transitive Git/tarball sources.
+trustLockfile: false
+blockExoticSubdeps: true

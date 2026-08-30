@@ -1,0 +1,65 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const root = path.resolve(__dirname, '..');
+const skillsRoot = path.join(root, '.claude', 'skills');
+const searchScript = path.join(skillsRoot, 'audit-ai-curriculum-personas', 'scripts', 'search-course.mjs');
+
+test('agent guidance shares one canonical project contract', () => {
+  const agents = fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8');
+  const claude = fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8');
+
+  assert.match(claude, /^@AGENTS\.md$/m);
+  assert.match(agents, /Use pnpm only/);
+  assert.match(agents, /Define a term before its first use/);
+  assert.match(agents, /input, action, output, and interpretation/i);
+  assert.match(agents, /320 px/);
+  assert.match(agents, /prefers-reduced-motion/);
+  assert.match(fs.readFileSync(path.join(skillsRoot, 'manage-ai-curriculum', 'SKILL.md'), 'utf8'), /Use optional `sectionGroups` only when a long module/);
+  assert.match(agents, /Do not commit, push.*unless the user explicitly asks/s);
+});
+
+test('both project skills have valid minimal frontmatter and supporting resources', () => {
+  for (const name of ['manage-ai-curriculum', 'audit-ai-curriculum-personas']) {
+    const skill = fs.readFileSync(path.join(skillsRoot, name, 'SKILL.md'), 'utf8');
+    assert.match(skill, new RegExp('^---\\nname: ' + name + '\\ndescription: [^\\n]{40,}\\n---'));
+    assert.doesNotMatch(skill, /TODO/);
+    assert.equal(fs.existsSync(path.join(skillsRoot, name, 'agents', 'openai.yaml')), true);
+  }
+
+  assert.equal(fs.existsSync(path.join(skillsRoot, 'manage-ai-curriculum', 'references', 'site-architecture.md')), true);
+  assert.equal(fs.existsSync(path.join(skillsRoot, 'audit-ai-curriculum-personas', 'references', 'personas.md')), true);
+  assert.equal(fs.existsSync(searchScript), true);
+});
+
+test('persona search loads the full course and returns relevant section evidence', async () => {
+  const { searchCourse } = await import(pathToFileURL(searchScript).href);
+  const report = searchCourse({ root, persona: 'security-reviewer', query: 'Docker network secrets', limit: 8 });
+
+  assert.equal(report.persona.id, 'security-reviewer');
+  assert.deepEqual(report.searchedFiles, [
+    'course-data.js',
+    'course-data-practical.js',
+    'course-data-advanced.js',
+    'course-data-hosting-labs.js',
+    'course-data-primers.js',
+    'course-data-math-notes.js',
+    'course-data-flow-examples.js'
+  ]);
+  assert.ok(report.matches.length >= 3);
+  assert.ok(report.matches.some((match) => match.moduleId === 'first-local-model'));
+  assert.ok(report.matches.every((match) => match.sectionId && match.excerpt.length >= 80));
+});
+
+test('publication plan chooses Pages without silently enabling a deployment', () => {
+  const plan = fs.readFileSync(path.join(root, 'docs', 'PUBLISHING.md'), 'utf8');
+  assert.match(plan, /Publish the course as a GitHub Pages project site/);
+  assert.match(plan, /https:\/\/tdj-oc\.github\.io\/ai-curriculum\//);
+  assert.match(plan, /A Gist is not the site host/);
+  assert.match(plan, /Stage public files only/);
+  assert.match(plan, /This file is a plan/);
+  assert.equal(fs.existsSync(path.join(root, '.github', 'workflows', 'pages.yml')), false);
+});
