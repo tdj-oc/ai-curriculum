@@ -19,6 +19,12 @@ npm run check
 
 The checks validate JavaScript syntax, the curriculum schema, unique navigation IDs, quiz answer bounds, required topic coverage, and the static document hooks used by the interaction layer.
 
+## Package supply-chain policy
+
+Project-level npm configuration requires every package release to be at least seven days old before it can be selected. This cooldown reduces exposure to newly published package compromises; it does not replace lockfiles, integrity checks, provenance review, or vulnerability response.
+
+The policy requires npm 11.10.0 or newer, the first npm release line with `min-release-age` support. `engine-strict=true` prevents an older npm client from silently ignoring the cooldown. No package exclusions are configured, so the rule applies to every future dependency and transitive dependency.
+
 ## Architecture
 
 - `index.html` — semantic application shell and accessibility landmarks

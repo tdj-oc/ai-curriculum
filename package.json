@@ -9,6 +9,7 @@
     "check": "node --check course-data.js && node --check course-data-practical.js && node --check course-data-advanced.js && node --check course-data-hosting-labs.js && node --check course-data-primers.js && node --check course-data-math-notes.js && node --check course-data-flow-examples.js && node --check app.js && npm test"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=18",
+    "npm": ">=11.10.0"
   }
 }
