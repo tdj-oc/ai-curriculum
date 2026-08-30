@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 
 function loadCourse() {
   const sandbox = { window: {} };
-  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js']) {
+  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-primers.js']) {
     const source = fs.readFileSync(path.join(root, filename), 'utf8');
     vm.runInNewContext(source, sandbox, { filename });
   }
@@ -94,7 +94,8 @@ test('application selectors and script order agree with the static shell', () =>
   for (const id of new Set(ids)) assert.match(html, new RegExp(`id=["']${id}["']`), `app.js expects missing #${id}`);
   assert.ok(html.indexOf('course-data.js') < html.indexOf('course-data-practical.js'));
   assert.ok(html.indexOf('course-data-practical.js') < html.indexOf('course-data-advanced.js'));
-  assert.ok(html.indexOf('course-data-advanced.js') < html.indexOf('app.js'));
+  assert.ok(html.indexOf('course-data-advanced.js') < html.indexOf('course-data-primers.js'));
+  assert.ok(html.indexOf('course-data-primers.js') < html.indexOf('app.js'));
   assert.doesNotMatch(html, /<(?:script|link)[^>]+(?:src|href)=["']https?:/i, 'course must not require remote assets');
 });
 
@@ -104,4 +105,46 @@ test('accessibility semantics cover progress and search controls', () => {
   assert.match(html, /id="searchInput"[^>]+aria-controls="searchResults"[^>]+aria-expanded="false"/);
   assert.match(html, /id="searchResults"[^>]+role="region"/);
   assert.match(html, /id="commandPalette"[^>]+aria-modal="true"/);
+});
+
+test('every module defines its vocabulary before objectives and deeper mechanics', () => {
+  const course = loadCourse();
+  for (const module of course.modules) {
+    const primer = module.sections[0];
+    assert.equal(primer.id, 'primer', `${module.id} must start with a term primer`);
+    assert.ok(primer.body.length >= 250, `${module.id} primer needs explanatory depth`);
+    assert.deepEqual(Array.from(primer.table.headers), ['Term', 'Meaning', 'Concrete example']);
+    assert.ok(primer.table.rows.length >= 7, `${module.id} primer needs broad vocabulary coverage`);
+    for (const row of primer.table.rows) {
+      assert.equal(row.length, 3);
+      assert.ok(row[0].length >= 2 && row[1].length >= 20 && row[2].length >= 10, `${module.id} has a shallow term definition`);
+    }
+  }
+});
+
+test('module one explains prefill and decode before tracing the pipeline', () => {
+  const first = loadCourse().modules[0];
+  const primerText = `${first.sections[0].body} ${JSON.stringify(first.sections[0].table)}`.toLowerCase();
+  assert.match(primerText, /prefill[^.]{0,80}(first|prompt|process)/);
+  assert.match(primerText, /decode[^.]{0,120}(repeat|next-token|one new)/);
+  assert.match(primerText, /kv cache[^.]{0,160}(key|value|attention)/);
+});
+
+test('important acronyms are expanded where they are first taught', () => {
+  const course = loadCourse();
+  const primerText = Object.fromEntries(course.modules.map((module) => [module.id, JSON.stringify(module.sections[0]).toLowerCase()]));
+  const expectations = {
+    'mental-model': ['artificial intelligence', 'large language model', 'key', 'value'],
+    hardware: ['central processing unit', 'graphics processing unit', 'neural processing unit', 'random-access memory', 'floating-point operations per second'],
+    serving: ['application programming interface', 'hypertext transfer protocol', 'javascript object notation', 'authentication', 'authorization'],
+    agents: ['retrieval-augmented generation'],
+    harnesses: ['model context protocol'],
+    'reasoning-custom': ['low-rank adaptation'],
+    'learning-loss-gradients-adaptation': ['stochastic gradient descent', 'supervised fine-tuning', 'direct preference optimization'],
+    'rag-ingestion-grounded-answer': ['optical character recognition'],
+    'performance-engineering-profiling': ['single instruction, multiple data', 'non-uniform memory access', 'peripheral component interconnect express']
+  };
+  for (const [moduleId, expansions] of Object.entries(expectations)) {
+    for (const expansion of expansions) assert.ok(primerText[moduleId].includes(expansion), `${moduleId} must explain ${expansion}`);
+  }
 });

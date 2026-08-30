@@ -1,0 +1,38 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const root = path.resolve(__dirname, '..');
+const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+
+test('the calm theme overrides decorative grids with ambient gradients', () => {
+  assert.ok(css.lastIndexOf('body::before { content:none; }') > css.indexOf('background-image:'), 'grid texture must be disabled by the final theme');
+  const calmHero = css.lastIndexOf('.hero-grid {');
+  const calmHeroEnd = css.indexOf('}', calmHero);
+  const calmHeroRule = css.slice(calmHero, calmHeroEnd);
+  assert.doesNotMatch(calmHeroRule, /background-size|32px|linear-gradient\(#fff/);
+  assert.match(css.slice(css.lastIndexOf('.module-grid {'), css.lastIndexOf('.module-grid {') + 100), /flex-direction:column/);
+});
+
+test('mobile navigation and content have explicit small-screen behavior', () => {
+  assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
+  assert.match(css, /@media \(max-width:900px\)[\s\S]+?\.sidebar\.is-open[^}]+transform:translateX\(0\)/);
+  assert.match(css, /height:100dvh/);
+  assert.match(css, /grid-template-columns:44px minmax\(0,1fr\) 44px/);
+  assert.match(css, /env\(safe-area-inset-bottom\)/);
+  assert.match(css, /\.diagram-stage svg \{ min-width:460px; \}/);
+  assert.match(css, /#markComplete \{ grid-column:1 \/ -1; grid-row:1; \}/);
+});
+
+test('term tables become stacked definitions on narrow phones', () => {
+  const phoneRules = css.slice(css.lastIndexOf('@media (max-width:560px)'));
+  assert.match(phoneRules, /\.primer-section \.data-table \{ display:block; min-width:0; \}/);
+  assert.match(phoneRules, /\.primer-section \.data-table tr[\s\S]+display:block/);
+  assert.match(phoneRules, /content:attr\(data-label\)/);
+});
+
+test('stylesheet remains structurally balanced', () => {
+  assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length);
+});

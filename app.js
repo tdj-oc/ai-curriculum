@@ -138,10 +138,11 @@
       }).join('') + '</ol></figure>';
   }
   function renderTable(table) {
-    return '<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable comparison table"><table class="data-table"><thead><tr>' +
+    return '<div class="table-wrap" tabindex="0" role="region" aria-label="Comparison table"><table class="data-table"><thead><tr>' +
       (table.headers || []).map(function (header) { return '<th scope="col">' + escapeHtml(header) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       (table.rows || []).map(function (row) { return '<tr>' + row.map(function (cell, index) {
-        return (index === 0 ? '<th scope="row">' : '<td>') + escapeHtml(cell) + (index === 0 ? '</th>' : '</td>');
+        var label = (table.headers || [])[index] || '';
+        return (index === 0 ? '<th scope="row"' : '<td') + ' data-label="' + escapeHtml(label) + '">' + escapeHtml(cell) + (index === 0 ? '</th>' : '</td>');
       }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   }
   function renderLab(lab, sectionId) {
@@ -255,7 +256,8 @@
 
   function renderSection(section, index) {
     var callout = section.callout;
-    return '<section class="content-section" id="section-' + escapeHtml(section.id) + '"><h2><span class="section-index">' + String(index + 1).padStart(2, '0') + '</span>' +
+    var isPrimer = section.id === 'primer';
+    return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + '" id="section-' + escapeHtml(section.id) + '"><h2><span class="section-index">' + (isPrimer ? 'TERMS' : String(index + 1).padStart(2, '0')) + '</span>' +
       escapeHtml(section.title) + '</h2><div class="prose">' + (section.body || '') + '</div>' +
       (section.equations ? '<div class="equations">' + section.equations.map(renderEquation).join('') + '</div>' : '') +
       (callout ? '<aside class="callout ' + escapeHtml(callout.type || '') + '"><h3>' + escapeHtml(callout.title || 'Note') + '</h3><p>' + escapeHtml(callout.body || '') + '</p></aside>' : '') +
@@ -273,11 +275,14 @@
     $('#courseOverview').hidden = true;
     $('#moduleView').hidden = false;
     var content = $('#moduleContent');
+    var primer = module.sections[0] && module.sections[0].id === 'primer' ? module.sections[0] : null;
+    var lessonSections = primer ? module.sections.slice(1) : module.sections;
     content.innerHTML = '<header class="module-header"><a class="breadcrumb" href="#/">← All modules</a><p class="eyebrow">' + escapeHtml(module.eyebrow) + ' · Module ' +
       String(module.number).padStart(2, '0') + '</p><h1>' + escapeHtml(module.title) + '</h1><p class="lede">' + escapeHtml(module.summary) + '</p><div class="module-meta"><span>' +
-      escapeHtml(module.duration) + '</span><span>' + escapeHtml(module.level) + '</span><span>' + module.sections.length + ' lessons</span></div></header>' +
+      escapeHtml(module.duration) + '</span><span>' + escapeHtml(module.level) + '</span><span>' + lessonSections.length + ' lessons + terms</span></div></header>' +
+      (primer ? renderSection(primer, 0) : '') +
       '<section class="objectives"><h2>By the end, you can</h2><ol>' + module.objectives.map(function (objective) { return '<li>' + escapeHtml(objective) + '</li>'; }).join('') +
-      '</ol></section>' + module.sections.map(renderSection).join('') + renderQuiz(module) + '<section class="takeaways"><h2>Carry these forward</h2><ul>' +
+      '</ol></section>' + lessonSections.map(renderSection).join('') + renderQuiz(module) + '<section class="takeaways"><h2>Carry these forward</h2><ul>' +
       module.takeaways.map(function (takeaway) { return '<li>' + escapeHtml(takeaway) + '</li>'; }).join('') + '</ul></section>';
     $$('.lab-card', content).forEach(updateLab);
     restoreQuiz(module);
@@ -333,7 +338,9 @@
 
   function searchableText(module) {
     return [module.title, module.summary, module.eyebrow].concat(module.objectives || [], (module.sections || []).map(function (section) {
-      return section.title + ' ' + stripHtml(section.body) + ' ' + (section.callout ? section.callout.body : '');
+      var tableText = section.table ? (section.table.headers || []).concat((section.table.rows || []).flat()).join(' ') : '';
+      var equationText = section.equations ? section.equations.map(function (equation) { return [equation.label, equation.latex, equation.explain].join(' '); }).join(' ') : '';
+      return section.title + ' ' + stripHtml(section.body) + ' ' + (section.callout ? section.callout.body : '') + ' ' + tableText + ' ' + equationText;
     })).join(' ').toLowerCase();
   }
   function searchModules(query) {
