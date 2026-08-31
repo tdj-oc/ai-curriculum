@@ -144,6 +144,36 @@
       href: 'https://www.rfc-editor.org/rfc/rfc9110',
       why: 'Defines the request, response, method, status, and caching semantics beneath an inference API instead of relying on one vendor’s examples.'
     },
+    liteLlmProxy: {
+      title: 'LiteLLM AI Gateway quickstart',
+      kind: 'Official guide',
+      href: 'https://docs.litellm.ai/docs/proxy/docker_quick_start',
+      why: 'Documents the current proxy container, model configuration, authentication, virtual keys, database-free limits, and client-facing API flow.'
+    },
+    liteLlmCache: {
+      title: 'LiteLLM gateway caching guide',
+      kind: 'Official guide',
+      href: 'https://docs.litellm.ai/docs/proxy/caching',
+      why: 'Separates exact and semantic response caches and documents opt-in controls, expiry, bypass, deletion, shared-cache choices, and agent-session risks.'
+    },
+    openRouterReasoning: {
+      title: 'OpenRouter reasoning controls',
+      kind: 'Official guide',
+      href: 'https://openrouter.ai/docs/guides/best-practices/reasoning-tokens',
+      why: 'Shows how to discover model-specific effort levels and inspect reasoning support instead of presenting one unsupported universal selector.'
+    },
+    openRouterPrivacy: {
+      title: 'OpenRouter data collection and privacy',
+      kind: 'Official privacy guide',
+      href: 'https://openrouter.ai/docs/guides/privacy/data-collection',
+      why: 'Explains current prompt, response, and metadata handling at the hosted routing layer so learners can review the real external data boundary.'
+    },
+    openAiReasoning: {
+      title: 'OpenAI model reasoning guidance',
+      kind: 'Official guide',
+      href: 'https://developers.openai.com/api/docs/guides/latest-model',
+      why: 'Demonstrates that reasoning-effort values and defaults vary by model and should be selected through representative quality, latency, and cost evaluation.'
+    },
     react: {
       title: 'ReAct: Synergizing Reasoning and Acting in Language Models',
       kind: 'Research paper',
@@ -278,7 +308,7 @@
     quantization: ['gptq', 'awq'],
     hardware: ['nvidiaGpu', 'flashAttention'],
     runtimes: ['llamaCpp', 'ollama', 'vllm'],
-    serving: ['vllm', 'http'],
+    serving: ['liteLlmProxy', 'liteLlmCache', 'openRouterReasoning', 'openRouterPrivacy', 'openAiReasoning', 'http'],
     agents: ['react', 'owaspInjection'],
     operations: ['prometheus', 'nistGenAi'],
     harnesses: ['mcp', 'agentSkills', 'owaspInjection'],

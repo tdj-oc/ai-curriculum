@@ -74,14 +74,32 @@ test('shared persona search includes learner and professional lenses from browse
   assert.ok(teenager.matches.some((match) => match.moduleId === 'sampling' || match.moduleId === 'mental-model'));
 });
 
-test('publication plan chooses Pages without silently enabling a deployment', () => {
+test('publication workflow verifies and allowlists the complete static Pages site', () => {
   const plan = fs.readFileSync(path.join(root, 'docs', 'PUBLISHING.md'), 'utf8');
+  const workflowPath = path.join(root, '.github', 'workflows', 'pages.yml');
+  const workflow = fs.readFileSync(workflowPath, 'utf8');
   assert.match(plan, /Publish the course as a GitHub Pages project site/);
   assert.match(plan, /https:\/\/tdj-oc\.github\.io\/ai-curriculum\//);
   assert.match(plan, /A Gist is not the site host/);
   assert.match(plan, /Stage public files only/);
-  assert.match(plan, /This file is a plan/);
-  assert.equal(fs.existsSync(path.join(root, '.github', 'workflows', 'pages.yml')), false);
+  assert.match(plan, /GitHub Pages still requires the repository setting/);
+  assert.equal(fs.existsSync(workflowPath), true);
+
+  for (const filename of ['index.html', 'styles.css', 'favicon.svg', 'app.js', 'persona-data.js', 'course-data*.js']) {
+    assert.ok(workflow.includes(filename), `Pages artifact must include ${filename}`);
+  }
+  for (const sha of [
+    'd23441a48e516b6c34aea4fa41551a30e30af803',
+    '249970729cb0ef3589644e2896645e5dc5ba9c38',
+    '983d7736d9b0ae728b81ab479565c72886d7745b',
+    '7b1f4a764d45c48632c6b24a0339c27f5614fb0b',
+    'd6db90164ac5ed86f2b6aed7e0febac5b3c0c03e'
+  ]) assert.ok(workflow.includes(sha), `Pages action must remain pinned to ${sha}`);
+  assert.doesNotMatch(workflow, /uses:\s+[^\n]+@v\d+\s*$/m, 'action tags must not replace immutable SHAs');
+  assert.match(workflow, /pnpm install --frozen-lockfile\s+pnpm check/);
+  assert.match(workflow, /permissions:\s+pages: write\s+id-token: write/);
+  assert.match(workflow, /url: \$\{\{ steps\.deployment\.outputs\.page_url \}\}/);
+  assert.doesNotMatch(workflow, /(?:README|CONTRIBUTING|AGENTS|CLAUDE|tests\/|package\.json).*_site/);
 });
 
 test('contribution guide accepts substantive teaching work and rejects typo-only pull requests', () => {

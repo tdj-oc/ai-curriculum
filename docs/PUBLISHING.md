@@ -48,15 +48,15 @@ Confirm:
 - the branch contains only reviewed work;
 - opening the course through pnpm dev produces no console errors.
 
-## Phase 2: add a test-gated Pages workflow
+## Phase 2: use the test-gated Pages workflow
 
-After explicit deployment approval, add **.github/workflows/pages.yml** with three responsibilities:
+After explicit deployment approval, **.github/workflows/pages.yml** performs three responsibilities:
 
 1. Verify on pull requests and pushes to main.
 2. Package only public runtime files.
 3. Deploy only a verified main-branch artifact.
 
-Use immutable full commit SHAs for every action. The following workflow is the implementation template; re-check action releases and SHAs when implementing it.
+Use immutable full commit SHAs for every action. The following is the implemented workflow shape. Its action tag revisions were re-checked against the official repositories on 2026-08-31; re-check them during future updates.
 
     name: Verify and deploy Pages
 
@@ -95,9 +95,11 @@ Use immutable full commit SHAs for every action. The following workflow is the i
           - name: Stage public files only
             run: |
               install -d _site
-              install -m 0644 index.html styles.css favicon.svg app.js course-data*.js _site/
-              touch _site/.nojekyll
+              install -m 0644 index.html styles.css favicon.svg app.js persona-data.js course-data*.js _site/
+              install -m 0644 /dev/null _site/.nojekyll
               test -f _site/index.html
+              test -f _site/persona-data.js
+              test -f _site/course-data-resources.js
 
           - name: Configure Pages
             uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
@@ -119,13 +121,11 @@ Use immutable full commit SHAs for every action. The following workflow is the i
           id-token: write
         environment:
           name: github-pages
-          url: deployment-output-url
+          url: ${{ steps.deployment.outputs.page_url }}
         steps:
           - name: Deploy
             id: deployment
             uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
-
-When implementing the workflow, replace deployment-output-url with the deploy-pages output expression documented by GitHub.
 
 The explicit artifact allowlist keeps package files, tests, agent instructions, repository wrappers, and future maintainer-only files off the public website.
 
@@ -205,4 +205,4 @@ If the deployed site is broken:
 - Verify a Pages custom domain: https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages
 - Secure Pages with HTTPS: https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https
 
-This file is a plan. Adding it does not enable Pages, create a Gist, create a deployment workflow, or change GitHub repository settings.
+This file is the operational release plan. The test-gated workflow is present, but GitHub Pages still requires the repository setting described in Phase 3. The workflow does not create a Gist or change repository settings by itself.

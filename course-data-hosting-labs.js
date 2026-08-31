@@ -64,6 +64,307 @@
   runtimes.objectives.push('Separate a runtime, model server, web UI, gateway, container, and Compose file');
   runtimes.takeaways.push('A hosting stack can contain several products because each owns a different boundary.');
 
+  var serving = moduleById('serving');
+  serving.duration = '180 min';
+  serving.objectives.push('Run one authenticated LiteLLM gateway across an approved local route and an explicitly hosted OpenRouter route');
+  serving.objectives.push('Distinguish response caching, prompt caching, semantic caching, model KV cache, and session state');
+  serving.objectives.push('Choose and verify a supported reasoning-effort level instead of treating higher effort as guaranteed quality');
+
+  var routingIndex = serving.sections.findIndex(function (section) { return section.id === 'routing'; });
+  serving.sections.splice(routingIndex + 1, 0, {
+    id: 'gateway-controls',
+    title: 'Define cache, reasoning, and session controls before configuring them',
+    body: '<p>A <strong>cache</strong> stores data so later work can reuse it. The word is overloaded in AI systems. An <strong>exact response cache</strong> returns a previously completed answer when the relevant request fields match. <strong>Prompt caching</strong> lets a provider reuse computation for a repeated prompt prefix while still generating a new continuation. A <strong>semantic cache</strong> may reuse an answer for a different prompt judged similar by an embedding; that can be useful for stable frequently asked questions, but it risks returning a stale or wrongly matched answer. The <strong>key/value (KV) cache</strong> taught in Module 7 is different again: it is runtime attention state used while generating or continuing a sequence, not a shared database of completed answers.</p><p>A <strong>reasoning-effort level</strong> is a request hint for a model that supports controllable reasoning. It asks the model/provider to allocate less or more work before returning the visible answer. It is not an intelligence score, a correctness guarantee, or a standard list shared by every model. A gateway must discover or record supported values for the selected model, translate only mappings it has tested, and reject unsupported settings rather than silently pretending they worked.</p><p>A <strong>session</strong> is an application-owned record that groups related turns. <strong>Session management</strong> means creating a hard-to-guess identifier, deciding what conversation state to retain, loading the relevant state for the next request, handling concurrent updates, setting an expiry, and supporting reset or deletion. A gateway or provider may also accept a session identifier for log grouping, provider stickiness, or cache affinity. That identifier does not, by itself, send earlier messages to a stateless model or create human-like memory.</p><p><strong>Practical example:</strong> request A uses tenant <code>demo-team</code>, alias <code>local-general</code>, prompt “Return the three invoice labels”, <code>temperature=0</code>, and reasoning level <code>low</code>. The first exact-cache lookup is a miss, so the model runs. Repeating every cache-relevant field can be a hit. Changing the tenant, prompt, model alias, reasoning level, tool list, or policy version must produce a different key or bypass the cache. Session <code>sess_demo_7f2a</code> can group both requests, but the application still has to resend or summarize the earlier messages if the model needs them.</p>',
+    table: {
+      headers: ['Control', 'What is reused or changed', 'Concrete signal', 'Do not assume'],
+      rows: [
+        ['Exact response cache', 'A completed response for an identical, permitted request', 'Second call returns the same answer with a cache-hit header', 'Fresh generation, safety for changing data, or cross-tenant sharing'],
+        ['Provider prompt cache', 'Computation for a repeated prompt prefix', 'Usage reports cached input tokens', 'The same final answer or support on every model/provider'],
+        ['Semantic cache', 'An answer to a meaning-similar request', 'Similarity clears a configured threshold', 'That similar wording has the same facts, permissions, or desired action'],
+        ['KV cache', 'Attention keys and values for active token positions', 'Lower repeated-prefix computation inside a runtime/session', 'A durable answer store or user profile'],
+        ['Reasoning effort', 'Requested amount of supported internal model work', 'A validated level plus measured reasoning tokens, latency, cost, and task result', 'Higher always means better or every backend accepts the same levels'],
+        ['Application session', 'Selected conversation state and lifecycle metadata', 'Session ID, version, updated time, expiry, reset/delete result', 'The model remembers omitted history'],
+        ['Sticky provider session', 'A routing preference for a provider/model endpoint', 'Repeated session ID is routed consistently while stickiness remains valid', 'Durable conversation state, exclusive capacity, or guaranteed availability']
+      ]
+    }
+  });
+
+  var limitsIndex = serving.sections.findIndex(function (section) { return section.id === 'limits'; });
+  serving.sections.splice(limitsIndex + 1, 0, {
+    id: 'litellm-openrouter-lab',
+    title: 'Lab A: route one safe local request and one explicitly hosted request',
+    body: '<p><strong>LiteLLM</strong> can run as an AI gateway that exposes a common client-facing API and maps approved model aliases to backend deployments. <strong>OpenRouter</strong> is a hosted routing service that provides access to models run by multiple providers. In this lab, <code>local-general</code> is an alias for an Ollama model on this machine; <code>hosted-approved</code> is an alias for one OpenRouter model whose current identifier, price, context, reasoning support, provider policy, and license you have reviewed. An <strong>alias</strong> is a stable application-facing name; it lets an operator change the reviewed backend without teaching every client a provider-specific identifier.</p><p>Prerequisites are Docker, an already running loopback Ollama service from Module 18, one reviewed Ollama tag, and a long random LiteLLM master key beginning with <code>sk-</code>. The hosted route is optional and requires an OpenRouter key plus permission to send the chosen synthetic data off the machine. If you are running local-only, remove the entire <code>hosted-approved</code> entry from the configuration and skip the hosted and reasoning-capability commands. Use Bash, zsh, or Windows Subsystem for Linux for these commands. In PowerShell or another shell, use its environment-variable syntax and a secret prompt rather than placing secrets in command history. The example uses a placeholder image tag or digest on purpose: inspect the current release notes and image provenance, then pin the exact reviewed value.</p>' +
+      codeBlock('litellm_config.yaml — replace both model placeholders before starting', [
+        'model_list:',
+        '  - model_name: local-general',
+        '    litellm_params:',
+        '      model: ollama_chat/<reviewed-ollama-model-tag>',
+        '      api_base: http://host.docker.internal:11434',
+        '  - model_name: hosted-approved',
+        '    litellm_params:',
+        '      model: openrouter/<reviewed-provider-and-model-id>',
+        '      api_key: os.environ/OPENROUTER_API_KEY',
+        '',
+        'litellm_settings:',
+        '  cache: true',
+        '  cache_params:',
+        '    type: local',
+        '    mode: default_off',
+        '    ttl: 300'
+      ].join('\n')) +
+      '<p>The lab cache is process-local and disappears when the container stops. <code>mode: default_off</code> means callers must opt in; an ordinary request is not stored merely because caching support exists. This is useful for learning, not for several production replicas. A shared production response cache normally needs a protected Redis-compatible service, tenant-aware policy, encryption and access controls, eviction/retention decisions, and tests for cache poisoning and leakage.</p>' +
+      codeBlock('Set secrets without writing their values into the command', [
+        'read -rsp "LiteLLM lab master key (must start sk-): " LITELLM_MASTER_KEY',
+        'export LITELLM_MASTER_KEY',
+        'printf "\\n"',
+        'read -rsp "OpenRouter key, or leave empty for local-only: " OPENROUTER_API_KEY',
+        'export OPENROUTER_API_KEY',
+        'printf "\\n"',
+        'chmod 600 litellm_config.yaml'
+      ].join('\n')) +
+      codeBlock('Start the pinned gateway on host loopback only', [
+        'docker run --detach --rm --name litellm-gateway-lab \\',
+        '  --add-host host.docker.internal:host-gateway \\',
+        '  -p 127.0.0.1:4000:4000 \\',
+        '  -v "$PWD/litellm_config.yaml:/app/config.yaml:ro" \\',
+        '  --env LITELLM_MASTER_KEY \\',
+        '  --env OPENROUTER_API_KEY \\',
+        '  docker.litellm.ai/berriai/litellm:<reviewed-release-tag-or-digest> \\',
+        '  --config /app/config.yaml',
+        '',
+        'curl --fail --silent --show-error http://127.0.0.1:4000/health/readiness'
+      ].join('\n')) +
+      '<p>A successful readiness response proves that the proxy process is accepting requests; it does not prove that both models, authentication rules, budgets, or privacy controls are correct. If startup fails, inspect <code>docker logs litellm-gateway-lab</code> for a bad YAML indentation, missing environment variable, unsupported provider name, or inability to reach Ollama. On Linux, <code>--add-host</code> creates the container-to-host name used above; Docker Desktop normally provides it too. The short curl examples expand an authorization header for the process they start. On a shared host, use a reviewed secret-aware client or protected curl configuration and restrict process inspection; never paste a key into a command, screenshot, ticket, or chat.</p>' +
+      codeBlock('Send synthetic arithmetic to the local alias', [
+        'curl --fail-with-body --silent --show-error \\',
+        '  http://127.0.0.1:4000/v1/chat/completions \\',
+        '  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \\',
+        '  -H "Content-Type: application/json" \\',
+        '  -d \'{',
+        '    "model": "local-general",',
+        '    "messages": [{"role":"user","content":"Add 19.50 and 4.25. Reply with only the total."}],',
+        '    "temperature": 0,',
+        '    "max_tokens": 16',
+        '  }\''
+      ].join('\n')) +
+      '<p><strong>Input → action → output → meaning:</strong> the input is synthetic arithmetic and the local alias. LiteLLM authenticates the request and resolves the alias; Ollama performs inference. A representative response contains <code>choices[0].message.content="23.75"</code> plus token usage. The visible alias proves which policy route the client requested, while gateway/backend logs and response metadata are needed to prove which deployment actually served it.</p>' +
+      codeBlock('Optional: send only approved synthetic data to the hosted alias', [
+        'curl --fail-with-body --silent --show-error \\',
+        '  http://127.0.0.1:4000/v1/chat/completions \\',
+        '  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \\',
+        '  -H "Content-Type: application/json" \\',
+        '  -d \'{',
+        '    "model": "hosted-approved",',
+        '    "messages": [{"role":"user","content":"Return JSON with sum=23.75 and currency=GBP."}],',
+        '    "temperature": 0,',
+        '    "max_tokens": 48',
+        '  }\''
+      ].join('\n')) +
+      '<p><strong>What changes:</strong> the gateway now sends the message and request metadata to OpenRouter, which selects or forwards to the configured hosted provider. The data is no longer local. Validate the returned JSON in trusted code; a request for JSON is not a schema guarantee. Keep local-to-hosted fallback disabled for sensitive aliases unless policy explicitly authorizes that boundary change. Review the current ' + officialLink('https://docs.litellm.ai/docs/proxy/docker_quick_start', 'LiteLLM proxy quickstart') + ', ' + officialLink('https://docs.litellm.ai/docs/providers/openrouter', 'LiteLLM OpenRouter provider guide') + ', and ' + officialLink('https://openrouter.ai/docs/guides/routing/provider-selection', 'OpenRouter provider-routing controls') + ' before reusing the example.</p>',
+    callout: {
+      type: 'warning',
+      title: 'Hosted routing is an explicit data-boundary change',
+      body: 'Never hide a hosted fallback behind an alias classified as local-only. Check both OpenRouter and the selected provider endpoint policies, disable unapproved data collection or fallbacks, set provider spend limits, and use synthetic data until retention and logging behavior has been reviewed.'
+    }
+  }, {
+    id: 'gateway-cache-lab',
+    title: 'Lab B: observe a cache miss, a hit, and a required bypass',
+    body: '<p>The gateway configuration enables an <strong>exact response cache</strong> but leaves it off by default. A <strong>cache key</strong> identifies reusable work; this lab’s gateway hashes request data, while <code>namespace</code> adds an operator-chosen separation label. A <strong>time to live (TTL)</strong> is the maximum time an entry should remain reusable. Do not place a secret or raw personal identifier in a namespace. For a multi-tenant service, the trusted gateway—not an untrusted client—must derive tenant and policy scope so one caller cannot choose another tenant’s namespace.</p>' +
+      codeBlock('Run this same synthetic request twice and retain response headers', [
+        'for RUN in 1 2; do',
+        '  curl --include --silent --show-error \\',
+        '    http://127.0.0.1:4000/v1/chat/completions \\',
+        '    -H "Authorization: Bearer $LITELLM_MASTER_KEY" \\',
+        '    -H "Content-Type: application/json" \\',
+        '    -d \'{',
+        '      "model": "local-general",',
+        '      "messages": [{"role":"user","content":"Return exactly: cache-demo-17"}],',
+        '      "temperature": 0,',
+        '      "max_tokens": 16,',
+        '      "cache": {"use-cache": true, "ttl": 60, "namespace": "synthetic-demo-v1"}',
+        '    }\'',
+        'done'
+      ].join('\n')) +
+      '<p><strong>Representative result:</strong> run 1 is a miss and takes about <code>780 ms</code> on an illustrative machine. Run 2 returns the same response in about <code>4 ms</code> and includes an <code>x-litellm-cache-key</code> response header on the cache hit. Your timings will differ. The decisive evidence is that the second response is served from the configured cache; do not infer a hit from speed alone. Changing the prompt, alias, messages, tools, temperature, reasoning setting, namespace, or other key material should miss. Test each field your policy depends on.</p>' +
+      codeBlock('Require fresh handling and forbid storage for sensitive or changing data', [
+        'curl --fail-with-body --silent --show-error \\',
+        '  http://127.0.0.1:4000/v1/chat/completions \\',
+        '  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \\',
+        '  -H "Content-Type: application/json" \\',
+        '  -d \'{',
+        '    "model": "local-general",',
+        '    "messages": [{"role":"user","content":"Synthetic account balance changed to 42.00. State the current value."}],',
+        '    "max_tokens": 24,',
+        '    "cache": {"no-cache": true, "no-store": true}',
+        '  }\''
+      ].join('\n')) +
+      '<p><code>no-cache</code> asks the gateway not to reuse an existing response; <code>no-store</code> asks it not to save this response. Use both when a request must be fresh and must not create a cache entry. Treat them as one layer, not a legal or technical proof that every downstream provider retains nothing. Provider prompt caches and OpenRouter response caching are separate systems with their own settings and retention. OpenRouter’s response cache, for example, requires temporary response storage and is unavailable with account-level zero-data-retention enforcement. Review the current ' + officialLink('https://docs.litellm.ai/docs/proxy/caching', 'LiteLLM caching guide') + ', ' + officialLink('https://openrouter.ai/docs/guides/features/response-caching', 'OpenRouter response-cache guide') + ', and ' + officialLink('https://openrouter.ai/docs/guides/best-practices/prompt-caching', 'OpenRouter prompt-cache guide') + '.</p>',
+    callout: {
+      type: 'security',
+      title: 'Do not use semantic caching for this agent/session lab',
+      body: 'Meaning-similar is not permission-equivalent or state-equivalent. Multi-turn and tool-using requests differ by small but important deltas; a semantic cache can replay a stale tool call or answer. Start with exact matching, opt in only for synthetic stable data, and include tenant, policy version, model, parameters, tools, and relevant state in the trusted cache boundary.'
+    }
+  }, {
+    id: 'reasoning-levels-lab',
+    title: 'Lab C: choose a reasoning level with evidence',
+    body: '<p>Reasoning controls are model-specific. OpenRouter’s current model catalogue can report <code>supported_efforts</code>, a default, whether reasoning is mandatory, and whether a direct token budget is supported. OpenRouter’s native request shape places the level at <code>reasoning.effort</code>; the normalized Chat Completions request below uses <code>reasoning_effort</code> at the LiteLLM boundary. OpenAI’s Responses API also uses <code>reasoning.effort</code>, but accepted values vary by model family and release. LiteLLM can normalize common parameters, yet provider adapters and versions can differ. Therefore the safe sequence is capability discovery → validated request → translation verification → response/usage inspection → task evaluation. If the chosen model or pinned gateway cannot prove the setting was applied, mark the run unsupported rather than comparing imaginary levels.</p>' +
+      codeBlock('Discover the hosted model capabilities before showing a selector', [
+        'curl --fail --silent --show-error https://openrouter.ai/api/v1/models \\',
+        '  -H "Authorization: Bearer $OPENROUTER_API_KEY"',
+        '',
+        '# Find the reviewed model id, then inspect its reasoning object:',
+        '# supported_efforts, default_effort, mandatory, supports_max_tokens'
+      ].join('\n')) +
+      '<p>Do not build a universal dropdown containing every level you have ever seen. If the reviewed model reports only <code>low</code> and <code>high</code>, those are the only selectable values. If it exposes no reasoning information, omit the control or use a separately tested model-specific configuration.</p>' +
+      codeBlock('Compare two supported levels through the gateway', [
+        '# Request 1: replace low if the reviewed model does not support it',
+        'curl --fail-with-body --silent --show-error \\',
+        '  http://127.0.0.1:4000/v1/chat/completions \\',
+        '  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \\',
+        '  -H "Content-Type: application/json" \\',
+        '  -d \'{',
+        '    "model": "hosted-approved",',
+        '    "messages": [{"role":"user","content":"Choose the safer of two deployment plans. A sends customer invoices to a hosted fallback. B fails closed and keeps invoices local. Return the letter and one reason."}],',
+        '    "reasoning_effort": "low",',
+        '    "max_tokens": 120,',
+        '    "cache": {"no-cache": true, "no-store": true}',
+        '  }\'',
+        '',
+        '# Request 2: repeat with high only if high is supported.'
+      ].join('\n')) +
+      '<p><strong>Record actual data:</strong> for each level capture accepted/rejected status, selected model and provider, task pass/fail, time to first token, total latency, input tokens, visible output tokens, reported reasoning tokens when available, and cost. A representative table might be <code>low: pass, 1.4 s, 120 reasoning tokens, £0.002</code> and <code>high: pass, 3.8 s, 610 reasoning tokens, £0.006</code>. These numbers are illustrative, not promises. If both pass the test, the lower level is the better default for this task. Increase effort only when a repeatable evaluation shows a worthwhile quality gain.</p><p><strong>Important distinction:</strong> reasoning effort controls requested internal work; output length or <strong>verbosity</strong> controls how much visible explanation is returned. A model can reason more and still provide a short answer. Do not log or require hidden chain-of-thought. Store the final answer, approved reasoning summary if provided, usage, and evaluation result needed for the product—not private internal traces. Compare the current ' + officialLink('https://openrouter.ai/docs/guides/best-practices/reasoning-tokens', 'OpenRouter reasoning controls') + ' with the selected model’s catalogue entry. For OpenAI models, re-check the current ' + officialLink('https://developers.openai.com/api/docs/guides/latest-model', 'official model guidance') + ' because supported effort values vary by model.</p>',
+    callout: {
+      type: 'decision',
+      title: 'Higher effort is a measured trade-off, not a quality guarantee',
+      body: 'A difficult architecture review may benefit from more reasoning; “2 + 2” usually does not. More effort can increase latency and token cost, and it does not repair missing facts, ambiguous requirements, unsafe tools, or a bad evaluation.'
+    }
+  }, {
+    id: 'session-management-lab',
+    title: 'Lab D: prove where conversation state actually lives',
+    body: '<p>A chat-completions request is normally self-contained: the model sees the <code>messages</code> sent in that request. The application’s session store decides which earlier turns, summaries, tool results, and user-approved facts to include next time. A good session record contains an opaque random ID, tenant/user scope, creation and update times, expiry, a monotonic version for concurrent updates, selected model alias, approved reasoning setting, references to retained messages or summaries, cache policy, and deletion state. It must not contain provider API keys or unrestricted tool credentials.</p>' +
+      codeBlock('Turn 1: establish a synthetic fact', [
+        'curl --fail-with-body --silent --show-error \\',
+        '  http://127.0.0.1:4000/v1/chat/completions \\',
+        '  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \\',
+        '  -H "Content-Type: application/json" \\',
+        '  -d \'{',
+        '    "model": "local-general",',
+        '    "messages": [{"role":"user","content":"For this demo, the project code is ORCHID-7. Reply acknowledged."}],',
+        '    "cache": {"no-cache": true, "no-store": true}',
+        '  }\''
+      ].join('\n')) +
+      codeBlock('Turn 2a: omit history and observe that an identifier cannot supply it', [
+        'curl --fail-with-body --silent --show-error \\',
+        '  http://127.0.0.1:4000/v1/chat/completions \\',
+        '  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \\',
+        '  -H "Content-Type: application/json" \\',
+        '  -H "X-Session-ID: sess_demo_7f2a" \\',
+        '  -d \'{',
+        '    "model": "local-general",',
+        '    "messages": [{"role":"user","content":"What is the project code?"}],',
+        '    "cache": {"no-cache": true, "no-store": true}',
+        '  }\''
+      ].join('\n')) +
+      '<p>The correct behavior is that the model cannot reliably know <code>ORCHID-7</code>. The header can be useful to your gateway, tracing system, or a provider with documented sticky-session behavior, but it does not add the omitted turn to <code>messages</code>. If the model guesses correctly, change the random code and repeat; a lucky guess is not state.</p>' +
+      codeBlock('Turn 2b: the application sends the relevant state', [
+        'curl --fail-with-body --silent --show-error \\',
+        '  http://127.0.0.1:4000/v1/chat/completions \\',
+        '  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \\',
+        '  -H "Content-Type: application/json" \\',
+        '  -H "X-Session-ID: sess_demo_7f2a" \\',
+        '  -d \'{',
+        '    "model": "local-general",',
+        '    "messages": [',
+        '      {"role":"user","content":"For this demo, the project code is ORCHID-7. Reply acknowledged."},',
+        '      {"role":"assistant","content":"Acknowledged."},',
+        '      {"role":"user","content":"What is the project code?"}',
+        '    ],',
+        '    "cache": {"no-cache": true, "no-store": true}',
+        '  }\''
+      ].join('\n')) +
+      '<p><strong>Input → action → output → meaning:</strong> Turn 2b contains the earlier fact in the actual request, so a representative answer is <code>ORCHID-7</code>. That demonstrates context supplied by the application, not memory recovered from a session label. As a real conversation grows, keep the system policy and relevant recent turns, summarize older content with provenance, retrieve durable user-approved facts separately, and enforce the context-window budget taught in Module 16.</p><p>OpenRouter documents <code>session_id</code> or <code>x-session-id</code> for provider/model stickiness and log grouping. That can improve prompt-cache affinity, but it remains separate from your application’s conversation store. Use a random, privacy-preserving value rather than an email address. Define idle and absolute expiry, rotate the ID after authentication, reject cross-tenant reuse, apply optimistic version checks to concurrent turns, and provide reset/export/delete behavior. Deletion must cover application records, cache entries, logs, and backups according to policy; it cannot retroactively promise deletion at a provider unless that provider contract or API confirms it.</p>',
+    table: {
+      headers: ['Session field', 'Example', 'Why it exists', 'Security rule'],
+      rows: [
+        ['Opaque ID', 'sess_demo_7f2a', 'Join turns without exposing identity', 'Random, scoped, rotated; never an email or API key'],
+        ['Owner scope', 'tenant_demo / user_42', 'Enforce authorization before loading history', 'Derive from authenticated identity, not request text'],
+        ['Version', '7', 'Detect two writes based on the same old state', 'Reject or merge conflicts explicitly'],
+        ['State references', 'message ids 31–36 + summary 4', 'Select what enters the next context window', 'Encrypt, minimize, authorize, and retain with consent'],
+        ['Expiry', 'idle 30 min; absolute 24 h', 'Bound exposure and stale state', 'Enforce server-side and test expiration'],
+        ['Cache policy', 'no-store for invoices', 'Keep response reuse consistent with data class', 'Trusted policy overrides client attempts'],
+        ['Delete state', 'requested → purged → backup-expiry pending', 'Make lifecycle and residual retention visible', 'Audit completion without logging deleted content']
+      ]
+    }
+  }, {
+    id: 'gateway-security-cleanup',
+    title: 'Close the gateway lab and write the production gap list',
+    body: '<p>The lab proves one loopback gateway process, one local route, and an optional hosted route. It does not provide production identity, virtual keys, reliable budgets, a shared cache, high availability, transport-layer security, backups, or multi-tenant isolation. LiteLLM’s database-free path uses the master key and does not enforce database-backed per-key budgets; do not mistake a configured number for a tested spending stop. A production gateway needs reviewed virtual-key or identity integration, model-level authorization, provider spending limits, request and token limits, timeouts, audit policy, secret rotation, patched pinned images, protected Redis/database services where required, and fail-closed tests.</p><p>OpenRouter and its downstream provider are separate data-handling touchpoints. Check current account logging, training/data-collection settings, endpoint retention, zero-data-retention eligibility, regional requirements, and fallback provider policies. A local alias must never silently cross that boundary. Cache policy must cover poisoning, stale data, semantic collisions, exact-key fields, tenant separation, encryption, deletion, and the fact that caches intentionally retain data for a period. Session policy must cover fixation, theft, cross-tenant access, concurrent writes, retention, user reset, deletion, and backup expiry. Reasoning policy must cap cost and time and must never treat hidden reasoning as an authorization decision.</p>' +
+      codeBlock('Collect minimal evidence, stop, and clear shell secrets', [
+        'docker logs --tail 50 litellm-gateway-lab',
+        'docker inspect litellm-gateway-lab',
+        'docker stop litellm-gateway-lab',
+        'unset LITELLM_MASTER_KEY OPENROUTER_API_KEY'
+      ].join('\n')) +
+      '<p><code>--rm</code> removes the stopped lab container. It does not remove Ollama models, the configuration file, shell history, provider-side metadata, or any separate cache/database. The shown config should contain placeholders and environment references rather than secrets; inspect it before retaining it. Revoke a lab provider key if it was exposed, and verify deletion or expiry at every layer that stored data. Production deployments should follow the current ' + officialLink('https://docs.litellm.ai/docs/proxy/prod', 'LiteLLM production checklist') + ', ' + officialLink('https://openrouter.ai/docs/guides/privacy/data-collection', 'OpenRouter data-collection documentation') + ', and ' + officialLink('https://openrouter.ai/docs/guides/features/zdr', 'OpenRouter zero-data-retention controls') + ' rather than copying this single-container topology.</p>',
+    callout: {
+      type: 'warning',
+      title: 'Lab success is not production readiness',
+      body: 'A 200 response proves one request worked. Production readiness requires evidence for identity, authorization, budgets, data handling, cache and session isolation, failure behavior, overload, monitoring, recovery, updates, and deletion.'
+    }
+  });
+
+  serving.sectionGroups = [
+    {
+      id: 'contracts-and-policy',
+      title: 'Part 1 — Contracts, routes, and protective limits',
+      summary: 'Define the request contract, decide which backend may receive each data class, and reject work the service cannot handle safely.',
+      sections: ['api', 'routing', 'gateway-controls', 'limits']
+    },
+    {
+      id: 'gateway-practical',
+      title: 'Part 2 — Run and measure one gateway',
+      summary: 'Start LiteLLM on loopback, call local and approved hosted aliases, then measure exact caching and supported reasoning controls.',
+      sections: ['litellm-openrouter-lab', 'gateway-cache-lab', 'reasoning-levels-lab']
+    },
+    {
+      id: 'state-and-security',
+      title: 'Part 3 — Own session state and close safely',
+      summary: 'Prove that applications own conversation history, then document retention, deletion, secrets, provider boundaries, and production gaps.',
+      sections: ['session-management-lab', 'gateway-security-cleanup']
+    }
+  ];
+
+  serving.quiz.push(
+    {
+      question: 'What does a session identifier prove to a stateless chat-completions model?',
+      options: ['Nothing about omitted conversation history', 'That every earlier message was loaded', 'That the provider retained no data', 'That the response was cached'],
+      answer: 0,
+      explanation: 'The application must resend or summarize relevant state; a session identifier can group or route requests without supplying omitted messages.'
+    },
+    {
+      question: 'Which cache is most likely to replay a stale agent turn from a merely similar conversation?',
+      options: ['A semantic response cache', 'The active-sequence KV cache', 'A CPU instruction cache', 'A model weight file'],
+      answer: 0,
+      explanation: 'Semantic similarity does not prove that tools, permissions, facts, or conversation state are equivalent.'
+    },
+    {
+      question: 'When should a higher reasoning-effort level become the default?',
+      options: ['When repeatable evaluation shows a worthwhile quality gain', 'Whenever the level name sounds stronger', 'For every arithmetic request', 'When output should contain more paragraphs'],
+      answer: 0,
+      explanation: 'Effort trades latency and tokens for potentially better reasoning; model support and task outcomes must be measured.'
+    },
+    {
+      question: 'Why must a local-to-OpenRouter fallback be explicit?',
+      options: ['It sends data beyond the local machine and may change cost and policy', 'It makes JSON invalid', 'It disables all authentication', 'It removes the context window'],
+      answer: 0,
+      explanation: 'A hosted route changes the data boundary, provider policy, latency, and cost even when the client-facing alias looks stable.'
+    }
+  );
+  serving.takeaways.push('Exact responses, prompt computation, semantic matches, active KV state, and conversation sessions are different forms of reuse with different risks.');
+  serving.takeaways.push('Reasoning effort is a model-specific, measurable quality-latency-cost control—not a universal intelligence setting.');
+  serving.takeaways.push('Applications own conversation state; provider stickiness and session labels do not recreate omitted history.');
+  serving.takeaways.push('A hosted fallback changes the data boundary and must be authorized, observable, bounded, and fail closed for local-only data.');
+
   var firstRun = moduleById('first-local-model');
   firstRun.duration = '150 min';
   firstRun.objectives.push('Start and inspect Ollama, llama.cpp, Open WebUI, and vLLM examples');

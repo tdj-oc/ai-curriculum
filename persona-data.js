@@ -182,6 +182,7 @@
         ],
         condensedModules: ['mental-model', 'tokens', 'lifecycle'],
         moduleFocus: {
+          serving: 'Keep the session store, exact-cache policy, reasoning setting, model alias, and provider boundary explicit; never treat a sticky route as conversation memory.',
           agents: 'Trace every proposed action through schema validation, authorization, execution, observation, and a bounded stop condition.',
           harnesses: 'Separate reusable instructions and MCP connections from the authority enforced by the surrounding harness.',
           'context-memory': 'Budget instructions, history, retrieved data, tool definitions, tool results, and output inside one finite window.'
@@ -214,6 +215,7 @@
         ],
         condensedModules: ['mental-model', 'lifecycle'],
         moduleFocus: {
+          serving: 'Run the loopback LiteLLM lab, verify local versus hosted routing, test cache isolation and expiry, and document the production identity, budget, and storage gaps.',
           'first-local-model': 'Follow checksum, template, loopback bind, health-check, stop, and cleanup gates in order.',
           'artifacts-drivers-troubleshooting': 'Diagnose one layer at a time: artifact, runtime, driver, memory, API contract, and client.',
           operations: 'Measure cold and warm behavior, queueing, memory, errors, and privacy without logging raw prompts by default.'
@@ -280,6 +282,7 @@
         condensedModules: ['mental-model', 'lifecycle', 'runtimes', 'context-memory', 'architecture-families'],
         moduleFocus: {
           'mental-model': 'Connect local, hosted, and hybrid choices to privacy, response time, quality, cost, and maintenance ownership.',
+          serving: 'Turn caching, reasoning effort, session retention, hosted fallbacks, latency, and spend into visible product requirements and acceptance tests.',
           operations: 'Define service-level and privacy acceptance criteria before choosing a model or celebrating a demo.',
           'evaluation-regressions': 'Compare a candidate with a baseline on representative tasks, failures, latency, and uncertainty.'
         },
@@ -311,6 +314,7 @@
         ],
         condensedModules: ['mental-model', 'runtimes', 'context-memory'],
         moduleFocus: {
+          serving: 'Review provider boundaries, key scope, model authorization, cache poisoning and tenant isolation, session fixation and deletion, hosted fallback, and zero-data-retention evidence.',
           agents: 'Assume retrieved documents, tool results, skills, MCP metadata, and model proposals are untrusted at every authority boundary.',
           'first-local-model': 'Verify artifact provenance and checksum, use least privilege, bind narrowly, keep secrets out of prompts, and document cleanup.',
           'local-service-capstone': 'Require authentication, authorization, quotas, egress policy, audit evidence, rollback, and an explicit residual-risk statement.'

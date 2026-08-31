@@ -55,8 +55,8 @@ test('the published guided-study estimate matches all module durations', () => {
   const course = loadCourse();
   const minutes = course.modules.reduce((total, module) => total + Number(module.duration.match(/(\d+)\s*min/i)[1]), 0);
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.equal(minutes, 2270);
-  assert.match(html, /id="courseTime">37h 50m<\/strong><span id="courseTimeLabel">guided study time/);
+  assert.equal(minutes, 2390);
+  assert.match(html, /id="courseTime">39h 50m<\/strong><span id="courseTimeLabel">guided study time/);
 });
 
 test('every quiz has valid choices, one in-range answer, and an explanation', () => {
@@ -86,7 +86,8 @@ test('the requested concepts appear in substantive curriculum content', () => {
     'reranking', 'flashattention', 'numa', 'roofline', 'docker compose',
     'open webui', 'reverse proxy', 'least privilege', 'hugging face', 'deepseek',
     'oh my pi', 'safetensors', 'approval mode', 'remote code',
-    'direct prompt injection', 'indirect prompt injection', 'jailbreak', 'egress allowlist'
+    'direct prompt injection', 'indirect prompt injection', 'jailbreak', 'egress allowlist',
+    'openrouter', 'exact response cache', 'semantic cache', 'reasoning effort', 'session management'
   ];
   for (const topic of topics) assert.ok(text.includes(topic), `missing topic: ${topic}`);
 });
@@ -95,6 +96,7 @@ test('only long multi-stage modules use parts and every lesson appears exactly o
   const course = loadCourse();
   const groupedIds = Array.from(course.modules.filter((module) => module.sectionGroups), (module) => module.id);
   assert.deepEqual(groupedIds, [
+    'serving',
     'harnesses',
     'first-local-model',
     'learning-loss-gradients-adaptation',
@@ -133,7 +135,8 @@ test('every module ends with curated HTTPS resources from primary or canonical s
     'arxiv.org', 'developers.google.com', 'projector.tensorflow.org', 'docs.pytorch.org',
     'huggingface.co', 'docs.nvidia.com', 'github.com', 'docs.ollama.com', 'docs.vllm.ai',
     'www.rfc-editor.org', 'genai.owasp.org', 'www.nist.gov', 'prometheus.io',
-    'docs.docker.com', 'modelcontextprotocol.io', 'agentskills.io', 'docs.openwebui.com'
+    'docs.docker.com', 'modelcontextprotocol.io', 'agentskills.io', 'docs.openwebui.com',
+    'docs.litellm.ai', 'openrouter.ai', 'developers.openai.com'
   ]);
   const kinds = new Set();
   for (const module of loadCourse().modules) {
@@ -229,6 +232,31 @@ test('recurring terms are explained at or before their first important use', () 
   assert.match(JSON.stringify(module('serving').sections.find((section) => section.id === 'api')).toLowerCase(), /tool call[^.]{0,220}(structured|proposal)/);
   assert.match(JSON.stringify(module('operations').sections.find((section) => section.id === 'bench')).toLowerCase(), /seed[^.]{0,220}pseudorandom/);
   assert.match(JSON.stringify(module('reasoning-custom').sections.find((section) => section.id === 'types')).toLowerCase(), /custom model[^.]{0,220}(adapted|fine-tuning|distillation)/);
+});
+
+test('gateway practical separates cache layers, reasoning controls, and application sessions', () => {
+  const serving = loadCourse().modules.find((module) => module.id === 'serving');
+  const ids = Array.from(serving.sections, (section) => section.id);
+  for (const required of [
+    'gateway-controls', 'litellm-openrouter-lab', 'gateway-cache-lab',
+    'reasoning-levels-lab', 'session-management-lab', 'gateway-security-cleanup'
+  ]) assert.ok(ids.includes(required), `serving practical missing ${required}`);
+
+  const primer = JSON.stringify(serving.sections[0]).toLowerCase();
+  for (const term of [
+    'exact response cache', 'prompt caching', 'semantic cache', 'reasoning effort',
+    'session management', 'sticky routing', 'zero data retention'
+  ]) assert.ok(primer.includes(term), `serving primer must define ${term}`);
+
+  const practical = JSON.stringify(serving).toLowerCase();
+  for (const evidence of [
+    'local-general', 'hosted-approved', '127.0.0.1:4000', 'default_off',
+    'no-cache', 'no-store', 'x-litellm-cache-key', 'supported_efforts',
+    'orchid-7', 'omitted conversation history', 'local-only', 'unset litellm_master_key'
+  ]) assert.ok(practical.includes(evidence), `serving practical must include ${evidence}`);
+  assert.match(practical, /identifier alone[^.]{0,180}does not give[^.]{0,120}history/);
+  assert.match(practical, /higher effort[^.]{0,220}(not|does not)[^.]{0,120}(guarantee|always)/);
+  assert.match(practical, /hosted route[^.]{0,220}(leave|boundary|external)/);
 });
 
 test('prompt injection safety distinguishes attacks and demonstrates enforced controls', () => {

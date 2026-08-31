@@ -1,6 +1,6 @@
 # AI Curriculum
 
-A dependency-free, 25-module interactive course with about 37 hours 50 minutes of guided study that explains local model inference from first principles through production operation. It serves newcomers, students, builders, operators, reviewers, and decision-makers with definitions, practical data, equations read in words, runnable workflows, and honest trade-offs—not just a list of tools.
+A dependency-free, 25-module interactive course with about 39 hours 50 minutes of guided study that explains local model inference from first principles through production operation. It serves newcomers, students, builders, operators, reviewers, and decision-makers with definitions, practical data, equations read in words, runnable workflows, and honest trade-offs—not just a list of tools.
 
 ## Run it
 
@@ -47,8 +47,9 @@ The project pins pnpm 11.22.0 through `packageManager`. `minimumReleaseAgeStrict
 - `tests/` — dependency-free Node test suite
 - `AGENTS.md` and `CLAUDE.md` — shared project instructions for coding agents
 - `.claude/skills/` — reusable site-management and learner-persona audit workflows; `.agents/skills` points to the same directory in a normal checkout
+- `.github/workflows/pages.yml` — SHA-pinned, test-gated GitHub Pages packaging and deployment with a public-file allowlist
 
-The curriculum includes prefill/decode math, KV cache, context and recall, quantization, hardware and runtimes, native and Docker hosting with Ollama, llama.cpp, Open WebUI, and vLLM, Hugging Face model acquisition, DeepSeek model families, Pi and can1357/Oh My Pi harness labs, LiteLLM-style routing, reasoning models, LoRA/customization, interaction types, `AGENTS.md`, skills, commands, MCP, prompt injection and agent safety, troubleshooting, evaluation, MoE/multimodal systems, and an end-to-end capstone. Every module begins on its own term-and-acronym primer page, then advances through one lesson per page, a knowledge check, and the next module. Search opens the matching lesson and Continue resumes the exact saved step. Mathematical notation is introduced before use and every formal equation can be expanded into a spoken reading, symbol key, shape/unit check, and numeric example. Flow diagrams autoplay once when scrolled into view, include pause/replay controls, and trace concrete data through input → transformation → output at every block. The numbered static view retains every example result, while reduced-motion mode becomes a manual step-through.
+The curriculum includes prefill/decode math, KV cache, context and recall, quantization, hardware and runtimes, native and Docker hosting with Ollama, llama.cpp, Open WebUI, and vLLM, Hugging Face model acquisition, DeepSeek model families, Pi and can1357/Oh My Pi harness labs, LiteLLM and OpenRouter routing, exact/prompt/semantic caching, model-specific reasoning levels, application session management, LoRA/customization, interaction types, `AGENTS.md`, skills, commands, MCP, prompt injection and agent safety, troubleshooting, evaluation, MoE/multimodal systems, and an end-to-end capstone. Every module begins on its own term-and-acronym primer page, then advances through one lesson per page, a knowledge check, and the next module. Search opens the matching lesson and Continue resumes the exact saved step. Mathematical notation is introduced before use and every formal equation can be expanded into a spoken reading, symbol key, shape/unit check, and numeric example. Flow diagrams autoplay once when scrolled into view, include pause/replay controls, and trace concrete data through input → transformation → output at every block. The numbered static view retains every example result, while reduced-motion mode becomes a manual step-through.
 
 The default is **Full course — no learning lens**, which keeps all 25 modules and complete explanations. A learner can optionally choose one of ten lenses: curious beginner, teenager, university student, professional software engineer, agent builder, local AI operator, ML and systems engineer, product manager, security reviewer, or instructor. Lenses reuse the canonical lessons: they select an ordered path, change emphasis, rank search results, and sometimes provide an expandable foundation recap. They never create a duplicate curriculum or separate progress record, and the full course remains one click away.
 
@@ -73,7 +74,7 @@ node .claude/skills/audit-ai-curriculum-personas/scripts/search-course.mjs \
 
 ## Publishing
 
-[The publication plan](docs/PUBLISHING.md) recommends a test-gated GitHub Pages project site at `https://tdj-oc.github.io/ai-curriculum/`. It explains why a Gist is useful for snippets but not as this multi-file site's host, and includes repository settings, an allowlisted workflow template, smoke tests, custom-domain steps, privacy language, and rollback. The plan does not enable deployment.
+[The publication plan](docs/PUBLISHING.md) describes the test-gated GitHub Pages project site at `https://tdj-oc.github.io/ai-curriculum/`. The SHA-pinned workflow verifies the course, packages only public runtime files, and deploys verified pushes to `main` after GitHub Pages is configured to use Actions. The guide also covers repository settings, smoke tests, custom domains, privacy language, and rollback.
 
 ## Contributing
 
