@@ -530,7 +530,7 @@
       quiz: []
     },
     {
-      id: 'hardware-lanes', eyebrow: 'Practical deployment', title: 'Choose and complete one hardware lane', level: 'Applied', duration: '90 min',
+      id: 'hardware-lanes', eyebrow: 'Practical deployment', title: 'Choose and complete one hardware lane', level: 'Applied', duration: '120 min',
       summary: 'Pick the lane that matches the machine in front of you: one NVIDIA card, two 24 GB NVIDIA cards, or an Apple-silicon Mac mini, then size and run one model on it.',
       sections: ['hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'on-device-and-second-family'],
       objectives: ['Choose a model size for one NVIDIA GPU, two 24 GB NVIDIA GPUs, or an Apple-silicon Mac mini', 'Read device memory and throughput evidence instead of trusting advertised capacity', 'Run one verified model on the selected lane with narrow device and network settings', 'Size a model for an on-device target and substitute a second model family with the same verification steps'],

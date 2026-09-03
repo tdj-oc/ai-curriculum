@@ -5,6 +5,7 @@ All notable changes to the AI Curriculum are recorded here. Dates are ISO 8601. 
 ## Unreleased
 
 ### Fixed
+- Module study-time estimates now scale with the added lessons and questions (nine modules; the guided-study total is 46h 5m).
 - A leftover empty selector in the view-hiding helper threw on every route in a real browser and left the page blank; removed, with a source guard in the interface tests. Code blocks in lessons and quiz scenarios now scroll inside their own container at 320 px.
 - Removed the dead inline quiz arrays from the module files; the bank file is the only source of questions. Corrected module-number cross-references left over from the module split.
 - Quiz result panel now updates in place so screen readers announce score changes; the lesson container is no longer a live region that re-announced every page.
