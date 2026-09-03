@@ -197,6 +197,29 @@ test('quiz result records count valid saved answers without storing question tex
   assert.equal('options' in record, false);
 });
 
+test('renderQuiz shows one question at a time with a stepper and keeps every fieldset in the DOM', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const module = {
+    id: 'demo',
+    quiz: [
+      { id: 'q1', question: 'First question?', answer: 0, options: ['A', 'B'] },
+      { id: 'q2', question: 'Second question?', answer: 1, options: ['A', 'B'] },
+      { id: 'q3', question: 'Third question?', answer: 0, options: ['A', 'B'] }
+    ]
+  };
+  const markup = internals.renderQuiz(module);
+  const fieldsetCount = (markup.match(/<fieldset class="quiz-question/g) || []).length;
+  assert.equal(fieldsetCount, 3, 'every question stays in the DOM for restore and grading logic');
+  const hiddenCount = (markup.match(/<fieldset class="quiz-question[^>]* hidden>/g) || []).length;
+  assert.equal(hiddenCount, 2, 'only the first question is visible by default');
+  assert.match(markup, /class="quiz-stepper" data-quiz-total="3"/);
+  assert.match(markup, /Question 1 of 3/);
+  assert.match(markup, /data-quiz-action="prev" disabled/, 'previous is disabled on question 1');
+  assert.match(markup, /data-quiz-action="jump" data-quiz-jump="0"/);
+  assert.match(markup, /data-quiz-action="jump" data-quiz-jump="2"/);
+  assert.match(markup, /data-quiz-action="show-all"/);
+});
+
 test('stored quiz history rejects impossible or unknown result shapes', () => {
   const normalize = sandbox.window.LOCAL_AI_COURSE_INTERNALS.normalizeQuizRecord;
   const module = { id: 'demo', quiz: [{ id: 'a', options: ['A', 'B'], answer: 0 }, { id: 'b', options: ['A', 'B'], answer: 1 }] };

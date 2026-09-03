@@ -1156,7 +1156,7 @@
       var recordStatus = record.answered === record.total ? record.correct + ' of ' + record.total + ' correct' : record.answered + ' of ' + record.total + ' answered';
       return '<li><span>Attempt ' + record.attempt + ' · ' + recordStatus + '</span><time datetime="' + escapeHtml(record.updatedAt) + '">' + escapeHtml(formatHistoryTime(record.updatedAt)) + '</time></li>';
     }).join('') + '</ol></details>' : '';
-    return '<section class="quiz-result-panel" id="quizResultPanel" aria-labelledby="quizResultTitle"><div class="quiz-result-heading"><div><p class="eyebrow">Saved locally</p><h3 id="quizResultTitle">Your quiz result</h3></div>' +
+    return '<section class="quiz-result-panel" id="quizResultPanel" tabindex="-1" aria-labelledby="quizResultTitle"><div class="quiz-result-heading"><div><p class="eyebrow">Saved locally</p><h3 id="quizResultTitle">Your quiz result</h3></div>' +
       '<button class="btn ghost quiz-redo" type="button" data-quiz-action="redo"' + (result.answered ? '' : ' hidden') + '>Start a new attempt</button></div>' +
       '<p id="quizResultStatus" role="status" aria-live="polite">' + escapeHtml(status) + '</p><dl class="quiz-result-metrics"><div><dt>Attempt</dt><dd data-metric="attempt">' + attempt + '</dd></div><div><dt>Answered</dt><dd data-metric="answered">' + result.answered + ' / ' + result.total + '</dd></div><div><dt>Correct</dt><dd data-metric="correct">' + result.correct + ' / ' + result.total + '</dd></div></dl><p class="quiz-storage-note">' + escapeHtml(persistence) + '</p><div class="quiz-attempt-history-slot">' + history + '</div></section>';
   }
@@ -1385,11 +1385,33 @@
     var handler = quizTypeFor(question);
     var hint = question.hint ? '<details class="quiz-hint"><summary>Hint</summary><p>' + escapeHtml(question.hint) + '</p></details>' : '';
     var answerKey = options && options.answerKey ? '<div class="quiz-answer-key">' + answerKeyMarkup(question) + '</div>' : '';
-    return '<fieldset class="quiz-question quiz-type-' + type + '" data-question="' + qIndex + '" data-question-id="' + escapeHtml(quizQuestionId(question, qIndex)) + '" data-question-type="' + type + '">' +
+    var hidden = options && options.hidden ? ' hidden' : '';
+    return '<fieldset class="quiz-question quiz-type-' + type + '" data-question="' + qIndex + '" data-question-id="' + escapeHtml(quizQuestionId(question, qIndex)) + '" data-question-type="' + type + '"' + hidden + '>' +
       '<legend><span class="quiz-number">Q' + (qIndex + 1) + '</span><span class="quiz-level">' + escapeHtml(quizQuestionLevel(question)) + '</span><span class="quiz-stem">' + escapeHtml(question.question) + '</span></legend>' +
       hint + '<p class="quiz-instruction">' + handler.instruction(question) + '</p><div class="quiz-body">' + handler.render(question, qIndex, moduleId) + '</div>' +
       '<div class="quiz-actions"><button class="btn primary quiz-check" type="button" data-quiz-action="check">Check answer</button><span class="quiz-check-note" role="status"></span></div>' +
       '<p class="feedback" role="status" tabindex="-1"></p>' + answerKey + '</fieldset>';
+  }
+  function quizStepDotLabel(number, answered) {
+    return 'Question ' + number + ', ' + (answered ? 'answered' : 'not answered');
+  }
+  function renderQuizStepper(module, questions) {
+    var total = questions.length;
+    if (!total) return '';
+    var dots = questions.map(function (question, qIndex) {
+      var answered = isValidQuizValue(question, state.answers[quizAnswerKey(module.id, quizQuestionId(question, qIndex))]);
+      var number = qIndex + 1;
+      return '<button type="button" class="quiz-step-dot' + (qIndex === 0 ? ' is-current' : '') + (answered ? ' is-answered' : '') + '" data-quiz-action="jump" data-quiz-jump="' + qIndex + '"' + (qIndex === 0 ? ' aria-current="step"' : '') + ' aria-label="' + escapeHtml(quizStepDotLabel(number, answered)) + '">' + number + '</button>';
+    }).join('');
+    return '<div class="quiz-stepper" data-quiz-total="' + total + '">' +
+      '<div class="quiz-stepper-nav">' +
+      '<button type="button" class="btn quiz-step-prev" data-quiz-action="prev" disabled><span aria-hidden="true">←</span><span>Previous</span></button>' +
+      '<p class="quiz-step-status" role="status">Question 1 of ' + total + '</p>' +
+      '<button type="button" class="btn primary quiz-step-next" data-quiz-action="next"><span>' + (total > 1 ? 'Next' : 'Finish') + '</span><span aria-hidden="true">→</span></button>' +
+      '</div>' +
+      '<div class="quiz-step-dots" role="group" aria-label="Jump to a question">' + dots + '</div>' +
+      '<button type="button" class="btn ghost quiz-show-all" data-quiz-action="show-all" aria-pressed="false">Show all questions</button>' +
+      '</div>';
   }
   function renderQuiz(module) {
     var profile = selectedProfile();
@@ -1397,8 +1419,8 @@
     var intro = questions.length < module.quiz.length && profile
       ? '<p class="quiz-intro">' + questions.length + ' of ' + module.quiz.length + ' questions are shown for the ' + escapeHtml(profile.name) + ' lens. Choose “Full course” to see every question.</p>'
       : '<p class="quiz-intro">' + questions.length + ' question' + (questions.length === 1 ? '' : 's') + '. Your first checked answer counts for this attempt.</p>';
-    return '<section class="quiz" aria-labelledby="quiz-title"><p class="eyebrow">Knowledge check</p><h2 id="quiz-title">Test the mental model</h2>' + intro +
-      questions.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, { answerKey: Boolean(profile && profile.quizAnswerKey) }); }).join('') +
+    return '<section class="quiz" data-quiz-current="0" aria-labelledby="quiz-title"><p class="eyebrow">Knowledge check</p><h2 id="quiz-title">Test the mental model</h2>' + intro + renderQuizStepper(module, questions) +
+      questions.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, { answerKey: Boolean(profile && profile.quizAnswerKey), hidden: qIndex !== 0 }); }).join('') +
       renderQuizResultPanel(module) + '</section>';
   }
   function renderObjectives(module) {
@@ -1467,6 +1489,60 @@
         question.explanation + (!grade.correct && question.misconception ? ' Common mix-up: ' + question.misconception : '');
     }
   }
+  function quizFieldsets(section) { return section ? $$('.quiz-question', section) : []; }
+  function currentQuizStepIndex(section) {
+    var stored = section && Number(section.dataset.quizCurrent);
+    if (Number.isInteger(stored) && stored >= 0) return stored;
+    var fieldsets = quizFieldsets(section);
+    var index = fieldsets.findIndex(function (fieldset) { return !fieldset.hidden; });
+    return index >= 0 ? index : 0;
+  }
+  function markQuizStepAnswered(fieldset) {
+    var section = fieldset && fieldset.closest('.quiz');
+    if (!section) return;
+    var dot = $('.quiz-step-dot[data-quiz-jump="' + fieldset.dataset.question + '"]', section);
+    if (!dot || dot.classList.contains('is-answered')) return;
+    dot.classList.add('is-answered');
+    dot.setAttribute('aria-label', quizStepDotLabel(Number(fieldset.dataset.question) + 1, true));
+  }
+  function goToQuizStep(section, index) {
+    var fieldsets = quizFieldsets(section);
+    var total = fieldsets.length;
+    if (!total) return;
+    var bounded = Math.max(0, Math.min(index, total - 1));
+    section.dataset.quizCurrent = String(bounded);
+    fieldsets.forEach(function (fieldset, position) { fieldset.hidden = position !== bounded; });
+    var status = $('.quiz-step-status', section);
+    if (status) status.textContent = 'Question ' + (bounded + 1) + ' of ' + total;
+    var previous = $('.quiz-step-prev', section);
+    if (previous) previous.disabled = bounded === 0;
+    var next = $('.quiz-step-next', section);
+    if (next) {
+      var nextLabel = $('span', next);
+      if (nextLabel) nextLabel.textContent = bounded === total - 1 ? 'Finish' : 'Next';
+    }
+    $$('.quiz-step-dot', section).forEach(function (dot, position) {
+      dot.classList.toggle('is-current', position === bounded);
+      if (position === bounded) dot.setAttribute('aria-current', 'step'); else dot.removeAttribute('aria-current');
+    });
+  }
+  function focusQuizResultPanel(section) {
+    var panel = $('#quizResultPanel', section) || document.getElementById('quizResultPanel');
+    if (panel) panel.focus({ preventScroll: false });
+  }
+  function toggleQuizShowAll(button) {
+    var section = button.closest('.quiz');
+    if (!section) return;
+    var showingAll = !section.classList.contains('is-show-all');
+    section.classList.toggle('is-show-all', showingAll);
+    button.setAttribute('aria-pressed', String(showingAll));
+    button.textContent = showingAll ? 'Show one question at a time' : 'Show all questions';
+    if (showingAll) {
+      quizFieldsets(section).forEach(function (fieldset) { fieldset.hidden = false; });
+    } else {
+      goToQuizStep(section, currentQuizStepIndex(section));
+    }
+  }
   function checkQuizQuestion(fieldset) {
     var module = moduleById(state.current);
     if (!module || !fieldset) return;
@@ -1488,6 +1564,7 @@
     recordQuizResult(module);
     saveState();
     applyQuizGrade(fieldset, question, value, gradeQuizAnswer(question, value));
+    markQuizStepAnswered(fieldset);
     updateQuizResultPanel(module);
     renderCourseHistory();
     var feedback = $('.feedback', fieldset);
@@ -1502,6 +1579,7 @@
       if (!isValidQuizValue(question, saved)) return;
       quizTypeFor(question).restore(fieldset, question, saved);
       applyQuizGrade(fieldset, question, saved, gradeQuizAnswer(question, saved));
+      markQuizStepAnswered(fieldset);
     });
   }
   function updateStepButtons(module, step) {
@@ -1955,6 +2033,25 @@
       if (quizAction && quizAction.dataset.quizAction === 'check') { checkQuizQuestion(quizAction.closest('.quiz-question')); return; }
       if (quizAction && quizAction.dataset.quizAction === 'move-up') { moveOrderingItem(quizAction, -1); return; }
       if (quizAction && quizAction.dataset.quizAction === 'move-down') { moveOrderingItem(quizAction, 1); return; }
+      if (quizAction && quizAction.dataset.quizAction === 'next') {
+        var nextSection = quizAction.closest('.quiz');
+        var nextIndex = currentQuizStepIndex(nextSection);
+        var nextTotal = quizFieldsets(nextSection).length;
+        if (nextIndex >= nextTotal - 1) { focusQuizResultPanel(nextSection); return; }
+        goToQuizStep(nextSection, nextIndex + 1);
+        return;
+      }
+      if (quizAction && quizAction.dataset.quizAction === 'prev') {
+        var prevSection = quizAction.closest('.quiz');
+        goToQuizStep(prevSection, currentQuizStepIndex(prevSection) - 1);
+        return;
+      }
+      if (quizAction && quizAction.dataset.quizAction === 'jump') {
+        var jumpSection = quizAction.closest('.quiz');
+        goToQuizStep(jumpSection, Number(quizAction.dataset.quizJump));
+        return;
+      }
+      if (quizAction && quizAction.dataset.quizAction === 'show-all') { toggleQuizShowAll(quizAction); return; }
       if (quizAction && quizAction.dataset.quizAction === 'redo' && state.current) {
         var quizModule = moduleById(state.current);
         if (!quizModule || !window.confirm('Start a new attempt for this quiz? Your current score will remain in attempt history, and the selected answers will be cleared.')) return;

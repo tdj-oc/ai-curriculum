@@ -163,6 +163,43 @@ test('quiz answers are checked explicitly, locked per attempt, and marked with t
   assert.match(css, /\.quiz-option input:checked \+ \.quiz-option-text::before/);
 });
 
+test('the quiz question card is a calm bordered card, not a browser fieldset with a broken border', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(css, /\.quiz-question \{[^}]*border:1px solid var\(--line\);[^}]*border-radius:10px;[^}]*background:var\(--surface\);[^}]*\}/, 'the card must have a full, calm border on every side');
+  assert.doesNotMatch(css, /\.quiz-question \{[^}]*border-top:1px solid/, 'the old single-edge border must be gone');
+  assert.match(css, /\.quiz-question legend \{ float:left; width:100%/, 'the legend must not punch a gap in the card border');
+  assert.doesNotMatch(css, /\.quiz-question legend span \{/, 'the blanket legend span rule must not also style the question stem');
+  assert.match(css, /\.quiz-question legend \.quiz-stem \{ display:block/, 'the stem renders as its own block, not inline with the Q number and level chip');
+  assert.match(app, /<span class="quiz-number">Q/);
+  assert.match(app, /<span class="quiz-stem">/);
+});
+
+test('matching rows are a simple spaced list, not boxes nested inside the question card', () => {
+  assert.doesNotMatch(css, /\.quiz-match-row \{[^}]*border:1px solid var\(--line\);[^}]*background:var\(--surface-2\)/, 'matching rows must not carry their own bordered box');
+  assert.match(css, /\.quiz-match-row \+ \.quiz-match-row \{ padding-top:16px; border-top:1px solid var\(--line\); \}/, 'rows separate with spacing and a hairline, not a nested box');
+});
+
+test('the quiz stepper shows one question at a time with next/back navigation and a show-all toggle', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /function renderQuizStepper\(module, questions\)/);
+  assert.match(app, /data-quiz-action="prev"/);
+  assert.match(app, /data-quiz-action="next"/);
+  assert.match(app, /data-quiz-action="jump"/);
+  assert.match(app, /data-quiz-action="show-all"/);
+  assert.match(app, /Question 1 of ' \+ total \+ '/, 'the stepper status text follows the "Question N of total" pattern');
+  assert.match(app, /quizAction\.dataset\.quizAction === 'next'/);
+  assert.match(app, /quizAction\.dataset\.quizAction === 'prev'/);
+  assert.match(app, /quizAction\.dataset\.quizAction === 'jump'/);
+  assert.match(app, /quizAction\.dataset\.quizAction === 'show-all'/);
+  assert.match(app, /hidden: qIndex !== 0/, 'only the current question fieldset is visible by default');
+  assert.match(app, /var hidden = options && options\.hidden \? ' hidden' : ''/, 'hidden questions stay in the DOM so restore and grading logic keep working');
+  assert.match(app, /bounded === total - 1 \? 'Finish' : 'Next'/, 'the last question relabels Next as Finish');
+  assert.match(app, /function focusQuizResultPanel\(section\)/);
+  assert.match(css, /\.quiz-step-prev,\.quiz-step-next \{ flex:0 0 auto; min-height:44px/, 'the stepper buttons meet the 44px tap target');
+  assert.match(css, /@media \(max-width:560px\)[\s\S]+\.quiz-step-prev,\.quiz-step-next \{ flex:1 1 100%/, 'stepper buttons stack full width on narrow phones');
+  assert.match(css, /@media print[\s\S]+\.quiz-stepper \{ display:none !important; \}[\s\S]*\.quiz-question\[hidden\] \{ display:block !important; \}/, 'print always shows every question regardless of stepper state');
+});
+
 test('optional external resources are explicit, privacy-safe, and mobile readable', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   assert.match(app, /function renderResources\(module\)/);
