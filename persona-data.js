@@ -4,12 +4,12 @@
 
   var allModules = [
     'mental-model', 'tensors', 'transformer', 'tokens', 'attention', 'lifecycle', 'kv', 'sampling',
-    'quantization', 'hardware', 'runtimes', 'serving', 'agents', 'operations', 'harnesses',
-    'context-memory', 'reasoning-custom', 'first-local-model', 'artifacts-drivers-troubleshooting',
-    'evaluation-regressions', 'architecture-families', 'local-service-capstone',
+    'quantization', 'hardware', 'runtimes', 'serving', 'agents', 'operations', 'harnesses', 'context-memory',
+    'reasoning-custom', 'local-setup', 'hardware-lanes', 'hosting-labs', 'first-local-program',
+    'artifacts-drivers-troubleshooting', 'evaluation-regressions', 'architecture-families',
     'learning-loss-gradients-adaptation', 'rag-ingestion-grounded-answer',
-    'performance-engineering-profiling'
-  ];
+    'performance-engineering-profiling', 'local-service-capstone'
+];
 
   window.AI_CURRICULUM_PERSONAS = {
     version: 1,
@@ -39,6 +39,7 @@
     profiles: [
       {
         id: 'first-time-learner',
+        quizLevels: ['core'],
         name: 'Curious beginner',
         group: 'learning',
         selectable: true,
@@ -50,10 +51,11 @@
         assumedKnowledge: ['ordinary files and applications', 'basic arithmetic such as multiplication and percentages'],
         signals: ['term', 'meaning', 'concrete example', 'practical example', 'primer', 'in plain language', 'input', 'output'],
         recommendedModules: allModules,
-        condensedModules: [],
+        condensedModules: ['transformer', 'attention', 'kv', 'quantization', 'hardware'],
         moduleFocus: {
           'mental-model': 'Start with the complete vocabulary page, then follow one prompt as it becomes an answer.',
-          'first-local-model': 'Use the safety gates and representative command output rather than memorizing a tool name.',
+          'local-setup': 'Use the safety gates and representative command output rather than memorizing a tool name.',
+          'hosting-labs': 'Use the safety gates and representative command output rather than memorizing a tool name.',
           'local-service-capstone': 'Bring the earlier ideas together without assuming that a working demo is automatically production-ready.'
         },
         example: {
@@ -67,6 +69,7 @@
       },
       {
         id: 'teenager',
+        quizLevels: ['core'],
         name: 'Teenager',
         group: 'learning',
         selectable: true,
@@ -79,14 +82,15 @@
         signals: ['plain language', 'small example', 'try it', 'input', 'output', 'token', 'chat', 'project'],
         recommendedModules: [
           'mental-model', 'tokens', 'sampling', 'hardware', 'runtimes', 'agents', 'harnesses',
-          'context-memory', 'reasoning-custom', 'first-local-model', 'evaluation-regressions',
-          'architecture-families', 'local-service-capstone'
-        ],
+          'context-memory', 'reasoning-custom', 'local-setup', 'hosting-labs', 'first-local-program',
+          'evaluation-regressions', 'architecture-families', 'local-service-capstone'
+],
         condensedModules: [],
         moduleFocus: {
           'tokens': 'Compare the text you type with the pieces and numbers the model receives.',
           'sampling': 'Use small score tables to see why the same prompt can produce different answers.',
-          'first-local-model': 'Run only a loopback-bound lab and learn how to stop and remove what you started.'
+          'local-setup': 'Run only a loopback-bound lab and learn how to stop and remove what you started.',
+          'hosting-labs': 'Run only a loopback-bound lab and learn how to stop and remove what you started.',
         },
         example: {
           moduleId: 'sampling',
@@ -99,6 +103,7 @@
       },
       {
         id: 'university-student',
+        quizLevels: ['core', 'stretch'],
         name: 'University student',
         group: 'learning',
         selectable: true,
@@ -133,6 +138,7 @@
       },
       {
         id: 'software-engineer',
+        quizLevels: ['core', 'stretch'],
         name: 'Software engineer (professional)',
         group: 'building',
         selectable: true,
@@ -145,10 +151,11 @@
         signals: ['api', 'schema', 'contract', 'retry', 'idempotency', 'test', 'debug', 'observability', 'integration'],
         recommendedModules: [
           'mental-model', 'tokens', 'lifecycle', 'kv', 'sampling', 'quantization', 'hardware', 'runtimes',
-          'serving', 'agents', 'harnesses', 'context-memory', 'reasoning-custom', 'first-local-model',
-          'artifacts-drivers-troubleshooting', 'evaluation-regressions', 'local-service-capstone',
-          'rag-ingestion-grounded-answer', 'performance-engineering-profiling'
-        ],
+          'serving', 'agents', 'harnesses', 'context-memory', 'reasoning-custom', 'local-setup',
+          'hardware-lanes', 'hosting-labs', 'first-local-program', 'artifacts-drivers-troubleshooting',
+          'evaluation-regressions', 'rag-ingestion-grounded-answer', 'performance-engineering-profiling',
+          'local-service-capstone'
+],
         condensedModules: ['mental-model', 'tokens', 'lifecycle'],
         moduleFocus: {
           serving: 'Treat model compatibility as a versioned request, response, streaming, cancellation, and error contract.',
@@ -166,6 +173,7 @@
       },
       {
         id: 'agent-builder',
+        quizLevels: ['core', 'stretch'],
         name: 'Agent builder',
         group: 'building',
         selectable: true,
@@ -178,8 +186,9 @@
         signals: ['harness', 'tool', 'skill', 'command', 'model context protocol', 'mcp', 'context window', 'reasoning', 'approval'],
         recommendedModules: [
           'mental-model', 'tokens', 'lifecycle', 'serving', 'agents', 'harnesses', 'context-memory',
-          'reasoning-custom', 'evaluation-regressions', 'local-service-capstone', 'rag-ingestion-grounded-answer'
-        ],
+          'reasoning-custom', 'evaluation-regressions', 'rag-ingestion-grounded-answer',
+          'local-service-capstone'
+],
         condensedModules: ['mental-model', 'tokens', 'lifecycle'],
         moduleFocus: {
           serving: 'Keep the session store, exact-cache policy, reasoning setting, model alias, and provider boundary explicit; never treat a sticky route as conversation memory.',
@@ -198,6 +207,7 @@
       },
       {
         id: 'local-ai-operator',
+        quizLevels: ['core', 'stretch'],
         name: 'Local AI operator',
         group: 'building',
         selectable: true,
@@ -210,18 +220,20 @@
         signals: ['command', 'docker', 'ollama', 'llama.cpp', 'open webui', 'vllm', 'health', 'troubleshooting', 'cleanup'],
         recommendedModules: [
           'mental-model', 'lifecycle', 'kv', 'quantization', 'hardware', 'runtimes', 'serving', 'operations',
-          'first-local-model', 'artifacts-drivers-troubleshooting', 'evaluation-regressions',
-          'local-service-capstone', 'performance-engineering-profiling'
-        ],
+          'local-setup', 'hardware-lanes', 'hosting-labs', 'first-local-program',
+          'artifacts-drivers-troubleshooting', 'evaluation-regressions', 'performance-engineering-profiling',
+          'local-service-capstone'
+],
         condensedModules: ['mental-model', 'lifecycle'],
         moduleFocus: {
           serving: 'Run the loopback LiteLLM lab, verify local versus hosted routing, test cache isolation and expiry, and document the production identity, budget, and storage gaps.',
-          'first-local-model': 'Follow checksum, template, loopback bind, health-check, stop, and cleanup gates in order.',
+          'local-setup': 'Follow checksum, template, loopback bind, health-check, stop, and cleanup gates in order.',
+          'hosting-labs': 'Follow checksum, template, loopback bind, health-check, stop, and cleanup gates in order.',
           'artifacts-drivers-troubleshooting': 'Diagnose one layer at a time: artifact, runtime, driver, memory, API contract, and client.',
           operations: 'Measure cold and warm behavior, queueing, memory, errors, and privacy without logging raw prompts by default.'
         },
         example: {
-          moduleId: 'first-local-model',
+          moduleId: 'hosting-labs',
           title: 'Prove the server is local and healthy before adding a user interface',
           input: 'GET http://127.0.0.1:11434/api/tags from the same machine',
           action: 'The client connects through the loopback interface and requests the runtime model list.',
@@ -231,6 +243,7 @@
       },
       {
         id: 'systems-learner',
+        quizLevels: ['core', 'stretch', 'expert'],
         name: 'ML and systems engineer',
         group: 'building',
         selectable: true,
@@ -264,6 +277,7 @@
       },
       {
         id: 'product-manager',
+        quizLevels: ['core', 'stretch'],
         name: 'Product manager',
         group: 'deciding',
         selectable: true,
@@ -276,9 +290,9 @@
         signals: ['user', 'requirement', 'trade-off', 'quality', 'latency', 'cost', 'risk', 'privacy', 'release'],
         recommendedModules: [
           'mental-model', 'lifecycle', 'runtimes', 'serving', 'agents', 'operations', 'context-memory',
-          'reasoning-custom', 'first-local-model', 'evaluation-regressions', 'architecture-families',
-          'local-service-capstone'
-        ],
+          'reasoning-custom', 'local-setup', 'hardware-lanes', 'hosting-labs', 'first-local-program',
+          'evaluation-regressions', 'architecture-families', 'local-service-capstone'
+],
         condensedModules: ['mental-model', 'lifecycle', 'runtimes', 'context-memory', 'architecture-families'],
         moduleFocus: {
           'mental-model': 'Connect local, hosted, and hybrid choices to privacy, response time, quality, cost, and maintenance ownership.',
@@ -297,6 +311,7 @@
       },
       {
         id: 'security-reviewer',
+        quizLevels: ['core', 'stretch'],
         name: 'Security reviewer',
         group: 'deciding',
         selectable: true,
@@ -309,14 +324,16 @@
         signals: ['security', 'checksum', 'secret', 'authentication', 'authorization', 'least privilege', 'network', 'read-only', 'prompt injection'],
         recommendedModules: [
           'mental-model', 'runtimes', 'serving', 'agents', 'operations', 'harnesses', 'context-memory',
-          'first-local-model', 'artifacts-drivers-troubleshooting', 'evaluation-regressions',
-          'local-service-capstone', 'rag-ingestion-grounded-answer'
-        ],
+          'local-setup', 'hardware-lanes', 'hosting-labs', 'first-local-program',
+          'artifacts-drivers-troubleshooting', 'evaluation-regressions', 'rag-ingestion-grounded-answer',
+          'local-service-capstone'
+],
         condensedModules: ['mental-model', 'runtimes', 'context-memory'],
         moduleFocus: {
           serving: 'Review provider boundaries, key scope, model authorization, cache poisoning and tenant isolation, session fixation and deletion, hosted fallback, and zero-data-retention evidence.',
           agents: 'Assume retrieved documents, tool results, skills, MCP metadata, and model proposals are untrusted at every authority boundary.',
-          'first-local-model': 'Verify artifact provenance and checksum, use least privilege, bind narrowly, keep secrets out of prompts, and document cleanup.',
+          'local-setup': 'Verify artifact provenance and checksum, use least privilege, bind narrowly, keep secrets out of prompts, and document cleanup.',
+          'hosting-labs': 'Verify artifact provenance and checksum, use least privilege, bind narrowly, keep secrets out of prompts, and document cleanup.',
           'local-service-capstone': 'Require authentication, authorization, quotas, egress policy, audit evidence, rollback, and an explicit residual-risk statement.'
         },
         example: {
@@ -330,6 +347,8 @@
       },
       {
         id: 'instructor-editor',
+        quizLevels: ['core', 'stretch', 'expert'],
+        quizAnswerKey: true,
         name: 'Instructor or educator',
         group: 'deciding',
         selectable: true,
@@ -358,6 +377,7 @@
       },
       {
         id: 'accessible-mobile-learner',
+        quizLevels: ['core'],
         name: 'Accessible and mobile learner',
         group: 'learning',
         selectable: false,

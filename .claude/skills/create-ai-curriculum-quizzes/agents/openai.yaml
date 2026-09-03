@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create AI Curriculum Quizzes"
+  short_description: "Build grounded custom quizzes from course lessons"
+  default_prompt: "Use $create-ai-curriculum-quizzes to build a custom quiz from this repository for my topic and learning level."

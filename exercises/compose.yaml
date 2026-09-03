@@ -1,0 +1,37 @@
+# Open WebUI + Ollama for a single learner. Both ports publish on loopback only.
+# Replace both image placeholders with a reviewed tag or immutable digest. Set WEBUI_SECRET_KEY in your shell, never here.
+services:
+  ollama:
+    image: ollama/ollama:<pinned-version-or-digest>
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    # Delete this deploy block on a machine without an NVIDIA GPU and the NVIDIA Container Toolkit.
+    # Apple silicon cannot pass its GPU into a Linux container: run Ollama natively and remove this service instead.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:<pinned-version-or-digest>
+    restart: unless-stopped
+    depends_on:
+      - ollama
+    ports:
+      - "127.0.0.1:3000:8080"
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      WEBUI_AUTH: "True"
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY}
+    volumes:
+      - open-webui-data:/app/backend/data
+
+volumes:
+  ollama-models:
+  open-webui-data:

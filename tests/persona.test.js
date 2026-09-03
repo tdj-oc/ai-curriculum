@@ -11,7 +11,7 @@ function loadData() {
   for (const filename of [
     'persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-resources.js'
+    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js'
   ]) vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   return { catalog: sandbox.window.AI_CURRICULUM_PERSONAS, course: sandbox.window.LOCAL_AI_COURSE };
 }
@@ -67,4 +67,14 @@ test('the application changes path and emphasis without duplicating course data 
   assert.match(source, /ai-curriculum-learning-lens-v1/);
   assert.match(source, /local-ai-course-progress-v1/);
   assert.doesNotMatch(source, /persona.*progressKey\s*=/i);
+});
+
+test('every lens declares which quiz levels it presents and only the instructor lens reveals the answer key', () => {
+  const { catalog } = loadData();
+  for (const profile of catalog.profiles) {
+    assert.ok(Array.isArray(profile.quizLevels) && profile.quizLevels.length > 0, `${profile.id} needs quizLevels`);
+    for (const level of profile.quizLevels) assert.ok(['core', 'stretch', 'expert'].includes(level), `${profile.id} has unknown quiz level ${level}`);
+    assert.ok(profile.quizLevels.includes('core'), `${profile.id} must always present core questions`);
+    assert.equal(Boolean(profile.quizAnswerKey), profile.id === 'instructor-editor', `${profile.id} must not reveal the answer key`);
+  }
 });

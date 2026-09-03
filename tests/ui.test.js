@@ -146,6 +146,23 @@ test('quiz results and bounded attempt history stay local and can be cleared or 
   assert.match(css, /@media \(max-width:560px\)[\s\S]+\.quiz-result-metrics \{ grid-template-columns:1fr; \}/);
 });
 
+test('quiz answers are checked explicitly, locked per attempt, and marked with text rather than color alone', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /data-quiz-action="check"/);
+  assert.match(app, /class="quiz-mark"|className = 'quiz-mark'/);
+  assert.match(app, /Answer locked for this attempt/);
+  assert.doesNotMatch(app, /\.outerHTML = renderQuizResultPanel/, 'the result panel must update in place so its live region announces');
+  assert.doesNotMatch(html, /id="moduleView"[^>]*aria-live/, 'the lesson container must not be a live region');
+  assert.match(app, /if \(typeof value === 'string'[^)]*\) return false;/, 'stored quiz values must never be learner text');
+  assert.match(app, /data-quiz-action="move-up"/);
+  assert.match(app, /inputmode="decimal"/);
+  assert.match(css, /\.quiz-question\.is-graded/);
+  assert.match(css, /\.quiz-option\.is-incorrect[^}]+border-style:dashed/);
+  assert.match(css, /@media \(max-width:560px\)[\s\S]+\.quiz-check \{ width:100%; \}/);
+  assert.match(css, /\.quiz-order-controls \.icon-btn \{ min-width:44px; min-height:44px; \}/);
+  assert.match(css, /\.quiz-option input:checked \+ \.quiz-option-text::before/);
+});
+
 test('optional external resources are explicit, privacy-safe, and mobile readable', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   assert.match(app, /function renderResources\(module\)/);
@@ -157,6 +174,43 @@ test('optional external resources are explicit, privacy-safe, and mobile readabl
   assert.match(css, /\.additional-resources a::after \{ content:' \(' attr\(href\) '\)'/);
 });
 
+test('privacy, repository, contribution, and skill navigation are public and explicit', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  for (const id of ['privacyView', 'privacyTitle', 'skillsView', 'skillsTitle', 'glossaryView', 'glossaryTitle', 'glossaryFilter', 'glossaryContent', 'siteFooter']) {
+    assert.match(html, new RegExp(`id="${id}"`), `missing site information hook ${id}`);
+  }
+  assert.match(html, /href="#\/privacy"/);
+  assert.match(html, /href="#\/skills"/);
+  assert.match(html, /href="#\/glossary"/);
+  assert.match(html, /href="#\/print"/);
+  assert.doesNotMatch(html, /style="/, 'no inline style attributes so a strict Content Security Policy can apply');
+  assert.doesNotMatch(app, /style="width/, 'progress bars set width through the CSSOM, not inline attributes');
+  assert.match(html, /https:\/\/github\.com\/tdj-oc\/ai-curriculum/);
+  assert.match(html, /CONTRIBUTING\.md/);
+  assert.match(html, /create-ai-curriculum-quizzes/);
+  assert.match(html, /visitor’s Internet Protocol \(IP\) address is logged and stored for security purposes/);
+  assert.match(html, /course code does not request your name, email address/);
+  assert.match(html, /target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer"/);
+  assert.match(app, /function parseSiteRoute\(hash\)/);
+  assert.match(app, /function renderSiteInfoRoute\(route\)/);
+  assert.match(css, /@media \(max-width:420px\)[\s\S]+\.site-footer nav \{ display:grid; grid-template-columns:1fr 1fr; \}/);
+});
+
 test('stylesheet remains structurally balanced', () => {
   assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length);
+});
+
+test('offline cache lists every course asset and the LMS adapters stay inert on the public site', () => {
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const assets = [...html.matchAll(/<(?:script src|link rel="stylesheet" href|link rel="manifest" href)="([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(assets.length >= 12);
+  for (const asset of assets) assert.ok(sw.includes(`'${asset}'`), `sw.js must precache ${asset}`);
+  assert.match(sw, /'index.html'/);
+  assert.match(sw, /url\.origin !== self\.location\.origin\) return/, 'the service worker must never intercept another origin');
+  assert.match(html, /<link rel="manifest" href="manifest.webmanifest">/);
+  assert.match(app, /navigator\.serviceWorker\.register\('sw\.js'/);
+  assert.doesNotMatch(html, /LOCAL_AI_COURSE_CONFIG/, 'the public site must not configure an LMS endpoint');
+  assert.match(app, /emitLearningEvent\(\{ type: 'quiz-result'/);
+  assert.match(app, /emitLearningEvent\(\{ type: 'module-complete'/);
 });

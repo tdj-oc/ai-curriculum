@@ -148,7 +148,7 @@
     ]
   });
 
-  attach('first-local-model', 'conversation', {
+  attach('hosting-labs', 'conversation', {
     scenario: 'A local model is asked to return JSON for 19+23, with the artifact and request bounded end to end.',
     order: [0, 1, 2, 3, 4],
     steps: [
@@ -239,7 +239,7 @@
     order: [0, 1, 2, 3, 4],
     steps: [
       { input: 'question text + user identity=alice', action: 'Extract the information need without discarding authorization or temporal context.', output: 'query intent={topic:“parental leave”, measure:“weeks”}', note: 'This is query preparation, not yet an answer.' },
-      { input: 'query intent; ACL=employees; top_k=5', action: 'Retrieve and rerank only authorized current chunks.', output: 'S1=hb-12:c5 score=0.84 text=“Paid parental leave is 16 weeks.”', note: 'Lower-ranked conflicting or superseded versions would remain visible to the assembler.' },
+      { input: 'query intent; ACL=employees; top_k=5', action: 'Retrieve and rerank only authorized current chunks.', output: 'S1=hb-12:c5 score=0.84 text=“Parental leave: 16 weeks.”', note: 'Lower-ranked conflicting or superseded versions would remain visible to the assembler.' },
       { input: 'S1 + context budget=800 tokens', action: 'Deduplicate, add source labels and dates, and reserve room for instructions and output.', output: 'assembled evidence=94 tokens; output reserve=160; source label=S1', note: 'The model receives the exact labelled text rather than a bare similarity score.' },
       { input: 'question + labelled S1 + answer schema', action: 'Generate only supported claims, attach the label, and abstain if the evidence is insufficient.', output: 'draft=“Employees receive 16 weeks of paid parental leave [S1].”', note: 'Citation syntax alone does not prove that S1 supports the sentence.' },
       { input: 'draft + S1 + required citation schema', action: 'Check that the cited span entails the claim and that every material claim has a valid source.', output: 'schema=pass; entailment=pass; unsupported_claims=0; release=true', note: 'A failure returns evidence to retrieval/evaluation rather than quietly removing the citation.' }
@@ -247,10 +247,10 @@
   });
 
   attach('performance-engineering-profiling', 'roofline', {
-    scenario: 'A batch-one 7B Q4 decode kernel is measured to determine whether compute or memory traffic sets its ceiling.',
+    scenario: 'A batch-one 7B Q8 decode kernel is measured to determine whether compute or memory traffic sets its ceiling.',
     order: [0, 1, 2, 3, 4],
     steps: [
-      { input: 'workload={phase:decode,batch:1,model:7B-Q4}', action: 'Fix the request shape and count useful arithmetic and bytes moved for one representative decode step.', output: 'work=14 GFLOP; bytes_moved=7 GB per step', note: 'Changing to prefill or a larger batch would create a different workload.' },
+      { input: 'workload={phase:decode,batch:1,model:7B-Q8_0}', action: 'Fix the request shape and count useful arithmetic and bytes moved for one representative decode step.', output: 'work=14 GFLOP; bytes_moved=7 GB per step', note: 'Changing to prefill or a larger batch would create a different workload.' },
       { input: '14 GFLOP ÷ 7 GB', action: 'Divide operations by data movement to calculate arithmetic intensity.', output: 'I=2 FLOP/byte', note: 'Low intensity means each byte supports little arithmetic reuse.' },
       { input: 'device peak for relevant dtype=60 TFLOP/s', action: 'Record the applicable compute ceiling rather than an unrelated marketing peak.', output: 'compute roof=60 TFLOP/s', note: 'This is one possible ceiling, not the expected achieved rate.' },
       { input: 'I=2 FLOP/B; sustained BW=800 GB/s', action: 'Multiply intensity by bandwidth and compare it with the compute roof.', output: 'bandwidth roof=1.6 TFLOP/s; min roof=1.6 TFLOP/s', note: 'The smaller bandwidth roof predicts a memory-bound kernel.' },
@@ -264,9 +264,9 @@
     steps: [
       { input: 'A arrives: prompt=1,200 tokens; requested output=64', action: 'Admit A, prefill its prompt in one batched operation, and allocate KV pages.', output: 'active={A@pos1200}; KV tokens=1,200', note: 'A cannot decode until its prompt state exists.' },
       { input: 'B arrives: prompt=80; A has generated 1 token', action: 'Prefill B, then place A and B together in the next decode batch.', output: 'active={A@1201,B@80}; batch width=2; KV tokens=1,281', note: 'Sequences can be at different positions while sharing a scheduler step.' },
-      { input: 'A reaches 64 output tokens; C prompt=500 arrives', action: 'Retire A and free its pages, prefill C, then continue B and C together.', output: 'active={B@96,C@500}; A pages freed=1,264 tokens', note: 'Continuous admission avoids waiting for every sequence in an original batch to finish.' },
-      { input: 'client cancels C after 12 output tokens', action: 'Stop scheduling C immediately and return its prompt/output KV pages to the free pool.', output: 'C removed; pages freed=512 tokens; active={B@97}', note: 'Cancellation must propagate to memory cleanup, not merely stop network streaming.' },
-      { input: 'D prompt=300; queue_age=42 ms; one slot free', action: 'Apply the fairness policy, admit D, prefill it, and join the next decode batch.', output: 'active={B@98,D@300}; batch width=2; oldest queue age=0', note: 'The trace makes utilization, fairness, and KV occupancy visible at each scheduling event.' }
+      { input: 'A reaches 64 output tokens; C prompt=500 arrives', action: 'Retire A and free its pages, prefill C, then continue B and C together.', output: 'active={B@143,C@500}; A pages freed=1,264 tokens', note: 'Continuous admission avoids waiting for every sequence in an original batch to finish.' },
+      { input: 'client cancels C after 12 output tokens', action: 'Stop scheduling C immediately and return its prompt/output KV pages to the free pool.', output: 'C removed; pages freed=512 tokens; active={B@155}', note: 'Cancellation must propagate to memory cleanup, not merely stop network streaming.' },
+      { input: 'D prompt=300; queue_age=42 ms; one slot free', action: 'Apply the fairness policy, admit D, prefill it, and join the next decode batch.', output: 'active={B@156,D@300}; batch width=2; oldest queue age=0', note: 'The trace makes utilization, fairness, and KV occupancy visible at each scheduling event.' }
     ]
   });
 

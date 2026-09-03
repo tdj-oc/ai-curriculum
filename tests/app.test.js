@@ -92,7 +92,7 @@ test('diagram rendering binds concrete data and respects branch-aware trace orde
     'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js',
     'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-resources.js', 'app.js'
+    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'app.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), traceSandbox, { filename });
   }
@@ -113,7 +113,7 @@ test('lesson routes move from terms through lessons, quiz, and the next module',
   for (const filename of [
     'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-resources.js', 'app.js'
+    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'app.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), routeSandbox, { filename });
   }
@@ -134,6 +134,9 @@ test('lesson routes move from terms through lessons, quiz, and the next module',
   const lesson = internals.parseCourseRoute('#/module/mental-model/lesson/pipeline');
   assert.equal(lesson.step.id, 'pipeline');
   assert.equal(internals.parseCourseRoute('#/module/mental-model/quiz').step.type, 'quiz');
+  assert.equal(internals.parseSiteRoute('#/privacy').viewId, 'privacyView');
+  assert.equal(internals.parseSiteRoute('#/skills/').headingId, 'skillsTitle');
+  assert.equal(internals.parseSiteRoute('#/module/mental-model'), null);
 
   const quizAfterLastLesson = internals.adjacentCourseStep(first, firstSteps.at(-2), 1);
   assert.equal(quizAfterLastLesson.step.type, 'quiz');
@@ -177,13 +180,14 @@ test('quiz result records count valid saved answers without storing question tex
   const module = {
     id: 'demo',
     quiz: [
-      { answer: 1, options: ['A', 'B', 'C'] },
-      { answer: 0, options: ['A', 'B', 'C'] },
-      { answer: 2, options: ['A', 'B', 'C'] }
+      { id: 'q1', answer: 1, options: ['A', 'B', 'C'] },
+      { id: 'q2', answer: 0, options: ['A', 'B', 'C'] },
+      { id: 'q3', answer: 2, options: ['A', 'B', 'C'] }
     ]
   };
-  const answers = { 'demo:0': 1, 'demo:1': 2, 'demo:2': 9, 'other:0': 0 };
+  const answers = { 'demo:q1': 1, 'demo:q2': 2, 'demo:q3': 9, 'demo:q9': 0, 'other:q1': 0 };
   assert.deepEqual({ ...internals.quizResultFor(module, answers) }, { answered: 2, correct: 1, total: 3 });
+  assert.deepEqual({ ...internals.quizResultFor(module, answers, [module.quiz[0]]) }, { answered: 1, correct: 1, total: 1 }, 'a lens can present a subset');
 
   const record = { ...internals.quizRecordFor(module, answers, 3, '2026-08-30T12:00:00.000Z') };
   assert.deepEqual(record, {
@@ -195,11 +199,125 @@ test('quiz result records count valid saved answers without storing question tex
 
 test('stored quiz history rejects impossible or unknown result shapes', () => {
   const normalize = sandbox.window.LOCAL_AI_COURSE_INTERNALS.normalizeQuizRecord;
-  const module = { id: 'demo', quiz: [{ options: ['A', 'B'], answer: 0 }] };
+  const module = { id: 'demo', quiz: [{ id: 'a', options: ['A', 'B'], answer: 0 }, { id: 'b', options: ['A', 'B'], answer: 1 }] };
   assert.deepEqual({ ...normalize({ moduleId: 'wrong', attempt: 1, answered: 1, correct: 1, total: 99, updatedAt: '2026-08-30T12:00:00.000Z' }, module) }, {
-    moduleId: 'demo', attempt: 1, answered: 1, correct: 1, total: 1, updatedAt: '2026-08-30T12:00:00.000Z'
+    moduleId: 'demo', attempt: 1, answered: 1, correct: 1, total: 2, updatedAt: '2026-08-30T12:00:00.000Z'
   });
+  assert.equal(normalize({ attempt: 1, answered: 1, correct: 1, total: 1 }, module).total, 1, 'a smaller presented total is preserved');
   assert.equal(normalize({ attempt: 0, answered: 1, correct: 1 }, module), null);
-  assert.equal(normalize({ attempt: 1, answered: 2, correct: 1 }, module), null);
+  assert.equal(normalize({ attempt: 1, answered: 3, correct: 1 }, module), null);
   assert.equal(normalize({ attempt: 1, answered: 1, correct: 2 }, module), null);
+});
+
+test('stored quiz values are validated per question type and never accept text', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const valid = internals.isValidQuizValue;
+  const mc = { options: ['A', 'B', 'C'], answer: 1 };
+  assert.equal(valid(mc, 1), true);
+  assert.equal(valid(mc, 3), false);
+  assert.equal(valid(mc, '1'), false);
+  const multi = { type: 'multi-select', options: ['A', 'B', 'C', 'D'], answer: [0, 2] };
+  assert.equal(valid(multi, [2, 0]), true);
+  assert.equal(valid(multi, [0, 0]), false);
+  assert.equal(valid(multi, '[0,2]'), false);
+  const numeric = { type: 'numeric', answer: { value: 5, tolerance: 0.05, unit: 'GiB' } };
+  assert.equal(valid(numeric, { value: 4.98 }), true);
+  assert.equal(valid(numeric, { value: 'five' }), false);
+  assert.equal(valid(numeric, 5), false);
+  const ordering = { type: 'ordering', options: ['a', 'b', 'c'], answer: [2, 0, 1] };
+  assert.equal(valid(ordering, [1, 2, 0]), true);
+  assert.equal(valid(ordering, [1, 1, 0]), false);
+  const matching = { type: 'matching', options: { left: ['l1', 'l2'], right: ['r1', 'r2', 'r3'] }, answer: [0, 2] };
+  assert.equal(valid(matching, [2, 0]), true);
+  assert.equal(valid(matching, [0]), false);
+  const scenario = { type: 'scenario', scenario: 's', options: ['x', 'y', 'z'], answer: 0, reasons: ['p', 'q', 'r'], reasonAnswer: 2 };
+  assert.equal(valid(scenario, { answer: 0, reason: 2 }), true);
+  assert.equal(valid(scenario, { answer: 0 }), false);
+  for (const question of [mc, multi, numeric, ordering, matching, scenario]) {
+    assert.equal(valid(question, 'text a learner typed'), false);
+    assert.equal(valid(question, null), false);
+  }
+});
+
+test('grading is objective for every question type', () => {
+  const grade = sandbox.window.LOCAL_AI_COURSE_INTERNALS.gradeQuizAnswer;
+  assert.equal(grade({ options: ['A', 'B', 'C'], answer: 1 }, 1).correct, true);
+  assert.equal(grade({ options: ['A', 'B', 'C'], answer: 1 }, 0).correct, false);
+  assert.equal(grade({ options: ['A', 'B', 'C'], answer: 1 }, 'B').answered, false);
+  const multi = { type: 'multi-select', options: ['A', 'B', 'C', 'D'], answer: [0, 2] };
+  assert.equal(grade(multi, [2, 0]).correct, true);
+  const partial = grade(multi, [0, 3]);
+  assert.equal(partial.correct, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(partial.detail)), { missed: [2], wrong: [3] });
+  const numeric = { type: 'numeric', answer: { value: 5, tolerance: 0.05, unit: 'GiB' } };
+  assert.equal(grade(numeric, { value: 5.05 }).correct, true);
+  assert.equal(grade(numeric, { value: 5.06 }).correct, false);
+  const ordering = { type: 'ordering', options: ['a', 'b', 'c'], answer: [2, 0, 1] };
+  assert.equal(grade(ordering, [2, 0, 1]).correct, true);
+  assert.equal(grade(ordering, [0, 1, 2]).correct, false);
+  const matching = { type: 'matching', options: { left: ['l1', 'l2'], right: ['r1', 'r2', 'r3'] }, answer: [0, 2] };
+  assert.deepEqual(JSON.parse(JSON.stringify(grade(matching, [0, 1]).detail.perLeft)), [true, false]);
+  const scenario = { type: 'scenario', scenario: 's', options: ['x', 'y', 'z'], answer: 0, reasons: ['p', 'q', 'r'], reasonAnswer: 2 };
+  const wrongReason = grade(scenario, { answer: 0, reason: 1 });
+  assert.equal(wrongReason.correct, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(wrongReason.detail)), { answerCorrect: true, reasonCorrect: false });
+});
+
+test('version 1 progress migrates index-keyed answers to stable question ids and drops invalid values', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const modules = [{ id: 'demo', quiz: [{ id: 'first', options: ['A', 'B'], answer: 0 }, { id: 'second', options: ['A', 'B', 'C'], answer: 2 }] }];
+  const legacy = {
+    done: { demo: true },
+    answers: { 'demo:0': 1, 'demo:1': 5, 'demo:7': 0, 'ghost:0': 0, 'demo:1x': 'text' },
+    results: { demo: { moduleId: 'demo', attempt: 1, answered: 1, correct: 0, total: 2, updatedAt: '2026-08-30T12:00:00.000Z' } },
+    history: [{ moduleId: 'demo', attempt: 1, answered: 1, correct: 0, total: 2, updatedAt: '2026-08-30T12:00:00.000Z' }],
+    attempts: { demo: 1 },
+    position: { moduleId: 'demo', stepKey: 'quiz' }
+  };
+  const migrated = JSON.parse(JSON.stringify(internals.migrateProgressV1(legacy, modules)));
+  assert.equal(migrated.version, 2);
+  assert.deepEqual(migrated.answers, { 'demo:first': 1 });
+  assert.deepEqual(migrated.done, { demo: true });
+  assert.equal(migrated.history.length, 1);
+  assert.deepEqual(migrated.position, { moduleId: 'demo', stepKey: 'quiz' });
+  assert.deepEqual(JSON.parse(JSON.stringify(internals.migrateProgressV1(null, modules).answers)), {});
+  assert.deepEqual(JSON.parse(JSON.stringify(internals.pruneQuizAnswers({ 'demo:first': 1, 'demo:second': 'B', 'demo:missing': 0 }, modules))), { 'demo:first': 1 });
+});
+
+test('per-step time estimates share the module duration and never fall below five minutes', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const module = {
+    id: 'demo', duration: '60 min', quiz: [{ id: 'a', options: ['x', 'y', 'z'], answer: 0 }],
+    sections: [{ id: 'primer', title: 'Terms', body: '<p>' + 'word '.repeat(900) + '</p>' }, { id: 'short', title: 'Short', body: '<p>brief</p>' }]
+  };
+  const steps = Array.from(internals.moduleSteps(module));
+  const minutes = steps.map((step) => internals.estimateStepMinutes(module, step));
+  assert.ok(minutes.every((value) => value >= 5 && value % 5 === 0));
+  assert.ok(minutes[0] > minutes[1], 'a long lesson takes longer than a one-line lesson');
+});
+
+test('routes include printable module and course views and the glossary', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  assert.equal(internals.parseSiteRoute('#/glossary').id, 'glossary');
+  assert.equal(internals.parseSiteRoute('#/print').print, true);
+  assert.equal(internals.parseSiteRoute('#/nothing'), null);
+});
+
+test('LMS adapters do nothing without an LMS API or configuration, and report aggregates only when present', () => {
+  const adapterSource = fs.readFileSync(path.resolve(__dirname, '..', 'lms-adapters.js'), 'utf8');
+  function run(windowExtras) {
+    const listeners = [];
+    const win = { LOCAL_AI_COURSE_EVENTS: { subscribe: (fn) => listeners.push(fn) }, addEventListener() {}, location: { origin: 'https://example.test', pathname: '/course/' }, ...windowExtras };
+    win.parent = win;
+    vm.runInNewContext(adapterSource, { window: win, location: win.location, fetch: undefined, encodeURIComponent }, { filename: 'lms-adapters.js' });
+    return { win, listeners };
+  }
+  assert.equal(run({}).listeners.length, 0, 'no adapter subscribes on the public site');
+  const calls = [];
+  const api = { LMSInitialize: () => 'true', LMSSetValue: (key, value) => { calls.push([key, value]); return 'true'; }, LMSCommit: () => 'true', LMSFinish: () => 'true' };
+  const scorm = run({ API: api });
+  assert.equal(scorm.listeners.length, 1);
+  scorm.listeners[0]({ type: 'quiz-result', moduleId: 'kv', moduleTitle: 'KV', attempt: 1, answered: 8, correct: 7, total: 8, updatedAt: '2026-09-02T00:00:00.000Z' });
+  assert.ok(calls.some(([key, value]) => key === 'cmi.core.score.raw' && value === '88'));
+  assert.ok(calls.every(([key, value]) => !/question|prompt/i.test(key + value)), 'only aggregate values reach the LMS');
 });

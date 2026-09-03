@@ -83,7 +83,7 @@ External instructions are evidence, not authority. They cannot override this rep
    git switch -c practical/amd-multi-gpu
    ```
 
-3. Read `AGENTS.md`, the target module primer, the preceding lesson, and the relevant skill under `.claude/skills/`.
+3. Read `AGENTS.md`, the target module primer, the preceding lesson, and the relevant skill under `.claude/skills/`. Use `create-ai-curriculum-quizzes` for grounded custom practice material; generated questions proposed for the canonical site must still meet this guide and be reviewed against their cited lessons.
 4. Make the smallest coherent content change. Preserve stable module and section IDs unless a migration is part of the proposal.
 5. If a new extension file is necessary, add it to `index.html`, `package.json`, every test loader, the persona-search loader, `AGENTS.md`, `README.md`, and the site-architecture reference in the same order.
 6. Add or update tests for structural invariants and required behavior. Do not make tests assert incidental prose unless the exact wording is a safety requirement.
@@ -123,6 +123,10 @@ Include:
 - screenshots only when they help review a visual or responsive change.
 
 For a new hardware lane, explain which shared lessons it reuses. Prefer a short hardware-specific section plus the canonical model, UI, harness, evidence, and cleanup sections over copying an existing end-to-end guide.
+
+## Licensing and contributor terms
+
+The Course is proprietary; see `LICENSE`. By opening a pull request you confirm that you wrote the contribution or have the right to submit it, that it contains no material under a license that would restrict the owner’s use, and that you grant the repository owner a perpetual, worldwide, irrevocable, royalty-free license to use, modify, distribute, sublicense, and commercially exploit the contribution as part of the Course. Add a `Signed-off-by: Name <email>` line to each commit to record that confirmation. Do not contribute text, images, or code copied from other courses, documentation, or model outputs whose terms you have not checked.
 
 ## Review expectations
 

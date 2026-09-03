@@ -33,7 +33,7 @@
     },
     tensors: {
       title: 'Numbers, shapes, and numeric formats',
-      body: '<p>A <strong>scalar</strong> is one number, a <strong>vector</strong> is a one-dimensional list, a <strong>matrix</strong> is a two-dimensional array, and a <strong>tensor</strong> is the general term for an array with any number of dimensions. A tensor’s <strong>shape</strong> records the length of each dimension. Its <strong>dtype</strong> records how each number is encoded. Shape decides whether operations are mathematically compatible; dtype changes memory use, numerical range, precision, and available hardware kernels.</p><p>A multiply-accumulate multiplies two numbers and adds the product to a running sum. Neural inference performs enormous numbers of these operations, but speed also depends on moving tensor bytes through memory. This is why FLOPs alone do not predict local-model performance.</p>',
+      body: '<p>A <strong>scalar</strong> is one number, a <strong>vector</strong> is a one-dimensional list, a <strong>matrix</strong> is a two-dimensional array, and a <strong>tensor</strong> is the general term for an array with any number of dimensions. A tensor’s <strong>shape</strong> records the length of each dimension. Its <strong>dtype</strong> records how each number is encoded. Shape decides whether operations are mathematically compatible; dtype changes memory use, numerical range, precision, and the hardware calculation routines called <strong>kernels</strong>.</p><p>A floating-point number works like scientific notation written in base two—binary, which uses only the digits 0 and 1. A sign says positive or negative, an exponent scales the number by a power of two, and a significand holds the important binary digits. The significand is often informally called the <strong>mantissa</strong>. More significand precision creates smaller gaps between nearby representable numbers; more exponent bits allow numbers closer to zero and numbers much farther from zero.</p><p>A multiply-accumulate multiplies two numbers and adds the product to a running sum. Neural inference performs enormous numbers of these operations, but speed also depends on moving tensor bytes through memory. This is why a count of floating-point operations, called FLOPs, does not by itself predict local-model performance.</p>',
       terms: [
         ['Scalar', 'One numerical value.', 'A sampling temperature of 0.8.'],
         ['Vector', 'An ordered one-dimensional array of values.', 'One token represented by 4096 hidden features.'],
@@ -41,10 +41,16 @@
         ['Tensor', 'The general n-dimensional array used to hold weights, activations, and batches.', 'Batch × tokens × hidden-width activations.'],
         ['Shape', 'The size of every tensor dimension and the contract between operations.', '(2, 128, 4096) means 2 sequences, 128 positions, 4096 features.'],
         ['Dtype', 'Data type: the bit layout used for each element.', 'FP32, BF16, FP16, INT8, or packed 4-bit values.'],
-        ['FP / BF / INT', 'Floating point / brain floating point / integer numeric-format families; the suffix gives nominal bits.', 'FP16, BF16, INT8, and INT4 encode different ranges and precision.'],
-        ['Precision and range', 'Precision is representable detail; range is the span between smallest and largest magnitudes.', 'BF16 has wide exponent range but fewer fraction bits than FP32.'],
+        ['FP / BF / INT', 'Floating point / brain floating point / integer numeric-format families; the suffix gives the total bits in the basic value or integer code.', 'FP16 and BF16 use 16 bits per value; INT8 uses an 8-bit integer code.'],
+        ['Exponent', 'The power of two that sets a floating-point number’s scale and largely determines its numerical range.', 'In 6.5 = 1.625 × 2², the exponent is 2.'],
+        ['Significand / mantissa', 'The significant binary digits that carry a floating-point number’s detail. “Mantissa” is a common informal name; significand is the more precise term.', 'In 6.5 = 1.625 × 2², 1.625 is the significand.'],
+        ['Fraction bits', 'For an ordinary nonzero finite binary number, these are the stored significand bits after an implied leading 1; more fraction bits usually distinguish closer nearby values.', 'BF16 stores 7 fraction bits, while FP16 stores 10.'],
+        ['Precision and range', 'Precision is how finely nearby values can be represented; range is the span from values close to zero to the largest absolute size.', 'BF16 spends more of its 16 bits on exponent range, while FP16 spends more on nearby-value precision.'],
+        ['Quantization / dequantization', 'Replacing values with nearby codes from a smaller set / mapping those codes back to approximate calculation values.', 'Store a value near 1.3 as integer code 13, then reconstruct about 1.3 for calculation.'],
+        ['Scale / zero-point', 'Quantization metadata that maps an integer code back to an approximate model value / the integer code chosen to represent real zero.', 'With scale 0.1 and zero-point 0, stored code 13 represents about 1.3.'],
         ['FLOP / MAC', 'A floating-point operation / multiply-accumulate, used to estimate arithmetic work.', 'A dot product is a series of multiply-accumulates.'],
-        ['Kernel', 'A low-level implementation of one tensor operation for a particular processor and data layout.', 'A BF16 matrix-multiplication kernel executed on a GPU.']
+        ['Kernel', 'A low-level implementation of one tensor operation for a particular processor and data layout.', 'A BF16 matrix-multiplication kernel executed on a GPU.'],
+        ['Arithmetic intensity / memory bandwidth', 'Calculations performed per byte moved / the number of bytes memory can deliver each second.', 'One calculation per byte is low intensity and may wait on memory delivery.']
       ]
     },
     transformer: {
@@ -458,6 +464,44 @@
         ['Profiler', 'Tool recording timed operations, utilization, allocation, and data movement.', 'Find a CPU tokenizer stall before tuning GPU kernels.']
       ]
     }
+  };
+
+  // The first-local-model primer is shared by the four practical modules; each takes the terms its lessons use.
+  var practicalPrimer = primers['first-local-model'];
+  delete primers['first-local-model'];
+  function practicalTerms(names, extra) {
+    var rows = names.map(function (name) {
+      var row = practicalPrimer.terms.find(function (candidate) { return candidate[0] === name; });
+      if (!row) throw new Error('Missing practical primer term: ' + name);
+      return row;
+    });
+    return rows.concat(extra || []);
+  }
+  primers['local-setup'] = {
+    title: 'The pieces required before a first local run',
+    body: '<p>An <strong>instruct model artifact</strong> combines weights with configuration and tokenizer/template metadata intended for task following. A <strong>runtime</strong> loads it and selects CPU or accelerator kernels. A <strong>quantized</strong> artifact uses compressed numerical weights so the model needs less memory.</p><p>Safe setup needs artifact identity: a version/revision, license, expected digest, and trusted source. A <strong>chat template</strong> must match training. Binding a server to <strong>loopback</strong> keeps it reachable only from the same machine unless explicitly exposed, and a <strong>port</strong> is the numbered network entry point that the bind address controls.</p>',
+    terms: practicalTerms(['Instruct model', 'Artifact', 'Quantized artifact', 'GGUF', 'Runtime', 'Signed installer', 'Source build / compiler', 'CMake', 'OS / architecture', 'Chat template', 'Digest / SHA-256', 'Loopback / LAN', 'Port / bind address'])
+  };
+  primers['hardware-lanes'] = {
+    title: 'Memory, devices, and lanes',
+    body: '<p>The practical offers three <strong>hardware lanes</strong>: one discrete NVIDIA graphics card, two discrete cards, or an Apple-silicon Mac mini. A lane is one alternative path, not another required copy of the lesson. Discrete cards use their own <strong>video random-access memory (VRAM)</strong>. Apple silicon uses <strong>unified memory</strong> shared with the operating system and applications. Neither advertised capacity nor model-file size proves a configured run will fit.</p><p>A model with a <strong>parameter count</strong> of 14B has about fourteen billion learned values before quantization; the runtime may place whole layers on different devices (a <strong>layer split</strong>) or divide work inside tensors (a <strong>tensor split</strong>). Each device is addressed by a stable <strong>GPU UUID</strong>, and the operating system reports <strong>memory pressure</strong> when a configuration stresses shared memory.</p>',
+    terms: practicalTerms(['Hardware lane', 'Parameter count: 7B / 14B / 32B', 'VRAM', 'Unified memory', 'Metal', 'GPU UUID', 'Layer split / tensor split', 'Memory pressure'])
+  };
+  primers['hosting-labs'] = {
+    title: 'Containers, interfaces, and the boundaries between them',
+    body: '<p>A Docker <strong>image</strong> is a packaged program filesystem and a <strong>container</strong> is one running instance created from it. A <strong>volume</strong> preserves data outside a replaceable container. An <strong>environment variable</strong> supplies a named setting to a process at startup. A <strong>web UI</strong> such as Open WebUI is the human-facing browser interface that calls a model runtime; it is not the runtime.</p><p>A <strong>reverse proxy</strong> is a controlled front door that can add encrypted transport (<strong>TLS</strong>, Transport Layer Security), authentication, limits, and routing before a private model service. A <strong>secret</strong> is any credential whose disclosure grants access, <strong>least privilege</strong> grants only what a process needs, and a <strong>firewall allowlist</strong> rejects traffic that did not arrive through an approved route.</p>',
+    terms: practicalTerms(['Docker image / container', 'Volume', 'Environment variable', 'Web UI / Open WebUI', 'Reverse proxy / TLS', 'Secret', 'Least privilege', 'Firewall / allowlist', 'Port / bind address'])
+  };
+  primers['first-local-program'] = {
+    title: 'Harnesses, evidence, and clean stops',
+    body: '<p>A coding <strong>harness</strong> is control software that gives a model instructions, conversation state, tools, and an edit/test loop; it can let a model edit files and run commands. A separate <strong>sandbox</strong> is needed when those actions require enforced containment, because the harness itself runs with the current user’s authority.</p><p>A <strong>manifest</strong> is the small record that identifies a run: hardware, operating system, driver, runtime version, model revision and digest, flags, and measured results. An <strong>evidence record</strong> pairs that manifest with the exact input, output, and test results so another person can reproduce the work. A <strong>tool call</strong> is a model-proposed action that the harness executes; an <strong>approval mode</strong> decides whether a human confirms it first. A <strong>clean stop</strong> releases memory and processes while keeping the volumes and records you meant to preserve.</p>',
+    terms: practicalTerms(['Coding harness', 'Sandbox'], [
+      ['Manifest', 'The small record that identifies one run: hardware, OS, driver, runtime version, model revision and digest, flags, and measured results.', 'A manifest lets a reviewer rerun the same model on the same settings a month later.'],
+      ['Evidence record', 'The manifest plus the exact input, output, test results, and failures from one run.', 'Save the prompt, the diff the harness produced, and the passing test output together.'],
+      ['Tool call', 'A model-proposed action, such as reading a file or running a command, that the harness executes.', 'The model proposes “run node --test”; the harness runs it and returns the output.'],
+      ['Approval mode', 'The harness setting that decides whether a person confirms each tool call before it runs.', 'Require approval for shell commands while letting file reads proceed automatically.'],
+      ['Clean stop', 'Stopping processes and releasing memory while keeping named volumes and records intentionally.', 'Stop the server and Compose stack without the -v flag so chat history survives.']
+    ])
   };
 
   course.modules.forEach(function (module) {

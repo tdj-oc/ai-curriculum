@@ -3,10 +3,17 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0b0f14">
+    <meta name="theme-color" content="#0b0f14" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f4f6f2" media="(prefers-color-scheme: light)">
+    <script>(function () { try { var theme = localStorage.getItem('local-ai-course-theme-v1'); if (theme !== 'light' && theme !== 'dark') { theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } document.documentElement.setAttribute('data-theme', theme); } catch (error) { /* Keep the default theme when storage is unavailable. */ } })();</script>
     <meta name="description" content="A rigorous, interactive course on running AI models locally—from tensor math and transformer inference to serving, agents, and production operations.">
     <title>AI Curriculum — Interactive Course</title>
+    <meta property="og:title" content="AI Curriculum — Interactive Course">
+    <meta property="og:description" content="A rigorous, interactive course on running AI models locally: tensor math, transformer inference, serving, agents, and production operations, with machine-graded knowledge checks.">
+    <meta property="og:type" content="website">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"AI Curriculum","description":"A rigorous, interactive course on running AI models locally, from tensor math and transformer inference to serving, agents, and production operations.","provider":{"@type":"Organization","name":"AI Curriculum"},"educationalLevel":"Beginner to advanced","teaches":["Local model inference","Quantization","KV cache sizing","Model serving","Agent harnesses and MCP","Prompt-injection defense","Retrieval-augmented generation","Performance profiling"],"hasCourseInstance":{"@type":"CourseInstance","courseMode":"online","courseWorkload":"PT40H"}}</script>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.webmanifest">
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
@@ -31,7 +38,7 @@
 
         <div class="nav-progress" aria-label="Course progress">
           <div><span id="progressLabel">Course progress</span><strong id="navProgress">0%</strong></div>
-          <div class="progress-track" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress-fill" id="globalProgress" style="width: 0%"></span></div>
+          <div class="progress-track" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress-fill" id="globalProgress"></span></div>
         </div>
 
         <div class="sidebar-persona">
@@ -39,12 +46,18 @@
           <select id="personaSelectSidebar" aria-describedby="personaSidebarSummary">
             <option value="">Full course — no learning lens</option>
           </select>
-          <small id="personaSidebarSummary">All 25 modules with full explanations.</small>
+          <small id="personaSidebarSummary">All 28 modules with full explanations.</small>
         </div>
 
         <nav class="course-nav" id="courseNav" aria-label="Modules"></nav>
 
         <div class="sidebar-foot">
+          <nav class="sidebar-site-links" aria-label="Site information">
+            <a href="#/privacy">Privacy</a>
+            <a href="#/skills">Skills</a>
+            <a href="#/glossary">Glossary</a>
+            <a href="https://github.com/tdj-oc/ai-curriculum" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">GitHub <span aria-hidden="true">↗</span></a>
+          </nav>
           <button class="btn ghost history-clear" id="resetProgress" type="button">Clear course history</button>
           <p>Progress and quiz results stay here.<br>No account. No telemetry.</p>
         </div>
@@ -102,8 +115,8 @@
               <div class="learning-path-copy">
                 <p class="eyebrow">Choose how the course meets you</p>
                 <h2 id="learningPathTitle">Full course — no learning lens</h2>
-                <p id="learningPathSummary">Follow all 25 modules in order with every definition, example, equation, lab, and safety boundary visible.</p>
-                <p class="learning-path-assumptions" id="learningPathAssumptions">No prior artificial-intelligence knowledge is assumed.</p>
+                <p id="learningPathSummary">Follow all 28 modules in order with every definition, example, equation, lab, and safety boundary visible.</p>
+                <div class="learning-path-assumptions" id="learningPathAssumptions"><p>No prior artificial-intelligence knowledge is assumed.</p></div>
               </div>
               <div class="learning-path-controls">
                 <label for="personaSelect">My current goal or role</label>
@@ -119,8 +132,8 @@
             </section>
 
             <div class="stat-grid" aria-label="Course facts">
-              <div class="stat"><strong id="moduleCount">25</strong><span id="moduleCountLabel">deep modules</span></div>
-              <div class="stat"><strong id="quizCount">83</strong><span id="quizCountLabel">knowledge checks</span></div>
+              <div class="stat"><strong id="moduleCount">28</strong><span id="moduleCountLabel">deep modules</span></div>
+              <div class="stat"><strong id="quizCount">274</strong><span id="quizCountLabel">knowledge checks</span></div>
               <div class="stat"><strong id="courseTime">39h 50m</strong><span id="courseTimeLabel">guided study time</span></div>
               <div class="stat"><strong>∞</strong><span>revisits encouraged</span></div>
             </div>
@@ -141,7 +154,99 @@
             </details>
           </section>
 
-          <article class="module-view" id="moduleView" aria-live="polite" hidden>
+          <section class="site-info-view" id="privacyView" aria-labelledby="privacyTitle" hidden>
+            <header class="site-info-header">
+              <a class="breadcrumb" href="#/">← Course home</a>
+              <p class="eyebrow">Site information</p>
+              <h1 id="privacyTitle" tabindex="-1">Privacy and data</h1>
+              <p class="lede">The course keeps learning progress in your browser and does not send analytics. The website is hosted by GitHub Pages, whose infrastructure has its own data collection and privacy terms.</p>
+              <p class="policy-review">Last reviewed: 31 August 2026</p>
+            </header>
+
+            <div class="site-info-content">
+              <section>
+                <h2>What this course stores</h2>
+                <p>The course uses browser <code>localStorage</code>, which is storage attached to this site in your browser. It stores your theme, selected learning lens, exact resume position, completed modules, current quiz choices, numeric quiz results, and a bounded history of attempt counts and timestamps.</p>
+                <p>This information remains on this device and browser profile. The course code has no account system or server endpoint that receives it. Changing browsers, clearing site data, using private browsing, or moving between the local and GitHub Pages addresses can make that history unavailable.</p>
+              </section>
+
+              <section>
+                <h2>What the course code does not collect</h2>
+                <p>The course code does not request your name, email address, identity, payment information, learner prompts, or private files. It does not include advertising, analytics, telemetry, tracking pixels, remote fonts, or third-party runtime content requests. It does not set its own cookies.</p>
+                <p>The course can be installed for offline reading: a service worker caches the course files in this browser and never requests anything else. An organization that deploys the course inside its own learning-management system may enable the optional SCORM or xAPI adapter; those adapters send only module identifiers, aggregate scores, attempt numbers, and timestamps to that organization’s system, are switched off on this public site, and cannot be enabled by anything on this page.</p>
+                <p>The repository maintainers do not receive the progress stored in your browser. Browser extensions, network administrators, operating-system software, and services you choose to open are outside this course code and may operate under different policies.</p>
+              </section>
+
+              <section class="hosting-privacy-boundary">
+                <h2>GitHub Pages hosting</h2>
+                <p>This public site is served from a <code>github.io</code> address by GitHub Pages. GitHub states that a Pages visitor’s Internet Protocol (IP) address is logged and stored for security purposes whether or not the visitor is signed into GitHub. GitHub may also process service and website usage information under its own privacy statement and may use listed subprocessors.</p>
+                <p>The course maintainers do not control GitHub’s infrastructure logs, exact retention, security processing, cookies, or subprocessors. Review the current <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">GitHub Pages data-collection notice <span aria-hidden="true">↗</span></a>, <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">GitHub General Privacy Statement <span aria-hidden="true">↗</span></a>, and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-subprocessors" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">GitHub’s subprocessor list <span aria-hidden="true">↗</span></a>.</p>
+              </section>
+
+              <section>
+                <h2>External links and your choices</h2>
+                <p>Optional research links are not loaded until you activate them. Opening GitHub, a model provider, documentation, or another resource sends a normal web request to that service, and its privacy, cookie, account, retention, and accessibility policies apply.</p>
+                <ul>
+                  <li>Use <strong>Clear course history</strong> to remove course progress, quiz choices, results, attempt history, and the resume position while retaining theme and learning-lens preferences.</li>
+                  <li>Use your browser’s site-data controls to remove all local course preferences.</li>
+                  <li>Clone the repository and run it on loopback if you prefer not to use GitHub Pages; your browser will still make local requests to the teaching server.</li>
+                  <li>Do not post personal data, credentials, or private security reports in a public GitHub issue.</li>
+                </ul>
+              </section>
+
+              <aside class="privacy-summary" aria-label="Privacy summary">
+                <strong>In short</strong>
+                <p>The course itself keeps only local learning state and sends no analytics. Visiting the hosted site still exposes ordinary request information to GitHub Pages and the service providers GitHub uses. Opening an external link exposes a separate request to that site.</p>
+              </aside>
+            </div>
+          </section>
+
+          <section class="site-info-view" id="skillsView" aria-labelledby="skillsTitle" hidden>
+            <header class="site-info-header">
+              <a class="breadcrumb" href="#/">← Course home</a>
+              <p class="eyebrow">Use the repository</p>
+              <h1 id="skillsTitle" tabindex="-1">Agent skills and custom quizzes</h1>
+              <p class="lede">Clone the repository to reuse its course-aware instructions for editing, learner audits, browser validation, and custom quiz generation.</p>
+            </header>
+
+            <div class="site-info-content">
+              <section>
+                <h2>Clone once, keep one source of truth</h2>
+                <pre class="info-command"><code>git clone https://github.com/tdj-oc/ai-curriculum.git
+cd ai-curriculum</code></pre>
+                <p>The canonical skills live in <code>.claude/skills/</code>. In a normal clone, <code>.agents/skills</code> points to the same directory so supported agent harnesses can discover one set of instructions. If your harness does not discover repository-local <code>SKILL.md</code> files automatically, point it to that directory according to the harness’s documentation.</p>
+              </section>
+
+              <section>
+                <h2>Included skills</h2>
+                <dl class="skill-list">
+                  <div><dt><a href="https://github.com/tdj-oc/ai-curriculum/tree/main/.claude/skills/manage-ai-curriculum" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">manage-ai-curriculum <span aria-hidden="true">↗</span></a></dt><dd>Edit lessons, interactions, package policy, and releases while preserving prerequisite order, accessibility, and safe publishing boundaries.</dd></div>
+                  <div><dt><a href="https://github.com/tdj-oc/ai-curriculum/tree/main/.claude/skills/audit-ai-curriculum-personas" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">audit-ai-curriculum-personas <span aria-hidden="true">↗</span></a></dt><dd>Search the complete course through learner and professional perspectives, then inspect full lessons instead of treating search snippets as proof.</dd></div>
+                  <div><dt><a href="https://github.com/tdj-oc/ai-curriculum/tree/main/.claude/skills/validate-ai-curriculum-browser" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">validate-ai-curriculum-browser <span aria-hidden="true">↗</span></a></dt><dd>Verify desktop, 320 px mobile, keyboard, reduced-motion, storage, and browser behavior without silently adding packages or browsers.</dd></div>
+                  <div><dt><a href="https://github.com/tdj-oc/ai-curriculum/tree/main/.claude/skills/create-ai-curriculum-quizzes" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">create-ai-curriculum-quizzes <span aria-hidden="true">↗</span></a></dt><dd>Generate custom practice questions grounded in canonical modules and sections. It uses the persona audit skill for discovery and the management/browser skills only when a user explicitly asks to integrate questions into the site.</dd></div>
+                </dl>
+              </section>
+
+              <section>
+                <h2>Create a custom quiz</h2>
+                <p>In a skill-aware coding agent, start with a request such as:</p>
+                <blockquote class="skill-prompt"><code>Use $create-ai-curriculum-quizzes to make a 12-question first-time-learner quiz on numerical formats. Mix practical calculations and misconceptions, keep the answers separate, and cite each module and lesson route.</code></blockquote>
+                <p>The skill reads the requested primer and lessons, uses the repository’s persona search to find evidence, and can return Markdown or JSON. It does not execute lesson commands, send course data to a hosted model provider, modify the canonical quizzes, or collect results unless you separately ask and authorize that work.</p>
+              </section>
+
+              <section>
+                <h2>Improve the course</h2>
+                <p>Read the <a href="https://github.com/tdj-oc/ai-curriculum/blob/main/CONTRIBUTING.md" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">contribution guidelines <span aria-hidden="true">↗</span></a> before proposing substantive lessons, practicals, hardware evidence, security corrections, or new harness coverage. The <a href="https://github.com/tdj-oc/ai-curriculum" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">GitHub repository <span aria-hidden="true">↗</span></a> contains the course, tests, skills, agent files, and publishing workflow.</p>
+              </section>
+
+              <aside class="privacy-summary" aria-label="Generated quiz limitation">
+                <strong>Generated practice still needs review</strong>
+                <p>A generated question or answer can be incomplete or wrong. Verify it against the cited canonical lesson and worked data before using it for assessment, hiring, certification, safety, medical, legal, or financial decisions.</p>
+              </aside>
+            </div>
+          </section>
+
+          <article class="module-view" id="moduleView" hidden>
             <div id="moduleContent"></div>
             <footer class="module-footer" aria-label="Lesson navigation">
               <button class="btn ghost" id="prevModule" type="button" aria-keyshortcuts="Alt+Shift+ArrowLeft">← Previous lesson</button>
@@ -150,6 +255,38 @@
             </footer>
           </article>
         </main>
+
+          <section class="site-info-view" id="glossaryView" aria-labelledby="glossaryTitle" hidden>
+            <header class="site-info-header">
+              <a class="breadcrumb" href="#/">← Course home</a>
+              <p class="eyebrow">Every defined term</p>
+              <h1 id="glossaryTitle" tabindex="-1">Glossary</h1>
+              <p class="lede">Every term from the module primers in one alphabetical list, each linked to the primer where it is first taught.</p>
+            </header>
+            <div class="site-info-content glossary-content">
+              <div class="glossary-controls">
+                <label for="glossaryFilter">Filter terms</label>
+                <input id="glossaryFilter" type="search" autocomplete="off" spellcheck="false" placeholder="Type part of a term or meaning">
+                <p id="glossaryCount" role="status" aria-live="polite"></p>
+              </div>
+              <div id="glossaryContent"></div>
+            </div>
+          </section>
+
+        <footer class="site-footer" id="siteFooter">
+          <div>
+            <a class="site-footer-brand" href="#/">AI Curriculum</a>
+            <p>Course progress stays in this browser. The course sends no analytics; GitHub Pages hosting has its own data collection.</p>
+          </div>
+          <nav aria-label="Repository and site links">
+            <a href="#/privacy">Privacy</a>
+            <a href="#/skills">Skills &amp; custom quizzes</a>
+            <a href="#/glossary">Glossary</a>
+            <a href="#/print">Print the course</a>
+            <a href="https://github.com/tdj-oc/ai-curriculum" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">GitHub <span aria-hidden="true">↗</span></a>
+            <a href="https://github.com/tdj-oc/ai-curriculum/blob/main/CONTRIBUTING.md" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">Contribute <span aria-hidden="true">↗</span></a>
+          </nav>
+        </footer>
       </div>
     </div>
 
@@ -170,16 +307,18 @@
     </div>
 
     <noscript><div class="noscript">This interactive course needs JavaScript enabled. Its content and progress remain entirely local to your browser.</div></noscript>
-    <script src="persona-data.js"></script>
-    <script src="course-data.js"></script>
-    <script src="course-data-practical.js"></script>
-    <script src="course-data-advanced.js"></script>
-    <script src="course-data-hosting-labs.js"></script>
-    <script src="course-data-hardware-practicals.js"></script>
-    <script src="course-data-primers.js"></script>
-    <script src="course-data-math-notes.js"></script>
-    <script src="course-data-flow-examples.js"></script>
-    <script src="course-data-resources.js"></script>
-    <script src="app.js"></script>
+    <script src="persona-data.js" defer></script>
+    <script src="course-data.js" defer></script>
+    <script src="course-data-practical.js" defer></script>
+    <script src="course-data-advanced.js" defer></script>
+    <script src="course-data-hosting-labs.js" defer></script>
+    <script src="course-data-hardware-practicals.js" defer></script>
+    <script src="course-data-primers.js" defer></script>
+    <script src="course-data-math-notes.js" defer></script>
+    <script src="course-data-flow-examples.js" defer></script>
+    <script src="course-data-resources.js" defer></script>
+    <script src="course-data-quiz-bank.js" defer></script>
+    <script src="app.js" defer></script>
+    <script src="lms-adapters.js" defer></script>
   </body>
 </html>

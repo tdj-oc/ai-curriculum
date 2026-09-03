@@ -1,0 +1,4 @@
+[
+  { "id": "json-two-fields", "prompt": "Return only: {\"sessions\":3,\"totalMinutes\":75}", "expect": { "type": "json", "keys": ["sessions", "totalMinutes"] } },
+  { "id": "exact-string", "prompt": "Return the exact string dual-gpu-ready.", "expect": { "type": "contains", "value": "dual-gpu-ready" } }
+]

@@ -35,11 +35,15 @@ jobs:
       - name: Stage public files only
         run: |
           install -d _site
-          install -m 0644 index.html styles.css favicon.svg app.js persona-data.js course-data*.js _site/
+          install -m 0644 index.html styles.css favicon.svg manifest.webmanifest sw.js app.js lms-adapters.js persona-data.js course-data*.js _site/
           install -m 0644 /dev/null _site/.nojekyll
+          install -d _site/exercises/eval-skeleton
+          install -m 0644 exercises/GUIDE.md exercises/serve.sh exercises/compose.yaml exercises/litellm_config.yaml _site/exercises/
+          install -m 0644 exercises/eval-skeleton/cases.json exercises/eval-skeleton/run-eval.mjs _site/exercises/eval-skeleton/
           test -f _site/index.html
           test -f _site/persona-data.js
           test -f _site/course-data-resources.js
+          test -f _site/course-data-quiz-bank.js
 
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5

@@ -91,9 +91,9 @@
 
   var limitsIndex = serving.sections.findIndex(function (section) { return section.id === 'limits'; });
   serving.sections.splice(limitsIndex + 1, 0, {
-    id: 'litellm-openrouter-lab',
+    id: 'litellm-openrouter-lab', reviewedAt: '2026-08-31',
     title: 'Lab A: route one safe local request and one explicitly hosted request',
-    body: '<p><strong>LiteLLM</strong> can run as an AI gateway that exposes a common client-facing API and maps approved model aliases to backend deployments. <strong>OpenRouter</strong> is a hosted routing service that provides access to models run by multiple providers. In this lab, <code>local-general</code> is an alias for an Ollama model on this machine; <code>hosted-approved</code> is an alias for one OpenRouter model whose current identifier, price, context, reasoning support, provider policy, and license you have reviewed. An <strong>alias</strong> is a stable application-facing name; it lets an operator change the reviewed backend without teaching every client a provider-specific identifier.</p><p>Prerequisites are Docker, an already running loopback Ollama service from Module 18, one reviewed Ollama tag, and a long random LiteLLM master key beginning with <code>sk-</code>. The hosted route is optional and requires an OpenRouter key plus permission to send the chosen synthetic data off the machine. If you are running local-only, remove the entire <code>hosted-approved</code> entry from the configuration and skip the hosted and reasoning-capability commands. Use Bash, zsh, or Windows Subsystem for Linux for these commands. In PowerShell or another shell, use its environment-variable syntax and a secret prompt rather than placing secrets in command history. The example uses a placeholder image tag or digest on purpose: inspect the current release notes and image provenance, then pin the exact reviewed value.</p>' +
+    body: '<p><strong>LiteLLM</strong> can run as an AI gateway that exposes a common client-facing API and maps approved model aliases to backend deployments. <strong>OpenRouter</strong> is a hosted routing service that provides access to models run by multiple providers. In this lab, <code>local-general</code> is an alias for an Ollama model on this machine; <code>hosted-approved</code> is an alias for one OpenRouter model whose current identifier, price, context, reasoning support, provider policy, and license you have reviewed. An <strong>alias</strong> is a stable application-facing name; it lets an operator change the reviewed backend without teaching every client a provider-specific identifier.</p><p>Prerequisites are Docker, an already running loopback Ollama service from Module 18, one reviewed Ollama tag, and a long random LiteLLM master key beginning with <code>sk-</code>. The hosted route is optional and requires an OpenRouter key plus permission to send the chosen synthetic data off the machine. Every request on the hosted route leaves the local machine and changes the data boundary, provider policy, latency, and cost even when the client-facing alias looks stable. If you are running local-only, remove the entire <code>hosted-approved</code> entry from the configuration and skip the hosted and reasoning-capability commands. Use Bash, zsh, or Windows Subsystem for Linux for these commands. In PowerShell or another shell, use its environment-variable syntax and a secret prompt rather than placing secrets in command history. The example uses a placeholder image tag or digest on purpose: inspect the current release notes and image provenance, then pin the exact reviewed value.</p>' +
       codeBlock('litellm_config.yaml — replace both model placeholders before starting', [
         'model_list:',
         '  - model_name: local-general',
@@ -134,7 +134,16 @@
         '',
         'curl --fail --silent --show-error http://127.0.0.1:4000/health/readiness'
       ].join('\n')) +
-      '<p>A successful readiness response proves that the proxy process is accepting requests; it does not prove that both models, authentication rules, budgets, or privacy controls are correct. If startup fails, inspect <code>docker logs litellm-gateway-lab</code> for a bad YAML indentation, missing environment variable, unsupported provider name, or inability to reach Ollama. On Linux, <code>--add-host</code> creates the container-to-host name used above; Docker Desktop normally provides it too. The short curl examples expand an authorization header for the process they start. On a shared host, use a reviewed secret-aware client or protected curl configuration and restrict process inspection; never paste a key into a command, screenshot, ticket, or chat.</p>' +
+      '<p>A successful readiness response proves that the proxy process is accepting requests; it does not prove that both models, authentication rules, budgets, or privacy controls are correct. If startup fails, inspect <code>docker logs litellm-gateway-lab</code> for a bad YAML indentation, missing environment variable, unsupported provider name, or inability to reach Ollama. On Linux, <code>--add-host</code> creates the container-to-host name used above; Docker Desktop normally provides it too. <strong>Linux bind check:</strong> on native Linux, <code>host-gateway</code> resolves to the Docker bridge address (often <code>172.17.0.1</code>), and an Ollama service bound only to <code>127.0.0.1</code> is unreachable from there, so the local route fails with a connection error. Do not solve this with <code>OLLAMA_HOST=0.0.0.0</code>, which exposes Ollama on every network interface. Bind Ollama to the bridge address for this lab, point local clients at the same address, and confirm the listeners afterwards.</p>' +
+      codeBlock('Linux only: make Ollama reachable from the container without exposing it to the network', [
+        "docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}'   # prints the bridge address, for example 172.17.0.1",
+        'OLLAMA_HOST=172.17.0.1:11434 ollama serve   # use the address printed above; stop any loopback-only instance first',
+        'ss -ltnp | grep 11434',
+        '# Expected: one listener on 172.17.0.1:11434 and none on 0.0.0.0 or a public interface.',
+        '# Local clients now need the same address, for example: OLLAMA_HOST=172.17.0.1:11434 ollama list',
+        '# Failure mode: "connection refused" from the gateway means Ollama is still bound to 127.0.0.1 only.'
+      ].join('\n')) +
+      '<p>The short curl examples expand an authorization header for the process they start. On a shared host, use a reviewed secret-aware client or protected curl configuration and restrict process inspection; never paste a key into a command, screenshot, ticket, or chat.</p>' +
       codeBlock('Send synthetic arithmetic to the local alias', [
         'curl --fail-with-body --silent --show-error \\',
         '  http://127.0.0.1:4000/v1/chat/completions \\',
@@ -167,7 +176,7 @@
       body: 'Never hide a hosted fallback behind an alias classified as local-only. Check both OpenRouter and the selected provider endpoint policies, disable unapproved data collection or fallbacks, set provider spend limits, and use synthetic data until retention and logging behavior has been reviewed.'
     }
   }, {
-    id: 'gateway-cache-lab',
+    id: 'gateway-cache-lab', reviewedAt: '2026-08-31',
     title: 'Lab B: observe a cache miss, a hit, and a required bypass',
     body: '<p>The gateway configuration enables an <strong>exact response cache</strong> but leaves it off by default. A <strong>cache key</strong> identifies reusable work; this lab’s gateway hashes request data, while <code>namespace</code> adds an operator-chosen separation label. A <strong>time to live (TTL)</strong> is the maximum time an entry should remain reusable. Do not place a secret or raw personal identifier in a namespace. For a multi-tenant service, the trusted gateway—not an untrusted client—must derive tenant and policy scope so one caller cannot choose another tenant’s namespace.</p>' +
       codeBlock('Run this same synthetic request twice and retain response headers', [
@@ -205,7 +214,7 @@
       body: 'Meaning-similar is not permission-equivalent or state-equivalent. Multi-turn and tool-using requests differ by small but important deltas; a semantic cache can replay a stale tool call or answer. Start with exact matching, opt in only for synthetic stable data, and include tenant, policy version, model, parameters, tools, and relevant state in the trusted cache boundary.'
     }
   }, {
-    id: 'reasoning-levels-lab',
+    id: 'reasoning-levels-lab', reviewedAt: '2026-08-31',
     title: 'Lab C: choose a reasoning level with evidence',
     body: '<p>Reasoning controls are model-specific. OpenRouter’s current model catalogue can report <code>supported_efforts</code>, a default, whether reasoning is mandatory, and whether a direct token budget is supported. OpenRouter’s native request shape places the level at <code>reasoning.effort</code>; the normalized Chat Completions request below uses <code>reasoning_effort</code> at the LiteLLM boundary. OpenAI’s Responses API also uses <code>reasoning.effort</code>, but accepted values vary by model family and release. LiteLLM can normalize common parameters, yet provider adapters and versions can differ. Therefore the safe sequence is capability discovery → validated request → translation verification → response/usage inspection → task evaluation. If the chosen model or pinned gateway cannot prove the setting was applied, mark the run unsupported rather than comparing imaginary levels.</p>' +
       codeBlock('Discover the hosted model capabilities before showing a selector', [
@@ -239,7 +248,7 @@
       body: 'A difficult architecture review may benefit from more reasoning; “2 + 2” usually does not. More effort can increase latency and token cost, and it does not repair missing facts, ambiguous requirements, unsafe tools, or a bad evaluation.'
     }
   }, {
-    id: 'session-management-lab',
+    id: 'session-management-lab', reviewedAt: '2026-08-31',
     title: 'Lab D: prove where conversation state actually lives',
     body: '<p>A chat-completions request is normally self-contained: the model sees the <code>messages</code> sent in that request. The application’s session store decides which earlier turns, summaries, tool results, and user-approved facts to include next time. A good session record contains an opaque random ID, tenant/user scope, creation and update times, expiry, a monotonic version for concurrent updates, selected model alias, approved reasoning setting, references to retained messages or summaries, cache policy, and deletion state. It must not contain provider API keys or unrestricted tool credentials.</p>' +
       codeBlock('Turn 1: establish a synthetic fact', [
@@ -296,16 +305,17 @@
       ]
     }
   }, {
-    id: 'gateway-security-cleanup',
+    id: 'gateway-security-cleanup', reviewedAt: '2026-08-31',
     title: 'Close the gateway lab and write the production gap list',
     body: '<p>The lab proves one loopback gateway process, one local route, and an optional hosted route. It does not provide production identity, virtual keys, reliable budgets, a shared cache, high availability, transport-layer security, backups, or multi-tenant isolation. LiteLLM’s database-free path uses the master key and does not enforce database-backed per-key budgets; do not mistake a configured number for a tested spending stop. A production gateway needs reviewed virtual-key or identity integration, model-level authorization, provider spending limits, request and token limits, timeouts, audit policy, secret rotation, patched pinned images, protected Redis/database services where required, and fail-closed tests.</p><p>OpenRouter and its downstream provider are separate data-handling touchpoints. Check current account logging, training/data-collection settings, endpoint retention, zero-data-retention eligibility, regional requirements, and fallback provider policies. A local alias must never silently cross that boundary. Cache policy must cover poisoning, stale data, semantic collisions, exact-key fields, tenant separation, encryption, deletion, and the fact that caches intentionally retain data for a period. Session policy must cover fixation, theft, cross-tenant access, concurrent writes, retention, user reset, deletion, and backup expiry. Reasoning policy must cap cost and time and must never treat hidden reasoning as an authorization decision.</p>' +
       codeBlock('Collect minimal evidence, stop, and clear shell secrets', [
         'docker logs --tail 50 litellm-gateway-lab',
-        'docker inspect litellm-gateway-lab',
+        "docker inspect --format '{{json .NetworkSettings.Ports}} {{json .Mounts}}' litellm-gateway-lab",
+        'docker port litellm-gateway-lab',
         'docker stop litellm-gateway-lab',
         'unset LITELLM_MASTER_KEY OPENROUTER_API_KEY'
       ].join('\n')) +
-      '<p><code>--rm</code> removes the stopped lab container. It does not remove Ollama models, the configuration file, shell history, provider-side metadata, or any separate cache/database. The shown config should contain placeholders and environment references rather than secrets; inspect it before retaining it. Revoke a lab provider key if it was exposed, and verify deletion or expiry at every layer that stored data. Production deployments should follow the current ' + officialLink('https://docs.litellm.ai/docs/proxy/prod', 'LiteLLM production checklist') + ', ' + officialLink('https://openrouter.ai/docs/guides/privacy/data-collection', 'OpenRouter data-collection documentation') + ', and ' + officialLink('https://openrouter.ai/docs/guides/features/zdr', 'OpenRouter zero-data-retention controls') + ' rather than copying this single-container topology.</p>',
+      '<p>A bare <code>docker inspect</code> would print the container’s environment block, including both secret keys, into the evidence you are about to share; the <code>--format</code> filter limits the record to published ports and mounts. <code>--rm</code> removes the stopped lab container. It does not remove Ollama models, the configuration file, shell history, provider-side metadata, or any separate cache/database. The shown config should contain placeholders and environment references rather than secrets; inspect it before retaining it. Revoke a lab provider key if it was exposed, and verify deletion or expiry at every layer that stored data. Production deployments should follow the current ' + officialLink('https://docs.litellm.ai/docs/proxy/prod', 'LiteLLM production checklist') + ', ' + officialLink('https://openrouter.ai/docs/guides/privacy/data-collection', 'OpenRouter data-collection documentation') + ', and ' + officialLink('https://openrouter.ai/docs/guides/features/zdr', 'OpenRouter zero-data-retention controls') + ' rather than copying this single-container topology.</p>',
     callout: {
       type: 'warning',
       title: 'Lab success is not production readiness',
@@ -336,25 +346,25 @@
 
   serving.quiz.push(
     {
-      question: 'What does a session identifier prove to a stateless chat-completions model?',
+      id: 'session-identifier-prove-stateless-chat', question: 'What does a session identifier prove to a stateless chat-completions model?',
       options: ['Nothing about omitted conversation history', 'That every earlier message was loaded', 'That the provider retained no data', 'That the response was cached'],
       answer: 0,
       explanation: 'The application must resend or summarize relevant state; a session identifier can group or route requests without supplying omitted messages.'
     },
     {
-      question: 'Which cache is most likely to replay a stale agent turn from a merely similar conversation?',
+      id: 'cache-most-likely-replay-stale', question: 'Which cache is most likely to replay a stale agent turn from a merely similar conversation?',
       options: ['A semantic response cache', 'The active-sequence KV cache', 'A CPU instruction cache', 'A model weight file'],
       answer: 0,
       explanation: 'Semantic similarity does not prove that tools, permissions, facts, or conversation state are equivalent.'
     },
     {
-      question: 'When should a higher reasoning-effort level become the default?',
+      id: 'should-higher-reasoning-effort-level', question: 'When should a higher reasoning-effort level become the default?',
       options: ['When repeatable evaluation shows a worthwhile quality gain', 'Whenever the level name sounds stronger', 'For every arithmetic request', 'When output should contain more paragraphs'],
       answer: 0,
       explanation: 'Effort trades latency and tokens for potentially better reasoning; model support and task outcomes must be measured.'
     },
     {
-      question: 'Why must a local-to-OpenRouter fallback be explicit?',
+      id: 'must-local-openrouter-fallback-explicit', question: 'Why must a local-to-OpenRouter fallback be explicit?',
       options: ['It sends data beyond the local machine and may change cost and policy', 'It makes JSON invalid', 'It disables all authentication', 'It removes the context window'],
       answer: 0,
       explanation: 'A hosted route changes the data boundary, provider policy, latency, and cost even when the client-facing alias looks stable.'
@@ -395,7 +405,7 @@
 
   var requestLifecycleIndex = firstRun.sections.findIndex(function (section) { return section.id === 'conversation'; });
   firstRun.sections.splice(requestLifecycleIndex + 1, 0, {
-    id: 'ollama-hosting-lab',
+    id: 'ollama-hosting-lab', reviewedAt: '2026-08-31',
     title: 'Lab A: run Ollama, then inspect real request and response data',
     body: '<p><strong>Ollama</strong> combines a model manager, a runtime, a command-line interface, and a local HTTP API. A <strong>model tag</strong> names a model build in Ollama’s library. Pulling downloads bytes; running loads a supported model and starts an interactive conversation. The list and process commands let you distinguish “downloaded on disk” from “currently loaded in memory.” Use a small instruct model whose license and memory needs you have reviewed.</p><p>An official desktop installation normally starts the Ollama server for you. If your installation does not manage a background service, run <code>ollama serve</code> in a dedicated terminal and leave that process running, then enter the commands below in a second terminal. Do not start a second server if port 11434 is already owned by the expected Ollama process.</p>' +
       codeBlock('Native Ollama: replace <model-tag> before running', [
@@ -434,7 +444,7 @@
 
   var ollamaIndex = firstRun.sections.findIndex(function (section) { return section.id === 'ollama-hosting-lab'; });
   firstRun.sections.splice(ollamaIndex + 1, 0, {
-    id: 'llama-cpp-hosting-lab',
+    id: 'llama-cpp-hosting-lab', reviewedAt: '2026-08-31',
     title: 'Lab B: serve one GGUF with llama.cpp natively or in Docker',
     body: '<p><strong>llama.cpp</strong> is a portable model runtime. <strong>GGUF</strong> is a model-file container commonly used in its ecosystem; the file still needs the correct architecture, tokenizer metadata, chat template, and a supported quantization. <code>llama-server</code> is the long-running HTTP server program. The <code>-m</code> flag selects a model path, <code>-c 4096</code> sets a 4,096-token context limit for this example, and binding to <code>127.0.0.1</code> keeps the native server local to the machine.</p>' +
       codeBlock('Native llama.cpp server: replace the model filename', [
@@ -480,7 +490,7 @@
 
   var llamaIndex = firstRun.sections.findIndex(function (section) { return section.id === 'llama-cpp-hosting-lab'; });
   firstRun.sections.splice(llamaIndex + 1, 0, {
-    id: 'open-webui-compose-lab',
+    id: 'open-webui-compose-lab', reviewedAt: '2026-08-31',
     title: 'Lab C: connect Open WebUI to Ollama with Docker Compose',
     body: '<p><strong>Open WebUI</strong> is the browser-facing chat and account application; it is not the model runtime. A <strong>Docker image</strong> is a versioned package. A running instance is a <strong>container</strong>. A <strong>named volume</strong> keeps data after a container is replaced. A <strong>Compose file</strong> describes related services. Compose creates a private network where the service name <code>ollama</code> acts like a hostname, so Open WebUI can use <code>http://ollama:11434</code> without exposing Ollama to the internet.</p><p>This file deliberately contains two placeholders. Replace each image placeholder with a release tag or immutable digest from the official registry. The <code>WEBUI_SECRET_KEY</code> expression makes Compose stop with an error unless the environment variable exists. Authentication remains enabled. The UI and Ollama API are both published only on IPv4 loopback for local inspection.</p>' +
       codeBlock('compose.yaml: two services, two persistent volumes, loopback-only ports', [
@@ -492,6 +502,14 @@
         '      - "127.0.0.1:11434:11434"',
         '    volumes:',
         '      - ollama-models:/root/.ollama',
+        '    # Delete this deploy block on a machine without an NVIDIA GPU and the NVIDIA Container Toolkit.',
+        '    deploy:',
+        '      resources:',
+        '        reservations:',
+        '          devices:',
+        '            - driver: nvidia',
+        '              count: all',
+        '              capabilities: [gpu]',
         '',
         '  open-webui:',
         '    image: ghcr.io/open-webui/open-webui:<pinned-version-or-digest>',
@@ -511,6 +529,7 @@
         '  ollama-models:',
         '  open-webui-data:'
       ].join('\n')) +
+      '<p><strong>GPU access is opt-in.</strong> Without the <code>deploy.resources.reservations.devices</code> block, the containerized Ollama runs on the CPU only and the tokens-per-second figures from your hardware lane collapse; the block needs the NVIDIA Container Toolkit described in Lab D. On Apple silicon, Docker cannot pass the GPU into a Linux container at all: keep the native Ollama from the Mac mini lane running on the host and connect Open WebUI to it instead of the containerized service. <strong>Port check:</strong> if a native Ollama from an earlier lab still listens on <code>127.0.0.1:11434</code>, <code>docker compose up</code> fails with <code>bind: address already in use</code>. Stop it first (<code>sudo systemctl stop ollama</code> where the Linux service is installed, or quit the desktop app), or delete the <code>ollama</code> service from this file and point <code>OLLAMA_BASE_URL</code> at the host as Lab A explains.</p>' +
       '<p><strong>Environment variable</strong> means a named value supplied to a process. Generate the secret into the current shell, not into the Compose file or Git. A shell environment is adequate for this single-user lab, but it is not a production secret manager. First render the resolved configuration to catch missing values and accidental public port bindings; do not paste the rendered output into a ticket because it may contain the secret.</p>' +
       codeBlock('Validate, start, inspect, and stop without deleting volumes', [
         'export WEBUI_SECRET_KEY="$(openssl rand -hex 32)"',
@@ -533,7 +552,7 @@
 
   var webUiIndex = firstRun.sections.findIndex(function (section) { return section.id === 'open-webui-compose-lab'; });
   firstRun.sections.splice(webUiIndex + 1, 0, {
-    id: 'vllm-other-hosting-paths',
+    id: 'vllm-other-hosting-paths', reviewedAt: '2026-08-31',
     title: 'Lab D: recognize when vLLM or another hosting path fits',
     body: '<p><strong>vLLM</strong> is aimed at throughput-oriented GPU serving. It exposes OpenAI-compatible HTTP endpoints. Its scheduler can use <strong>continuous batching</strong>: between generation steps, finished requests leave a batch and waiting requests can join, which helps keep a GPU busy when clients have different prompt and answer lengths. That makes it a different starting point from a CPU-first llama.cpp run or a convenience-first Ollama desktop workflow. The following Docker shape assumes a working NVIDIA driver and <strong>NVIDIA Container Toolkit</strong>, the helper software that lets Docker grant a container controlled access to an NVIDIA GPU. It uses a public model so no download token needs to be placed in the example. Replace both placeholders after checking the model license, required memory, supported architecture, and a current vLLM release.</p>' +
       codeBlock('vLLM GPU server: local port and deliberately pinned placeholders', [
@@ -541,10 +560,11 @@
         '  --gpus all \\',
         '  --ipc=host \\',
         '  -p 127.0.0.1:8000:8000 \\',
+        '  -v ~/.cache/huggingface:/root/.cache/huggingface \\',
         '  vllm/vllm-openai:<pinned-version-or-digest> \\',
         '  --model <public-model-id>'
       ].join('\n')) +
-      '<p><code>--gpus all</code> grants access to all detected GPUs; narrow device access when the deployment does not need them all. <strong>Inter-process communication (IPC)</strong> is operating-system support for processes that exchange shared data. <code>--ipc=host</code> shares the host’s IPC namespace and weakens isolation, so understand why the current vLLM deployment guide uses it before copying this pattern into a multi-tenant host. Current vLLM images run as root by default for compatibility but document a built-in user with numeric user ID 2000. Move to that non-root path only after making cache mounts writable to the documented user; never solve permission errors with world-writable directories.</p>' +
+      '<p>The cache mount keeps downloaded weights on the host, so <code>--rm</code> does not discard several gigabytes on every restart; without it each run downloads the model again. <code>--gpus all</code> grants access to all detected GPUs; narrow device access when the deployment does not need them all. <strong>Inter-process communication (IPC)</strong> is operating-system support for processes that exchange shared data. <code>--ipc=host</code> shares the host’s IPC namespace and weakens isolation, so understand why the current vLLM deployment guide uses it before copying this pattern into a multi-tenant host. Current vLLM images run as root by default for compatibility but document a built-in user with numeric user ID 2000. Move to that non-root path only after making cache mounts writable to the documented user; never solve permission errors with world-writable directories.</p>' +
       codeBlock('Call the compatible chat endpoint with visible test data', [
         'curl --fail-with-body --silent --show-error http://127.0.0.1:8000/v1/chat/completions \\',
         '  -H "Content-Type: application/json" \\',
@@ -580,7 +600,7 @@
 
   var operationsAnchorIndex = firstRun.sections.findIndex(function (section) { return section.id === 'vllm-other-hosting-paths'; });
   firstRun.sections.splice(operationsAnchorIndex + 1, 0, {
-    id: 'hosting-operations-checklist',
+    id: 'hosting-operations-checklist', reviewedAt: '2026-08-31',
     title: 'Operate the lab: prove what is listening, limit it, and recover cleanly',
     body: '<p>A successful browser page proves only that one process answered. Operate each layer separately. Record the exact image or binary version, model revision and digest, command or Compose file, host hardware, port binding, and test request. Check health before generation, bound request bytes and output tokens, set timeouts, propagate cancellation, limit concurrency, and inspect memory. Logs should contain request IDs, timing, status, and model identity—not full sensitive prompts, authorization headers, secret environment values, or private reasoning traces.</p>' +
       codeBlock('Non-destructive inspection commands', [

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Start llama-server for one reviewed GGUF with loopback-only binding.
+# Usage: MODEL=./models/<file>.gguf CTX=8192 NGL=all PORT=8080 ./serve.sh
+# Dual-GPU lane: DEVICES=CUDA0,CUDA1 SPLIT="--split-mode layer --tensor-split 1,1" ./serve.sh
+set -euo pipefail
+MODEL="${MODEL:?set MODEL to the reviewed GGUF path}"
+CTX="${CTX:-8192}"
+NGL="${NGL:-all}"
+PORT="${PORT:-8080}"
+HOST="${HOST:-127.0.0.1}"
+DEVICES="${DEVICES:-}"
+SPLIT="${SPLIT:-}"
+LLAMA_SERVER="${LLAMA_SERVER:-./llama-server}"
+if [ "$HOST" != "127.0.0.1" ]; then echo "Refusing to bind to $HOST: this learning server is loopback-only." >&2; exit 2; fi
+[ -f "$MODEL" ] || { echo "Model file not found: $MODEL (download and verify it first)" >&2; exit 2; }
+set -- --model "$MODEL" --ctx-size "$CTX" --n-gpu-layers "$NGL" --host "$HOST" --port "$PORT"
+[ -n "$DEVICES" ] && set -- "$@" --device "$DEVICES"
+# shellcheck disable=SC2086
+exec "$LLAMA_SERVER" "$@" $SPLIT

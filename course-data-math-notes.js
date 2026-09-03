@@ -252,7 +252,7 @@
         ['log', 'Natural logarithm; stable software computes this log-sum-exp without creating enormous intermediate values.'],
         ['j versus y', 'j visits every candidate; y identifies the one correct candidate.']
       ],
-      example: 'For logits [2,1,0] and target y=dog at index 1: L=−1+log(e²+e¹+e⁰)≈−1+2.4076=1.4076 nats.'
+      example: 'For logits [2,1,0] and target y=dog at index 1: L=−1+log(e²+e¹+e⁰)≈−1+2.4076=1.4076 nats. A nat is the information unit of the natural logarithm; 1 nat ≈ 1.443 bits, so this loss is about 2.03 bits.'
     },
     'rag-ingestion-grounded-answer/embeddings/Cosine': {
       read: 'Similarity s of query q and document d equals their dot product divided by the product of their L-two lengths.',

@@ -1,0 +1,16 @@
+# LiteLLM gateway: one local alias and one optional hosted alias. Remove hosted-approved for a local-only run.
+model_list:
+  - model_name: local-general
+    litellm_params:
+      model: ollama_chat/<reviewed-ollama-model-tag>
+      api_base: http://host.docker.internal:11434   # Linux: see the lab's bridge-address note
+  - model_name: hosted-approved
+    litellm_params:
+      model: openrouter/<reviewed-provider-and-model-id>
+      api_key: os.environ/OPENROUTER_API_KEY
+
+litellm_settings:
+  cache: true
+  cache_params:
+    type: local
+    mode: default_off

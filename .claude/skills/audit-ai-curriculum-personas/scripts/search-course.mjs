@@ -5,19 +5,7 @@ import path from 'node:path';
 import process from 'node:process';
 import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-
-const courseFiles = [
-  'course-data.js',
-  'course-data-practical.js',
-  'course-data-advanced.js',
-  'course-data-hosting-labs.js',
-  'course-data-hardware-practicals.js',
-  'course-data-primers.js',
-  'course-data-math-notes.js',
-  'course-data-flow-examples.js',
-  'course-data-resources.js'
-];
-const personaFile = 'persona-data.js';
+import { courseFiles, personaFile, findRepositoryRoot, loadCourse } from '../../../../scripts/lib/load-course.mjs';
 
 function usage() {
   return [
@@ -52,25 +40,6 @@ function parseArgs(argv, catalog) {
     throw new Error('Unknown persona: ' + options.persona + '. Use --list-personas.');
   }
   return options;
-}
-
-function findRepositoryRoot(start) {
-  let current = path.resolve(start);
-  while (true) {
-    if (courseFiles.every((filename) => fs.existsSync(path.join(current, filename)))) return current;
-    const parent = path.dirname(current);
-    if (parent === current) throw new Error('Could not find the AI Curriculum repository root.');
-    current = parent;
-  }
-}
-
-function loadCourse(root) {
-  const sandbox = { window: {} };
-  for (const filename of courseFiles) {
-    const source = fs.readFileSync(path.join(root, filename), 'utf8');
-    vm.runInNewContext(source, sandbox, { filename });
-  }
-  return sandbox.window.LOCAL_AI_COURSE;
 }
 
 function loadPersonaCatalog(root) {

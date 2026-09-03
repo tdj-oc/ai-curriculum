@@ -11,6 +11,7 @@ Maintain a dependency-free, interactive course that teaches local and agentic AI
 - Use the `manage-ai-curriculum` skill for implementation and release work.
 - Use the `audit-ai-curriculum-personas` skill when reviewing discoverability or teaching quality from different learner perspectives.
 - Use the `validate-ai-curriculum-browser` skill for real-browser, keyboard, mobile, reduced-motion, storage, or compatibility verification.
+- Use the `create-ai-curriculum-quizzes` skill when producing custom practice material from canonical lessons; use `manage-ai-curriculum` as well only if the user asks to integrate those questions into the site.
 - The canonical skills live in `.claude/skills`. `.agents/skills` is a repository symlink to the same directory so Codex and Claude use one source of truth.
 
 ## Teaching contract
@@ -40,7 +41,8 @@ The browser loads curriculum extensions in this exact order:
 8. `course-data-math-notes.js`
 9. `course-data-flow-examples.js`
 10. `course-data-resources.js`
-11. `app.js`
+11. `course-data-quiz-bank.js`
+12. `app.js`
 
 The extension files mutate `window.LOCAL_AI_COURSE`. Preserve this order in `index.html`, tests, and any tool that loads the course. Every module begins with a `primer` section, contains at least one explicit practical example, has three or more useful quiz questions, and ends with plain-language takeaways.
 

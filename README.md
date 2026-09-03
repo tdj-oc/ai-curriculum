@@ -1,6 +1,6 @@
 # AI Curriculum
 
-A dependency-free, 25-module interactive course with about 39 hours 50 minutes of guided study that explains local model inference from first principles through production operation. It serves newcomers, students, builders, operators, reviewers, and decision-makers with definitions, practical data, equations read in words, runnable workflows, and honest trade-offs—not just a list of tools.
+A dependency-free, 28-module interactive course with about 39 hours 50 minutes of guided study that explains local model inference from first principles through production operation. It serves newcomers, students, builders, operators, reviewers, and decision-makers with definitions, practical data, equations read in words, runnable workflows, and honest trade-offs—not just a list of tools.
 
 ## Run it
 
@@ -21,7 +21,7 @@ pnpm test
 pnpm check
 ```
 
-The checks validate JavaScript syntax, the curriculum schema, unique navigation IDs, quiz answer bounds, required topic coverage, and the static document hooks used by the interaction layer.
+The checks validate JavaScript syntax, the curriculum schema, unique navigation IDs, the strict quiz-bank standard (ids, answer shapes, per-module counts, objective coverage, and answer-position balance), required topic coverage, and the static document hooks used by the interaction layer.
 
 ## Package supply-chain policy
 
@@ -43,27 +43,32 @@ The project pins pnpm 11.22.0 through `packageManager`. `minimumReleaseAgeStrict
 - `course-data-math-notes.js` — notation primers plus spoken, symbol-level, shape/unit, and worked-example guides for every equation
 - `course-data-flow-examples.js` — concrete input, transformation, output, and interpretation data for every animated diagram step
 - `course-data-resources.js` — curated original papers, standards, official documentation, and established further-learning guides for every module
+- `course-data-quiz-bank.js` — the canonical knowledge-check bank, one machine-graded question set per module
+- `sw.js` and `manifest.webmanifest` — offline cache of the static course files and installable-app metadata
+- `lms-adapters.js` — opt-in SCORM and xAPI reporting, inert unless an LMS or self-hosted configuration enables it
 - `app.js` — persona-aware paths, one-lesson-per-route rendering, previous/next navigation, lesson-level search, exact-step progress, quizzes, diagrams, and calculators
 - `tests/` — dependency-free Node test suite
+- `scripts/` — dependency-free quiz-bank validator and exporters plus the shared course loader used by tests and skills
 - `AGENTS.md` and `CLAUDE.md` — shared project instructions for coding agents
-- `.claude/skills/` — reusable site-management and learner-persona audit workflows; `.agents/skills` points to the same directory in a normal checkout
+- `.claude/skills/` — reusable site-management, learner-audit, browser-validation, and custom-quiz workflows; `.agents/skills` points to the same directory in a normal checkout
 - `.github/workflows/pages.yml` — SHA-pinned, test-gated GitHub Pages packaging and deployment with a public-file allowlist
 
 The curriculum includes prefill/decode math, KV cache, context and recall, quantization, hardware and runtimes, native and Docker hosting with Ollama, llama.cpp, Open WebUI, and vLLM, Hugging Face model acquisition, DeepSeek model families, Pi and can1357/Oh My Pi harness labs, LiteLLM and OpenRouter routing, exact/prompt/semantic caching, model-specific reasoning levels, application session management, LoRA/customization, interaction types, `AGENTS.md`, skills, commands, MCP, prompt injection and agent safety, troubleshooting, evaluation, MoE/multimodal systems, and an end-to-end capstone. Every module begins on its own term-and-acronym primer page, then advances through one lesson per page, a knowledge check, and the next module. Search opens the matching lesson and Continue resumes the exact saved step. Mathematical notation is introduced before use and every formal equation can be expanded into a spoken reading, symbol key, shape/unit check, and numeric example. Flow diagrams autoplay once when scrolled into view, include pause/replay controls, and trace concrete data through input → transformation → output at every block. The numbered static view retains every example result, while reduced-motion mode becomes a manual step-through.
 
-The default is **Full course — no learning lens**, which keeps all 25 modules and complete explanations. A learner can optionally choose one of ten lenses: curious beginner, teenager, university student, professional software engineer, agent builder, local AI operator, ML and systems engineer, product manager, security reviewer, or instructor. Lenses reuse the canonical lessons: they select an ordered path, change emphasis, rank search results, and sometimes provide an expandable foundation recap. They never create a duplicate curriculum or separate progress record, and the full course remains one click away.
+The default is **Full course — no learning lens**, which keeps all 28 modules and complete explanations. A learner can optionally choose one of ten lenses: curious beginner, teenager, university student, professional software engineer, agent builder, local AI operator, ML and systems engineer, product manager, security reviewer, or instructor. Lenses reuse the canonical lessons: they select an ordered path, change emphasis, rank search results, and sometimes provide an expandable foundation recap. They never create a duplicate curriculum or separate progress record, and the full course remains one click away.
 
-Module 18 contains optional hardware lanes for one RTX 5090/5070 Ti/5070, two RTX 3090/3090 Ti cards, or an Apple-silicon Mac mini with substantial unified memory. A learner completes one lane, then all lanes reuse the same Open WebUI connection, local Pi coding-harness exercise, study-log project, security gates, evidence record, and cleanup. The advertised course duration assumes one hardware lane rather than all three.
+Modules 18 to 21 form the first-local-model practical: a bounded setup module, a hardware-lane module with optional lanes for one RTX 5090/5070 Ti/5070, two RTX 3090/3090 Ti cards, or an Apple-silicon Mac mini with substantial unified memory. A learner completes one lane, then all lanes reuse the same Open WebUI connection, local Pi coding-harness exercise, study-log project, security gates, evidence record, and cleanup. The advertised course duration assumes one hardware lane rather than all three.
 
 Progress, current quiz answers, aggregate quiz results, a bounded attempt history, theme, and learning-lens preferences use browser `localStorage`. Quiz history stores module IDs, attempt numbers, numeric counts, and timestamps—not question text, names, prompts, or external identifiers. A learner can start a new attempt from any quiz or use **Clear course history** to remove progress, answers, results, attempt history, and the resume position while retaining theme and learning lens. There are no accounts, analytics, network calls, or remote fonts. Serving over HTTP with `pnpm dev` is recommended because some browsers restrict persistence for pages opened directly with `file://`.
 
 ## Agent workflows
 
-The repository includes three practical skills:
+The repository includes four practical skills:
 
-- `manage-ai-curriculum` explains how to make content, interaction, package, and release changes without breaking the teaching sequence or accessibility contract.
-- `audit-ai-curriculum-personas` searches and reviews the course through the same learner and professional lenses used by the interface, plus an accessibility/mobile audit lens that applies to every path.
-- `validate-ai-curriculum-browser` turns desktop, 320 px mobile, keyboard, reduced-motion, storage, and cross-engine checks into a repeatable Playwright-oriented workflow without silently installing packages or browsers.
+- [`manage-ai-curriculum`](.claude/skills/manage-ai-curriculum/SKILL.md) explains how to make content, interaction, package, and release changes without breaking the teaching sequence or accessibility contract.
+- [`audit-ai-curriculum-personas`](.claude/skills/audit-ai-curriculum-personas/SKILL.md) searches and reviews the course through the same learner and professional lenses used by the interface, plus an accessibility/mobile audit lens that applies to every path.
+- [`validate-ai-curriculum-browser`](.claude/skills/validate-ai-curriculum-browser/SKILL.md) turns desktop, 320 px mobile, keyboard, reduced-motion, storage, and cross-engine checks into a repeatable Playwright-oriented workflow without silently installing packages or browsers.
+- [`create-ai-curriculum-quizzes`](.claude/skills/create-ai-curriculum-quizzes/SKILL.md) creates custom Markdown or JSON practice quizzes grounded in canonical modules and lesson routes. It uses the persona-audit workflow for discovery and leaves the site unchanged unless the user explicitly asks to integrate questions.
 
 For example, this dependency-free command finds Docker material through the security-reviewer lens and returns machine-readable evidence:
 
@@ -72,13 +77,31 @@ node .claude/skills/audit-ai-curriculum-personas/scripts/search-course.mjs \
   --persona security-reviewer --query "Docker network secrets" --limit 5 --json
 ```
 
+In a skill-aware agent, a cloned repository can also be asked:
+
+```text
+Use $create-ai-curriculum-quizzes to make a 12-question first-time-learner quiz on numerical formats. Keep the answer key separate and cite every source lesson.
+```
+
+## Offline use and optional LMS export
+
+Once opened over HTTP, the site registers a service worker that caches every course file, so lessons, quizzes, and progress keep working without a network connection; nothing outside the course is ever cached or requested. `#/print` renders the whole course, and `#/module/<id>/print` one module, as a printable handout with an answer key. `node scripts/build-scorm.mjs --out dist/scorm` packages the site as SCORM 1.2 and SCORM 2004 zips for a learning-management system. The optional `lms-adapters.js` reports aggregate module results only when an LMS exposes its SCORM API to the page, or when a self-hosted copy defines `window.LOCAL_AI_COURSE_CONFIG = { xapi: { endpoint, auth, actor } }`; the public site configures neither.
+
 ## Publishing
 
 [The publication plan](docs/PUBLISHING.md) describes the test-gated GitHub Pages project site at `https://tdj-oc.github.io/ai-curriculum/`. The SHA-pinned workflow verifies the course, packages only public runtime files, and deploys verified pushes to `main` after GitHub Pages is configured to use Actions. The guide also covers repository settings, smoke tests, custom domains, privacy language, and rollback.
 
+## Privacy
+
+The course code stores theme, learning-lens selection, progress, quiz choices, numeric results, bounded attempt history, and the resume position in browser `localStorage`. It has no account, analytics, advertising, telemetry, or server endpoint that receives that learning state. GitHub Pages separately logs visitor IP addresses for security and processes hosting data under GitHub's policies. The site’s [privacy and data page](https://tdj-oc.github.io/ai-curriculum/#/privacy) explains the boundary, external links, and deletion choices.
+
 ## Contributing
 
 [The contribution guide](CONTRIBUTING.md) explains how to propose substantive teaching material through a pull request. Useful additions include reproducible multi-GPU guides, larger-model measurements, different local runtimes or harnesses, significant security corrections, and complete practical exercises. Typo-only pull requests are intentionally out of scope so reviewer time stays focused on material that changes what learners can understand or do.
+
+## License
+
+All rights reserved. The course text, quizzes, diagrams, scripts, and application code may not be copied, redistributed, modified, or used commercially without written permission; see [LICENSE](LICENSE). Contributions are accepted under the terms in [CONTRIBUTING.md](CONTRIBUTING.md). Version-sensitive lessons show the date on which their commands were last checked, and [CHANGELOG.md](CHANGELOG.md) records releases.
 
 ## Repository note
 

@@ -28,7 +28,7 @@ test('agent guidance shares one canonical project contract', () => {
 });
 
 test('project skills have valid minimal frontmatter and supporting resources', () => {
-  for (const name of ['manage-ai-curriculum', 'audit-ai-curriculum-personas', 'validate-ai-curriculum-browser']) {
+  for (const name of ['manage-ai-curriculum', 'audit-ai-curriculum-personas', 'validate-ai-curriculum-browser', 'create-ai-curriculum-quizzes']) {
     const skill = fs.readFileSync(path.join(skillsRoot, name, 'SKILL.md'), 'utf8');
     assert.match(skill, new RegExp('^---\\nname: ' + name + '\\ndescription: [^\\n]{40,}\\n---'));
     assert.doesNotMatch(skill, /TODO/);
@@ -38,7 +38,25 @@ test('project skills have valid minimal frontmatter and supporting resources', (
   assert.equal(fs.existsSync(path.join(skillsRoot, 'manage-ai-curriculum', 'references', 'site-architecture.md')), true);
   assert.equal(fs.existsSync(path.join(skillsRoot, 'audit-ai-curriculum-personas', 'references', 'personas.md')), true);
   assert.equal(fs.existsSync(path.join(skillsRoot, 'validate-ai-curriculum-browser', 'references', 'browser-matrix.md')), true);
+  assert.equal(fs.existsSync(path.join(skillsRoot, 'create-ai-curriculum-quizzes', 'references', 'output-formats.md')), true);
   assert.equal(fs.existsSync(searchScript), true);
+});
+
+test('custom quiz skill grounds questions in course evidence and preserves mutation boundaries', () => {
+  const quizSkill = fs.readFileSync(path.join(skillsRoot, 'create-ai-curriculum-quizzes', 'SKILL.md'), 'utf8');
+  const quizFormats = fs.readFileSync(path.join(skillsRoot, 'create-ai-curriculum-quizzes', 'references', 'output-formats.md'), 'utf8');
+  const metadata = fs.readFileSync(path.join(skillsRoot, 'create-ai-curriculum-quizzes', 'agents', 'openai.yaml'), 'utf8');
+
+  assert.match(quizSkill, /audit-ai-curriculum-personas\/SKILL\.md/);
+  assert.match(quizSkill, /search-course\.mjs/);
+  assert.match(quizSkill, /primer, the target lesson, and any preceding lesson/);
+  assert.match(quizSkill, /module ID, section ID, and lesson route/);
+  assert.match(quizSkill, /manage-ai-curriculum/);
+  assert.match(quizSkill, /validate-ai-curriculum-browser/);
+  assert.match(quizSkill, /Do not commit, push, publish, or collect results without separate authorization/);
+  assert.match(quizFormats, /"moduleId": "tensors"/);
+  assert.match(quizFormats, /zero-based option index/);
+  assert.match(metadata, /\$create-ai-curriculum-quizzes/);
 });
 
 test('persona search loads the full course and returns relevant section evidence', async () => {
@@ -56,10 +74,11 @@ test('persona search loads the full course and returns relevant section evidence
     'course-data-primers.js',
     'course-data-math-notes.js',
     'course-data-flow-examples.js',
-    'course-data-resources.js'
+    'course-data-resources.js',
+    'course-data-quiz-bank.js'
   ]);
   assert.ok(report.matches.length >= 3);
-  assert.ok(report.matches.some((match) => match.moduleId === 'first-local-model'));
+  assert.ok(report.matches.some((match) => match.moduleId === 'hosting-labs'));
   assert.ok(report.matches.every((match) => match.sectionId && match.excerpt.length >= 80));
 });
 
@@ -85,7 +104,7 @@ test('publication workflow verifies and allowlists the complete static Pages sit
   assert.match(plan, /GitHub Pages still requires the repository setting/);
   assert.equal(fs.existsSync(workflowPath), true);
 
-  for (const filename of ['index.html', 'styles.css', 'favicon.svg', 'app.js', 'persona-data.js', 'course-data*.js']) {
+  for (const filename of ['index.html', 'styles.css', 'favicon.svg', 'manifest.webmanifest', 'sw.js', 'app.js', 'lms-adapters.js', 'persona-data.js', 'course-data*.js']) {
     assert.ok(workflow.includes(filename), `Pages artifact must include ${filename}`);
   }
   for (const sha of [
@@ -96,6 +115,9 @@ test('publication workflow verifies and allowlists the complete static Pages sit
     'd6db90164ac5ed86f2b6aed7e0febac5b3c0c03e'
   ]) assert.ok(workflow.includes(sha), `Pages action must remain pinned to ${sha}`);
   assert.doesNotMatch(workflow, /uses:\s+[^\n]+@v\d+\s*$/m, 'action tags must not replace immutable SHAs');
+  for (const exercise of fs.readdirSync(path.join(root, 'exercises'), { recursive: true }).filter((entry) => fs.statSync(path.join(root, 'exercises', entry)).isFile())) {
+    assert.ok(workflow.includes(`exercises/${exercise}`), `Pages artifact must publish exercises/${exercise}`);
+  }
   assert.match(workflow, /pnpm install --frozen-lockfile\s+pnpm check/);
   assert.match(workflow, /permissions:\s+pages: write\s+id-token: write/);
   assert.match(workflow, /url: \$\{\{ steps\.deployment\.outputs\.page_url \}\}/);
@@ -112,4 +134,21 @@ test('contribution guide accepts substantive teaching work and rejects typo-only
   assert.match(guide, /Typo-only.*excluded/i);
   assert.match(guide, /measured results separated from estimates/i);
   assert.match(guide, /Prefer a short hardware-specific section.*over copying/is);
+});
+
+test('the SCORM packager lists every public file and writes a readable zip', async () => {
+  const os = require('node:os');
+  const { manifestFor, buildScormPackages, publicFiles, zipStore, crc32 } = await import(pathToFileURL(path.join(root, 'scripts', 'build-scorm.mjs')).href);
+  const { loadCourse } = await import(pathToFileURL(path.join(root, 'scripts', 'lib', 'load-course.mjs')).href);
+  const manifest = manifestFor(loadCourse(root), '2004');
+  for (const name of publicFiles) assert.ok(manifest.includes(`href="${name}"`), `manifest must list ${name}`);
+  assert.match(manifest, /adlcp:scormType="sco" href="index.html"/);
+  const zip = zipStore([{ name: 'a.txt', data: Buffer.from('hello') }]);
+  assert.equal(zip.readUInt32LE(0), 0x04034b50);
+  assert.equal(zip.readUInt32LE(14), crc32(Buffer.from('hello')));
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'scorm-'));
+  const files = buildScormPackages(root, temp);
+  assert.equal(files.length, 2);
+  for (const file of files) assert.ok(fs.statSync(file).size > 500000, 'package must contain the course files');
+  fs.rmSync(temp, { recursive: true, force: true });
 });

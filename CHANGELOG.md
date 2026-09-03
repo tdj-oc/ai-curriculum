@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to the AI Curriculum are recorded here. Dates are ISO 8601. Version-sensitive lesson content also carries its own "checked on" date inside the lesson.
+
+## Unreleased
+
+### Fixed
+- Quiz result panel now updates in place so screen readers announce score changes; the lesson container is no longer a live region that re-announced every page.
+- Light theme defines wrong-answer, warning, and accent colors that meet contrast requirements.
+- Scripts load with `defer` and the theme is applied before first paint, honoring the system color-scheme preference when no theme is saved.
+- Lab sliders update their outputs while dragging.
+- Corrected the tokenizer UUID token-count example, the operations module's misplaced practical example, the roofline diagram's model label, the KV-cache concurrency example, the continuous-batching trace positions, the LoRA merge scale (α/r), the roofline worked numbers, and several wording errors.
+- Gateway lab cleanup no longer prints secrets; the Compose lab reserves the GPU and documents the Apple-silicon limit; Linux learners get a least-privilege way to reach Ollama from the gateway container; port-collision and download-cache failure modes are shown.
+
+### Added
+- Rewritten knowledge-check bank: 274 machine-graded questions across the 28 modules (138 multiple choice, 46 numeric, 33 two-tier scenarios, 21 matching, 21 multi-select, 15 ordering) with core, stretch, and expert levels, Bloom tags, per-objective coverage, balanced correct-option positions, and misconception feedback; the strict validator now runs in `pnpm check` and the test suite.
+- Capstone acceptance rubric: seven scored deliverables with concrete pass thresholds, a 100-point scale, and an 80-point pass rule that mirrors the course completion rule.
+- Quiz engine version 2: stable question ids, storage migration, explicit “Check answer” grading that locks each attempt, six machine-graded question types, lens-selected difficulty levels, and an instructor answer key.
+- `scripts/validate-quiz-bank.mjs`, `scripts/export-quiz-bank.mjs` (JSON, GIFT, Markdown), `scripts/export-glossary.mjs`, and `scripts/build-scorm.mjs`.
+- The first-local-model practical is now four modules (setup, hardware lanes, hosting labs, first program); the capstone is the final module and levels form one ladder.
+- Glossary route, printable module and course views, per-step time estimates, an 80% completion rule, offline service worker, and opt-in SCORM/xAPI adapters.
+- `LICENSE` (all rights reserved), contributor terms, and this changelog.
+- Per-lesson "checked on" dates for every lesson that contains commands.
+- Pinned GGUF download and verification steps before the hardware lanes.
+
+## 0.1.0 - 2026-08-31
+
+- Initial 25-module interactive course with learning lenses, quizzes, diagrams, labs, and GitHub Pages publication.

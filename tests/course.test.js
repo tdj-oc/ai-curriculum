@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const vm = require('node:vm');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -8,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 
 function loadCourse() {
   const sandbox = { window: {} };
-  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-resources.js']) {
+  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js']) {
     const source = fs.readFileSync(path.join(root, filename), 'utf8');
     vm.runInNewContext(source, sandbox, { filename });
   }
@@ -29,7 +30,8 @@ test('the static shell exposes every interaction hook', () => {
     'personaSelect', 'personaSelectSidebar', 'learningPathPanel', 'learningPathTitle',
     'learningPathSummary', 'learningPathAssumptions', 'pathToggle', 'detailToggle',
     'searchShortcut', 'progressLabel', 'courseHistory', 'courseHistorySummary',
-    'courseHistoryContent', 'historyStatus'
+    'courseHistoryContent', 'historyStatus', 'privacyView', 'privacyTitle',
+    'skillsView', 'skillsTitle', 'siteFooter'
   ];
   for (const id of requiredIds) assert.match(html, new RegExp(`id=["']${id}["']`), `missing #${id}`);
 });
@@ -54,22 +56,18 @@ test('curriculum is broad, ordered, and structurally complete', () => {
 test('the published guided-study estimate matches all module durations', () => {
   const course = loadCourse();
   const minutes = course.modules.reduce((total, module) => total + Number(module.duration.match(/(\d+)\s*min/i)[1]), 0);
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  const label = remainder ? `${hours}h ${remainder}m` : `${hours}h`;
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.equal(minutes, 2390);
-  assert.match(html, /id="courseTime">39h 50m<\/strong><span id="courseTimeLabel">guided study time/);
+  assert.ok(minutes > 0);
+  assert.match(html, new RegExp(`id="courseTime">${label}</strong><span id="courseTimeLabel">guided study time`), `index.html must advertise ${label}`);
 });
 
-test('every quiz has valid choices, one in-range answer, and an explanation', () => {
-  const course = loadCourse();
-  for (const module of course.modules) {
-    for (const question of module.quiz) {
-      assert.ok(question.question.length > 8);
-      assert.ok(question.options.length >= 3);
-      assert.ok(Number.isInteger(question.answer));
-      assert.ok(question.answer >= 0 && question.answer < question.options.length);
-      assert.ok(question.explanation.length > 12);
-    }
-  }
+test('every quiz question has a stable id, a valid answer shape, and an explanation', async () => {
+  const { validateQuizBank } = await import(pathToFileURL(path.join(root, 'scripts', 'lib', 'quiz-invariants.mjs')).href);
+  const report = validateQuizBank(loadCourse(), { strict: true });
+  assert.deepEqual(report.errors, []);
 });
 
 test('the requested concepts appear in substantive curriculum content', () => {
@@ -98,7 +96,6 @@ test('only long multi-stage modules use parts and every lesson appears exactly o
   assert.deepEqual(groupedIds, [
     'serving',
     'harnesses',
-    'first-local-model',
     'learning-loss-gradients-adaptation',
     'rag-ingestion-grounded-answer'
   ]);
@@ -170,7 +167,8 @@ test('application selectors and script order agree with the static shell', () =>
   assert.ok(html.indexOf('course-data-primers.js') < html.indexOf('course-data-math-notes.js'));
   assert.ok(html.indexOf('course-data-math-notes.js') < html.indexOf('course-data-flow-examples.js'));
   assert.ok(html.indexOf('course-data-flow-examples.js') < html.indexOf('course-data-resources.js'));
-  assert.ok(html.indexOf('course-data-resources.js') < html.indexOf('app.js'));
+  assert.ok(html.indexOf('course-data-resources.js') < html.indexOf('course-data-quiz-bank.js'));
+  assert.ok(html.indexOf('course-data-quiz-bank.js') < html.indexOf('app.js'));
   assert.doesNotMatch(html, /<(?:script|link)[^>]+(?:src|href)=["']https?:/i, 'course must not require remote assets');
 });
 
@@ -257,6 +255,23 @@ test('gateway practical separates cache layers, reasoning controls, and applicat
   assert.match(practical, /identifier alone[^.]{0,180}does not give[^.]{0,120}history/);
   assert.match(practical, /higher effort[^.]{0,220}(not|does not)[^.]{0,120}(guarantee|always)/);
   assert.match(practical, /hosted route[^.]{0,220}(leave|boundary|external)/);
+});
+
+test('floating-point vocabulary is defined before comparing BF16 and FP16', () => {
+  const tensors = loadCourse().modules.find((module) => module.id === 'tensors');
+  const primer = JSON.stringify(tensors.sections[0]).toLowerCase();
+  const numericFormatSection = tensors.sections.find((section) => section.id === 'dtype');
+  const numericFormats = JSON.stringify(numericFormatSection).toLowerCase();
+
+  for (const term of ['exponent', 'significand', 'mantissa', 'fraction bits', 'precision and range', 'quantization / dequantization', 'scale / zero-point', 'arithmetic intensity / memory bandwidth']) {
+    assert.ok(primer.includes(term), `tensor primer must define ${term}`);
+  }
+  for (const evidence of ['6.5', '1.101₂', '1.003', '1.0078125', '1.0009765625', '<code>13</code>', '<code>1.3</code>']) {
+    assert.ok(numericFormats.includes(evidence), `numeric-format lesson needs worked evidence: ${evidence}`);
+  }
+  assert.match(numericFormats, /informally called[^.]{0,80}mantissa/);
+  assert.match(numericFormats, /input[^.]{0,120}action[^.]{0,120}output[^.]{0,120}meaning/);
+  assert.doesNotMatch(JSON.stringify(numericFormatSection.table), /less mantissa|fewer mantissa bits/i);
 });
 
 test('prompt injection safety distinguishes attacks and demonstrates enforced controls', () => {
@@ -367,10 +382,27 @@ test('module summaries use plain outcomes instead of unexplained specialist shor
   assert.equal(course.modules.find((module) => module.id === 'tensors').summary, 'See how models store numbers in lists and grids, and how their sizes and number formats decide which calculations work and fit in memory.');
 });
 
+const practicalModuleIds = ['local-setup', 'hardware-lanes', 'hosting-labs', 'first-local-program'];
+function practicalModules(course) {
+  // The first-local-model practical is four consecutive modules; merge them to check the end-to-end lesson order.
+  const lane = practicalModuleIds.map((id) => course.modules.find((module) => module.id === id));
+  lane.forEach((module, index) => assert.ok(module, `missing practical module ${practicalModuleIds[index]}`));
+  const indexes = lane.map((module) => course.modules.indexOf(module));
+  assert.deepEqual(indexes, [indexes[0], indexes[0] + 1, indexes[0] + 2, indexes[0] + 3], 'practical modules must stay consecutive');
+  return {
+    ...lane[0],
+    sections: lane.flatMap((module, index) => module.sections.filter((section) => index === 0 || section.id !== 'primer')),
+    laterPrimers: lane.slice(1).map((module) => module.sections[0]),
+    objectives: lane.flatMap((module) => module.objectives),
+    takeaways: lane.flatMap((module) => module.takeaways),
+    quiz: lane.flatMap((module) => module.quiz)
+  };
+}
+
 test('hosting lessons are ordered, runnable after substitution, and explicit about product roles', () => {
   const course = loadCourse();
   const runtimes = course.modules.find((module) => module.id === 'runtimes');
-  const firstRun = course.modules.find((module) => module.id === 'first-local-model');
+  const firstRun = practicalModules(course);
   const ids = firstRun.sections.map((section) => section.id);
   const expectedOrder = [
     'primer', 'prerequisites', 'hosting-safety-contract', 'runtime-installation-check', 'runtime-artifact',
@@ -392,7 +424,7 @@ test('hosting lessons are ordered, runnable after substitution, and explicit abo
 });
 
 test('hosting examples fail closed and explain security and data-loss boundaries', () => {
-  const firstRun = loadCourse().modules.find((module) => module.id === 'first-local-model');
+  const firstRun = practicalModules(loadCourse());
   const text = JSON.stringify(firstRun).toLowerCase();
   const commands = firstRun.sections.flatMap((section) => [...String(section.body || '').matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g)].map((match) => match[1])).join('\n');
   for (const safeguard of [
@@ -408,7 +440,7 @@ test('hosting examples fail closed and explain security and data-loss boundaries
 });
 
 test('hardware practicals use three alternative lanes and one shared UI, harness, and coding path', () => {
-  const firstRun = loadCourse().modules.find((module) => module.id === 'first-local-model');
+  const firstRun = practicalModules(loadCourse());
   const text = JSON.stringify(firstRun).toLowerCase();
   const ids = firstRun.sections.map((section) => section.id);
 
@@ -429,4 +461,47 @@ test('hardware practicals use three alternative lanes and one shared UI, harness
   assert.match(text, /input → action → output → meaning/);
   assert.match(text, /manufacturer specification or publisher file size|conservative starting estimates/);
   assert.doesNotMatch(text, /--privileged(?:\s|&lt;)/i);
+});
+
+test('the static knowledge-check count matches the loaded course', () => {
+  const total = loadCourse().modules.reduce((sum, module) => sum + module.quiz.length, 0);
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(html, new RegExp(`id="quizCount">${total}<`), `index.html must advertise ${total} knowledge checks`);
+});
+
+test('lesson bodies use only the reviewed markup vocabulary and never inline scripts or handlers', () => {
+  const allowed = new Set(['p', 'strong', 'em', 'code', 'pre', 'a', 'figure', 'figcaption', 'ul', 'ol', 'li', 'h3', 'h4', 'br', 'span', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'small', 'kbd']);
+  for (const module of loadCourse().modules) {
+    for (const section of module.sections) {
+      const body = String(section.body || '');
+      assert.doesNotMatch(body, /<script|javascript:|\son[a-z]+\s*=|<iframe|<img|<object|<embed|<svg/i, `${module.id}/${section.id} contains disallowed markup`);
+      for (const match of body.matchAll(/<\/?([a-z][a-z0-9]*)\b/gi)) {
+        assert.ok(allowed.has(match[1].toLowerCase()), `${module.id}/${section.id} uses unexpected tag <${match[1]}>`);
+      }
+    }
+  }
+});
+
+test('every lesson that contains commands states the date its details were checked', () => {
+  for (const module of loadCourse().modules) {
+    for (const section of module.sections) {
+      if (!/<pre/.test(String(section.body || ''))) continue;
+      assert.match(String(section.reviewedAt || ''), /^\d{4}-\d{2}-\d{2}$/, `${module.id}/${section.id} needs an ISO reviewedAt date`);
+      assert.ok(Number.isFinite(Date.parse(section.reviewedAt)), `${module.id}/${section.id} reviewedAt must parse`);
+    }
+  }
+});
+
+test('module levels form one monotonic ladder that ends with the capstone', () => {
+  const course = loadCourse();
+  const ladder = course.levelLadder;
+  assert.ok(Array.isArray(ladder) && ladder.length >= 5);
+  let previous = -1;
+  for (const module of course.modules) {
+    const rank = ladder.indexOf(module.level);
+    assert.ok(rank >= 0, `${module.id} has a level outside the ladder: ${module.level}`);
+    assert.ok(rank >= previous, `${module.id} (${module.level}) steps back down the ladder`);
+    previous = rank;
+  }
+  assert.equal(course.modules[course.modules.length - 1].id, 'local-service-capstone', 'the capstone must be the final module');
 });
