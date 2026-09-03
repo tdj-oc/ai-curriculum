@@ -1478,6 +1478,55 @@
         "sectionId": "spec",
         "objective": 2
       }
+    },
+    {
+      "id": "sampling-grammar-masks-before-sampling-not-a-stronger-prompt",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A team first tries to get valid JSON by adding the sentence 'Respond with only a JSON object' to the prompt, then switches to passing a JSON Schema through llama-server's json_schema field for the same request. Why does the second approach produce valid JSON far more reliably?",
+      "options": [
+        "The schema text is inserted into the prompt as a stronger instruction that the model is more likely to follow",
+        "The schema is compiled into a grammar that masks any token which would leave valid JSON before the sampling draw happens",
+        "The schema field silently retries the request until a valid JSON response is produced by chance",
+        "The schema field lowers the repetition penalty so the model does not loop past the closing brace"
+      ],
+      "answer": 1,
+      "explanation": "A json_schema or grammar field is compiled into token-level constraints, so at every step the candidates that would break the grammar get their logits masked before softmax and the sampling draw ever run, which is why the output cannot leave valid JSON regardless of temperature. Treating it as a stronger prompt confuses this with plain instruction-following, which the same section shows can still be broken; a silent-retry loop and a repetition-penalty change are both real controls from elsewhere in this module, but neither is what a schema field does.",
+      "misconception": "That schema or grammar constraints work by making the prompt more persuasive, the same way a plain instruction does, rather than by removing invalid tokens from the sampler's candidate set.",
+      "hint": "Ask what happens to a candidate token that would violate the schema, not what happens to the prompt text.",
+      "source": {
+        "moduleId": "sampling",
+        "sectionId": "structured-output",
+        "objective": 3
+      }
+    },
+    {
+      "id": "sampling-schema-valid-fabricated-confidence-field",
+      "type": "scenario",
+      "level": "expert",
+      "bloom": "evaluate",
+      "question": "What should the team conclude, and why?",
+      "scenario": "A service extracts structured tickets with llama-server, using a JSON Schema that requires a field named confidence, typed as a number between 0 and 1. The support ticket text the model reads never states any confidence level anywhere in it. Every response the service logs validates cleanly against the schema, and the team's automated check reports 100 percent schema validity, so they ship the extractor without any further review of the confidence values themselves.",
+      "options": [
+        "Ship as is: 100 percent schema validity proves the extractor is production-ready",
+        "Do not ship on schema validity alone: drop the confidence field or give the model a real signal for it, since the grammar can still fabricate a number to fill a required field",
+        "Ship as is, but add a default value of 0.5 for confidence so the model always has a numeric anchor to start from"
+      ],
+      "answer": 1,
+      "reasons": [
+        "Grammar-constrained decoding guarantees syntax, not meaning, so a required field with no basis in the input still gets a plausible-looking fabricated value",
+        "Schema-validity checks always include a semantic accuracy check as part of the same automated pass",
+        "A 0-to-1 numeric range is too narrow for the model's token vocabulary to represent, so results are unreliable"
+      ],
+      "reasonAnswer": 0,
+      "explanation": "The grammar only enforces that the output parses as a number in range; it cannot supply a basis for that number when the ticket text never states one, so a 100 percent schema-validity rate says nothing about whether the confidence values are meaningful. A default value does not ground the number in evidence either, since the model still has no signal from the ticket to distinguish 0.5 from any other guess, and shipping on validity alone repeats the same mistake the evaluation module's separate schema-validity and semantic-correctness checks exist to catch.",
+      "misconception": "That a 100 percent schema-validity rate is sufficient evidence the field's values are correct, rather than only evidence of its shape.",
+      "source": {
+        "moduleId": "sampling",
+        "sectionId": "structured-output",
+        "objective": 3
+      }
     }
   ];
 
@@ -1596,20 +1645,20 @@
       }
     },
     {
-      "id": "gptq-checkpoint-on-llamacpp-only-runtime",
+      "id": "gpu-only-activation-aware-format-choice",
       "type": "multiple-choice",
       "level": "stretch",
       "bloom": "analyze",
-      "question": "A learner loads a GPTQ-quantized checkpoint into a llama.cpp-based runtime whose fast kernels only target GGUF-style INT4 layouts. The file parses without an error, but generation is far slower than expected and periodically falls back to an unoptimized path. What best explains this?",
+      "question": "A team runs an all-GPU serving stack with no need for CPU or Metal fallback, and wants activation-aware calibration that protects sensitive channels while quantizing to 4 bits, backed by strong GPU kernel support. Which format best fits this need, and why?",
       "options": [
-        "GPTQ stores its weights at 8 bits rather than 4, so twice as many bytes must be read for this checkpoint on every generated token",
-        "The GPTQ layout is not what the runtime's fast kernels expect, so compatibility depends on kernels, not on parsing alone",
-        "The runtime silently converted the checkpoint to FP32 internally partway through loading, which is inherently slower on every kernel call",
-        "Slow generation right after a successful load means this particular checkpoint file became corrupted during download"
+        "GGUF, since it is the most portable container across CPU, Metal, and GPU backends",
+        "AWQ, since it is a GPU-focused, activation-aware method that protects sensitive channels",
+        "GPTQ, since it is also a GPU-focused post-training quantization method with strong kernel support",
+        "EXL2, since it is a container format that performs activation-aware channel protection during quantization"
       ],
       "answer": 1,
-      "explanation": "A file parsing successfully only shows the container was read; execution speed depends on whether the runtime has an optimized kernel for that exact quantization layout. GPTQ and GGUF-style INT4 are different representations, so a GGUF-oriented kernel set may not have a fast path for GPTQ tensors, forcing a slow, generic fallback. The runtime does not silently convert the weights to FP32 either; it still executes the same INT4 values, just through an unoptimized code path instead of a fused fast kernel.",
-      "misconception": "A learner may assume a slow fallback means the runtime discarded the checkpoint's quantization and expanded every weight into a larger format like FP32, rather than recognizing it is still running the same INT4 values through a slower, non-fused code path.",
+      "misconception": "A learner might assume any GPU-focused post-training method, or any format described as mixed-bit, includes the same activation-aware channel protection the lesson attributes specifically to AWQ, conflating a container's bit layout with an algorithm's calibration strategy.",
+      "explanation": "The lesson describes AWQ specifically as activation-aware weight quantization built to protect sensitive channels, which matches this team's GPU-only, activation-aware requirement. GPTQ is also a GPU-focused post-training method, but the lesson does not attribute activation-aware channel protection to it specifically; GGUF's strength is CPU/Metal portability rather than GPU-only activation-aware protection; and EXL2 is a container/ecosystem format, not a quantization algorithm, so it does not itself perform activation-aware protection.",
       "source": {
         "moduleId": "quantization",
         "sectionId": "formats",
@@ -1683,7 +1732,7 @@
         "Memory bandwidth, since each decode step reads most weight tensors for relatively little arithmetic reuse",
         "Capacity, since the weights do not actually fit inside the reported 12 GB despite the apparent headroom",
         "Tokenizer vocabulary size, since a larger stored vocabulary slows down every single generated step",
-        "Sampling temperature, since a higher temperature makes the sampler evaluate more candidate tokens"
+        "PCIe transfer overhead, since even weights that already fit in VRAM must still cross the PCIe bus on every decode step"
       ],
       "answer": 0,
       "explanation": "Capacity already fits with headroom, so the bottleneck cannot be capacity. Decode reads large weight tensors for comparatively little arithmetic per byte, so bandwidth, not peak compute throughput, usually limits how fast tokens are produced.",
@@ -1703,7 +1752,7 @@
       "options": [
         "Offloading layers raises arithmetic intensity, since smaller CPU batches should have sped up decode instead of slowing it",
         "Offload solved the capacity problem, but the transfer and sync cost across PCIe now dominates every decode step",
-        "The tokenizer has to be recompiled every time a layer moves between the CPU and the GPU during generation",
+        "The bottleneck is still the GPU's compute throughput, so increasing the GPU's core clock speed would restore something close to the original 24 tokens per second",
         "CPU offload increases the model's effective parameter count on every step of the generation loop"
       ],
       "answer": 1,
@@ -1943,8 +1992,8 @@
       "question": "A quantized GGUF file loads and runs correctly on CPU, but the same file fails on a learner's CUDA build with a missing-kernel error for that quantization type. What does this show about compatibility?",
       "options": [
         "The GPU installation must be broken and needs to be completely reinstalled from scratch",
-        "GGUF files need a fresh CUDA driver reinstall before any GPU backend will recognize their quantization type",
-        "Kernel support is backend- and quantization-specific, so a file can run on one backend and fail on another",
+        "This exact GGUF file needs a fresh CUDA-specific re-conversion before any GPU backend can load its tensors",
+        "Kernel support is backend- and quantization-specific, so success on one backend does not guarantee another",
         "The model weights stored inside this particular file must already be corrupted"
       ],
       "answer": 2,
@@ -1993,7 +2042,7 @@
         "A model file can parse successfully and still fail or run slowly if the backend lacks an optimized kernel for its architecture or quantization",
         "The container or file format guarantees which hardware kernels will be available",
         "Pinning exact runtime and artifact versions helps reproduce measured compatibility and performance",
-        "Any engine that can open a file format can execute it at that file's full advertised speed",
+        "A runtime that correctly runs one quantization of a model will automatically run every other quantization of it",
         "Testing the exact runtime, backend, and quantization together is necessary, because compatibility is not filename-deep",
         "GGUF and EXL2 name quantization algorithms rather than container formats"
       ],
@@ -2002,7 +2051,7 @@
         2,
         4
       ],
-      "explanation": "A file parsing is not proof of fast or even working execution, which is why version pinning and testing the exact runtime, backend, and quantization together matter. The format does not guarantee kernel availability, opening a file does not guarantee full speed, and GGUF/EXL2 are container formats, not quantization algorithms, so those three statements are false.",
+      "explanation": "A file parsing is not proof of fast or even working execution, which is why version pinning and testing the exact runtime, backend, and quantization together matter. The format does not guarantee kernel availability, correct execution of one quantization does not carry over to every other quantization of the same model, and GGUF/EXL2 are container formats, not quantization algorithms, so those three statements are false.",
       "source": {
         "moduleId": "runtimes",
         "sectionId": "choose",
@@ -2209,17 +2258,17 @@
       }
     },
     {
-      "id": "reasoning-level-cost-multiplier-calc",
+      "id": "reasoning-level-cost-per-passed-eval-calc",
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "A team compares two reasoning-effort levels through the gateway on the same repeatable evaluation task, and both pass. Level low costs 0.0020 pounds and level high costs 0.0080 pounds for the same request. By what factor is level high more expensive than level low? Give cost_high divided by cost_low.",
+      "question": "A team runs 50 evaluation cases through the gateway at reasoning-effort level low, and 40 of them pass. Each request at this level costs 0.0020 pounds. Using the lesson's approach of judging a reasoning-effort level by measured cost and outcome together, compute the cost per passed evaluation, in pounds.",
       "answer": {
-        "value": 4,
-        "tolerance": 0.05,
-        "unit": "times"
+        "value": 0.0025,
+        "tolerance": 0.0001,
+        "unit": "pounds per passed evaluation"
       },
-      "explanation": "cost_high divided by cost_low is 0.0080 divided by 0.0020, which equals 4.0. Since both levels passed the same evaluation, the lesson's guidance is that the lower level should stay the default, making this 4x cost increase for high unjustified for this task.",
+      "explanation": "The total cost across all 50 requests is 50 times 0.0020 pounds, which is 0.10 pounds. Dividing that total by the 40 requests that actually passed, 0.10 divided by 40, gives 0.0025 pounds per passed evaluation, the outcome-weighted cost the lesson calls for instead of judging a level by request cost alone.",
       "source": {
         "moduleId": "serving",
         "sectionId": "reasoning-levels-lab",
@@ -2568,6 +2617,102 @@
         "sectionId": "security",
         "objective": 3
       }
+    },
+    {
+      "id": "tool-calls-arguments-is-a-json-string-not-an-object",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A local server's assistant message has content set to null and one entry in tool_calls: id call_9, type function, and a function object whose name is read_file and whose arguments field holds the text {\"path\": \"notes.txt\"}. Before the harness can call read_file, what must it do with that arguments value?",
+      "options": [
+        "Pass it straight to read_file, since the model already validated it as part of proposing the call",
+        "Parse it as a JSON-encoded string into an object, because arguments arrives as text, not a nested object",
+        "Treat the whole string as the literal file path, since arguments always names one value",
+        "Discard it and call read_file with no arguments, since parameters are optional in this wire format"
+      ],
+      "answer": 1,
+      "explanation": "The arguments field is a JSON-encoded string even though it appears inside a JSON response, so the harness must parse it into an object before it can read the path field out of it. Passing it straight through skips that decoding step, reading the whole string as a literal path ignores that it is a JSON object with a named field, and dropping it entirely throws away the one piece of data the call needs.",
+      "misconception": "That because arguments looks like JSON syntax embedded in a JSON response, it already arrives as a parsed object rather than as a string the harness must decode.",
+      "hint": "Ask what data type the arguments field holds, not what it looks like.",
+      "source": {
+        "moduleId": "agents",
+        "sectionId": "tool-call-format",
+        "objective": 4
+      }
+    },
+    {
+      "id": "tool-choice-named-function-forces-that-call",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A harness sets tool_choice to an object naming the function get_timeout, rather than leaving it as auto, before sending a request that also lists read_file as an available tool. What does that setting do to the model's next reply?",
+      "options": [
+        "It removes read_file from the available tools for this one request only",
+        "It disables tool calling entirely and returns a plain-text answer",
+        "It raises the priority of get_timeout without preventing the model from calling read_file instead",
+        "It forces the reply to include a tool call for get_timeout specifically, rather than leaving the choice open"
+      ],
+      "answer": 3,
+      "explanation": "Naming one function in tool_choice forces the model to call exactly that function, unlike auto, which lets it choose freely among the listed tools, or none, which forbids any call. read_file stays declared as a tool but the model cannot choose it while tool_choice names get_timeout, so the reply is not merely a raised-priority suggestion.",
+      "misconception": "That naming one function in tool_choice merely hints at a preference rather than forcing that exact call.",
+      "hint": "Compare this setting to auto, none, and required, and ask which behavior is left over for a specific named function.",
+      "source": {
+        "moduleId": "agents",
+        "sectionId": "tool-call-format",
+        "objective": 4
+      }
+    },
+    {
+      "id": "schema-pass-allowlist-pass-still-needs-confirmation-for-delete",
+      "type": "scenario",
+      "level": "expert",
+      "bloom": "evaluate",
+      "question": "What is the security gap in this harness's process, and why?",
+      "scenario": "A file-cleanup agent receives a tool call from the model naming the function delete_file, with an arguments string holding a path field set to the workspace's old-export.csv file. The harness's parameters schema only requires path to be a string, which this value satisfies, and delete_file is on the harness's allowlist of available tool names. The harness executes the call immediately once the arguments JSON parses and the schema check passes, without any further confirmation step, and the file is deleted.",
+      "options": [
+        "None: schema validation plus the allowlist already authorize an irreversible delete_file effect on their own",
+        "It deletes the file as soon as the arguments parse and match the schema, with no confirmation step for an irreversible action",
+        "The gap is that arguments should be validated as an object before being parsed as JSON, rather than after parsing"
+      ],
+      "answer": 1,
+      "reasons": [
+        "Schema validation only confirms shape, not permission, and irreversible actions need human confirmation or an equivalent extra control before they execute",
+        "The allowlist already performs a full authorization check, so anything on it can execute immediately once its arguments parse",
+        "JSON parsing failures are the only realistic risk once a tool name is allowlisted"
+      ],
+      "reasonAnswer": 0,
+      "explanation": "A parsed, schema-valid tool call is still only a proposal: the schema confirms that path is a string, and the allowlist confirms delete_file is a known tool name, but neither checks whether this specific irreversible effect should be allowed to run without a person confirming it. Treating schema-plus-allowlist as sufficient authorization is exactly the gap the module's layered controls close for irreversible actions, and the parsing-order option misdescribes a step this harness already does correctly.",
+      "misconception": "That passing schema validation and appearing on an allowlist is sufficient authorization for an irreversible effect, without any additional confirmation step.",
+      "source": {
+        "moduleId": "agents",
+        "sectionId": "security",
+        "objective": 3
+      }
+    },
+    {
+      "id": "order-tool-call-validation-before-execution",
+      "type": "ordering",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A harness just received a tool_calls entry from the model. Put these steps in the order the lesson says they happen before any tool executes.",
+      "options": [
+        "Check the parsed arguments against the authorization policy, such as an allowlist or a canonicalized path",
+        "Execute the tool only once every prior check has passed",
+        "Parse the arguments field from a JSON-encoded string into an object",
+        "Validate the parsed object against the tool's declared parameters schema"
+      ],
+      "answer": [
+        2,
+        3,
+        0,
+        1
+      ],
+      "explanation": "The harness first parses the arguments string into an object, then validates that object against the declared parameters schema for shape, then checks the values against the real authorization policy, and only then executes the tool. Skipping straight to execution once the JSON merely parses is exactly the gap the lesson's layered controls are designed to close.",
+      "source": {
+        "moduleId": "agents",
+        "sectionId": "tool-call-format",
+        "objective": 4
+      }
     }
   ];
 
@@ -2621,10 +2766,10 @@
         "Traces linked by an opaque request ID, alongside metrics for queue, prefill, and decode timing",
         "Logging the full prompt and response text for every request, then searching those logs afterward",
         "Storing an aggregate GPU temperature reading for the whole service, averaged across every active request",
-        "Disabling all logging so that no request data of any kind can ever be correlated across stages"
+        "Matching log lines across stages by timestamp proximity alone, without any shared request identifier"
       ],
       "answer": 0,
-      "explanation": "Traces are linked timing spans that follow one request across components, and correlating them with an opaque ID, plus stage-level metrics, reveals where time was spent without needing the prompt content. Logging full prompt text defeats the privacy goal, temperature alone cannot localize a failing request, and disabling logging removes the ability to diagnose anything.",
+      "explanation": "Traces are linked timing spans that follow one request across components, and correlating them with an opaque ID, plus stage-level metrics, reveals where time was spent without needing the prompt content. Logging full prompt text defeats the privacy goal, temperature alone cannot localize a failing request, and timestamp proximity alone cannot reliably link one request's stages once many requests overlap concurrently.",
       "misconception": "A learner may assume useful debugging always requires recording the actual prompt and response text, instead of correlating stage timings through an opaque identifier.",
       "source": {
         "moduleId": "operations",
@@ -2696,7 +2841,7 @@
         "Encrypt sensitive state and restrict operator access to telemetry stores",
         "Record the full user prompt in every log line by default so support can debug faster",
         "Document whether telemetry or fallback routing can leave the device",
-        "Retain every historical request body indefinitely for future benchmarking",
+        "Grant every team member full access to the telemetry store, since request bodies are not being logged",
         "Export counters and histograms for queue time, TTFT, decode latency, cache occupancy, evictions, and OOMs without needing raw prompt content"
       ],
       "answer": [
@@ -2705,7 +2850,7 @@
         3,
         5
       ],
-      "explanation": "Good telemetry separates failure categories and exports aggregate metrics and opaque-ID traces while minimizing retention, encrypting sensitive state, and documenting whether data leaves the device. Logging full prompts by default and keeping every request body indefinitely both work against minimizing sensitive data exposure, so they do not belong in a privacy-preserving plan.",
+      "explanation": "Good telemetry separates failure categories and exports aggregate metrics and opaque-ID traces while minimizing retention, encrypting sensitive state, and documenting whether data leaves the device. Logging full prompts by default and granting every operator full access to the telemetry store both work against restricting access and minimizing sensitive data exposure, so they do not belong in a privacy-preserving plan.",
       "source": {
         "moduleId": "operations",
         "sectionId": "observe",
@@ -2758,6 +2903,118 @@
         "moduleId": "operations",
         "sectionId": "sizing",
         "objective": 1
+      }
+    },
+    {
+      "id": "counter-gauge-eviction-throughput-pairing",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A service's scrape output includes inference_kv_evictions_total 14 and inference_decode_tokens_per_second 812.5. Which pairing correctly names the metric type that fits each value's behavior?",
+      "options": [
+        "inference_kv_evictions_total is a gauge because eviction counts can be reset by an operator; inference_decode_tokens_per_second is a histogram because it summarizes a distribution",
+        "inference_kv_evictions_total is a histogram because eviction durations are bucketed; inference_decode_tokens_per_second is a counter because tokens only accumulate over time",
+        "Both values are gauges, since neither one is a cumulative bucketed distribution of durations",
+        "inference_kv_evictions_total is a counter because it only increases or resets on restart; inference_decode_tokens_per_second is a gauge because it holds one current reading that can rise or fall"
+      ],
+      "answer": 3,
+      "explanation": "A counter such as inference_kv_evictions_total only increases, or resets to zero on restart, which fits a running total of evictions; a gauge such as inference_decode_tokens_per_second holds one current reading that can rise or fall, which fits a live throughput measurement. Calling the eviction count a gauge or a histogram, or calling throughput a histogram or counter, mixes up which of the two behaviors, only grows versus can move either way, each metric actually has.",
+      "misconception": "That any metric with a plain numeric sample line must be a gauge, rather than checking whether the value only ever grows (a counter) or can move in either direction (a gauge).",
+      "hint": "Ask whether the value can ever decrease between scrapes.",
+      "source": {
+        "moduleId": "operations",
+        "sectionId": "observability-stack",
+        "objective": 3
+      }
+    },
+    {
+      "id": "cardinality-explosion-per-user-label",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "An operator adds a label called requesting_user to the inference_queue_time_seconds histogram so that every user's queue time can be graphed individually. The service has 12,000 distinct users. What is the main problem this creates?",
+      "options": [
+        "The histogram's TYPE line would have to change from histogram to gauge to support per-user labels",
+        "Prometheus's text exposition format does not allow curly-brace labels on histogram metrics at all",
+        "The label multiplies the metric into up to 12,000 separate time series, which can exhaust the metrics store and can expose who made requests",
+        "Queue time can no longer be measured accurately once any label is attached to a histogram metric"
+      ],
+      "answer": 2,
+      "explanation": "Each distinct label value creates its own time series, so a label with up to 12,000 possible values can multiply one histogram into up to 12,000 series: this cardinality explosion strains the metrics store's memory and query performance, and the label values themselves, user identifiers, become directly visible to anyone reading the metric, undermining opaque-ID privacy. Labels do not require a metric to change type, curly-brace labels are a normal part of the format on any metric type, and adding a label does not itself degrade measurement accuracy.",
+      "misconception": "That adding a label is a purely cosmetic grouping choice with no cost, rather than something that multiplies stored time series and can leak identity.",
+      "hint": "Count how many distinct values the new label can take, not what it is named.",
+      "source": {
+        "moduleId": "operations",
+        "sectionId": "observability-stack",
+        "objective": 3
+      }
+    },
+    {
+      "id": "break-even-volume-from-fixed-cost-and-hosted-price",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A different local box has a fixed monthly cost of 193.56 USD (capital plus power). A hosted provider's blended price for this team's workload is 5.20 USD per million tokens. At what monthly token volume, in millions of tokens, does owning the box become cheaper than paying the hosted price?",
+      "answer": {
+        "value": 37.22,
+        "tolerance": 0.6,
+        "unit": "million tokens per month"
+      },
+      "explanation": "Break-even volume is fixed monthly cost divided by the hosted price per million tokens: 193.56 / 5.20 = 37.223, about 37.2 million tokens per month. Below that volume the hosted provider is cheaper because there is no idle capital or power to cover; above it, the box is cheaper because its fixed cost does not grow with volume.",
+      "source": {
+        "moduleId": "operations",
+        "sectionId": "cost-model-lab",
+        "objective": 4
+      }
+    },
+    {
+      "id": "utilization-does-not-move-break-even-line",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A team raises their local box's utilization from 5 percent to 60 percent, and its cost per million tokens drops sharply. A colleague argues the break-even monthly volume against the hosted price must have dropped by the same proportion. Is the colleague correct?",
+      "options": [
+        "Yes: higher utilization directly divides down the break-even volume by the same factor it divided the box's own cost per token",
+        "No: break-even volume equals fixed monthly cost divided by the hosted price, and utilization changes neither of those two numbers",
+        "Yes: utilization is one of the five terms averaged into the fixed monthly cost, so raising it lowers that cost",
+        "No: break-even volume is set only by the box's raw tokens-per-second capacity, not by any cost figure at all"
+      ],
+      "answer": 1,
+      "explanation": "Break-even volume is fixed monthly cost divided by the hosted price per million tokens; utilization does not appear in either of those two quantities, so raising utilization leaves the break-even line where it was. What utilization changes is how many of the box's tokens are actually delivered, which is why the realized cost per million tokens fell, a separate number from the break-even threshold itself.",
+      "misconception": "That a lower realized cost per token must proportionally lower the break-even volume, when break-even is set only by fixed cost and hosted price, not by how efficiently the box happens to be used.",
+      "hint": "Write down the break-even formula and check whether utilization is one of its two inputs.",
+      "source": {
+        "moduleId": "operations",
+        "sectionId": "cost-model-lab",
+        "objective": 4
+      }
+    },
+    {
+      "id": "otel-span-attributes-privacy-select",
+      "type": "multi-select",
+      "level": "expert",
+      "bloom": "analyze",
+      "question": "A team instruments three spans for one request: a queue span with attributes request_id and queue_depth; a prefill span with attributes request_id, prompt_tokens, and prompt_text; and a decode span with attributes request_id, output_tokens, and tokens_per_second. Select every choice below that is consistent with this section's guidance for a private observability stack. Select all that apply.",
+      "options": [
+        "Keeping request_id as an opaque identifier on every span so one request can be followed across queue, prefill, and decode",
+        "Recording prompt_text as a prefill span attribute so a slow request's exact wording can be reviewed later",
+        "Recording prompt_tokens as a numeric count on the prefill span",
+        "Recording tokens_per_second as a numeric attribute on the decode span",
+        "Adding a label with the requesting end-user's account name to every span so requests can be grouped by person",
+        "Recording queue_depth as a numeric attribute on the queue span"
+      ],
+      "answer": [
+        0,
+        2,
+        3,
+        5
+      ],
+      "explanation": "The opaque request ID, and numeric facts such as queue depth, prompt token count, and decode throughput, are exactly the kind of correlating and diagnostic data this section's spans carry without exposing content. Recording prompt_text puts the actual prompt into a span, directly violating the no-prompt-text rule, and adding a per-account label repeats the cardinality and identity-exposure problem this section warns about for metrics, now applied to traces.",
+      "hint": "Two of the six choices add either the prompt itself or an unbounded per-person identifier.",
+      "source": {
+        "moduleId": "operations",
+        "sectionId": "observability-stack",
+        "objective": 3
       }
     }
   ];
@@ -3349,11 +3606,11 @@
       "options": [
         "Trust the more recently updated runbook chunk automatically, treating newer retrieval as something that overrides a durable record",
         "Trust the durable record automatically, treating user-approved facts as something that outranks retrieved documents",
-        "Average the two port numbers into a single approximate answer",
+        "Trust whichever source has the higher retrieval relevance score, since a higher score implies the more accurate port",
         "Surface the conflict rather than silently picking one source, since disagreement itself must be exposed to the user"
       ],
       "answer": 3,
-      "explanation": "The lesson's own example states that if the two sources disagreed, the safe answer would surface the conflict rather than silently choosing one, because neither recency nor source type alone proves correctness. Picking the newer chunk or the durable record by a fixed rule both invent a priority order the lesson does not endorse, and averaging the two port numbers would misrepresent both sources at once.",
+      "explanation": "The lesson's own example states that if the two sources disagreed, the safe answer would surface the conflict rather than silently choosing one, because neither recency nor source type alone proves correctness. Picking the newer chunk or the durable record by a fixed rule both invent a priority order the lesson does not endorse, and trusting whichever source scored higher invents a third priority rule the lesson never endorses either, since a relevance score measures retrieval match, not factual correctness.",
       "misconception": "That one memory source, whichever is newer or whichever is approved, automatically wins a disagreement, rather than the disagreement itself needing to be surfaced.",
       "hint": "Disagreement between sources is itself information the answer should not hide.",
       "source": {
@@ -3371,7 +3628,7 @@
       "options": [
         "The drop at the middle position is consistent with the lost-in-the-middle effect the lesson describes",
         "Interleaved distractor documents can consume budget and make the relevant passage harder to select, contributing to the drop",
-        "The result proves the model's weights were retrained during the test",
+        "The 61 percent middle-position score proves this model can never use long context reliably, in any configuration",
         "Because the window never overflowed, positional effects on recall are impossible",
         "This kind of test separates a retrieval-and-positioning failure from a model-comprehension failure"
       ],
@@ -3380,11 +3637,51 @@
         1,
         4
       ],
-      "explanation": "The described pattern matches the lesson's lost-in-the-middle effect, worsened by distractor documents consuming budget, and this style of test is exactly how the lesson separates a positioning problem from a comprehension problem. Weights are never altered by running an inference test, and the lesson never claims that avoiding an overflow makes positional effects impossible; both of those statements misstate what the data can prove.",
+      "explanation": "The described pattern matches the lesson's lost-in-the-middle effect, worsened by distractor documents consuming budget, and this style of test is exactly how the lesson separates a positioning problem from a comprehension problem. One test at one configuration cannot prove a blanket claim about every configuration, and the lesson never claims that avoiding an overflow makes positional effects impossible; both of those statements overreach what this single result can prove.",
       "source": {
         "moduleId": "context-memory",
         "sectionId": "recall",
         "objective": 2
+      }
+    },
+    {
+      "id": "ntk-base-scaling-angle-recompute",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A model's RoPE base is 8,000. NTK-aware scaling raises the base by the same factor as the context extension. The configured context is extended from 2,048 to 8,192 tokens, a 4x extension. For the slowest-rotating dimension pair, what rotation angle, in radians, does it reach at the new maximum position of 8,192 tokens after the base is scaled?",
+      "answer": {
+        "value": 0.256,
+        "tolerance": 0.01,
+        "unit": "radians"
+      },
+      "explanation": "NTK-aware scaling multiplies the base by the same 4x factor as the extension: 8,000 x 4 = 32,000. The slowest pair's angle is position divided by base, so at the new maximum position, 8,192 / 32,000 = 0.256 radians, the same angle the original base of 8,000 gave at the original maximum position of 2,048 (2,048 / 8,000 = 0.256). That match is exactly why NTK-aware scaling preserves this pair's relative-position geometry at the new maximum.",
+      "source": {
+        "moduleId": "context-memory",
+        "sectionId": "long-context-techniques",
+        "objective": 3
+      }
+    },
+    {
+      "id": "sliding-window-needle-boundary-diagnosis",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A runtime configured for a 64,000-token context uses sliding-window attention with an 8,000-token window at every layer and no attention sink. A needle placed at token position 50,000, well within the configured 64,000-token maximum but well before the most recent 8,000 tokens, is retrieved correctly only 4 percent of the time. A needle at position 60,000, inside the most recent 8,000 tokens, is retrieved correctly 97 percent of the time. What does this pattern show?",
+      "options": [
+        "The model's configured 64,000-token maximum is a proven, reliable claim, since both needles sat inside that configured window",
+        "The sliding window's 8,000-token local span is the layer's real usable range; positions outside it are not directly attended to regardless of the configured maximum",
+        "The tokenizer failed to encode the earlier needle correctly, since token position alone determines encoding accuracy",
+        "Attention sinks are working as intended, since the most recent tokens were retrieved correctly"
+      ],
+      "answer": 1,
+      "explanation": "The sharp drop exactly at the window boundary shows that this layer only directly attends to its most recent 8,000 tokens; the configured 64,000-token maximum describes what the runtime accepts, not what any given layer can actually reach, which is the accepted-is-not-recalled point this module makes about configured limits. The scenario states no attention sink is present, so crediting one is inconsistent with the setup, and nothing about the result implicates the tokenizer, which does not vary by how far back a position sits.",
+      "misconception": "That a runtime accepting a token position as within its configured maximum guarantees that position is actually reachable by every layer's attention.",
+      "hint": "Compare the failing position and the succeeding position to the window size, not to the configured maximum.",
+      "source": {
+        "moduleId": "context-memory",
+        "sectionId": "long-context-techniques",
+        "objective": 3
       }
     }
   ];
@@ -3586,17 +3883,17 @@
       }
     },
     {
-      "id": "holdout-split-proportion-recompute",
+      "id": "adapter-gain-given-back-by-quantization-pct",
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "The lesson's example splits 8,000 licensed support-ticket examples into 6,400 train, 800 validation, and 800 sealed holdout (an 80/10/10 split). A different team gathers 12,000 licensed examples and uses the same 80/10/10 proportions. How many examples go into their sealed holdout?",
+      "question": "A team's adapter training raises holdout F1 from a base of 0.62 to 0.80. After quantizing the merged model, holdout F1 measures 0.78. Using the lesson's approach of treating a quantization-driven F1 change as a measured trade-off rather than assuming it is harmless, what percentage of the adapter's F1 gain over the base was given back by quantization?",
       "answer": {
-        "value": 1200,
-        "tolerance": 25,
-        "unit": "examples"
+        "value": 11.1,
+        "tolerance": 0.5,
+        "unit": "%"
       },
-      "explanation": "The lesson's split holds 10 percent of the examples out as a sealed holdout (800 of 8,000 is 10 percent). Applying the same 10 percent to 12,000 examples gives 12,000 times 0.10, which is 1,200 examples.",
+      "explanation": "The adapter's gain over the base is 0.80 minus 0.62, which is 0.18 F1. Quantization then reduces holdout F1 from 0.80 to 0.78, a giveback of 0.02 F1. Dividing the giveback by the gain, 0.02 divided by 0.18, gives about 0.111, or 11.1 percent of the adapter's improvement given back by quantization.",
       "source": {
         "moduleId": "reasoning-custom",
         "sectionId": "pipeline",
@@ -3840,17 +4137,17 @@
       }
     },
     {
-      "id": "cpu-baseline-memory-budget-numeric",
+      "id": "cpu-baseline-headroom-after-weights-and-context",
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "The lesson's CPU-first path suggests reserving 4 GB of a 16 GB laptop's memory for the operating system before sizing the model. Using that guidance, how many GB remain as a rough budget for the model, its context, and other overhead?",
+      "question": "A learner has a 24 GB laptop and reserves 4 GB for the operating system, per the lesson's CPU-first guidance. They plan to load an 8B 4-bit GGUF artifact whose file is 5.4 GB, and they additionally set aside 2 GB for context and other runtime overhead using the same conservative-budgeting approach. How many GB of headroom remain after accounting for the OS reservation, the model weights, and the context/runtime allowance?",
       "answer": {
-        "value": 12,
-        "tolerance": 0.5,
+        "value": 12.6,
+        "tolerance": 0.3,
         "unit": "GB"
       },
-      "explanation": "16 GB of total memory minus the 4 GB reserved for the operating system leaves 12 GB (16 minus 4 equals 12) as the remaining rough budget for the model and its context. The lesson frames this reservation as a deliberate step before sizing a quantized artifact, since skipping it risks the OS and the model competing for the same memory.",
+      "explanation": "Start from the 24 GB total and subtract the lesson's 4 GB OS reservation, leaving 20 GB (24 minus 4). Subtract the 5.4 GB model artifact, leaving 14.6 GB (20 minus 5.4). Subtract the 2 GB context and runtime allowance, leaving 12.6 GB (14.6 minus 2) as the remaining headroom, the same reserve-then-subtract approach the lesson uses before sizing a quantized artifact.",
       "source": {
         "moduleId": "local-setup",
         "sectionId": "prerequisites",
@@ -4069,6 +4366,100 @@
         "moduleId": "hardware-lanes",
         "sectionId": "dual-nvidia-track",
         "objective": 2
+      }
+    },
+    {
+      "id": "on-device-4bit-budget-driver",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A tablet advertises 6 GB of total RAM, and you want to run a small instruct model entirely on-device. Per this lesson, why does that budget almost always push you toward 4-bit quantization or lower rather than an 8-bit recipe you might use on a discrete GPU lane?",
+      "options": [
+        "Because 8-bit GGUF files cannot be parsed by any mobile-runtime loader, regardless of available memory",
+        "Because so little of the advertised 6 GB stays available to one foreground app once the OS, background processes, and the app itself are counted",
+        "Because thermal throttling only ever occurs when a model is quantized below 4-bit",
+        "Because a tablet's unified memory automatically doubles its effective capacity compared to a phone with the same advertised RAM"
+      ],
+      "answer": 1,
+      "explanation": "The lesson's point is that phones and tablets share their advertised RAM with the operating system, background processes, and the app's own non-model memory, so far less than the advertised total is ever available to one foreground app; that smaller effective budget, not a loader restriction, is what pushes on-device targets toward 4-bit or lower. 8-bit GGUF files load fine on mobile runtimes when there is room for them, and thermal throttling is a temperature response tied to sustained compute, not a symptom of any particular bit-width.",
+      "misconception": "Believing the push toward 4-bit or lower is a runtime or software restriction on 8-bit files, or that throttling is caused by low bit-width, rather than the shared memory budget an on-device target actually has left for one app.",
+      "source": {
+        "moduleId": "hardware-lanes",
+        "sectionId": "on-device-and-second-family",
+        "objective": 3
+      }
+    },
+    {
+      "id": "on-device-2-4b-4bit-raw-weight",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A phone-class app plans to run a 2.4-billion-parameter model at 4-bit quantization fully on-device. Using this course's raw-weight estimate (parameters times bits divided by 8), how many GB do the weights alone occupy, counting 1 GB as 1,000,000,000 bytes?",
+      "answer": {
+        "value": 1.2,
+        "tolerance": 0.03,
+        "unit": "GB"
+      },
+      "explanation": "Raw weight memory is parameters times bits divided by 8: 2,400,000,000 times 4 divided by 8 = 1,200,000,000 bytes, which is 1.2 GB. This is the same method the lesson applies to its own 3B example (3,000,000,000 times 4 divided by 8 = 1.5 GB); the raw figure still excludes scales, metadata, runtime buffers, and key/value cache, so the practical on-device footprint runs higher once the lesson's 20-60% overhead is added.",
+      "source": {
+        "moduleId": "hardware-lanes",
+        "sectionId": "on-device-and-second-family",
+        "objective": 3
+      }
+    },
+    {
+      "id": "on-device-privacy-controls-select",
+      "type": "multi-select",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "Per this lesson, which of the following actually help keep a phone's local-model prompts and answers on the device? Select all that apply.",
+      "options": [
+        "The app makes no network calls while generating a response",
+        "You review the app's declared network permission before trusting a local-model claim",
+        "The model file was quantized to 4-bit instead of 8-bit",
+        "The phone has more total RAM than the model's raw-weight estimate",
+        "You grant only the storage and camera/microphone permissions the task actually needs",
+        "The model runs on the phone's NPU instead of its CPU"
+      ],
+      "answer": [
+        0,
+        1,
+        4
+      ],
+      "explanation": "The lesson's safety boundary is specific: data stays on the device only if the app makes no network calls, so checking the declared network permission and granting only the permissions the task needs are the controls that actually protect that boundary. Quantization level, spare RAM above the raw-weight estimate, and whether inference runs on the NPU or the CPU are all capacity or performance questions from earlier in the lesson; none of them says anything about whether the app sends data elsewhere.",
+      "source": {
+        "moduleId": "hardware-lanes",
+        "sectionId": "on-device-and-second-family",
+        "objective": 3
+      }
+    },
+    {
+      "id": "on-device-thermal-throttling-diagnosis",
+      "type": "scenario",
+      "level": "expert",
+      "bloom": "evaluate",
+      "question": "Decide what is actually happening and what to do next.",
+      "scenario": "You are benchmarking a 3B model at 4-bit on a phone. In the first ten seconds of generation the app's diagnostic panel reports about 15 tokens per second, so you conclude the phone comfortably handles the model. You then ask for one long, uninterrupted 2,000-token summary. Partway through, the phone becomes warm to the touch, and the same panel now reports about 6 tokens per second, with no configuration change and no other app running in the foreground the whole time.",
+      "scenarioCode": "t=0-10s: ~15 tokens/s\nt=~60s into the 2000-token generation: ~6 tokens/s, device warm to the touch",
+      "options": [
+        "Conclude the earlier 15 tokens/s reading was inaccurate, and re-measure only the first ten seconds again",
+        "Recognize the falling rate as thermal throttling, let the device cool, and shorten sustained generations or add pauses",
+        "Switch to an 8-bit quantization of the same model, since a larger file resists heat buildup better than a 4-bit file",
+        "Assume the GGUF file is corrupted, delete it, and download it again before continuing"
+      ],
+      "answer": 1,
+      "reasons": [
+        "Because the first ten-second reading was simply a measurement mistake, not a real device property",
+        "Because a falling tokens-per-second curve over sustained generation, with no configuration change, is the throttling signature this lesson describes, and cooling plus shorter bursts is its stated mitigation",
+        "Because a larger 8-bit file generates less heat per token than a smaller 4-bit file",
+        "Because file corruption produces a gradually falling generation rate rather than wrong or garbled output text"
+      ],
+      "reasonAnswer": 1,
+      "explanation": "The lesson's own example has exactly this shape: an early tokens/s reading looks fine, then the rate falls over roughly a minute of sustained generation with nothing else changed, which is the thermal-throttling signature, not a bad first measurement or a corrupted file. The fix it gives is to let the device cool and shorten sustained generations or add pauses, not to swap in a larger 8-bit file, which would need more memory and bandwidth per token and gives no reason to run cooler.",
+      "source": {
+        "moduleId": "hardware-lanes",
+        "sectionId": "on-device-and-second-family",
+        "objective": 3
       }
     }
   ];
@@ -4899,6 +5290,101 @@
         "sectionId": "boundary",
         "objective": 2
       }
+    },
+    {
+      "id": "research-license-commercial-block",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A team wants to fine-tune a downloaded model and redistribute the resulting weights commercially, with under 10 million monthly users. The model's Hugging Face repository declares license: qwen-research in its model card. According to this lesson's license comparison, what does that license field mean for this plan?",
+      "options": [
+        "Commercial use and redistribution are allowed as long as user count stays below 700 million monthly active users",
+        "Commercial use is not allowed without requesting a separate license from the publisher, regardless of user count",
+        "Redistribution is allowed once the derivative model's name begins with the base model's family name",
+        "The license only restricts distribution of the base weights, not any fine-tuned derivative"
+      ],
+      "answer": 1,
+      "explanation": "The Qwen Research license defines non-commercial as research or evaluation purposes only and requires requesting a separate license for commercial use, with no user-count exception. A 700 million monthly-active-user threshold is a Llama community license concept, not part of this license; a naming prefix is a branding requirement from a different license family; and the Qwen Research license restricts derivatives to non-commercial use too, not only the original weights.",
+      "misconception": "A learner might import the Llama family's user-count threshold or naming rule into a different license, or assume a research-only license's restriction lifts once a model is fine-tuned into a derivative.",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "model-licensing",
+        "objective": 3
+      }
+    },
+    {
+      "id": "sibling-checkpoint-license-independence",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A team pins Qwen/Qwen2.5-3B-Instruct at one commit for a customer-facing deployment, and separately caches Qwen/Qwen2.5-3B, the base checkpoint, at a different commit for an internal fine-tuning experiment. Both come from the same publisher's model family. Following this lesson's documented example, what is the safest assumption about their licenses?",
+      "options": [
+        "Both checkpoints share one license, because they come from the same publisher and parameter count",
+        "The instruct checkpoint is always the more permissive of the two, since it is meant for production use",
+        "Each checkpoint's license must be checked independently at its own pinned revision, since sibling checkpoints can carry different licenses",
+        "Only the base checkpoint's license matters, since fine-tuning always inherits the instruct checkpoint's terms"
+      ],
+      "answer": 2,
+      "explanation": "This lesson's documented example shows Qwen2.5-3B's base repository moving to apache-2.0 in a later commit while Qwen2.5-3B-Instruct kept the qwen-research designation, so publisher name and parameter count do not determine license, and neither checkpoint is reliably the more permissive one. Each pinned revision needs its own independent check.",
+      "misconception": "A learner might assume checkpoints from the same release and parameter count always share a license, missing that this lesson's own example shows sibling checkpoints and successive commits of one repository can diverge.",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "model-licensing",
+        "objective": 3
+      }
+    },
+    {
+      "id": "license-comparison-accurate-statements",
+      "type": "multi-select",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "Select every statement about the licenses compared in this lesson that is accurate.",
+      "options": [
+        "Apache-2.0 lets a derivative work carry a different, more restrictive license than the original",
+        "The Llama community license requires a separate license from the publisher above a stated monthly-active-user threshold",
+        "MIT includes an explicit patent grant, the same as Apache-2.0",
+        "A research-only license such as Qwen Research permits commercial use as long as the model is attributed",
+        "Pinning a model to a specific commit is unrelated to which license applies, since license follows only the model name",
+        "Recording the license identifier beside the artifact's digest avoids re-deriving it from the model name during a later audit"
+      ],
+      "answer": [
+        0,
+        1,
+        5
+      ],
+      "explanation": "Apache-2.0 is permissive with no copyleft requirement on derivatives; the Llama community license sets a 700 million monthly-active-user threshold above which a separate license is required; and recording the license beside the digest is exactly this lesson's practical example. MIT has no explicit patent clause, unlike Apache-2.0; a research-only license like Qwen Research still requires requesting a separate commercial license regardless of attribution; and license follows the pinned revision, not the model name alone, as the Qwen sibling-checkpoint example shows.",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "model-licensing",
+        "objective": 3
+      }
+    },
+    {
+      "id": "stale-license-check-on-repull-scenario",
+      "type": "scenario",
+      "level": "expert",
+      "bloom": "evaluate",
+      "question": "Decide what the engineer should do before shipping, then justify the decision.",
+      "scenario": "An engineer is preparing to ship a fine-tuned derivative of a downloaded base model into a commercial product. The base model's Hugging Face repository showed license: apache-2.0 at the pinned commit the team verified six months ago. Before this release, the team re-pulls the same repository at its current default branch to pick up an unrelated bug fix, without re-checking the license field at the newly pulled commit, and prepares to ship that new pull to production.",
+      "scenarioCode": "provenance_manifest:\n  license: apache-2.0\n  license_checked: 2026-03-01\n  revision: (re-pulled at a newer commit; not re-checked)",
+      "options": [
+        "Ship as planned; apache-2.0 was already confirmed once, so no further license check is needed",
+        "Re-check the license field at the newly pulled commit before shipping, and update the recorded license and check date next to the digest",
+        "Only re-check the license if the model file's size changed between the two pulls"
+      ],
+      "answer": 1,
+      "reasons": [
+        "Because apache-2.0's permissive terms make a later license change on the same repository impossible once any commit has been confirmed",
+        "Because pulling a new default-branch commit can carry a different license than the previously verified commit, as this lesson's Qwen sibling-checkpoint example shows for a repository's own history",
+        "Because file size is a reliable indicator of whether a commit's license metadata changed"
+      ],
+      "reasonAnswer": 1,
+      "explanation": "This lesson's own example shows a repository's license field changing between commits of nominally the same model, so re-pulling a new default-branch commit without re-checking its license risks shipping under different terms than were originally verified six months earlier. File size has no established relationship to license metadata, and a permissive license on one commit is never a guarantee about any other commit in the same repository.",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "model-licensing",
+        "objective": 3
+      }
     }
   ];
 
@@ -5091,6 +5577,102 @@
         "moduleId": "evaluation-regressions",
         "sectionId": "judges-human",
         "objective": 1
+      }
+    },
+    {
+      "id": "eval-tool-declaration-style",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A suite lists three cases, each pairing input variables directly with an assertion list such as one entry of type contains and another of type llm-rubric, all inside the same YAML file that also declares the provider block. Which evaluation tool declares cases this way?",
+      "options": [
+        "lm-evaluation-harness, since it also uses YAML task files",
+        "Inspect, since its scorer functions can grade with a rubric",
+        "promptfoo, since its provider and assertion-bearing test cases live in one config file",
+        "None of the three; a provider block and test assertions cannot live in the same file"
+      ],
+      "answer": 2,
+      "explanation": "promptfoo declares the provider and every test case's assertions, including contains and llm-rubric, together in one YAML config, which is exactly the layout described. lm-evaluation-harness's YAML tasks map documents to a prompt and target rather than listing assertions beside a provider block, and Inspect declares datasets, solvers, and scorers as Python objects, not YAML assertions; the fourth option is simply false, since this is exactly what a promptfoo config does.",
+      "misconception": "A learner might assume any tool using YAML task files works the same way, missing that lm-evaluation-harness's YAML maps documents to benchmark prompts and targets rather than listing assertions inline with a provider.",
+      "source": {
+        "moduleId": "evaluation-regressions",
+        "sectionId": "eval-tooling",
+        "objective": 3
+      }
+    },
+    {
+      "id": "promptfoo-pass-rate-below-threshold",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A promptfoo run against a local endpoint scores 21 out of 24 test cases passing. Using pass rate as passes divided by cases, compute this run's pass rate as a percentage.",
+      "answer": {
+        "value": 87.5,
+        "tolerance": 0.5,
+        "unit": "%"
+      },
+      "explanation": "21 divided by 24 equals 0.875, or 87.5 percent. If PROMPTFOO_PASS_RATE_THRESHOLD were set to 90 before this run, as the lesson recommends setting a threshold before running rather than after seeing the score, 87.5 percent sits below that threshold and the run would exit with a failure code even though most cases passed.",
+      "source": {
+        "moduleId": "evaluation-regressions",
+        "sectionId": "eval-tooling",
+        "objective": 3
+      }
+    },
+    {
+      "id": "eval-tool-results-storage-matching",
+      "type": "matching",
+      "level": "core",
+      "bloom": "remember",
+      "question": "Match each evaluation tool to how the lesson says its results are stored or viewed.",
+      "options": {
+        "left": [
+          "promptfoo",
+          "lm-evaluation-harness",
+          "Inspect"
+        ],
+        "right": [
+          "A local eval history viewable with promptfoo view, or exported with --output",
+          "A JSON results file written to --output_path, with --log_samples for per-case detail",
+          "A self-contained .eval log opened with inspect view",
+          "A remote dashboard is the only way to see any of these tools' results"
+        ]
+      },
+      "answer": [
+        0,
+        1,
+        2
+      ],
+      "explanation": "The lesson pairs promptfoo with a local eval history browsable via promptfoo view or exported with --output, lm-evaluation-harness with a JSON results file at --output_path plus optional per-sample logging, and Inspect with a self-contained .eval log opened through inspect view. None of the three requires a remote dashboard; all three store results locally by default.",
+      "source": {
+        "moduleId": "evaluation-regressions",
+        "sectionId": "eval-tooling",
+        "objective": 3
+      }
+    },
+    {
+      "id": "rubric-grader-false-failure-calibration",
+      "type": "scenario",
+      "level": "expert",
+      "bloom": "evaluate",
+      "question": "Decide what the team should do next, then justify the decision.",
+      "scenario": "A team adds an llm-rubric assertion to their promptfoo suite that grades whether each support-bot answer states the correct denial reason without inventing detail. On the first run, the rubric grader marks 9 of 60 cases as failing, but when two calibrated human reviewers independently inspect those 9 flagged cases, they find only 3 are genuinely wrong; the other 6 answers were correct but phrased differently from what the rubric grader expected. The team must decide how to use this result before setting a stricter PROMPTFOO_PASS_RATE_THRESHOLD for the next release.",
+      "options": [
+        "Raise PROMPTFOO_PASS_RATE_THRESHOLD immediately based on the rubric grader's 51 of 60 passing, since the grader already ran automatically",
+        "Revise the rubric wording or add reviewed exemplars to reduce false failures, then re-baseline before setting a stricter threshold",
+        "Remove the llm-rubric assertion entirely and rely only on the contains and is-json assertions going forward"
+      ],
+      "answer": 1,
+      "reasons": [
+        "Because a rubric grader's automated pass count is trustworthy on its own once any threshold is set, regardless of confirmed grader error",
+        "Because 6 of the 9 flagged failures were confirmed to be grader phrasing sensitivity rather than genuine answer errors, so the gate should not be tightened on an uncalibrated grader",
+        "Because contains and is-json assertions alone can already detect whether free-text states the correct denial reason in different phrasings"
+      ],
+      "reasonAnswer": 1,
+      "explanation": "Human review found the rubric grader itself was miscalibrated, since two-thirds of its flagged failures were false positives caused by phrasing sensitivity rather than genuine errors; tightening the release threshold on that raw, uncalibrated output would encode the grader's own bias into the gate. Removing the assertion throws away otherwise useful automated coverage of a property contains and is-json cannot check, since neither can grade whether free text states a specific reason without inventing detail.",
+      "source": {
+        "moduleId": "evaluation-regressions",
+        "sectionId": "eval-tooling",
+        "objective": 2
       }
     }
   ];
@@ -5587,6 +6169,53 @@
         "sectionId": "graphs-backprop",
         "objective": 1
       }
+    },
+    {
+      "id": "lora-trainable-parameters-rank-16",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A 28-layer model has hidden size 1,024. In every layer the projection q_proj maps 1,024 inputs to 1,024 outputs and v_proj maps 1,024 inputs to 256 outputs. A LoRA run adapts only those two projections in every layer at rank 16. How many trainable parameters does the adapter hold?",
+      "answer": {
+        "value": 1490944,
+        "tolerance": 0,
+        "unit": "parameters"
+      },
+      "explanation": "For one adapted matrix the update is B times A, where A is rank by input width and B is output width by rank, so the cost is rank x (output width + input width). For q_proj that is 16 x (1,024 + 1,024) = 32,768, and for v_proj it is 16 x (1,024 + 256) = 20,480, giving 53,248 per layer. Across 28 layers the adapter holds 53,248 x 28 = 1,490,944 parameters. Multiplying the rank by the input width alone halves the q_proj term, and multiplying rank by output width times input width would produce a number larger than the frozen matrices the adapter is supposed to shrink.",
+      "hint": "Each adapted matrix costs the rank multiplied by the sum of its two widths, not their product.",
+      "source": {
+        "moduleId": "learning-loss-gradients-adaptation",
+        "sectionId": "lora-lab",
+        "objective": 3
+      }
+    },
+    {
+      "id": "lora-lab-verified-artifact-order",
+      "type": "ordering",
+      "level": "core",
+      "bloom": "apply",
+      "question": "Put the five steps of the module's LoRA lab into the order it performs them to reach a verified adapter artifact.",
+      "options": [
+        "Merge the adapter into a copy of the base weights using the alpha over rank scale",
+        "Download the base model at a pinned commit and record its checksum",
+        "Train for the planned number of optimizer steps and save the adapter file",
+        "Write the study-log examples as prompt and completion records",
+        "Compare the base and adapted answers on a held-out prompt that training never saw"
+      ],
+      "answer": [
+        1,
+        3,
+        2,
+        4,
+        0
+      ],
+      "explanation": "The pinned base comes first because every later artifact is described relative to that exact revision. The record shape comes next because prompt and completion pairs are what make the loss fall on the response tokens rather than the prompt, so it changes what training does. Training then produces the adapter, and the held-out comparison is what turns a falling loss into evidence that behaviour actually changed. Merging is last and optional: it is only worth doing once the adapter has been shown to work, and the merged copy is then checked against that same held-out answer.",
+      "hint": "Nothing can be verified against a base revision you have not yet pinned, and merging is pointless before you know the adapter changed anything.",
+      "source": {
+        "moduleId": "learning-loss-gradients-adaptation",
+        "sectionId": "lora-lab",
+        "objective": 3
+      }
     }
   ];
 
@@ -5891,6 +6520,52 @@
         "sectionId": "metrics-freshness",
         "objective": 2
       }
+    },
+    {
+      "id": "flat-scan-bytes-per-query-768d",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A local index holds 120,000 chunk vectors of 768 dimensions, stored as 32-bit floats. The store uses a flat (exhaustive) index, so one query is compared against every stored vector. How many mebibytes of vector data does a single query read? One mebibyte is 1,048,576 bytes. Round to one decimal place.",
+      "answer": {
+        "value": 351.6,
+        "tolerance": 4,
+        "unit": "MiB"
+      },
+      "explanation": "A 32-bit float is 4 bytes, so each vector occupies 768 x 4 = 3,072 bytes. A flat index has no shortcut and touches all of them: 120,000 x 3,072 = 368,640,000 bytes, and 368,640,000 / 1,048,576 = 351.6 mebibytes. Dividing by 1,000,000 instead gives 368.6 and quietly swaps mebibytes for megabytes, while forgetting that a float takes four bytes gives a quarter of the right figure. This per-query read is exactly the cost an approximate index such as HNSW or IVF exists to shrink, in exchange for returning fewer than all of the true nearest neighbours.",
+      "hint": "Work out the bytes in one vector first, then multiply by the number of vectors before converting.",
+      "source": {
+        "moduleId": "rag-ingestion-grounded-answer",
+        "sectionId": "vector-store-choice",
+        "objective": 3
+      }
+    },
+    {
+      "id": "single-file-store-choice-audit",
+      "type": "multi-select",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A single-machine study assistant indexes 8,000 chunks for one small team, has to ship as one file next to the application, and must restrict results to what the requesting person may read. Which statements about choosing its vector store are correct? Select all that apply.",
+      "options": [
+        "An exhaustive scan over 8,000 vectors is a defensible index choice at this size",
+        "sqlite-vec keeps the vectors in the same database file as the application's other rows",
+        "Switching to an approximate index would push recall above what the exhaustive scan returns",
+        "A metadata filter inside the store's query removes the need to resolve the requester's permissions in application code",
+        "Choosing Qdrant or Postgres here adds a service to run, secure, and back up separately"
+      ],
+      "answer": [
+        0,
+        1,
+        4
+      ],
+      "explanation": "At 8,000 vectors a full scan is a few megabytes of reading per query, so the exhaustive index is both simplest and exact; sqlite-vec stores those vectors inside the same SQLite file, which is what satisfies the one-file requirement; and a separate service is real operational work that this deployment does not need. The two false statements are the tempting ones. An approximate index can only return a subset of the true nearest neighbours, so its recall is at best equal to the exhaustive result and usually lower, and a metadata filter is a mechanism for applying a decision, not the decision itself: the pipeline still has to establish who is asking before it can filter on that identity.",
+      "hint": "One option claims an approximation beats an exact answer, and one option lets the database decide an authorization question.",
+      "misconception": "That an approximate index is simply a better index, and that filtering inside the store is the same thing as enforcing access control.",
+      "source": {
+        "moduleId": "rag-ingestion-grounded-answer",
+        "sectionId": "vector-store-choice",
+        "objective": 3
+      }
     }
   ];
 
@@ -5903,31 +6578,31 @@
       "question": "Match each performance term from the primer to the definition the lesson gives it.",
       "options": {
         "left": [
-          "Latency",
-          "Throughput",
           "Arithmetic intensity",
           "Kernel",
-          "Fusion"
+          "Fusion",
+          "Roofline model",
+          "Scheduler"
         ],
         "right": [
-          "One low-level device operation",
-          "The time taken by one operation",
           "Operations performed per byte moved",
           "Combining operations so intermediate results never reach memory",
-          "Aggregate work completed per unit of time",
+          "One low-level device operation",
+          "The performance ceiling given by the smaller of the compute peak and bandwidth multiplied by arithmetic intensity",
+          "Runtime policy deciding which queued prefill or decode work runs next",
           "The share of wall-clock time a device reports as busy",
           "The number of sequences admitted between two decode iterations"
         ]
       },
       "answer": [
-        1,
-        4,
-        2,
         0,
-        3
+        2,
+        1,
+        3,
+        4
       ],
-      "explanation": "Latency and throughput answer different questions, which is why a change can improve one and harm the other: latency is per-operation time while throughput is aggregate work per time. Arithmetic intensity is the operations-per-byte ratio that the roofline model needs, a kernel is a single device operation, and fusion removes intermediate memory round trips. The two unused entries are the traps the lesson warns about: reported busy time is utilization, which does not identify a bottleneck on its own, and admission counting belongs to the scheduler rather than to any of these five terms.",
-      "hint": "One unused description is utilization and one belongs to the scheduling section.",
+      "explanation": "Arithmetic intensity is the operations-per-byte ratio the roofline model needs, a kernel is one low-level device operation, and fusion removes intermediate memory round trips. The roofline model itself is the performance ceiling set by the smaller of the compute peak and bandwidth multiplied by arithmetic intensity, and a scheduler is the runtime policy deciding which queued prefill or decode work runs next. The two unused entries are traps: reported busy time is utilization, which does not identify a bottleneck on its own, and counting sequences admitted between decode iterations describes continuous batching's admission count, not the scheduler's own policy role.",
+      "hint": "One unused description is utilization and one is a related count from continuous batching, not the scheduler's own definition.",
       "source": {
         "moduleId": "performance-engineering-profiling",
         "sectionId": "primer",
@@ -6291,11 +6966,11 @@
       "options": [
         "Immediately deploy whichever newer manifest is available, skipping verification, to replace the failing one",
         "Leave traffic open while investigating, so more failure examples can be collected",
-        "Overwrite the current artifact directory with the prior release's files to save disk space",
+        "Restart the failing release's own process in place, since a fresh process restart typically clears a failed safety check",
         "Stop sending new traffic to the failing release before taking any other action"
       ],
       "answer": 3,
-      "explanation": "The lesson's rollback procedure begins with stopping new traffic, then selecting and verifying the prior manifest's digest, starting the pinned runtime, running smoke and critical evals, comparing metrics, and only then reopening traffic. Leaving traffic open to gather more data or deploying an unverified newer manifest both extend exposure to the failure, and the lesson also warns never to overwrite the only known-good artifact.",
+      "explanation": "The lesson's rollback procedure begins with stopping new traffic, then selecting and verifying the prior manifest's digest, starting the pinned runtime, running smoke and critical evals, comparing metrics, and only then reopening traffic. Leaving traffic open to gather more data or deploying an unverified newer manifest both extend exposure to the failure, and a bare process restart neither stops traffic nor replaces the failing artifact, so it does not address why the safety check failed in the first place.",
       "misconception": "A learner might think the fastest path to recovery is to keep gathering data or deploy any available replacement, missing that the rollback procedure starts by stopping new traffic first, before any other step.",
       "source": {
         "moduleId": "local-service-capstone",
@@ -6371,14 +7046,14 @@
       "bloom": "apply",
       "question": "A capstone service logs request metadata for monitoring. Per the lesson's guidance on redacted metrics, which of these logged records is consistent with that guidance?",
       "options": [
-        "request_id=req_900; latency_ms=1200; full raw prompt text including the customer's account number",
+        "request_id=req_900; latency_ms=1200; prompt_excerpt=first 200 characters of the customer message, kept for follow-up",
         "request_id=req_900; model_digest=71ac...; latency_ms=1200; citation=pass",
         "request_id=req_900; latency_ms=1200; another tenant's retrieved document text included in full",
         "request_id=req_900; latency_ms=1200; full bearer token value included in the record"
       ],
       "answer": 1,
-      "explanation": "The lesson's redacted-metrics guidance is to record the model digest, not secrets, alongside identity and performance/verification data, which is exactly what this record does. The other three each embed something the lesson warns against logging: personal account information from a raw prompt, another tenant's private content, or a bearer token, any of which leaks sensitive data through logs rather than through the model's output.",
-      "misconception": "A learner might think any structured log line with a request_id is automatically safe, missing that redaction specifically means avoiding secrets, personal data, and other tenants' content in the same record.",
+      "explanation": "The lesson's redacted-metrics guidance is to record the model digest, not secrets, alongside identity and performance/verification data, which is exactly what this record does. The other three each fail the lesson's guidance in a different way: skipping the citation check while still returning the answer drops the schema/citation verification the lesson requires before trusting a response, and the remaining two embed something the lesson warns against logging directly, another tenant's private content or a full bearer token, either of which leaks sensitive data through logs rather than through the model's output.",
+      "misconception": "A learner might think a structured log line with no obviously sensitive field is automatically safe, missing that skipping a required verification step, or leaking secrets or another tenant's content, both defeat the lesson's redacted-metrics and gating guidance.",
       "source": {
         "moduleId": "local-service-capstone",
         "sectionId": "gates-runbook",

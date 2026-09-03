@@ -5,6 +5,8 @@ All notable changes to the AI Curriculum are recorded here. Dates are ISO 8601. 
 ## Unreleased
 
 ### Fixed
+- A leftover empty selector in the view-hiding helper threw on every route in a real browser and left the page blank; removed, with a source guard in the interface tests. Code blocks in lessons and quiz scenarios now scroll inside their own container at 320 px.
+- Removed the dead inline quiz arrays from the module files; the bank file is the only source of questions. Corrected module-number cross-references left over from the module split.
 - Quiz result panel now updates in place so screen readers announce score changes; the lesson container is no longer a live region that re-announced every page.
 - Light theme defines wrong-answer, warning, and accent colors that meet contrast requirements.
 - Scripts load with `defer` and the theme is applied before first paint, honoring the system color-scheme preference when no theme is saved.
@@ -13,6 +15,9 @@ All notable changes to the AI Curriculum are recorded here. Dates are ISO 8601. 
 - Gateway lab cleanup no longer prints secrets; the Compose lab reserves the GPU and documents the Apple-silicon limit; Linux learners get a least-privilege way to reach Ollama from the gateway container; port-collision and download-cache failure modes are shown.
 
 ### Added
+- Ten new lessons closing the coverage gaps found in the review: structured output with schemas and grammars (sampling), the tool-calling wire format (agents), an observability stack and a multi-user cost model (operations), long-context techniques (context memory), vector-store choice (RAG), a runnable LoRA fine-tuning lab (learning), evaluation tooling (evaluation), model licensing (artifacts), and an on-device lane with a second model family (hardware lanes). Each carries dated version notes, primer terms, resources, and quiz items; the bank is now 303 questions.
+- "Am I ready?" checklist and lens preview cards on the course overview; printable cheat sheets for the KV formula, commands, and security checks at `#/cheatsheet/...`.
+- Learning lenses: the teenager and agent-builder paths now include the KV cache, quantization, and hardware modules that the practical lanes depend on.
 - Rewritten knowledge-check bank: 274 machine-graded questions across the 28 modules (138 multiple choice, 46 numeric, 33 two-tier scenarios, 21 matching, 21 multi-select, 15 ordering) with core, stretch, and expert levels, Bloom tags, per-objective coverage, balanced correct-option positions, and misconception feedback; the strict validator now runs in `pnpm check` and the test suite.
 - Capstone acceptance rubric: seven scored deliverables with concrete pass thresholds, a 100-point scale, and an 80-point pass rule that mirrors the course completion rule.
 - Quiz engine version 2: stable question ids, storage migration, explicit “Check answer” grading that locks each attempt, six machine-graded question types, lens-selected difficulty levels, and an instructor answer key.

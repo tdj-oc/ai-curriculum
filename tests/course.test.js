@@ -133,7 +133,8 @@ test('every module ends with curated HTTPS resources from primary or canonical s
     'huggingface.co', 'docs.nvidia.com', 'github.com', 'docs.ollama.com', 'docs.vllm.ai',
     'www.rfc-editor.org', 'genai.owasp.org', 'www.nist.gov', 'prometheus.io',
     'docs.docker.com', 'modelcontextprotocol.io', 'agentskills.io', 'docs.openwebui.com',
-    'docs.litellm.ai', 'openrouter.ai', 'developers.openai.com'
+    'docs.litellm.ai', 'openrouter.ai', 'developers.openai.com', 'opentelemetry.io', 'ml-explore.github.io',
+    'www.apache.org', 'www.promptfoo.dev', 'inspect.aisi.org.uk', 'alexgarcia.xyz', 'qdrant.tech'
   ]);
   const kinds = new Set();
   for (const module of loadCourse().modules) {
@@ -276,7 +277,7 @@ test('floating-point vocabulary is defined before comparing BF16 and FP16', () =
 
 test('prompt injection safety distinguishes attacks and demonstrates enforced controls', () => {
   const agents = loadCourse().modules.find((module) => module.id === 'agents');
-  assert.deepEqual(Array.from(agents.sections, (section) => section.id).slice(0, 5), ['primer', 'loops', 'rag', 'prompt-injection', 'security']);
+  assert.deepEqual(Array.from(agents.sections, (section) => section.id).slice(0, 6), ['primer', 'loops', 'tool-call-format', 'rag', 'prompt-injection', 'security']);
   const primer = JSON.stringify(agents.sections[0]).toLowerCase();
   const injection = agents.sections.find((section) => section.id === 'prompt-injection');
   const security = agents.sections.find((section) => section.id === 'security');
@@ -406,7 +407,7 @@ test('hosting lessons are ordered, runnable after substitution, and explicit abo
   const ids = firstRun.sections.map((section) => section.id);
   const expectedOrder = [
     'primer', 'prerequisites', 'hosting-safety-contract', 'runtime-installation-check', 'runtime-artifact',
-    'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'conversation',
+    'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'on-device-and-second-family', 'conversation',
     'ollama-hosting-lab', 'llama-cpp-hosting-lab', 'open-webui-compose-lab',
     'vllm-other-hosting-paths', 'hardware-ui-harness-bridge', 'local-harness-capstone',
     'hardware-track-evidence', 'hosting-operations-checklist', 'first-lab'

@@ -196,6 +196,35 @@ test('privacy, repository, contribution, and skill navigation are public and exp
   assert.match(css, /@media \(max-width:420px\)[\s\S]+\.site-footer nav \{ display:grid; grid-template-columns:1fr 1fr; \}/);
 });
 
+test('printable cheat sheet routes exist, derive their content, and offer a way back to the course', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  for (const id of ['cheatsheetView', 'cheatsheetTitle', 'cheatsheetEyebrow', 'cheatsheetScope', 'cheatsheetContent']) {
+    assert.match(html, new RegExp(`id="${id}"`), `missing cheat sheet hook ${id}`);
+  }
+  for (const kind of ['kv-formula', 'commands', 'security']) assert.match(html, new RegExp(`href="#/cheatsheet/${kind}"`));
+  assert.match(html, /id="cheatsheetView"[^]*?<a class="breadcrumb" href="#\/">/, 'the cheat sheet view offers a link back to the course');
+  assert.match(html, /id="cheatsheetView"[^]*?data-course-action="print"/, 'the cheat sheet view offers a print button like the existing print route');
+  assert.match(app, /var cheatsheetKinds = \['kv-formula', 'commands', 'security'\]/);
+  assert.match(app, /function renderCheatsheet\(kind\)/);
+  assert.match(app, /function kvFormulaCheatsheetMarkup\(\)/);
+  assert.match(app, /function commandCheatsheetMarkup\(\)/);
+  assert.match(app, /function securityCheatsheetMarkup\(\)/);
+  assert.match(app, /section\.callout\.type === 'security'/, 'the security cheat sheet is derived from existing security callouts');
+  assert.match(app, /<figure class="command-example">\[\\s\\S\]\*\?<\\\/figure>/, 'the command cheat sheet reuses the exact <pre> blocks authored in course data');
+});
+
+test('the course overview offers an informational readiness checklist and a lens preview before commitment', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(html, /id="personaPreviewWrap"/);
+  assert.match(app, /function readinessChecklistMarkup\(profile, idPrefix, glossary\)/);
+  assert.match(app, /function personaPreviewMarkup\(\)/);
+  assert.match(app, /input type="checkbox"/);
+  assert.match(app, /data-persona-action="use-lens"/);
+  assert.match(app, /choosePersona\(personaAction\.dataset\.personaId \|\| ''\)/, 'the preview reuses the same selection path as the lens dropdown');
+  assert.match(css, /\.persona-preview \{/);
+  assert.match(css, /\.readiness-list label \{/);
+});
+
 test('stylesheet remains structurally balanced', () => {
   assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length);
 });
@@ -213,4 +242,10 @@ test('offline cache lists every course asset and the LMS adapters stay inert on 
   assert.doesNotMatch(html, /LOCAL_AI_COURSE_CONFIG/, 'the public site must not configure an LMS endpoint');
   assert.match(app, /emitLearningEvent\(\{ type: 'quiz-result'/);
   assert.match(app, /emitLearningEvent\(\{ type: 'module-complete'/);
+});
+
+test('app.js never queries an empty selector, which throws and aborts every route render', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.doesNotMatch(app, /\[\s*''\s*\]|\[\s*""\s*\]/, 'an empty selector list is a leftover that breaks rendering');
+  assert.doesNotMatch(app, /\$\(\s*''\s*\)|querySelector\(\s*''\s*\)/, 'querySelector with an empty string throws a SyntaxError');
 });

@@ -303,6 +303,76 @@ test('routes include printable module and course views and the glossary', () => 
   assert.equal(internals.parseSiteRoute('#/nothing'), null);
 });
 
+function loadFullSandbox() {
+  const fullSandbox = { window: {} };
+  for (const filename of [
+    'persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
+    'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
+    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'app.js'
+  ]) {
+    vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), fullSandbox, { filename });
+  }
+  return fullSandbox;
+}
+
+test('cheat sheet routes parse and their content is derived from course data, not hand-duplicated', () => {
+  const fullSandbox = loadFullSandbox();
+  const internals = fullSandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const course = fullSandbox.window.LOCAL_AI_COURSE;
+
+  for (const kind of ['kv-formula', 'commands', 'security']) {
+    const route = internals.parseSiteRoute('#/cheatsheet/' + kind);
+    assert.equal(route.id, 'cheatsheet');
+    assert.equal(route.cheatsheet, kind);
+    assert.equal(route.viewId, 'cheatsheetView');
+    assert.ok(internals.cheatsheetMeta[kind].title.length > 0);
+  }
+  assert.equal(internals.parseSiteRoute('#/cheatsheet/unknown-kind'), null, 'only the three defined cheat sheets are routable');
+
+  const kvModule = course.modules.find((module) => module.id === 'kv');
+  const kvSection = kvModule.sections.find((section) => section.id === 'formula');
+  const kvMarkup = internals.kvFormulaCheatsheetMarkup();
+  assert.match(kvMarkup, /equation-card/, 'the KV cheat sheet reuses the real equation renderer');
+  assert.ok(kvMarkup.includes(kvSection.equations[0].latex), 'the formula itself is pulled from course data, not retyped');
+  assert.match(kvMarkup, /#\/module\/kv\/lesson\/formula/, 'links back to the full lesson');
+
+  const commandMarkup = internals.commandCheatsheetMarkup();
+  const expectedBlocks = ['local-setup', 'hardware-lanes', 'hosting-labs'].reduce((total, id) => {
+    const module = course.modules.find((candidate) => candidate.id === id);
+    return total + module.sections.reduce((sum, section) => sum + ((section.body.match(/class="command-example"/g) || []).length), 0);
+  }, 0);
+  assert.ok(expectedBlocks > 0, 'the fixture course must contain at least one command example to exercise this test');
+  assert.equal((commandMarkup.match(/class="command-example"/g) || []).length, expectedBlocks, 'every command block from the three modules is reused verbatim');
+
+  const securityItems = internals.securityCalloutItems();
+  assert.ok(securityItems.length > 0);
+  const securityMarkup = internals.securityCheatsheetMarkup();
+  assert.equal((securityMarkup.match(/type="checkbox"/g) || []).length, securityItems.length, 'one checklist item per security callout in the course');
+  for (const item of securityItems) assert.ok(securityMarkup.includes(item.callout.title), 'each security callout title is derived, not rewritten');
+});
+
+test('the "Am I ready?" checklist and lens preview render for every selectable lens without storing checkbox state', () => {
+  const fullSandbox = loadFullSandbox();
+  const internals = fullSandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const catalog = fullSandbox.window.AI_CURRICULUM_PERSONAS;
+  const glossary = internals.glossaryEntries();
+  const selectable = catalog.profiles.filter((profile) => profile.selectable !== false);
+
+  const sample = catalog.profiles.find((profile) => profile.id === 'systems-learner');
+  const checklist = internals.readinessChecklistMarkup(sample, 'sample', glossary);
+  assert.equal((checklist.match(/type="checkbox"/g) || []).length, sample.assumedKnowledge.length, 'one native checkbox per assumed-knowledge item');
+  assert.doesNotMatch(checklist, /localStorage|checked="checked"|checked>/, 'the checklist is purely informational and starts unchecked');
+  for (const item of sample.assumedKnowledge) assert.ok(checklist.includes(item), 'every assumed-knowledge phrase is rendered');
+
+  const preview = internals.personaPreviewMarkup();
+  assert.equal((preview.match(/data-persona-action="use-lens"/g) || []).length, selectable.length, 'every selectable lens gets a preview card before it is chosen');
+  for (const profile of selectable) {
+    assert.ok(preview.includes('data-persona-id="' + profile.id + '"'));
+    assert.ok(preview.includes(profile.startingPoint), 'preview states who the lens is for');
+  }
+  assert.doesNotMatch(preview, /localStorage/, 'building the preview never touches storage');
+});
+
 test('LMS adapters do nothing without an LMS API or configuration, and report aggregates only when present', () => {
   const adapterSource = fs.readFileSync(path.resolve(__dirname, '..', 'lms-adapters.js'), 'utf8');
   function run(windowExtras) {

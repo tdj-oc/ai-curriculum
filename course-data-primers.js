@@ -230,7 +230,7 @@
     },
     agents: {
       title: 'Model calls, tools, retrieval, and authority',
-      body: '<p>A normal model call maps one prepared input to one generated output. An <strong>agentic loop</strong> allows repeated model calls: observe state, propose an action, validate it, execute a permitted tool, add the result, and continue. A <strong>tool call</strong> is a structured proposal such as <code>read_file({path:"README.md"})</code>; the model proposes it, but trusted application code decides whether it is valid and authorized. The model never grants itself credentials or authority.</p><p><strong>RAG</strong> means retrieval-augmented generation: software retrieves external evidence and inserts it into model context. RAG is not model training and does not create durable memory inside the weights. Module 24 builds the full retrieval pipeline.</p><p><strong>Prompt injection</strong> is untrusted text that tries to override the application’s instructions, mislead the model about its authority, or cause an unauthorized action. A direct injection comes from the user’s request. An indirect injection is hidden in data the system reads, such as a webpage, email, tool result, code comment, or repository file. The text may influence a model, but it never creates permission.</p>',
+      body: '<p>A normal model call maps one prepared input to one generated output. An <strong>agentic loop</strong> allows repeated model calls: observe state, propose an action, validate it, execute a permitted tool, add the result, and continue. A <strong>tool call</strong> is a structured proposal such as <code>read_file({path:"README.md"})</code>; the model proposes it, but trusted application code decides whether it is valid and authorized. The model never grants itself credentials or authority.</p><p><strong>RAG</strong> means retrieval-augmented generation: software retrieves external evidence and inserts it into model context. RAG is not model training and does not create durable memory inside the weights. Module 26 builds the full retrieval pipeline.</p><p><strong>Prompt injection</strong> is untrusted text that tries to override the application’s instructions, mislead the model about its authority, or cause an unauthorized action. A direct injection comes from the user’s request. An indirect injection is hidden in data the system reads, such as a webpage, email, tool result, code comment, or repository file. The text may influence a model, but it never creates permission.</p>',
       terms: [
         ['Agentic loop', 'A bounded software loop in which model outputs can propose subsequent actions.', 'Search, inspect results, then draft an answer within five steps.'],
         ['Orchestrator', 'Trusted code that maintains state, applies policy, calls models/tools, and stops the loop.', 'Reject a tool call that is outside the allowlist.'],
@@ -523,4 +523,120 @@
       }
     });
   });
+  /* phase5 primer terms agents:tool-call-format */
+  (function () {
+    var target = course.modules.find(function (m) { return m.id === "agents"; });
+    var table = target && target.sections[0] && target.sections[0].table;
+    if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for agents');
+    [
+      ["Tool call ID","An identifier the runtime assigns to one proposed tool invocation, later echoed back so its result can be matched to the right proposal.","id: \"call_a1\" on the model's proposal, then tool_call_id: \"call_a1\" on the harness's reply."],
+      ["Arguments string","A tool call's parameters, encoded by the model as a JSON string rather than a nested object, so the harness must parse it before use.","\"arguments\":\"{\\\"path\\\":\\\"config.json\\\"}\" needs JSON.parse (or equivalent) before the path field can be read."],
+      ["tool_choice","A request field that controls whether, and which, tools the model may call: auto, none, required, or one named function.","tool_choice: { \"type\": \"function\", \"function\": { \"name\": \"read_file\" } } forces that one call."],
+      ["Parameters schema","The JSON Schema nested inside a tool definition that states each argument's type and which arguments are required.","parameters: {\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"}},\"required\":[\"path\"]} rejects a call missing path or giving it a number."]
+    ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
+    /* phase5 primer terms artifacts-drivers-troubleshooting:model-licensing */
+  (function () {
+    var target = course.modules.find(function (m) { return m.id === "artifacts-drivers-troubleshooting"; });
+    var table = target && target.sections[0] && target.sections[0].table;
+    if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for artifacts-drivers-troubleshooting');
+    [
+      ["Model license","The legal terms a publisher attaches to a model's weights, covering use, modification, and redistribution; distinct from any informal open-source label.","A repository's model card can declare license: apache-2.0 while a sibling checkpoint declares license: qwen-research."],
+      ["Permissive license","A license imposing few or no conditions on commercial use or redistribution, such as Apache-2.0 or MIT.","Apache-2.0 lets a derivative work carry a different, more restrictive license than the original."],
+      ["Community license (Llama family)","A named-brand license that allows commercial use and redistribution but adds naming, attribution, and scale conditions.","Llama 3.1's community license requires a separate license from the publisher above 700 million monthly active users."],
+      ["Research-only license","A license restricting use to non-commercial research or evaluation, requiring a separate agreement for commercial use.","The Qwen Research license defines non-commercial as research or evaluation purposes only."],
+      ["Acceptable Use Policy (AUP)","A separate publisher document, incorporated into a license by reference, that restricts specific uses regardless of the license's other terms.","The Llama community license incorporates its Acceptable Use Policy by reference alongside the license text itself."]
+    ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
+    /* phase5 primer terms context-memory:long-context-techniques */
+  (function () {
+    var target = course.modules.find(function (m) { return m.id === "context-memory"; });
+    var table = target && target.sections[0] && target.sections[0].table;
+    if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for context-memory');
+    [
+      ["NTK-aware scaling","A RoPE context-extension technique that raises the rotation base so low-frequency (long-range) dimensions stretch more than high-frequency (short-range) ones.","Raising base from 10,000 to 40,000 lets position 16,384 reach the same rotation angle position 4,096 reached at the old base."],
+      ["YaRN","A RoPE context-extension technique that scales each frequency dimension individually along a ramp and adds a small attention-temperature correction.","High-frequency pairs are left nearly untouched while low-frequency pairs are compressed, usually holding up better than a uniform NTK stretch."],
+      ["Attention sink","A small fixed set of the earliest tokens kept in the KV cache, un-evicted, alongside a sliding recent window, to keep long streaming generation numerically stable.","Keeping 4 sink tokens plus the most recent 2,000 tokens avoids the perplexity spike caused by evicting every early token."],
+      ["RoPE base","The large constant in the RoPE rotation formula that sets how quickly each frequency dimension's angle grows with position.","A base of 10,000 is common at training time; scaling techniques change this constant to extend the configured window."]
+    ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
+    /* phase5 primer terms evaluation-regressions:eval-tooling */
+  (function () {
+    var target = course.modules.find(function (m) { return m.id === "evaluation-regressions"; });
+    var table = target && target.sections[0] && target.sections[0].table;
+    if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for evaluation-regressions');
+    [
+      ["Evaluation tool / harness","Software that runs a golden-case suite against a model or endpoint and reports pass/fail or scored results automatically.","promptfoo, lm-evaluation-harness, and Inspect each run a declared set of cases and produce a results file."],
+      ["Assertion (promptfoo)","A single pass/fail check attached to one test case, such as a substring match, a JSON-validity check, or a model-graded rubric.","A case can carry both a contains assertion and an llm-rubric assertion at once."],
+      ["Rubric-graded assertion","An assertion that uses a model to judge output against written grading instructions instead of exact-match logic.","llm-rubric grades whether an answer states a reason without inventing detail, a judgment plain string matching cannot make."],
+      ["Task (lm-evaluation-harness)","A YAML configuration mapping a benchmark's documents to a prompt template and an expected target, plus a metric.","doc_to_text builds the prompt; doc_to_target names the expected answer; a metric scores the pair."],
+      ["Pass-rate threshold","A predeclared minimum fraction of passing cases below which a run is treated as a failure.","Setting PROMPTFOO_PASS_RATE_THRESHOLD to 90 before running turns the regression gate into an automatic exit code."]
+    ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
+    /* phase5 primer terms hardware-lanes:on-device-and-second-family */
+  (function () {
+    var target = course.modules.find(function (m) { return m.id === "hardware-lanes"; });
+    var table = target && target.sections[0] && target.sections[0].table;
+    if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for hardware-lanes');
+    [
+      ["Thermal throttling","A processor's automatic slowdown once it crosses a safe temperature threshold, protecting the hardware at the cost of speed.","A phone's decode speed falls from about 15 tokens/s to about 6 tokens/s after a minute of continuous generation as the device warms."],
+      ["Termux","A terminal-emulator app that gives an Android device a Linux-like command line so command-line programs, including a compiled llama.cpp binary, can run there.","Installing build tools with pkg install clang cmake git inside Termux before compiling llama.cpp for the phone."],
+      ["MLX","Apple's own array and machine-learning framework built for Apple silicon, usable for on-device inference on iOS and macOS.","An iOS app that runs a converted model through MLX instead of a raw GGUF file."],
+      ["Core ML","Apple's on-device model format and runtime integrated with iOS and macOS.","A packaged iOS app bundling a Core ML-converted model instead of loading a GGUF file directly."],
+      ["Vendor NPU runtime","A device maker's own software development kit or bundled runtime that lets a supported model execute on that device's specific neural processing unit (NPU).","A laptop manufacturer's NPU SDK accelerating a supported small model while an unsupported operator falls back to the CPU."]
+    ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
+    /* phase5 primer terms learning-loss-gradients-adaptation:lora-lab */
+  (function () {
+    var target = course.modules.find(function (m) { return m.id === "learning-loss-gradients-adaptation"; });
+    var table = target && target.sections[0] && target.sections[0].table;
+    if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for learning-loss-gradients-adaptation');
+    [
+      ["JSONL","JSON Lines: a text file holding one complete JSON object per line, with no commas or brackets joining the lines.","A 40-line study-log.jsonl file where each line is one prompt and completion pair."],
+      ["Target modules","The named weight matrices inside each layer that an adapter is attached to; every other weight stays frozen.","target_modules=['q_proj', 'v_proj'] adapts two attention projections per layer."],
+      ["Adapter file","The small saved artifact holding only the learned low-rank matrices, loaded beside the unchanged base weights at serving time.","A rank-8 adapter for a 0.5B model is about 2 MiB, against roughly 1 GB for the base."],
+      ["Held-out prompt","An example deliberately kept out of training so the same input can be compared before and after adaptation.","Four study-log records in held-out.jsonl that the trainer never reads."],
+      ["Merge","Folding an adapter's update into a copy of the base weights so the served model needs no adapter file.","Applying W' = W + (alpha/r) times B times A and saving the result to a new directory."]
+    ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
+    /* phase5 primer terms operations:observability-stack+cost-model-lab */
+  (function () {
+    var target = course.modules.find(function (m) { return m.id === "operations"; });
+    var table = target && target.sections[0] && target.sections[0].table;
+    if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for operations');
+    [
+      ["Metrics endpoint","An HTTP path, conventionally /metrics, that returns the current counters, gauges, and histograms in a plain-text scrape format.","A monitoring system polls /metrics every 15 seconds and reads inference_oom_total 2."],
+      ["Histogram (metrics)","A metric shape that counts observations into cumulative buckets by an upper bound, used to compute percentiles later.","inference_ttft_seconds_bucket{le=\"0.5\"} 940 means 940 of the recorded requests had a time-to-first-token of 0.5 seconds or less."],
+      ["Span","A named unit of work with a start time, an end time, and key-value attributes, used to build a trace.","A decode span carries request_id and tokens_per_second but never the prompt text."],
+      ["Cardinality explosion","A sharp increase in the number of distinct time series a metric produces, caused by a label with many possible values.","Adding a user_id label to one metric can turn it into fifty thousand separate time series."],
+      ["Amortized capital cost","A one-time purchase price divided evenly across the months of its assumed useful life.","A 2,400 USD box amortized over 36 months costs 66.67 USD per month in capital alone."],
+      ["Break-even volume","The monthly token count at which a fixed local cost equals what the same volume would have cost at a hosted per-token price.","At 108.72 USD fixed cost and 6.60 USD per million hosted, break-even is about 16.5 million tokens a month."]
+    ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
+    /* phase5 primer terms rag-ingestion-grounded-answer:vector-store-choice */
+  (function () {
+    var target = course.modules.find(function (m) { return m.id === "rag-ingestion-grounded-answer"; });
+    var table = target && target.sections[0] && target.sections[0].table;
+    if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for rag-ingestion-grounded-answer');
+    [
+      ["Vector store","The database that holds chunk vectors with their metadata and answers nearest-neighbour queries over them.","Keep 8,000 chunk vectors in one SQLite file and return the three closest to a query."],
+      ["Flat (exhaustive) index","An index that compares the query with every stored vector, so it always returns the true nearest neighbours at the cost of one full pass.","Scanning all 50,000 vectors reads about 73 MiB per query and never misses a match."],
+      ["Approximate nearest neighbour (ANN)","A search that trades exactness for speed: it returns vectors that are usually, but not always, the true closest ones.","An approximate search that finds 9 of the 10 true neighbours has Recall@10 of 0.90."],
+      ["HNSW","Hierarchical Navigable Small World: an approximate index built as a layered graph of links between similar vectors, walked from a coarse layer down to a fine one.","Raising the search-effort setting ef_search recovers recall and costs latency."],
+      ["IVF","Inverted file: an approximate index that clusters vectors into lists and scans only the few lists nearest the query.","Probing 16 of 1,024 lists touches roughly 1.6% of the stored vectors."],
+      ["Tenant / multi-tenancy","One customer, team, or workspace whose records must not mix with another's / serving several of them from one deployment.","Filter every query by a tenant field so one team never retrieves another team's handbook."]
+    ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
+    /* phase5 primer terms sampling:structured-output */
+  (function () {
+    var target = course.modules.find(function (m) { return m.id === "sampling"; });
+    var table = target && target.sections[0] && target.sections[0].table;
+    if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for sampling');
+    [
+      ["Structured output","Generation constrained to match a predefined format, most often JSON, instead of free-form prose.","A ticket-classifier response that must always look like {\"status\": \"ok\"}."],
+      ["JSON Schema","A JSON document that declares the required fields, types, and allowed values another piece of JSON must have.","{\"type\":\"object\",\"required\":[\"status\"],\"properties\":{\"status\":{\"enum\":[\"ok\",\"error\"]}}} rejects any document missing status or giving it a number."],
+      ["GBNF grammar","llama.cpp's Backus-Naur-form-like rule file that lists which token sequences are legal at each position in the output.","root ::= \"{\" ws \"\\\"status\\\"\" ws \":\" ws string ws \"}\" only allows an output shaped like a status object."],
+      ["Guided decoding","vLLM's name for constraining generation to a schema, grammar, choice list, or regex by compiling it into token-level constraints.","A response_format with type json_schema restricts every sampling draw to tokens that keep the output valid JSON."]
+    ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
+  }());
+}());
+}());
+}());
+}());
+}());
+}());
+}());
+}());
 }());

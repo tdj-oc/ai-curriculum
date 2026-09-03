@@ -93,7 +93,7 @@
   serving.sections.splice(limitsIndex + 1, 0, {
     id: 'litellm-openrouter-lab', reviewedAt: '2026-08-31',
     title: 'Lab A: route one safe local request and one explicitly hosted request',
-    body: '<p><strong>LiteLLM</strong> can run as an AI gateway that exposes a common client-facing API and maps approved model aliases to backend deployments. <strong>OpenRouter</strong> is a hosted routing service that provides access to models run by multiple providers. In this lab, <code>local-general</code> is an alias for an Ollama model on this machine; <code>hosted-approved</code> is an alias for one OpenRouter model whose current identifier, price, context, reasoning support, provider policy, and license you have reviewed. An <strong>alias</strong> is a stable application-facing name; it lets an operator change the reviewed backend without teaching every client a provider-specific identifier.</p><p>Prerequisites are Docker, an already running loopback Ollama service from Module 18, one reviewed Ollama tag, and a long random LiteLLM master key beginning with <code>sk-</code>. The hosted route is optional and requires an OpenRouter key plus permission to send the chosen synthetic data off the machine. Every request on the hosted route leaves the local machine and changes the data boundary, provider policy, latency, and cost even when the client-facing alias looks stable. If you are running local-only, remove the entire <code>hosted-approved</code> entry from the configuration and skip the hosted and reasoning-capability commands. Use Bash, zsh, or Windows Subsystem for Linux for these commands. In PowerShell or another shell, use its environment-variable syntax and a secret prompt rather than placing secrets in command history. The example uses a placeholder image tag or digest on purpose: inspect the current release notes and image provenance, then pin the exact reviewed value.</p>' +
+    body: '<p><strong>LiteLLM</strong> can run as an AI gateway that exposes a common client-facing API and maps approved model aliases to backend deployments. <strong>OpenRouter</strong> is a hosted routing service that provides access to models run by multiple providers. In this lab, <code>local-general</code> is an alias for an Ollama model on this machine; <code>hosted-approved</code> is an alias for one OpenRouter model whose current identifier, price, context, reasoning support, provider policy, and license you have reviewed. An <strong>alias</strong> is a stable application-facing name; it lets an operator change the reviewed backend without teaching every client a provider-specific identifier.</p><p>Prerequisites are Docker, an already running loopback Ollama service from the hosting-labs module (Module 20), one reviewed Ollama tag, and a long random LiteLLM master key beginning with <code>sk-</code>. The hosted route is optional and requires an OpenRouter key plus permission to send the chosen synthetic data off the machine. Every request on the hosted route leaves the local machine and changes the data boundary, provider policy, latency, and cost even when the client-facing alias looks stable. If you are running local-only, remove the entire <code>hosted-approved</code> entry from the configuration and skip the hosted and reasoning-capability commands. Use Bash, zsh, or Windows Subsystem for Linux for these commands. In PowerShell or another shell, use its environment-variable syntax and a secret prompt rather than placing secrets in command history. The example uses a placeholder image tag or digest on purpose: inspect the current release notes and image provenance, then pin the exact reviewed value.</p>' +
       codeBlock('litellm_config.yaml — replace both model placeholders before starting', [
         'model_list:',
         '  - model_name: local-general',
@@ -344,32 +344,6 @@
     }
   ];
 
-  serving.quiz.push(
-    {
-      id: 'session-identifier-prove-stateless-chat', question: 'What does a session identifier prove to a stateless chat-completions model?',
-      options: ['Nothing about omitted conversation history', 'That every earlier message was loaded', 'That the provider retained no data', 'That the response was cached'],
-      answer: 0,
-      explanation: 'The application must resend or summarize relevant state; a session identifier can group or route requests without supplying omitted messages.'
-    },
-    {
-      id: 'cache-most-likely-replay-stale', question: 'Which cache is most likely to replay a stale agent turn from a merely similar conversation?',
-      options: ['A semantic response cache', 'The active-sequence KV cache', 'A CPU instruction cache', 'A model weight file'],
-      answer: 0,
-      explanation: 'Semantic similarity does not prove that tools, permissions, facts, or conversation state are equivalent.'
-    },
-    {
-      id: 'should-higher-reasoning-effort-level', question: 'When should a higher reasoning-effort level become the default?',
-      options: ['When repeatable evaluation shows a worthwhile quality gain', 'Whenever the level name sounds stronger', 'For every arithmetic request', 'When output should contain more paragraphs'],
-      answer: 0,
-      explanation: 'Effort trades latency and tokens for potentially better reasoning; model support and task outcomes must be measured.'
-    },
-    {
-      id: 'must-local-openrouter-fallback-explicit', question: 'Why must a local-to-OpenRouter fallback be explicit?',
-      options: ['It sends data beyond the local machine and may change cost and policy', 'It makes JSON invalid', 'It disables all authentication', 'It removes the context window'],
-      answer: 0,
-      explanation: 'A hosted route changes the data boundary, provider policy, latency, and cost even when the client-facing alias looks stable.'
-    }
-  );
   serving.takeaways.push('Exact responses, prompt computation, semantic matches, active KV state, and conversation sessions are different forms of reuse with different risks.');
   serving.takeaways.push('Reasoning effort is a model-specific, measurable quality-latency-cost control—not a universal intelligence setting.');
   serving.takeaways.push('Applications own conversation state; provider stickiness and session labels do not recreate omitted history.');

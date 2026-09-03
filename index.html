@@ -123,6 +123,7 @@
                 <select id="personaSelect" aria-describedby="learningPathSummary learningPathAssumptions">
                   <option value="">Full course — no learning lens</option>
                 </select>
+                <div id="personaPreviewWrap"></div>
                 <div class="learning-path-actions">
                   <button class="btn ghost" id="pathToggle" type="button" hidden>Show complete course</button>
                   <button class="btn ghost" id="detailToggle" type="button" hidden>Use full explanations</button>
@@ -133,7 +134,7 @@
 
             <div class="stat-grid" aria-label="Course facts">
               <div class="stat"><strong id="moduleCount">28</strong><span id="moduleCountLabel">deep modules</span></div>
-              <div class="stat"><strong id="quizCount">274</strong><span id="quizCountLabel">knowledge checks</span></div>
+              <div class="stat"><strong id="quizCount">303</strong><span id="quizCountLabel">knowledge checks</span></div>
               <div class="stat"><strong id="courseTime">39h 50m</strong><span id="courseTimeLabel">guided study time</span></div>
               <div class="stat"><strong>∞</strong><span>revisits encouraged</span></div>
             </div>
@@ -273,6 +274,17 @@ cd ai-curriculum</code></pre>
             </div>
           </section>
 
+          <section class="site-info-view" id="cheatsheetView" aria-labelledby="cheatsheetTitle" hidden>
+            <header class="site-info-header">
+              <a class="breadcrumb" href="#/">← Course home</a>
+              <p class="eyebrow" id="cheatsheetEyebrow">Printable cheat sheet</p>
+              <h1 id="cheatsheetTitle" tabindex="-1">Cheat sheet</h1>
+              <p class="lede" id="cheatsheetScope"></p>
+              <button class="btn primary" type="button" data-course-action="print">Print or save as PDF</button>
+            </header>
+            <div class="site-info-content" id="cheatsheetContent"></div>
+          </section>
+
         <footer class="site-footer" id="siteFooter">
           <div>
             <a class="site-footer-brand" href="#/">AI Curriculum</a>
@@ -283,6 +295,9 @@ cd ai-curriculum</code></pre>
             <a href="#/skills">Skills &amp; custom quizzes</a>
             <a href="#/glossary">Glossary</a>
             <a href="#/print">Print the course</a>
+            <a href="#/cheatsheet/kv-formula">KV formula cheat sheet</a>
+            <a href="#/cheatsheet/commands">Command cheat sheet</a>
+            <a href="#/cheatsheet/security">Security checklist cheat sheet</a>
             <a href="https://github.com/tdj-oc/ai-curriculum" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">GitHub <span aria-hidden="true">↗</span></a>
             <a href="https://github.com/tdj-oc/ai-curriculum/blob/main/CONTRIBUTING.md" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">Contribute <span aria-hidden="true">↗</span></a>
           </nav>

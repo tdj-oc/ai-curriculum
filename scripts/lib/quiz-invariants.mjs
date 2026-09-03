@@ -168,7 +168,7 @@ export function validateQuizBank(course, { strict = false } = {}) {
       const share = (distribution.counts[index] || 0) / distribution.total;
       if (share < 0.15 || share > 0.35) errors.push(`strict: option index ${index} holds ${(share * 100).toFixed(1)}% of multiple-choice answers; expected 15-35%`);
     }
-    if (stats.questions < 250 || stats.questions > 280) errors.push(`strict: ${stats.questions} questions in total; expected 250-280`);
+    if (stats.questions < 250 || stats.questions > 400) errors.push(`strict: ${stats.questions} questions in total; expected 250-400`);
   }
   return { errors, warnings, stats };
 }

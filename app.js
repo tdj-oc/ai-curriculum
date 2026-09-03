@@ -92,8 +92,14 @@
     return step.type === 'quiz' ? base + '/quiz' : base + '/lesson/' + encodeURIComponent(step.id);
   }
   function moduleStartRoute(module) { return stepRoute(module, moduleSteps(module)[0]); }
+  var cheatsheetKinds = ['kv-formula', 'commands', 'security'];
   function parseSiteRoute(hash) {
-    var match = String(hash || '').match(/^#\/(privacy|skills|glossary|print)\/?$/);
+    var value = String(hash || '');
+    var cheatsheetMatch = value.match(/^#\/cheatsheet\/([^/?#]+)\/?$/);
+    if (cheatsheetMatch && cheatsheetKinds.includes(cheatsheetMatch[1])) {
+      return { id: 'cheatsheet', cheatsheet: cheatsheetMatch[1], viewId: 'cheatsheetView', headingId: 'cheatsheetTitle' };
+    }
+    var match = value.match(/^#\/(privacy|skills|glossary|print)\/?$/);
     if (!match) return null;
     if (match[1] === 'privacy') return { id: 'privacy', viewId: 'privacyView', headingId: 'privacyTitle' };
     if (match[1] === 'skills') return { id: 'skills', viewId: 'skillsView', headingId: 'skillsTitle' };
@@ -516,6 +522,53 @@
     }
   }
 
+  // Find the primer that first teaches an assumed-knowledge phrase, using the same term table the glossary reads.
+  function primerPointerFor(text, glossary) {
+    var needle = String(text || '').toLowerCase();
+    var best = null;
+    (glossary || []).forEach(function (entry) {
+      var term = entry.term.toLowerCase();
+      if (term.length < 3 || needle.indexOf(term) < 0) return;
+      if (!best || term.length > best.term.length) best = entry;
+    });
+    return best;
+  }
+  function readinessChecklistMarkup(profile, idPrefix, glossary) {
+    var items = (profile && profile.assumedKnowledge) || [];
+    if (!items.length) return '<p>No prior artificial-intelligence knowledge is assumed.</p>';
+    var rows = items.map(function (item, index) {
+      var pointer = primerPointerFor(item, glossary);
+      var module = pointer && pointer.modules && pointer.modules[0];
+      var checkboxId = 'ready-' + idPrefix + '-' + index;
+      var hint = module ? '<small class="readiness-primer-hint"><a href="#/module/' + encodeURIComponent(module.id) + '/lesson/primer">Taught in the ' + escapeHtml(module.title) + ' primer</a></small>' : '';
+      return '<li><label for="' + checkboxId + '"><input type="checkbox" id="' + checkboxId + '"><span>' + escapeHtml(item) + '</span></label>' + hint + '</li>';
+    }).join('');
+    return '<p><strong>Am I ready?</strong> Check off what you already know; these boxes are not saved, and anything else is explained in the lessons.</p><ul class="readiness-list">' + rows + '</ul>';
+  }
+  function personaPreviewCardMarkup(profile, glossary) {
+    var recommended = modules.filter(function (module) { return (profile.recommendedModules || []).includes(module.id); });
+    var minutes = courseDurationMinutes(recommended);
+    var condensedTitles = (profile.condensedModules || []).map(function (id) {
+      var module = moduleById(id);
+      return module ? module.title : id;
+    });
+    var condensedText = condensedTitles.length ? condensedTitles.join(', ') : 'Nothing; every recommended module keeps its full explanation.';
+    return '<li class="persona-preview-card">' +
+      '<h3>' + escapeHtml(profile.name) + '</h3>' +
+      '<p class="persona-preview-for"><strong>Who it is for:</strong> ' + escapeHtml(profile.startingPoint) + '</p>' +
+      '<p class="persona-preview-stats"><strong>' + recommended.length + '</strong> modules · about ' + escapeHtml(formatCourseDuration(minutes)) + '</p>' +
+      '<p class="persona-preview-condensed"><strong>Condensed:</strong> ' + escapeHtml(condensedText) + '</p>' +
+      readinessChecklistMarkup(profile, 'preview-' + slug(profile.id), glossary) +
+      '<button class="btn ghost" type="button" data-persona-action="use-lens" data-persona-id="' + escapeHtml(profile.id) + '">Use this lens</button>' +
+      '</li>';
+  }
+  function personaPreviewMarkup() {
+    var selectable = personaProfiles.filter(function (profile) { return profile.selectable !== false; });
+    if (!selectable.length) return '';
+    var glossary = glossaryEntries();
+    return '<details class="persona-preview" id="personaPreview"><summary>Preview each lens before choosing</summary><ul class="persona-preview-list">' +
+      selectable.map(function (profile) { return personaPreviewCardMarkup(profile, glossary); }).join('') + '</ul></details>';
+  }
   function personaOptionsMarkup() {
     var groups = personaCatalog.groups || [];
     var options = '<option value="">Full course — no learning lens</option>';
@@ -552,7 +605,7 @@
     } else {
       if (title) title.textContent = profile.name + ' learning lens';
       if (summary) summary.textContent = profile.goal + ' ' + profile.short;
-      if (assumptions) assumptions.innerHTML = '<p><strong>Am I ready?</strong> This path assumes you are comfortable with the items below; anything else is explained or expandable in the lessons.</p><ul class="readiness-list">' + (profile.assumedKnowledge || []).map(function (item) { return '<li>' + escapeHtml(item) + '</li>'; }).join('') + '</ul>';
+      if (assumptions) assumptions.innerHTML = readinessChecklistMarkup(profile, 'active', glossaryEntries());
       if (sidebarSummary) sidebarSummary.textContent = state.pathOnly ? (profile.recommendedModules || []).length + '-module recommended path.' : 'Lens active across the full course.';
     }
     if (pathToggle) {
@@ -562,6 +615,11 @@
     if (detailToggle) {
       detailToggle.hidden = !profile || !(profile.condensedModules || []).length;
       detailToggle.textContent = state.fullDetail ? 'Use condensed recaps' : 'Use full explanations';
+    }
+    var previewWrap = $('#personaPreviewWrap');
+    if (previewWrap && previewWrap.dataset.ready !== 'true') {
+      previewWrap.innerHTML = personaPreviewMarkup();
+      previewWrap.dataset.ready = 'true';
     }
   }
   function choosePersona(personaId) {
@@ -634,15 +692,11 @@
       '</div><span class="card-arrow" aria-hidden="true">↗</span></a>';
   }
   function hideSiteInfoViews() {
-    ['#privacyView', '#skillsView', '#glossaryView'].forEach(function (selector) {
+    ['#privacyView', '#skillsView', '#glossaryView', '#cheatsheetView'].forEach(function (selector) {
       var view = $(selector);
       if (view) view.hidden = true;
     });
     $('#moduleView').classList.remove('is-print-view');
-    [''].forEach(function (selector) {
-      var view = $(selector);
-      if (view) view.hidden = true;
-    });
   }
   function renderOverview() {
     cleanupDiagramAnimations();
@@ -1485,6 +1539,7 @@
     var view = $('#' + route.viewId);
     if (view) view.hidden = false;
     if (route.id === 'glossary') renderGlossary($('#glossaryFilter') ? $('#glossaryFilter').value : '');
+    if (route.id === 'cheatsheet') renderCheatsheet(route.cheatsheet);
     var heading = $('#' + route.headingId);
     renderNavigation();
     resetRouteViewport(heading);
@@ -1527,6 +1582,87 @@
     });
     content.innerHTML = markup ? markup + '</dl></section>' : '<p class="course-history-empty">No term matches that filter.</p>';
     if (count) count.textContent = entries.length + ' term' + (entries.length === 1 ? '' : 's') + (needle ? ' match “' + filter.trim() + '”' : ' defined across the module primers');
+  }
+
+  // Printable cheat sheets derive their content from existing course data instead of duplicating hand-written prose.
+  var cheatsheetMeta = {
+    'kv-formula': {
+      eyebrow: 'Printable cheat sheet',
+      title: 'KV cache formula cheat sheet',
+      scope: 'The exact KV-cache sizing equation, its symbols, and two worked byte totals pulled directly from the KV cache module, for quick reference while budgeting a context window.'
+    },
+    commands: {
+      eyebrow: 'Printable cheat sheet',
+      title: 'Local hosting command cheat sheet',
+      scope: 'Every reviewed command from the bounded local setup, hardware lane, and hosting lab modules, grouped by module and lesson for reference at a terminal.'
+    },
+    security: {
+      eyebrow: 'Printable cheat sheet',
+      title: 'Security callout checklist',
+      scope: 'Every security callout in the course collected into one checklist. Check off each control as you verify it, then follow the link back to its full lesson.'
+    }
+  };
+  function kvFormulaCheatsheetMarkup() {
+    var module = moduleById('kv');
+    var section = module && module.sections.find(function (candidate) { return candidate.id === 'formula'; });
+    var equation = section && (section.equations || [])[0];
+    if (!module || !section || !equation) return '<p>The KV cache formula section was not found in the current course data.</p>';
+    return '<p class="cheatsheet-source"><a href="#/module/' + encodeURIComponent(module.id) + '/lesson/' + encodeURIComponent(section.id) + '">Full lesson: ' + escapeHtml(module.title) + ' — ' + escapeHtml(section.title) + '</a></p>' +
+      renderEquation(equation) +
+      '<div class="prose cheatsheet-note">' + (section.body || '') + '</div>';
+  }
+  function commandCheatsheetMarkup() {
+    var ids = ['local-setup', 'hardware-lanes', 'hosting-labs'];
+    var figureExpression = /<figure class="command-example">[\s\S]*?<\/figure>/g;
+    var markup = '';
+    ids.forEach(function (id) {
+      var module = moduleById(id);
+      if (!module) return;
+      var moduleMarkup = '';
+      module.sections.forEach(function (section) {
+        var blocks = String(section.body || '').match(figureExpression);
+        if (!blocks || !blocks.length) return;
+        moduleMarkup += '<div class="cheatsheet-command-section"><h3>' + escapeHtml(section.title) + '</h3>' + blocks.join('') + '</div>';
+      });
+      if (moduleMarkup) markup += '<section class="cheatsheet-module-group"><h2>' + escapeHtml(module.title) + '</h2>' + moduleMarkup + '</section>';
+    });
+    return markup || '<p>No command examples were found in the current course data.</p>';
+  }
+  function securityCalloutItems() {
+    var items = [];
+    modules.forEach(function (module) {
+      module.sections.forEach(function (section) {
+        if (section.callout && section.callout.type === 'security') items.push({ module: module, section: section, callout: section.callout });
+      });
+    });
+    return items;
+  }
+  function securityCheatsheetMarkup() {
+    var items = securityCalloutItems();
+    if (!items.length) return '<p>No security callouts were found in the current course data.</p>';
+    return '<ul class="cheatsheet-security-list">' + items.map(function (item, index) {
+      var checkboxId = 'cheatsheet-security-' + index;
+      return '<li><label for="' + checkboxId + '"><input type="checkbox" id="' + checkboxId + '"><span><strong>' + escapeHtml(item.callout.title) + '</strong> — ' + escapeHtml(item.callout.body) + '</span></label>' +
+        '<small><a href="#/module/' + encodeURIComponent(item.module.id) + '/lesson/' + encodeURIComponent(item.section.id) + '">' + escapeHtml(item.module.title) + ' — ' + escapeHtml(item.section.title) + '</a></small></li>';
+    }).join('') + '</ul>';
+  }
+  function cheatsheetContentMarkup(kind) {
+    if (kind === 'kv-formula') return kvFormulaCheatsheetMarkup();
+    if (kind === 'commands') return commandCheatsheetMarkup();
+    if (kind === 'security') return securityCheatsheetMarkup();
+    return '';
+  }
+  function renderCheatsheet(kind) {
+    var meta = cheatsheetMeta[kind];
+    var content = $('#cheatsheetContent');
+    if (!meta || !content) return;
+    var eyebrow = $('#cheatsheetEyebrow');
+    var heading = $('#cheatsheetTitle');
+    var scope = $('#cheatsheetScope');
+    if (eyebrow) eyebrow.textContent = meta.eyebrow;
+    if (heading) heading.textContent = meta.title;
+    if (scope) scope.textContent = meta.scope;
+    content.innerHTML = cheatsheetContentMarkup(kind);
   }
   function renderPrintView(moduleList, title) {
     cleanupDiagramAnimations();
@@ -1834,6 +1970,10 @@
         navigateFromHash();
         return;
       }
+      if (personaAction && personaAction.dataset.personaAction === 'use-lens') {
+        choosePersona(personaAction.dataset.personaId || '');
+        return;
+      }
       var diagramButton = event.target.closest('.diagram-play');
       if (diagramButton) toggleDiagram(diagramButton.closest('.diagram-card'));
       if (event.target.closest('.search-result')) { $('#searchResults').hidden = true; $('#searchInput').setAttribute('aria-expanded', 'false'); }
@@ -1923,7 +2063,17 @@
     isValidQuizValue: isValidQuizValue,
     gradeQuizAnswer: gradeQuizAnswer,
     pruneQuizAnswers: pruneQuizAnswers,
-    migrateProgressV1: migrateProgressV1
+    migrateProgressV1: migrateProgressV1,
+    primerPointerFor: primerPointerFor,
+    readinessChecklistMarkup: readinessChecklistMarkup,
+    personaPreviewCardMarkup: personaPreviewCardMarkup,
+    personaPreviewMarkup: personaPreviewMarkup,
+    cheatsheetMeta: cheatsheetMeta,
+    cheatsheetContentMarkup: cheatsheetContentMarkup,
+    kvFormulaCheatsheetMarkup: kvFormulaCheatsheetMarkup,
+    commandCheatsheetMarkup: commandCheatsheetMarkup,
+    securityCalloutItems: securityCalloutItems,
+    securityCheatsheetMarkup: securityCheatsheetMarkup
   };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

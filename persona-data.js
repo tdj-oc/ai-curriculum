@@ -81,14 +81,17 @@
         assumedKnowledge: ['school-level arithmetic', 'using a web browser and ordinary applications'],
         signals: ['plain language', 'small example', 'try it', 'input', 'output', 'token', 'chat', 'project'],
         recommendedModules: [
-          'mental-model', 'tokens', 'sampling', 'hardware', 'runtimes', 'agents', 'harnesses',
+          'mental-model', 'tokens', 'kv', 'sampling', 'quantization', 'hardware', 'runtimes', 'agents', 'harnesses',
           'context-memory', 'reasoning-custom', 'local-setup', 'hosting-labs', 'first-local-program',
           'evaluation-regressions', 'architecture-families', 'local-service-capstone'
 ],
         condensedModules: [],
         moduleFocus: {
           'tokens': 'Compare the text you type with the pieces and numbers the model receives.',
+          'kv': 'See why the model keeps notes about earlier words instead of re-reading the whole conversation every time.',
           'sampling': 'Use small score tables to see why the same prompt can produce different answers.',
+          'quantization': 'Compare a full-size model file with a shrunk one and see what changes and what stays the same.',
+          'hardware': 'Match a model size to the memory a graphics card or computer actually has, with small numbers.',
           'local-setup': 'Run only a loopback-bound lab and learn how to stop and remove what you started.',
           'hosting-labs': 'Run only a loopback-bound lab and learn how to stop and remove what you started.',
         },
@@ -185,12 +188,15 @@
         assumedKnowledge: ['prompts and API requests', 'structured JSON data', 'basic application control flow'],
         signals: ['harness', 'tool', 'skill', 'command', 'model context protocol', 'mcp', 'context window', 'reasoning', 'approval'],
         recommendedModules: [
-          'mental-model', 'tokens', 'lifecycle', 'serving', 'agents', 'harnesses', 'context-memory',
+          'mental-model', 'tokens', 'lifecycle', 'kv', 'quantization', 'hardware', 'serving', 'agents', 'harnesses', 'context-memory',
           'reasoning-custom', 'evaluation-regressions', 'rag-ingestion-grounded-answer',
           'local-service-capstone'
 ],
         condensedModules: ['mental-model', 'tokens', 'lifecycle'],
         moduleFocus: {
+          kv: 'Treat the KV cache as part of your context budget: it grows with every turn a harness keeps in a running tool loop.',
+          quantization: 'Know what precision a served model actually runs at before you reason about its cost or quality.',
+          hardware: 'Size the hardware behind an agent loop before assuming a slow tool call is a code bug.',
           serving: 'Keep the session store, exact-cache policy, reasoning setting, model alias, and provider boundary explicit; never treat a sticky route as conversation memory.',
           agents: 'Trace every proposed action through schema validation, authorization, execution, observation, and a bounded stop condition.',
           harnesses: 'Separate reusable instructions and MCP connections from the authority enforced by the surrounding harness.',

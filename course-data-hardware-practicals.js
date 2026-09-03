@@ -257,6 +257,58 @@
         title: 'Keep the model runtime native on macOS for this lane',
         body: 'A Linux container on Docker Desktop for Mac is useful for Open WebUI, but it is not the Metal-accelerated model-runtime path taught here. Native Ollama or a Metal-enabled native llama.cpp build owns inference; the browser UI connects to that loopback service.'
       }
+    },
+    {
+      id: 'on-device-and-second-family', reviewedAt: '2026-09-03',
+      title: 'Optional lane: on-device and mobile, plus a second model family',
+      body: '<p><strong>On-device and mobile</strong> targets a phone, tablet, or small laptop with a neural processing unit (NPU) rather than a discrete graphics card or Apple-silicon Mac mini. Memory is smaller and fully shared with the operating system and other apps: phones commonly ship with about 4, 6, 8, 12, or 16 GB of total RAM, and a small NPU laptop usually sits near the low end of the Mac mini’s 24–64 GB range or below it. There is no fan and only a fixed battery budget, so sustained generation can trigger <strong>thermal throttling</strong>, the processor’s automatic slowdown once it crosses a safe temperature threshold. The runtime also usually runs inside an app-store sandbox, limiting background execution and file access.</p>' +
+        '<p>Because so little of that shared memory is available to one foreground app, on-device targets almost always need 4-bit quantization or lower; an 8-bit or 16-bit copy of even a small model rarely leaves headroom for context, key/value cache, and the rest of the app. Treat advertised RAM the way the Mac mini lane treats unified memory: a starting number to measure against, not a guaranteed budget.</p>' +
+        '<p>Three runtime paths cover most on-device targets. On Android, a compiled llama.cpp binary can run inside <strong>Termux</strong>, a terminal-emulator app that gives Android a Linux-like command line, or inside a packaged app that embeds the same runtime behind a graphical interface. On iOS, Apple’s <strong>MLX</strong>, an array and machine-learning framework built for Apple silicon, and <strong>Core ML</strong>, Apple’s on-device model format and runtime, are the two native paths; both expect a model converted into their own format, not a raw GGUF file. A device with a dedicated NPU adds a fourth path: a <strong>vendor NPU runtime</strong>, the device maker’s own software development kit or bundled runtime for that specific chip, not named here since supported operators and tooling change often; check current documentation for the device in front of you. Checked on 2026-09-03; verify names, licences, and flags before use.</p>' +
+        '<p><strong>Practical example: sizing a 3B model at 4-bit for an 8 GB device.</strong> Using the raw-weight estimate from earlier in the course, parameters × bits ÷ 8: 3,000,000,000 × 4 ÷ 8 = 1,500,000,000 bytes, or 1.5 GB. Adding the same 20–60% overhead for scales, metadata, and cache gives a practical footprint of roughly 1.8–2.4 GB. An 8 GB device does not hand that whole 8 GB to one app: the operating system and other processes can leave well under half of the advertised total for a foreground process, and the exact share is platform- and device-dependent. Read the device’s own memory evidence instead of assuming a number.</p>' +
+        codeBlock('Representative Termux check on Android (llama.cpp build)', [
+          'pkg install clang cmake git',
+          'git clone https://github.com/ggml-org/llama.cpp',
+          'cd llama.cpp && cmake -B build && cmake --build build --config Release -j 2',
+          './build/bin/llama-server \\',
+          '  -m ./models/<reviewed-3b-model>.gguf \\',
+          '  --host 127.0.0.1 \\',
+          '  --port 8080 \\',
+          '  --ctx-size 2048',
+          '',
+          '# Representative meaning: the process reports roughly 2.0-2.4 GB of model memory and listens on 127.0.0.1:8080.',
+          '# Failure mode: the build is killed during compilation on a low-RAM device (out of memory).',
+          '# Fix: lower -j to 1, close other apps, or build the binary on a larger machine and copy it over.'
+        ].join('\n')) +
+        '<p>Thermal throttling commonly shows up after roughly a minute of continuous generation, not in the first few tokens. A diagnostic panel might report about 15 tokens/s in the first few seconds, then a falling number as the device warms, for example about 6 tokens/s by the sixty-second mark with no configuration change in between. That falling curve, not a single reading, is the evidence. <strong>Mitigation:</strong> shorten sustained generations, add a cooldown pause between long requests, reduce context or concurrency, and let the device rest.</p>' +
+        '<p><strong>A second model family: Mistral.</strong> Mistral AI publishes Mistral-7B-Instruct under the Apache License 2.0, a permissive open-source license that allows commercial use, modification, and redistribution with attribution and no requirement to release derivative source code. Its GGUF conversions are as widely available as the Qwen2.5-Coder files used earlier in this lane, so the same pinned-download pattern applies with a different repository.</p>' +
+        '<p>Substituting a family changes the repository and quantization tag, not the verification method: record the publisher, full commit revision, and file digest before trusting it, exactly as the earlier download did. Checked on 2026-09-03; verify names, licences, and flags before use. The detail that changes silently is the <strong>chat template</strong>: Qwen2.5-Coder and Mistral instruct models format roles and turn boundaries differently, so reusing one family’s template on the other produces garbled role markers or run-on text even though the weights loaded correctly. Confirm the runtime selected the new family’s own template before trusting any answer.</p>' +
+        codeBlock('Pinned download and substitution for a second family (replace every placeholder)', [
+          'hf download <publisher>/<mistral-gguf-repository> \\',
+          '  --revision <full-commit-sha> \\',
+          '  --include "*Q4_K_M*.gguf" \\',
+          '  --local-dir ./models',
+          'hf cache verify <publisher>/<mistral-gguf-repository> \\',
+          '  --revision <full-commit-sha> --local-dir ./models',
+          'sha256sum ./models/*.gguf   # macOS: shasum -a 256 ./models/*.gguf',
+          'ollama run hf.co/<publisher>/<mistral-gguf-repository>:Q4_K_M \\',
+          '  "Return one JSON object with keys runtime and family."',
+          '',
+          '# Expected: verify reports the selected file matching; the response uses the new family’s own turn formatting.',
+          '# Failure mode: garbled or run-on output with correct-looking memory and load logs means the wrong chat template was applied, not a broken download.'
+        ].join('\n')) +
+        '<p>The sizing method also transfers unchanged. At the same parameter count and quantization, the raw-weight and bandwidth estimates give identical numbers for both families, because the estimate depends on bytes moved, not on the publisher:</p>',
+      table: {
+        headers: ['Family', 'Parameters', 'Quantization', 'Raw-weight estimate (params × bits ÷ 8)', 'Estimated decode tokens/s at 600 GB/s (bytes ÷ bandwidth)'],
+        rows: [
+          ['Qwen2.5-Coder-7B-Instruct (this lane’s single-GPU model)', '7B', 'Q4_K_M, nominal 4-bit', '7,000,000,000 × 4 ÷ 8 = 3.5 GB', '600 ÷ 3.5 ≈ 171.4 tokens/s'],
+          ['Mistral-7B-Instruct-v0.3', '7B', 'Q4_K_M, nominal 4-bit', '7,000,000,000 × 4 ÷ 8 = 3.5 GB', '600 ÷ 3.5 ≈ 171.4 tokens/s']
+        ]
+      },
+      callout: {
+        type: 'security',
+        title: 'On-device does not mean private by default',
+        body: 'Running inference on the phone keeps prompts and generated text on that device only if the app makes no network calls. Check the app’s declared network permission, and where possible watch actual network traffic, before trusting a “local model” claim. Review storage and any camera/microphone permission requested for a multimodal build, and grant only what the task needs.'
+      }
     }
   );
 
@@ -440,7 +492,7 @@
       id: 'choose-lane',
       title: 'Choose and complete one hardware lane',
       summary: 'Match a conservative model to one NVIDIA card, two 24 GB NVIDIA cards, or a Mac mini, then measure the actual fit.',
-      sections: ['hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track']
+      sections: ['hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'on-device-and-second-family']
     },
     {
       id: 'run-components',
@@ -466,33 +518,6 @@
   firstRun.takeaways.push('A model file fitting in advertised memory is an estimate, not proof that the configured context, cache, concurrency, and other processes will fit.');
   firstRun.takeaways.push('A local coding harness has the current user’s authority unless a separate operating-system, virtual-machine, container, or policy boundary limits it.');
 
-  firstRun.quiz.push(
-    {
-      id: 'two-24-gb-graphics-cards', question: 'What does two 24 GB graphics cards mean for a 34.8 GB model?',
-      options: ['A runtime must explicitly split work across two separate memory devices', 'The operating system automatically creates one 48 GB VRAM device', 'The model always runs twice as fast', 'The cards need no host connection'],
-      answer: 0,
-      explanation: 'Multi-GPU runtimes place layers or tensor pieces deliberately; separate VRAM devices do not become one automatic pool.'
-    },
-    {
-      id: 'run-ollama-llama-cpp-natively', question: 'Why run Ollama or llama.cpp natively in the Mac mini lane?',
-      options: ['Native builds can use Apple Metal acceleration', 'A Linux container doubles unified memory', 'Open WebUI performs all model calculations', 'Native software removes the need to verify a model'],
-      answer: 0,
-      explanation: 'The practical keeps the model runtime on the Metal-capable native path while a container may still host the browser UI.'
-    },
-    {
-      id: 'security-boundary-pi-provide-itself', question: 'What security boundary does Pi provide by itself?',
-      options: ['No built-in sandbox; it runs with the current user’s permissions', 'A virtual machine around every command', 'Read-only access to every repository', 'Automatic immunity to prompt injection'],
-      answer: 0,
-      explanation: 'Pi’s tools operate with the user’s authority unless a separate containment boundary restricts the process.'
-    },
-    {
-      id: 'proves-local-coding-task-meets', question: 'What proves the local coding task meets the stated examples?',
-      options: ['Independent tests plus a reviewed diff', 'The model says it is finished', 'The GPU has high utilization', 'The browser page loads'],
-      answer: 0,
-      explanation: 'Run the tests outside the agent interaction and inspect the exact changed code; an agent summary is not verification.'
-    }
-  );
-
   // Split the assembled practical into four modules so each part has its own primer, quiz, duration, and completion state.
   var allModules = window.LOCAL_AI_COURSE.modules;
   var lanePlan = [
@@ -502,25 +527,15 @@
       sections: ['prerequisites', 'hosting-safety-contract', 'runtime-installation-check', 'runtime-artifact'],
       objectives: ['Choose a runtime and artifact deliberately', 'Verify a downloaded model file against its publisher revision and digest', 'Apply safe local defaults before considering shared or remote access'],
       takeaways: ['A CPU baseline makes hardware and quality regressions visible.', 'Format, template, revision, checksum, and license are part of model identity.', 'Version commands and bind local services narrowly until security is configured.'],
-      quizIds: ['verify-checksum', 'chat-template-provide', 'safe-initial-bind-address'],
       quiz: []
     },
     {
       id: 'hardware-lanes', eyebrow: 'Practical deployment', title: 'Choose and complete one hardware lane', level: 'Applied', duration: '90 min',
       summary: 'Pick the lane that matches the machine in front of you: one NVIDIA card, two 24 GB NVIDIA cards, or an Apple-silicon Mac mini, then size and run one model on it.',
-      sections: ['hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track'],
-      objectives: ['Choose a model size for one NVIDIA GPU, two 24 GB NVIDIA GPUs, or an Apple-silicon Mac mini', 'Read device memory and throughput evidence instead of trusting advertised capacity', 'Run one verified model on the selected lane with narrow device and network settings'],
-      takeaways: ['A model file fitting in advertised memory is an estimate, not proof that the configured context, cache, concurrency, and other processes will fit.', 'Two discrete cards are two separate memory devices; spreading a model across them is a runtime decision with its own flags and limits.', 'Unified memory on Apple silicon is shared with the operating system, so memory pressure, not file size, decides whether a configuration is healthy.'],
-      quizIds: ['two-24-gb-graphics-cards', 'run-ollama-llama-cpp-natively'],
-      quiz: [
-        {
-          id: 'lane-file-size-is-an-estimate', question: 'The publisher lists a quantized model at 19.9 GB and your card has 32 GB of VRAM. What does that comparison prove?',
-          options: ['That an 8,192-token context will fit with room to spare', 'That the file can be loaded, but not that the configured context, cache, and other processes will fit', 'That the card will run the model at full speed', 'Nothing, because file size and memory use are unrelated'],
-          answer: 1, level: 'core', bloom: 'understand',
-          explanation: 'File size estimates the weights alone. Context, KV cache, work buffers, and other GPU users are added at run time, so the lane asks you to start with one request and observe peak memory.',
-          misconception: 'A model file that fits on paper still needs run-time memory for context and buffers.'
-        }
-      ]
+      sections: ['hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'on-device-and-second-family'],
+      objectives: ['Choose a model size for one NVIDIA GPU, two 24 GB NVIDIA GPUs, or an Apple-silicon Mac mini', 'Read device memory and throughput evidence instead of trusting advertised capacity', 'Run one verified model on the selected lane with narrow device and network settings', 'Size a model for an on-device target and substitute a second model family with the same verification steps'],
+      takeaways: ['A model file fitting in advertised memory is an estimate, not proof that the configured context, cache, concurrency, and other processes will fit.', 'Two discrete cards are two separate memory devices; spreading a model across them is a runtime decision with its own flags and limits.', 'Unified memory on Apple silicon is shared with the operating system, so memory pressure, not file size, decides whether a configuration is healthy.', 'On-device targets trade capacity and cooling for portability, so the same raw-weight and pinned-download methods still apply, just against a smaller and less forgiving budget.'],
+      quiz: []
     },
     {
       id: 'hosting-labs', eyebrow: 'Practical deployment', title: 'Run and connect the model components', level: 'Applied', duration: '100 min',
@@ -528,30 +543,7 @@
       sections: ['conversation', 'ollama-hosting-lab', 'llama-cpp-hosting-lab', 'open-webui-compose-lab', 'vllm-other-hosting-paths'],
       objectives: ['Trace one chat request from prompt through template, prefill, decode, and streamed response', 'Start and inspect Ollama, llama.cpp, Open WebUI, and vLLM examples', 'Use streaming, stopping, unloading, and a local HTTP API safely'],
       takeaways: ['Streaming and cancellation need explicit output and time limits.', 'Docker packages processes; Ollama, llama.cpp, or vLLM perform model serving; Open WebUI supplies the human-facing interface.', 'Loopback, authentication, least privilege, pinned artifacts, bounded requests, protected storage, and tested recovery are separate security controls.'],
-      quizIds: [],
-      quiz: [
-        {
-          id: 'compose-service-name-private-network', question: 'In the Compose lab, Open WebUI reaches Ollama at http://ollama:11434 even though Ollama is published only on 127.0.0.1. Why does that work?',
-          options: ['Open WebUI embeds its own copy of Ollama', 'Port 11434 is always reachable inside Docker', 'Compose creates a private network where the service name acts as a hostname', 'The browser proxies the request through the host firewall'],
-          answer: 2, level: 'core', bloom: 'understand',
-          explanation: 'Compose attaches both services to a private network and resolves service names to container addresses, so the UI reaches Ollama without the host publishing Ollama to other machines.',
-          misconception: 'A published loopback port is for the host; containers on the same Compose network talk to each other by service name.'
-        },
-        {
-          id: 'component-roles-docker-ollama-webui', question: 'Which statement assigns the right role to each component in the hosting labs?',
-          options: ['Docker performs the token predictions and Open WebUI stores the weights', 'Ollama, llama.cpp, or vLLM perform model serving; Docker packages processes; Open WebUI supplies the interface', 'Open WebUI is the inference engine and vLLM is its browser front end', 'vLLM packages processes and Docker performs inference'],
-          answer: 1, level: 'core', bloom: 'remember',
-          explanation: 'Docker never predicts a token; it packages and isolates processes. The runtime serves the model, and Open WebUI is the human-facing application that calls the runtime API.',
-          misconception: 'Docker and Open WebUI are wrappers around a runtime, not runtimes themselves.'
-        },
-        {
-          id: 'compose-down-v-deletes-volumes', question: 'You stop the Open WebUI stack with docker compose down -v. What happens to the chat history stored in the named volume?',
-          options: ['It is kept, because down never touches volumes', 'It is exported to your home directory first', 'It is kept only if authentication was enabled', 'It is deleted, because -v removes the named volumes'],
-          answer: 3, level: 'core', bloom: 'apply',
-          explanation: 'docker compose down preserves named volumes; adding -v removes them along with everything stored inside, which is why the lab warns against it unless you intend a full reset.',
-          misconception: 'Named volumes outlive containers, but the -v flag deletes them deliberately.'
-        }
-      ]
+      quiz: []
     },
     {
       id: 'first-local-program', eyebrow: 'Practical deployment', title: 'Build, verify, and stop your first local program', level: 'Applied', duration: '80 min',
@@ -559,23 +551,7 @@
       sections: ['hardware-ui-harness-bridge', 'local-harness-capstone', 'hardware-track-evidence', 'hosting-operations-checklist', 'first-lab'],
       objectives: ['Connect one verified local model to Open WebUI and a coding harness without exposing an unauthenticated endpoint', 'Build and test a small program with local inference, then record enough evidence to reproduce the run', 'Inspect, stop, and clean up a running stack without losing data you meant to keep'],
       takeaways: ['One shared UI, harness, capstone, and evidence workflow applies across all three hardware lanes; only model sizing and device flags change.', 'A local coding harness has the current user’s authority unless a separate operating-system, virtual-machine, container, or policy boundary limits it.', 'Independent tests and a reviewed diff verify an agent’s work; its own summary does not.'],
-      quizIds: ['security-boundary-pi-provide-itself', 'proves-local-coding-task-meets'],
-      quiz: [
-        {
-          id: 'harness-command-authority', question: 'A local coding harness runs a shell command the model proposed. Whose authority does that command carry?',
-          options: ['None, because local models cannot execute commands', 'Read-only authority by default', 'The current user’s authority, unless an operating-system, virtual-machine, container, or policy boundary limits it', 'Only the model publisher’s authority'],
-          answer: 2, level: 'core', bloom: 'understand',
-          explanation: 'The harness process runs as you. Prompts asking the model to stay in a folder are not a boundary; only an enforced sandbox, container, virtual machine, or policy restricts what the command can touch.',
-          misconception: 'A harness is not a sandbox; it inherits the user’s permissions.'
-        },
-        {
-          id: 'reproducible-evidence-manifest', question: 'Which record lets another learner reproduce your run?',
-          options: ['The chat transcript on its own', 'A manifest with hardware, operating system, driver, runtime version, model revision and hash, flags, and measured results', 'A screenshot of GPU utilization', 'The harness’s final summary message'],
-          answer: 1, level: 'core', bloom: 'apply',
-          explanation: 'A practical is complete when someone else can tell what ran, with which exact artifact and settings, and what came out. Transcripts and summaries omit the identity of the run.',
-          misconception: 'Output text is not evidence of the configuration that produced it.'
-        }
-      ]
+      quiz: []
     }
   ];
   var position = allModules.indexOf(firstRun);
@@ -587,14 +563,9 @@
       consumed[sectionId] = true;
       return section;
     });
-    var quiz = plan.quizIds.map(function (questionId) {
-      var question = firstRun.quiz.find(function (candidate) { return candidate.id === questionId; });
-      if (!question) throw new Error('Missing practical question for split: ' + questionId);
-      return question;
-    }).concat(plan.quiz);
     return {
       id: plan.id, number: 0, eyebrow: plan.eyebrow, title: plan.title, summary: plan.summary, duration: plan.duration, level: plan.level,
-      objectives: plan.objectives, takeaways: plan.takeaways, sections: sections, quiz: quiz
+      objectives: plan.objectives, takeaways: plan.takeaways, sections: sections, quiz: plan.quiz
     };
   });
   firstRun.sections.forEach(function (section) {

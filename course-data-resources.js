@@ -327,6 +327,56 @@
     'performance-engineering-profiling': ['flashAttention', 'pagedAttention', 'vllm']
   };
 
+  /* phase5 resources agents:tool-call-format */
+  sources.openaiChatToolsReference = {"title":"OpenAI API reference: Chat Completions tools, tool_choice, and tool_calls","kind":"Official documentation","href":"https://developers.openai.com/api/docs/api-reference/chat/create","why":"Documents the exact Chat Completions wire shape this section teaches: the tools array (type function, nested function.name/description/parameters), the tool_choice values, the response's tool_calls array (id, type, function.name, function.arguments as a JSON string), and the follow-up role: \"tool\" / tool_call_id message."};
+  sources.ollamaToolCalling = {"title":"Ollama API reference: tool calling (tools and tool_calls)","kind":"Official documentation","href":"https://github.com/ollama/ollama/blob/main/docs/api.md","why":"Documents Ollama's native /api/chat tools/tool_calls shape directly, which is the source for the lesson's caveat that native tool_calls[].function.arguments is a parsed object, not a JSON string, unlike the OpenAI-compatible endpoint."};
+  resourceKeysByModule["agents"] = (resourceKeysByModule["agents"] || []).concat(["openaiChatToolsReference", "ollamaToolCalling"]);
+
+  /* phase5 resources artifacts-drivers-troubleshooting:model-licensing */
+  sources.apacheLicense2 = {"title":"Apache License, Version 2.0","kind":"Primary source (license text)","href":"https://www.apache.org/licenses/LICENSE-2.0","why":"The canonical Apache-2.0 text for permissive commercial use, redistribution, and patent-grant terms compared in the lesson's table."};
+  sources.llamaCommunityLicense = {"title":"Llama 3.1 Community License (Hugging Face repository)","kind":"Primary source (license text)","href":"https://huggingface.co/meta-llama/Llama-3.1-8B/blob/main/LICENSE","why":"The exact Llama 3.1 license text with the 700 million monthly-active-user threshold, naming, and attribution clauses cited in the comparison table."};
+  sources.qwenResearchLicense = {"title":"Qwen Research License (Hugging Face repository)","kind":"Primary source (license text)","href":"https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE","why":"The exact research-only license text used as the lesson's research-only example, including its non-commercial and attribution clauses."};
+  resourceKeysByModule["artifacts-drivers-troubleshooting"] = (resourceKeysByModule["artifacts-drivers-troubleshooting"] || []).concat(["apacheLicense2", "llamaCommunityLicense", "qwenResearchLicense"]);
+
+  /* phase5 resources context-memory:long-context-techniques */
+  sources.yarnPaper = {"title":"YaRN: Efficient Context Window Extension of Large Language Models","kind":"Research paper","href":"https://arxiv.org/abs/2309.00071","why":"Primary source for the NTK-by-parts and attention-temperature mechanism this section summarizes in words."};
+  sources.streamingLlmPaper = {"title":"Efficient Streaming Language Models with Attention Sinks","kind":"Research paper","href":"https://arxiv.org/abs/2309.17453","why":"Primary source for the attention-sink mechanism and the perplexity-collapse observation this section relies on."};
+  resourceKeysByModule["context-memory"] = (resourceKeysByModule["context-memory"] || []).concat(["yarnPaper", "streamingLlmPaper"]);
+
+  /* phase5 resources evaluation-regressions:eval-tooling */
+  sources.promptfooConfigGuide = {"title":"promptfoo configuration guide","kind":"Official documentation","href":"https://www.promptfoo.dev/docs/configuration/guide/","why":"Documents the providers/prompts/tests config schema and the built-in assertion types used in the lesson's example."};
+  sources.promptfooCommandLine = {"title":"promptfoo command line reference","kind":"Official documentation","href":"https://www.promptfoo.dev/docs/usage/command-line/","why":"Documents promptfoo eval, promptfoo view, --output formats, and the PROMPTFOO_PASS_RATE_THRESHOLD environment variable used to gate a regression run."};
+  sources.inspectAisiDocs = {"title":"Inspect (UK AI Security Institute) documentation","kind":"Official documentation","href":"https://inspect.aisi.org.uk/","why":"Documents Inspect's task/dataset/solver/scorer model and the inspect eval and inspect view commands referenced in the tool comparison."};
+  resourceKeysByModule["evaluation-regressions"] = (resourceKeysByModule["evaluation-regressions"] || []).concat(["promptfooConfigGuide", "promptfooCommandLine", "inspectAisiDocs"]);
+
+  /* phase5 resources hardware-lanes:on-device-and-second-family */
+  sources.mistral7bInstructModelCard = {"title":"Mistral-7B-Instruct model card","kind":"Official model card","href":"https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.3","why":"Publisher page for the second model family's license, files, and revision history used for the pinned-download substitution."};
+  sources.llamaCppAndroidBuild = {"title":"llama.cpp README: build instructions","kind":"Official documentation","href":"https://github.com/ggml-org/llama.cpp/blob/master/README.md","why":"Canonical build steps referenced by the Termux/Android build commands, since flags and prerequisites change over time."};
+  sources.appleMlxDocs = {"title":"Apple MLX documentation","kind":"Official documentation","href":"https://ml-explore.github.io/mlx/build/html/index.html","why":"Primary source for the MLX on-device framework path mentioned for iOS/macOS, including current supported model conversions."};
+  resourceKeysByModule["hardware-lanes"] = (resourceKeysByModule["hardware-lanes"] || []).concat(["mistral7bInstructModelCard", "llamaCppAndroidBuild", "appleMlxDocs"]);
+
+  /* phase5 resources learning-loss-gradients-adaptation:lora-lab */
+  sources.peftLoraReference = {"title":"PEFT LoRA configuration reference","kind":"Official documentation","href":"https://huggingface.co/docs/peft/main/en/package_reference/lora","why":"Defines r, lora_alpha, target_modules, and the merge_and_unload step the lab uses, including the alpha-over-rank scaling rule."};
+  sources.trlSftTrainer = {"title":"TRL SFTTrainer documentation","kind":"Official documentation","href":"https://huggingface.co/docs/trl/main/en/sft_trainer","why":"Gives the current SFTConfig arguments, the accepted dataset shapes, and the rule that prompt-completion records mask the prompt from the loss by default."};
+  resourceKeysByModule["learning-loss-gradients-adaptation"] = (resourceKeysByModule["learning-loss-gradients-adaptation"] || []).concat(["peftLoraReference", "trlSftTrainer"]);
+
+  /* phase5 resources operations:observability-stack+cost-model-lab */
+  sources.prometheusExpositionFormat = {"title":"Exposition formats","kind":"Official documentation","href":"https://prometheus.io/docs/instrumenting/exposition_formats/","why":"Defines the counter, gauge, and histogram text format this section's scrape sample follows."};
+  sources.otelSpanNaming = {"title":"Naming | OpenTelemetry","kind":"Standards specification","href":"https://opentelemetry.io/docs/specs/semconv/general/naming/","why":"Confirms the lowercase, dot-separated span and attribute naming convention used in this section's trace example."};
+  resourceKeysByModule["operations"] = (resourceKeysByModule["operations"] || []).concat(["prometheusExpositionFormat", "otelSpanNaming"]);
+
+  /* phase5 resources rag-ingestion-grounded-answer:vector-store-choice */
+  sources.sqliteVecDocs = {"title":"sqlite-vec documentation","kind":"Official documentation","href":"https://alexgarcia.xyz/sqlite-vec/","why":"Shows the vec0 virtual table constructor, metadata columns, partition keys, and the KNN query form used in the lesson."};
+  sources.pgvectorRepo = {"title":"pgvector repository and README","kind":"Official documentation","href":"https://github.com/pgvector/pgvector","why":"Documents the vector column type, the HNSW and IVFFlat index types, and the distance operators that decide ranking direction."};
+  sources.qdrantIndexing = {"title":"Qdrant indexing and filtered search","kind":"Official documentation","href":"https://qdrant.tech/documentation/concepts/indexing/","why":"Explains why payload indexes must exist before ingestion for filtered HNSW search to stay accurate."};
+  resourceKeysByModule["rag-ingestion-grounded-answer"] = (resourceKeysByModule["rag-ingestion-grounded-answer"] || []).concat(["sqliteVecDocs", "pgvectorRepo", "qdrantIndexing"]);
+
+  /* phase5 resources sampling:structured-output */
+  sources.ollamaStructuredOutputs = {"title":"Ollama API reference: structured outputs (format field)","kind":"Official documentation","href":"https://github.com/ollama/ollama/blob/main/docs/api.md","why":"Documents the exact format field (string \"json\" or a JSON Schema object) accepted by /api/generate and /api/chat."};
+  sources.llamaCppServerReadme = {"title":"llama.cpp server README: grammar and json_schema request fields","kind":"Official documentation","href":"https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md","why":"Documents the grammar (GBNF) and json_schema/response_format fields on /completion and /v1/chat/completions, and links the grammars directory of worked GBNF examples."};
+  sources.vllmStructuredOutputs = {"title":"vLLM documentation: structured outputs","kind":"Official documentation","href":"https://docs.vllm.ai/en/latest/features/structured_outputs/","why":"Documents vLLM's current guided-decoding/structured-outputs request fields and backends (xgrammar, guidance), including the OpenAI-compatible response_format path; the field names changed across recent vLLM releases, so this is the source to re-check before shipping a version-pinned example."};
+  resourceKeysByModule["sampling"] = (resourceKeysByModule["sampling"] || []).concat(["ollamaStructuredOutputs", "llamaCppServerReadme", "vllmStructuredOutputs"]);
+
   course.modules.forEach(function (module) {
     var keys = resourceKeysByModule[module.id];
     if (!keys) throw new Error('Additional resources are missing for module: ' + module.id);

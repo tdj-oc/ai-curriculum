@@ -1,0 +1,891 @@
+{
+  "passed": [
+    {
+      "section": "home:lens-preview-toggle-present",
+      "detail": "#personaPreview summary count=1"
+    },
+    {
+      "section": "home:lens-cards-desktop",
+      "detail": "found 10 lens preview card(s) (.persona-preview-card)"
+    },
+    {
+      "section": "home:readiness-checklist",
+      "detail": "readiness heading count=10"
+    },
+    {
+      "section": "home:default-lens-label",
+      "detail": "default lens label present in page text"
+    },
+    {
+      "section": "home:use-this-lens-buttons",
+      "detail": "found 10 \"Use this lens\" button(s)"
+    },
+    {
+      "section": "home:lens-changes-path",
+      "detail": "clicked first Use-this-lens; url before=http://127.0.0.1:4173/#/ after=http://127.0.0.1:4173/#/"
+    },
+    {
+      "section": "home:320-no-overflow",
+      "detail": "scrollWidth<=innerWidth on home at 320px"
+    },
+    {
+      "section": "home:keyboard-reach-use-lens",
+      "detail": "reached a \"Use this lens\" control via Tab"
+    },
+    {
+      "section": "home:keyboard-visible-focus",
+      "detail": "focused element has outline or box-shadow"
+    },
+    {
+      "section": "home:keyboard-activate-lens",
+      "detail": "url after Enter=http://127.0.0.1:4173/#/"
+    },
+    {
+      "section": "quiz:kv:renders",
+      "detail": "8 question(s) found"
+    },
+    {
+      "section": "quiz:kv:q0(numeric):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:kv:q0(numeric):text-marker",
+      "detail": "marks=[\"✗ Accepted: 221 to 227 MiB\"]"
+    },
+    {
+      "section": "quiz:kv:q0(numeric):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:kv:q1(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:kv:q1(multiple-choice):text-marker",
+      "detail": "marks=[\"✓ Your answer (correct)\"]"
+    },
+    {
+      "section": "quiz:kv:q1(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:kv:q1(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:kv:q2(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:kv:q2(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:kv:q2(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:kv:q2(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:kv:q3(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:kv:q3(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:kv:q3(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:kv:q3(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:kv:q4(numeric):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:kv:q4(numeric):text-marker",
+      "detail": "marks=[\"✗ Accepted: 35.5 to 36.5 GiB\"]"
+    },
+    {
+      "section": "quiz:kv:q4(numeric):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:kv:q5(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:kv:q5(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:kv:q5(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:kv:q5(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:kv:q6(multi-select):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:kv:q6(multi-select):text-marker",
+      "detail": "marks=[\"✓ Correct\",\"Correct answer\",\"Correct answer\",\"✗ Your answer\"]"
+    },
+    {
+      "section": "quiz:kv:q6(multi-select):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:kv:q6(multi-select):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:kv:q7(scenario):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:kv:q7(scenario):text-marker",
+      "detail": "marks=[\"✓ Your answer (correct)\",\"✓ Your answer (correct)\"]"
+    },
+    {
+      "section": "quiz:kv:q7(scenario):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:kv:storage-shape",
+      "detail": "answers keys=8"
+    },
+    {
+      "section": "quiz:kv:redo-visible",
+      "detail": "redo button count=1"
+    },
+    {
+      "section": "quiz:kv:redo-unlocks",
+      "detail": "graded fieldsets after redo=0"
+    },
+    {
+      "section": "quiz:kv:redo-inputs-enabled",
+      "detail": "inputs re-enabled after redo"
+    },
+    {
+      "section": "quiz:mental-model:renders",
+      "detail": "8 question(s) found"
+    },
+    {
+      "section": "quiz:mental-model:q0(matching):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:mental-model:q0(matching):text-marker",
+      "detail": "marks=[\"✗ Correct match: Parameters\",\"✗ Correct match: KV cache\",\"✓ Correct\",\"✗ Correct match: Logits\"]"
+    },
+    {
+      "section": "quiz:mental-model:q0(matching):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:mental-model:q1(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:mental-model:q1(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:mental-model:q1(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:mental-model:q1(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:mental-model:q2(numeric):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:mental-model:q2(numeric):text-marker",
+      "detail": "marks=[\"✗ Accepted: 12.35 to 12.65 GB\"]"
+    },
+    {
+      "section": "quiz:mental-model:q2(numeric):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:mental-model:q3(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:mental-model:q3(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:mental-model:q3(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:mental-model:q3(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:mental-model:q4(numeric):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:mental-model:q4(numeric):text-marker",
+      "detail": "marks=[\"✗ Accepted: 11.61 to 11.91 s\"]"
+    },
+    {
+      "section": "quiz:mental-model:q4(numeric):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:mental-model:q5(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:mental-model:q5(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:mental-model:q5(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:mental-model:q5(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:mental-model:q6(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:mental-model:q6(multiple-choice):text-marker",
+      "detail": "marks=[\"✓ Your answer (correct)\"]"
+    },
+    {
+      "section": "quiz:mental-model:q6(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:mental-model:q6(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:mental-model:q7(scenario):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:mental-model:q7(scenario):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\",\"✓ Your answer (correct)\"]"
+    },
+    {
+      "section": "quiz:mental-model:q7(scenario):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:mental-model:storage-shape",
+      "detail": "answers keys=8"
+    },
+    {
+      "section": "quiz:mental-model:redo-visible",
+      "detail": "redo button count=1"
+    },
+    {
+      "section": "quiz:mental-model:redo-unlocks",
+      "detail": "graded fieldsets after redo=0"
+    },
+    {
+      "section": "quiz:mental-model:redo-inputs-enabled",
+      "detail": "inputs re-enabled after redo"
+    },
+    {
+      "section": "quiz:lifecycle:renders",
+      "detail": "8 question(s) found"
+    },
+    {
+      "section": "quiz:lifecycle:q0(ordering):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:lifecycle:q0(ordering):text-marker",
+      "detail": "marks=[\"✓ Position 1\",\"✗ Belongs at position 3\",\"✗ Belongs at position 4\",\"✗ Belongs at position 2\"]"
+    },
+    {
+      "section": "quiz:lifecycle:q0(ordering):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:lifecycle:q1(numeric):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:lifecycle:q1(numeric):text-marker",
+      "detail": "marks=[\"✗ Accepted: 1.086 to 1.126 s\"]"
+    },
+    {
+      "section": "quiz:lifecycle:q1(numeric):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:lifecycle:q2(numeric):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:lifecycle:q2(numeric):text-marker",
+      "detail": "marks=[\"✗ Accepted: 104.7 to 108.7\"]"
+    },
+    {
+      "section": "quiz:lifecycle:q2(numeric):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:lifecycle:q3(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:lifecycle:q3(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:lifecycle:q3(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:lifecycle:q3(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:lifecycle:q4(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:lifecycle:q4(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:lifecycle:q4(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:lifecycle:q4(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:lifecycle:q5(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:lifecycle:q5(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:lifecycle:q5(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:lifecycle:q5(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:lifecycle:q6(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:lifecycle:q6(multiple-choice):text-marker",
+      "detail": "marks=[\"✓ Your answer (correct)\"]"
+    },
+    {
+      "section": "quiz:lifecycle:q6(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:lifecycle:q6(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:lifecycle:q7(scenario):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:lifecycle:q7(scenario):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\",\"✓ Your answer (correct)\"]"
+    },
+    {
+      "section": "quiz:lifecycle:q7(scenario):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:lifecycle:storage-shape",
+      "detail": "answers keys=8"
+    },
+    {
+      "section": "quiz:lifecycle:redo-visible",
+      "detail": "redo button count=1"
+    },
+    {
+      "section": "quiz:lifecycle:redo-unlocks",
+      "detail": "graded fieldsets after redo=0"
+    },
+    {
+      "section": "quiz:lifecycle:redo-inputs-enabled",
+      "detail": "inputs re-enabled after redo"
+    },
+    {
+      "section": "quiz:serving:renders",
+      "detail": "13 question(s) found"
+    },
+    {
+      "section": "quiz:serving:q0(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:serving:q0(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:serving:q0(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:serving:q0(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:serving:q1(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:serving:q1(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:serving:q1(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:serving:q1(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:serving:q2(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:serving:q2(multiple-choice):text-marker",
+      "detail": "marks=[\"✓ Your answer (correct)\"]"
+    },
+    {
+      "section": "quiz:serving:q2(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:serving:q2(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:serving:q3(matching):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:serving:q3(matching):text-marker",
+      "detail": "marks=[\"✗ Correct match: Returns a previously completed answer when every relevant request field matches exactly\",\"✗ Correct match: Reuses computation for a repeated prompt prefix while still generating a n"
+    },
+    {
+      "section": "quiz:serving:q3(matching):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:serving:q4(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:serving:q4(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:serving:q4(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:serving:q4(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:serving:q5(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:serving:q5(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:serving:q5(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:serving:q5(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:serving:q6(numeric):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:serving:q6(numeric):text-marker",
+      "detail": "marks=[\"✗ Accepted: 0.0024 to 0.0026 pounds per passed evaluation\"]"
+    },
+    {
+      "section": "quiz:serving:q6(numeric):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:serving:q7(scenario):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:serving:q7(scenario):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\",\"✓ Your answer (correct)\"]"
+    },
+    {
+      "section": "quiz:serving:q7(scenario):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:serving:q8(scenario):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:serving:q8(scenario):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\",\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:serving:q8(scenario):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:serving:q9(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:serving:q9(multiple-choice):text-marker",
+      "detail": "marks=[\"✓ Your answer (correct)\"]"
+    },
+    {
+      "section": "quiz:serving:q9(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:serving:q9(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:serving:q10(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:serving:q10(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:serving:q10(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:serving:q10(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:serving:q11(multi-select):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:serving:q11(multi-select):text-marker",
+      "detail": "marks=[\"✓ Correct\",\"Correct answer\",\"Correct answer\",\"✓ Correct\"]"
+    },
+    {
+      "section": "quiz:serving:q11(multi-select):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:serving:q11(multi-select):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:serving:q12(multiple-choice):graded-after-check",
+      "detail": "fieldset gained is-graded class"
+    },
+    {
+      "section": "quiz:serving:q12(multiple-choice):text-marker",
+      "detail": "marks=[\"✗ Your answer\",\"Correct answer\"]"
+    },
+    {
+      "section": "quiz:serving:q12(multiple-choice):locked",
+      "detail": "all inputs/selects/action-buttons disabled post-check"
+    },
+    {
+      "section": "quiz:serving:q12(multiple-choice):second-answer-refused",
+      "detail": "input remains disabled, ignoring further interaction"
+    },
+    {
+      "section": "quiz:serving:storage-shape",
+      "detail": "answers keys=13"
+    },
+    {
+      "section": "quiz:serving:redo-visible",
+      "detail": "redo button count=1"
+    },
+    {
+      "section": "quiz:serving:redo-unlocks",
+      "detail": "graded fieldsets after redo=0"
+    },
+    {
+      "section": "quiz:serving:redo-inputs-enabled",
+      "detail": "inputs re-enabled after redo"
+    },
+    {
+      "section": "quiz:lifecycle:ordering-320-present",
+      "detail": "1 ordering question(s) at 320px"
+    },
+    {
+      "section": "quiz:lifecycle:320-no-overflow",
+      "detail": "ordering quiz has no horizontal overflow at 320px"
+    },
+    {
+      "section": "lesson:#/module/sampling/lesson/structured-output:320-no-overflow",
+      "detail": "heading=\"Run local AI.Know what is happening.\" scrollWidth check"
+    },
+    {
+      "section": "lesson:#/module/sampling/lesson/structured-output:tables-code-scroll-contained",
+      "detail": "ok"
+    },
+    {
+      "section": "lesson:#/module/agents/lesson/tool-call-format:320-no-overflow",
+      "detail": "heading=\"Run local AI.Know what is happening.\" scrollWidth check"
+    },
+    {
+      "section": "lesson:#/module/agents/lesson/tool-call-format:tables-code-scroll-contained",
+      "detail": "ok"
+    },
+    {
+      "section": "lesson:#/module/operations/lesson/cost-model-lab:320-no-overflow",
+      "detail": "heading=\"Run local AI.Know what is happening.\" scrollWidth check"
+    },
+    {
+      "section": "lesson:#/module/operations/lesson/cost-model-lab:tables-code-scroll-contained",
+      "detail": "ok"
+    },
+    {
+      "section": "lesson:#/module/context-memory/lesson/long-context-techniques:320-no-overflow",
+      "detail": "heading=\"Run local AI.Know what is happening.\" scrollWidth check"
+    },
+    {
+      "section": "lesson:#/module/context-memory/lesson/long-context-techniques:tables-code-scroll-contained",
+      "detail": "ok"
+    },
+    {
+      "section": "lesson:#/module/rag-ingestion-grounded-answer/lesson/vector-store-choice:320-no-overflow",
+      "detail": "heading=\"Run local AI.Know what is happening.\" scrollWidth check"
+    },
+    {
+      "section": "lesson:#/module/rag-ingestion-grounded-answer/lesson/vector-store-choice:tables-code-scroll-contained",
+      "detail": "ok"
+    },
+    {
+      "section": "lesson:#/module/learning-loss-gradients-adaptation/lesson/lora-lab:320-no-overflow",
+      "detail": "heading=\"Run local AI.Know what is happening.\" scrollWidth check"
+    },
+    {
+      "section": "lesson:#/module/learning-loss-gradients-adaptation/lesson/lora-lab:tables-code-scroll-contained",
+      "detail": "ok"
+    },
+    {
+      "section": "lesson:#/module/evaluation-regressions/lesson/eval-tooling:320-no-overflow",
+      "detail": "heading=\"Run local AI.Know what is happening.\" scrollWidth check"
+    },
+    {
+      "section": "lesson:#/module/evaluation-regressions/lesson/eval-tooling:tables-code-scroll-contained",
+      "detail": "ok"
+    },
+    {
+      "section": "lesson:#/module/artifacts-drivers-troubleshooting/lesson/model-licensing:320-no-overflow",
+      "detail": "heading=\"Run local AI.Know what is happening.\" scrollWidth check"
+    },
+    {
+      "section": "lesson:#/module/artifacts-drivers-troubleshooting/lesson/model-licensing:tables-code-scroll-contained",
+      "detail": "ok"
+    },
+    {
+      "section": "lesson:#/module/hardware-lanes/lesson/on-device-and-second-family:320-no-overflow",
+      "detail": "heading=\"Run local AI.Know what is happening.\" scrollWidth check"
+    },
+    {
+      "section": "lesson:#/module/hardware-lanes/lesson/on-device-and-second-family:tables-code-scroll-contained",
+      "detail": "ok"
+    },
+    {
+      "section": "lesson:#/module/local-service-capstone/lesson/acceptance-rubric:320-no-overflow",
+      "detail": "heading=\"Run local AI.Know what is happening.\" scrollWidth check"
+    },
+    {
+      "section": "lesson:#/module/local-service-capstone/lesson/acceptance-rubric:tables-code-scroll-contained",
+      "detail": "ok"
+    },
+    {
+      "section": "route:#/cheatsheet/kv-formula:renders",
+      "detail": "body text length=3143"
+    },
+    {
+      "section": "route:#/cheatsheet/kv-formula:heading-focus",
+      "detail": "activeElement tag=H1"
+    },
+    {
+      "section": "route:#/cheatsheet/kv-formula:back-link-present",
+      "detail": "back-like link count=6"
+    },
+    {
+      "section": "route:#/cheatsheet/kv-formula:back-link-works",
+      "detail": "href=#mainContent"
+    },
+    {
+      "section": "route:#/cheatsheet/commands:renders",
+      "detail": "body text length=12950"
+    },
+    {
+      "section": "route:#/cheatsheet/commands:heading-focus",
+      "detail": "activeElement tag=H1"
+    },
+    {
+      "section": "route:#/cheatsheet/commands:back-link-present",
+      "detail": "back-like link count=6"
+    },
+    {
+      "section": "route:#/cheatsheet/commands:back-link-works",
+      "detail": "href=#mainContent"
+    },
+    {
+      "section": "route:#/cheatsheet/security:renders",
+      "detail": "body text length=4770"
+    },
+    {
+      "section": "route:#/cheatsheet/security:heading-focus",
+      "detail": "activeElement tag=H1"
+    },
+    {
+      "section": "route:#/cheatsheet/security:back-link-present",
+      "detail": "back-like link count=7"
+    },
+    {
+      "section": "route:#/cheatsheet/security:back-link-works",
+      "detail": "href=#mainContent"
+    },
+    {
+      "section": "route:#/glossary:renders",
+      "detail": "body text length=64631"
+    },
+    {
+      "section": "route:#/glossary:heading-focus",
+      "detail": "activeElement tag=H1"
+    },
+    {
+      "section": "route:#/glossary:back-link-present",
+      "detail": "back-like link count=7"
+    },
+    {
+      "section": "route:#/glossary:back-link-works",
+      "detail": "href=#mainContent"
+    },
+    {
+      "section": "route:#/print:renders",
+      "detail": "body text length=734758"
+    },
+    {
+      "section": "route:#/print:heading-focus",
+      "detail": "activeElement tag=H1"
+    },
+    {
+      "section": "route:#/print:back-link-present",
+      "detail": "back-like link count=12"
+    },
+    {
+      "section": "route:#/print:back-link-works",
+      "detail": "href=#mainContent"
+    },
+    {
+      "section": "route:#/module/kv/print:renders",
+      "detail": "body text length=13875"
+    },
+    {
+      "section": "route:#/module/kv/print:heading-focus",
+      "detail": "activeElement tag=H1"
+    },
+    {
+      "section": "route:#/module/kv/print:back-link-present",
+      "detail": "back-like link count=8"
+    },
+    {
+      "section": "route:#/module/kv/print:back-link-works",
+      "detail": "href=#mainContent"
+    },
+    {
+      "section": "theme:toggle-found",
+      "detail": "theme toggle count=1"
+    },
+    {
+      "section": "theme:incorrect-marker-present",
+      "detail": "found .quiz-option.is-incorrect after grading"
+    },
+    {
+      "section": "theme:incorrect-contrast",
+      "detail": ".quiz-option.is-incorrect contrast=16.15 fg=rgb(23, 35, 34) bg=rgba(255, 255, 255, 0.02)"
+    },
+    {
+      "section": "theme:warning-callout-found",
+      "detail": ".callout.warning h3 count=1 on http://127.0.0.1:4173/#/module/hardware-lanes/lesson/single-nvidia-track"
+    },
+    {
+      "section": "theme:warning-h3-contrast",
+      "detail": ".callout.warning h3 contrast=6.80 fg=rgb(138, 75, 0) bg=rgba(0, 0, 0, 0)"
+    },
+    {
+      "section": "reduced-motion:diagram-present",
+      "detail": "diagram-related elements=1"
+    },
+    {
+      "section": "reduced-motion:media-query-active",
+      "detail": "matchMedia reduce=true"
+    },
+    {
+      "section": "reduced-motion:play-button-labelled",
+      "detail": "initial label=\"Show first block\""
+    },
+    {
+      "section": "reduced-motion:play-button-toggles",
+      "detail": "after activate label=\"Next block\""
+    },
+    {
+      "section": "reduced-motion:status-text-present",
+      "detail": "status=\"Step 1: Text — Unicode string. Output: Rendered prompt: <user>2 + 2 =</user>Step\""
+    },
+    {
+      "section": "offline:sw-registered",
+      "detail": "service worker registrations found=true"
+    },
+    {
+      "section": "offline:reload-renders-lesson",
+      "detail": "heading after offline reload=\"Run local AI.Know what is happening.\""
+    }
+  ],
+  "failed": [],
+  "console": [],
+  "network": []
+}
