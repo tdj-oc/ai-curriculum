@@ -18,6 +18,22 @@ function normalizeStem(text) {
   return String(text || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+// Lenient shape check for optionNotes/reasonNotes: an array aligned one-to-one with the items it
+// annotates, of strings, where the note for a correct item starts with "Correct:" and every other
+// note starts with "Not this:". `items` is the aligned array (question.options or question.reasons).
+function checkNotesArray(question, fieldName, items, correctIndexes, fail) {
+  const notes = question[fieldName];
+  if (!Array.isArray(notes)) { fail(question, `${fieldName} must be an array when present`); return; }
+  if (!Array.isArray(items)) { fail(question, `${fieldName} needs an aligned options/reasons array`); return; }
+  if (notes.length !== items.length) { fail(question, `${fieldName} length (${notes.length}) must match the aligned list length (${items.length})`); return; }
+  notes.forEach((note, index) => {
+    if (typeof note !== 'string' || !note) { fail(question, `${fieldName}[${index}] must be a non-empty string`); return; }
+    const isCorrect = correctIndexes.has(index);
+    if (isCorrect && !note.startsWith('Correct:')) fail(question, `${fieldName}[${index}] is the correct item and must start with "Correct:"`);
+    if (!isCorrect && !note.startsWith('Not this:')) fail(question, `${fieldName}[${index}] is an incorrect item and must start with "Not this:"`);
+  });
+}
+
 export function isHeavyModule(module) {
   return Array.isArray(module.sectionGroups) || (module.sections || []).length >= 6;
 }
@@ -138,7 +154,23 @@ export function validateQuizBank(course, { strict = false } = {}) {
           break;
       }
 
+      // Lenient, always-on shape check for the optional per-option/per-reason feedback text. It only
+      // runs when the field is present, so existing questions without notes are unaffected; the
+      // integrator flips this to a required field once content lands across the bank.
+      if (question.optionNotes !== undefined) {
+        const correctIndexes = type === 'multi-select' ? new Set(question.answer || []) : new Set([question.answer]);
+        checkNotesArray(question, 'optionNotes', options, correctIndexes, fail);
+      }
+      if (question.reasonNotes !== undefined) {
+        if (type !== 'scenario') fail(question, 'reasonNotes is only valid for scenario questions');
+        else checkNotesArray(question, 'reasonNotes', question.reasons, new Set([question.reasonAnswer]), fail);
+      }
+
       if (strict) {
+        if (['multiple-choice', 'multi-select', 'scenario'].includes(type) && question.optionNotes === undefined) fail(question, 'strict: optionNotes (why each option is right or wrong) are required');
+        if (type === 'scenario' && question.reasonNotes === undefined) fail(question, 'strict: reasonNotes are required for scenario questions');
+        const sentences = (String(question.explanation || '').match(/[.!?](\s|$)/g) || []).length;
+        if (sentences < 2 && String(question.explanation || '').length < 250) fail(question, 'strict: explanation must say why the answer is right and why the strongest distractor is wrong (two sentences or more)');
         if (!question.level) fail(question, 'strict: level is required');
         if (!question.bloom) fail(question, 'strict: bloom is required');
         if (!question.source) fail(question, 'strict: source is required');

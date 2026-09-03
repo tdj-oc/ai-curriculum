@@ -406,6 +406,35 @@
     return new Date(value).toLocaleString();
   }
 
+  // A module is passed once any recorded attempt — the current in-progress record or a past history
+  // entry — answered every presented question and scored at least 80%. This mirrors the existing
+  // completion rule (see the course-history summary) and never re-locks a module after a later retry.
+  function modulePassed(module, results, history) {
+    if (!module || !Array.isArray(module.quiz) || !module.quiz.length) return true;
+    var passes = function (record) {
+      return Boolean(record) && record.total > 0 && record.answered === record.total && (record.correct / record.total) >= 0.8;
+    };
+    if (passes(results && results[module.id])) return true;
+    return (history || []).some(function (record) { return record && record.moduleId === module.id && passes(record); });
+  }
+  function firstUnpassedModuleIndex(moduleList, results, history) {
+    var list = Array.isArray(moduleList) ? moduleList : [];
+    for (var index = 0; index < list.length; index += 1) {
+      if (!modulePassed(list[index], results, history)) return index;
+    }
+    return -1;
+  }
+  function gatedModuleRedirect(module) {
+    var visible = activeModules();
+    var moduleIndex = visible.indexOf(module);
+    if (moduleIndex < 0) return null;
+    var lockIndex = firstUnpassedModuleIndex(visible, state.results, state.history);
+    if (lockIndex < 0 || moduleIndex <= lockIndex) return null;
+    var blockedModule = visible[lockIndex];
+    var steps = moduleSteps(blockedModule);
+    return { module: blockedModule, step: steps[steps.length - 1] };
+  }
+
   function loadState() {
     if (!state.storageAvailable) return;
     try {
@@ -642,14 +671,18 @@
       visible = modules.filter(function (module) { return visibleIds.has(module.id); });
     }
     nav.setAttribute('aria-label', selectedProfile() && state.pathOnly ? 'Recommended path modules' : 'Modules');
-    nav.innerHTML = visible.map(function (module) {
+    var lockIndex = firstUnpassedModuleIndex(visible, state.results, state.history);
+    nav.innerHTML = visible.map(function (module, index) {
       var classes = ['nav-item'];
       if (module.id === state.current) classes.push('active');
       if (state.done[module.id]) classes.push('complete');
+      var locked = lockIndex >= 0 && index > lockIndex;
+      if (locked) classes.push('locked');
       var route = module.id === state.current && state.step ? stepRoute(module, moduleSteps(module).find(function (step) { return step.key === state.step; }) || moduleSteps(module)[0]) : moduleStartRoute(module);
+      var lockGlyph = locked ? '<span class="nav-lock" role="img" aria-label="locked until the previous knowledge check is passed"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>' : '';
       return '<a class="' + classes.join(' ') + '" href="' + route + '"' +
         (module.id === state.current ? ' aria-current="page"' : '') + '><span class="nav-number">' +
-        String(module.number).padStart(2, '0') + '</span><span>' + escapeHtml(module.title) + '</span></a>';
+        String(module.number).padStart(2, '0') + '</span><span>' + escapeHtml(module.title) + '</span>' + lockGlyph + '</a>';
     }).join('');
     updateProgress();
   }
@@ -1202,8 +1235,9 @@
     return filtered.length ? filtered : all;
   }
   function presentedQuizQuestions(module) { return quizQuestionsFor(module, selectedProfile()); }
-  function quizOptionMarkup(moduleId, qIndex, groupSuffix, optionIndex, option, inputType) {
-    return '<label class="quiz-option"><input type="' + inputType + '" name="quiz-' + escapeHtml(moduleId) + '-' + qIndex + groupSuffix + '" value="' + optionIndex + '"><span class="quiz-option-text">' + escapeHtml(option) + '</span></label>';
+  function quizOptionMarkup(moduleId, qIndex, groupSuffix, optionIndex, option, inputType, note) {
+    var noteMarkup = typeof note === 'string' && note ? '<small class="quiz-option-note">' + escapeHtml(note) + '</small>' : '';
+    return '<label class="quiz-option"><input type="' + inputType + '" name="quiz-' + escapeHtml(moduleId) + '-' + qIndex + groupSuffix + '" value="' + optionIndex + '"><span class="quiz-option-text">' + escapeHtml(option) + '</span>' + noteMarkup + '</label>';
   }
   function optionRows(fieldset, selector) { return $$(selector || '.quiz-option', fieldset); }
   function addQuizMark(element, state, text) {
@@ -1227,7 +1261,7 @@
       instruction: function () { return 'Choose one answer.'; },
       incomplete: 'Choose an option before checking.',
       render: function (question, qIndex, moduleId) {
-        return '<div class="quiz-options">' + question.options.map(function (option, optionIndex) { return quizOptionMarkup(moduleId, qIndex, '', optionIndex, option, 'radio'); }).join('') + '</div>';
+        return '<div class="quiz-options">' + question.options.map(function (option, optionIndex) { return quizOptionMarkup(moduleId, qIndex, '', optionIndex, option, 'radio', question.optionNotes && question.optionNotes[optionIndex]); }).join('') + '</div>';
       },
       read: function (fieldset) { var checked = $('.quiz-options input:checked', fieldset); return checked ? Number(checked.value) : undefined; },
       restore: function (fieldset, question, value) { var input = $('.quiz-options input[value="' + value + '"]', fieldset); if (input) input.checked = true; },
@@ -1238,7 +1272,7 @@
       instruction: function () { return 'Select every option that applies, then check.'; },
       incomplete: 'Select at least one option before checking.',
       render: function (question, qIndex, moduleId) {
-        return '<div class="quiz-options">' + question.options.map(function (option, optionIndex) { return quizOptionMarkup(moduleId, qIndex, '', optionIndex, option, 'checkbox'); }).join('') + '</div>';
+        return '<div class="quiz-options">' + question.options.map(function (option, optionIndex) { return quizOptionMarkup(moduleId, qIndex, '', optionIndex, option, 'checkbox', question.optionNotes && question.optionNotes[optionIndex]); }).join('') + '</div>';
       },
       read: function (fieldset) { var chosen = $$('.quiz-options input:checked', fieldset).map(function (input) { return Number(input.value); }); return chosen.length ? sortedNumbers(chosen) : undefined; },
       restore: function (fieldset, question, value) { value.forEach(function (entry) { var input = $('.quiz-options input[value="' + entry + '"]', fieldset); if (input) input.checked = true; }); },
@@ -1313,9 +1347,9 @@
         var code = question.scenarioCode ? '<pre><code>' + escapeHtml(question.scenarioCode) + '</code></pre>' : '';
         return '<div class="quiz-scenario"><p>' + escapeHtml(question.scenario) + '</p>' + code + '</div>' +
           '<div class="quiz-subgroup" role="group" aria-label="What should you do?"><p>What should you do?</p><div class="quiz-options" data-tier="answer">' +
-          question.options.map(function (option, optionIndex) { return quizOptionMarkup(moduleId, qIndex, '-a', optionIndex, option, 'radio'); }).join('') + '</div></div>' +
+          question.options.map(function (option, optionIndex) { return quizOptionMarkup(moduleId, qIndex, '-a', optionIndex, option, 'radio', question.optionNotes && question.optionNotes[optionIndex]); }).join('') + '</div></div>' +
           '<div class="quiz-subgroup" role="group" aria-label="Why?"><p>Why?</p><div class="quiz-options" data-tier="reason">' +
-          question.reasons.map(function (reason, reasonIndex) { return quizOptionMarkup(moduleId, qIndex, '-r', reasonIndex, reason, 'radio'); }).join('') + '</div></div>';
+          question.reasons.map(function (reason, reasonIndex) { return quizOptionMarkup(moduleId, qIndex, '-r', reasonIndex, reason, 'radio', question.reasonNotes && question.reasonNotes[reasonIndex]); }).join('') + '</div></div>';
       },
       read: function (fieldset) {
         var answer = $('[data-tier="answer"] input:checked', fieldset);
@@ -1380,17 +1414,28 @@
       '<p><span class="quiz-level">' + escapeHtml(quizQuestionLevel(question)) + '</span>' + (question.bloom ? ' <span class="quiz-level">' + escapeHtml(question.bloom) + '</span>' : '') +
       (route ? ' <a href="' + escapeHtml(route) + '">Source lesson</a>' : '') + '</p>';
   }
+  // A second, bottom-of-card navigation row. It stays hidden (via the `hidden` attribute) until the
+  // question is graded, then applyQuizGrade/restoreQuiz reveal it — this is the natural next Tab
+  // stop after the feedback paragraph, and it reuses the exact same data-quiz-action handlers as
+  // the stepper at the top of the quiz so "Next"/"Previous" behave identically from either control.
+  function quizBottomNavMarkup(qIndex, total) {
+    var isLast = !Number.isInteger(total) || qIndex >= total - 1;
+    var prev = qIndex > 0 ? '<button type="button" class="btn ghost quiz-bottom-prev" data-quiz-action="prev"><span aria-hidden="true">←</span><span>Previous</span></button>' : '';
+    var next = '<button type="button" class="btn primary quiz-bottom-next" data-quiz-action="next"><span>' + (isLast ? 'Finish' : 'Next question') + '</span><span aria-hidden="true">→</span></button>';
+    return '<div class="quiz-bottom-nav" role="group" aria-label="Question navigation" hidden>' + prev + next + '</div>';
+  }
   function renderQuizQuestion(question, qIndex, moduleId, options) {
     var type = quizQuestionType(question);
     var handler = quizTypeFor(question);
     var hint = question.hint ? '<details class="quiz-hint"><summary>Hint</summary><p>' + escapeHtml(question.hint) + '</p></details>' : '';
     var answerKey = options && options.answerKey ? '<div class="quiz-answer-key">' + answerKeyMarkup(question) + '</div>' : '';
     var hidden = options && options.hidden ? ' hidden' : '';
+    var total = options && Number.isInteger(options.total) ? options.total : 0;
     return '<fieldset class="quiz-question quiz-type-' + type + '" data-question="' + qIndex + '" data-question-id="' + escapeHtml(quizQuestionId(question, qIndex)) + '" data-question-type="' + type + '"' + hidden + '>' +
       '<legend><span class="quiz-number">Q' + (qIndex + 1) + '</span><span class="quiz-level">' + escapeHtml(quizQuestionLevel(question)) + '</span><span class="quiz-stem">' + escapeHtml(question.question) + '</span></legend>' +
       hint + '<p class="quiz-instruction">' + handler.instruction(question) + '</p><div class="quiz-body">' + handler.render(question, qIndex, moduleId) + '</div>' +
       '<div class="quiz-actions"><button class="btn primary quiz-check" type="button" data-quiz-action="check">Check answer</button><span class="quiz-check-note" role="status"></span></div>' +
-      '<p class="feedback" role="status" tabindex="-1"></p>' + answerKey + '</fieldset>';
+      '<p class="feedback" role="status" tabindex="-1"></p>' + answerKey + quizBottomNavMarkup(qIndex, total) + '</fieldset>';
   }
   function quizStepDotLabel(number, answered) {
     return 'Question ' + number + ', ' + (answered ? 'answered' : 'not answered');
@@ -1420,7 +1465,7 @@
       ? '<p class="quiz-intro">' + questions.length + ' of ' + module.quiz.length + ' questions are shown for the ' + escapeHtml(profile.name) + ' lens. Choose “Full course” to see every question.</p>'
       : '<p class="quiz-intro">' + questions.length + ' question' + (questions.length === 1 ? '' : 's') + '. Your first checked answer counts for this attempt.</p>';
     return '<section class="quiz" data-quiz-current="0" aria-labelledby="quiz-title"><p class="eyebrow">Knowledge check</p><h2 id="quiz-title">Test the mental model</h2>' + intro + renderQuizStepper(module, questions) +
-      questions.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, { answerKey: Boolean(profile && profile.quizAnswerKey), hidden: qIndex !== 0 }); }).join('') +
+      questions.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, { answerKey: Boolean(profile && profile.quizAnswerKey), hidden: qIndex !== 0, total: questions.length }); }).join('') +
       renderQuizResultPanel(module) + '</section>';
   }
   function renderObjectives(module) {
@@ -1474,20 +1519,44 @@
     renderNavigation();
     resetRouteViewport($('#lessonTitle', content));
   }
+  // The chosen wrong option's note (if the question carries optionNotes/reasonNotes) is read out first
+  // in the feedback paragraph, right after the explanation and before the misconception line.
+  function chosenWrongOptionNote(question, value, grade) {
+    if (!grade || grade.correct) return '';
+    var type = quizQuestionType(question);
+    if (type === 'multiple-choice' && Array.isArray(question.optionNotes) && typeof value === 'number') {
+      return question.optionNotes[value] || '';
+    }
+    if (type === 'multi-select' && Array.isArray(question.optionNotes) && grade.detail && Array.isArray(grade.detail.wrong)) {
+      return grade.detail.wrong.map(function (index) { return question.optionNotes[index]; }).filter(Boolean).join(' ');
+    }
+    if (type === 'scenario' && value && grade.detail) {
+      var parts = [];
+      if (!grade.detail.answerCorrect && Array.isArray(question.optionNotes) && question.optionNotes[value.answer]) parts.push(question.optionNotes[value.answer]);
+      if (!grade.detail.reasonCorrect && Array.isArray(question.reasonNotes) && question.reasonNotes[value.reason]) parts.push(question.reasonNotes[value.reason]);
+      return parts.join(' ');
+    }
+    return '';
+  }
   function applyQuizGrade(fieldset, question, value, grade) {
     quizTypeFor(question).mark(fieldset, question, value, grade);
     fieldset.classList.add('is-graded');
-    $$('input, select, button[data-quiz-action]', fieldset).forEach(function (element) { element.disabled = true; });
+    $$('input, select, button[data-quiz-action]', fieldset).forEach(function (element) {
+      if (!element.closest('.quiz-bottom-nav')) element.disabled = true;
+    });
     var check = $('.quiz-check', fieldset);
     if (check) check.setAttribute('aria-disabled', 'true');
     var note = $('.quiz-check-note', fieldset);
     if (note) note.textContent = 'Answer locked for this attempt.';
     var feedback = $('.feedback', fieldset);
     if (feedback) {
+      var chosenNote = chosenWrongOptionNote(question, value, grade);
       feedback.className = 'feedback ' + (grade.correct ? 'correct' : 'incorrect');
       feedback.textContent = (grade.correct ? 'Correct. ' : (grade.detail && grade.detail.answerCorrect && !grade.detail.reasonCorrect ? 'Right decision, wrong reason. ' : 'Not quite. ')) +
-        question.explanation + (!grade.correct && question.misconception ? ' Common mix-up: ' + question.misconception : '');
+        question.explanation + (chosenNote ? ' ' + chosenNote : '') + (!grade.correct && question.misconception ? ' Common mix-up: ' + question.misconception : '');
     }
+    var bottomNav = $('.quiz-bottom-nav', fieldset);
+    if (bottomNav) bottomNav.hidden = false;
   }
   function quizFieldsets(section) { return section ? $$('.quiz-question', section) : []; }
   function currentQuizStepIndex(section) {
@@ -1560,6 +1629,7 @@
       if (first) first.focus();
       return;
     }
+    var wasPassed = modulePassed(module, state.results, state.history);
     state.answers[key] = value;
     recordQuizResult(module);
     saveState();
@@ -1567,6 +1637,13 @@
     markQuizStepAnswered(fieldset);
     updateQuizResultPanel(module);
     renderCourseHistory();
+    if (!wasPassed && modulePassed(module, state.results, state.history)) {
+      var passedStep = moduleSteps(module).find(function (candidate) { return candidate.key === state.step; });
+      if (passedStep) updateStepButtons(module, passedStep);
+      renderNavigation();
+      var status = $('#historyStatus');
+      if (status) status.textContent = 'Module passed. The next module is now unlocked.';
+    }
     var feedback = $('.feedback', fieldset);
     if (feedback) feedback.focus({ preventScroll: true });
   }
@@ -1589,6 +1666,7 @@
     var markButton = $('#markComplete');
     var previousButton = $('#prevModule');
     var nextButton = $('#nextModule');
+    var nextNote = $('#nextModuleNote');
     var footer = $('.module-footer');
     if (footer) footer.classList.toggle('has-no-previous', !previous);
     markButton.hidden = step.type !== 'quiz';
@@ -1599,12 +1677,18 @@
     previousButton.innerHTML = '<span aria-hidden="true">←</span><span>' + (previous && previous.step.type === 'quiz' ? 'Previous module quiz' : 'Previous lesson') + '</span><kbd class="nav-shortcut" aria-hidden="true">' + shortcutLabels.alternate + ' Shift ←</kbd>';
     previousButton.setAttribute('aria-label', previous ? 'Go to ' + previous.module.title + ': ' + previous.step.title : 'No previous lesson');
     previousButton.title = previous ? 'Previous lesson (' + shortcutLabels.alternate + ' + Shift + Left Arrow)' : '';
+    var crossingModule = Boolean(next && next.module.id !== module.id);
+    var blockedByQuiz = crossingModule && !modulePassed(module, state.results, state.history);
     nextButton.hidden = !next;
-    nextButton.disabled = !next;
+    nextButton.disabled = !next || blockedByQuiz;
     nextButton.dataset.route = next ? stepRoute(next.module, next.step) : '';
     nextButton.innerHTML = '<span>' + (next ? (next.step.type === 'quiz' ? 'Start quiz' : (next.module.id === module.id ? 'Next lesson' : 'Next module')) : 'Course complete') + '</span><span aria-hidden="true">→</span><kbd class="nav-shortcut" aria-hidden="true">' + shortcutLabels.alternate + ' Shift →</kbd>';
-    nextButton.setAttribute('aria-label', next ? 'Go to ' + next.module.title + ': ' + next.step.title : 'Course complete');
-    nextButton.title = next ? 'Next lesson (' + shortcutLabels.alternate + ' + Shift + Right Arrow)' : '';
+    nextButton.setAttribute('aria-label', next ? (blockedByQuiz ? 'Next module locked: pass this module’s knowledge check first' : 'Go to ' + next.module.title + ': ' + next.step.title) : 'Course complete');
+    nextButton.title = next && !blockedByQuiz ? 'Next lesson (' + shortcutLabels.alternate + ' + Shift + Right Arrow)' : '';
+    if (nextNote) {
+      nextNote.hidden = !blockedByQuiz;
+      nextNote.textContent = blockedByQuiz ? "Pass this module's knowledge check (80% or better) to unlock the next module." : '';
+    }
   }
   function renderSiteInfoRoute(route) {
     cleanupDiagramAnimations();
@@ -1753,7 +1837,7 @@
     var single = moduleList.length === 1;
     var body = moduleList.map(function (module) {
       var sections = module.sections.map(function (section, index) { return renderSection(section, index, single ? 'h2' : 'h3', false); }).join('');
-      var quiz = '<section class="quiz print-quiz"><h2>Knowledge check: ' + escapeHtml(module.title) + '</h2>' + module.quiz.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, {}); }).join('') + '</section>';
+      var quiz = '<section class="quiz print-quiz"><h2>Knowledge check: ' + escapeHtml(module.title) + '</h2>' + module.quiz.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, { total: module.quiz.length }); }).join('') + '</section>';
       var key = '<section class="print-answer-key"><h2>Answer key: ' + escapeHtml(module.title) + '</h2><ol>' + module.quiz.map(function (question) { return '<li>' + answerKeyMarkup(question) + '</li>'; }).join('') + '</ol></section>';
       return '<article class="print-module">' + (single ? '' : '<h2 class="print-module-title">Module ' + module.number + ': ' + escapeHtml(module.title) + '</h2><p class="lede">' + escapeHtml(module.summary) + '</p>') + sections + quiz + key + renderTakeaways(module) + renderResources(module) + '</article>';
     }).join('');
@@ -1773,10 +1857,18 @@
     if (siteRoute) renderSiteInfoRoute(siteRoute);
     else if (route && route.module && route.print) renderPrintView([route.module], route.module.title);
     else if (route && route.module) {
-      renderCourseStep(route.module, route.step);
-      var canonical = stepRoute(route.module, route.step);
-      if (location.hash !== canonical) replaceRoute(canonical);
-      if (route.missingLesson) showRouteNotice(document.getElementById('moduleContent'), 'That lesson link was not found in this module, so this page shows the module’s first step.');
+      var gated = gatedModuleRedirect(route.module);
+      if (gated) {
+        renderCourseStep(gated.module, gated.step);
+        var gatedCanonical = stepRoute(gated.module, gated.step);
+        if (location.hash !== gatedCanonical) replaceRoute(gatedCanonical);
+        showRouteNotice(document.getElementById('moduleContent'), 'Finish the knowledge check for ' + route.module.title + ' first.');
+      } else {
+        renderCourseStep(route.module, route.step);
+        var canonical = stepRoute(route.module, route.step);
+        if (location.hash !== canonical) replaceRoute(canonical);
+        if (route.missingLesson) showRouteNotice(document.getElementById('moduleContent'), 'That lesson link was not found in this module, so this page shows the module’s first step.');
+      }
     } else {
       renderOverview();
       if (route && route.missingModule) {
@@ -2035,15 +2127,29 @@
       if (quizAction && quizAction.dataset.quizAction === 'move-down') { moveOrderingItem(quizAction, 1); return; }
       if (quizAction && quizAction.dataset.quizAction === 'next') {
         var nextSection = quizAction.closest('.quiz');
-        var nextIndex = currentQuizStepIndex(nextSection);
-        var nextTotal = quizFieldsets(nextSection).length;
-        if (nextIndex >= nextTotal - 1) { focusQuizResultPanel(nextSection); return; }
+        var nextOwnFieldset = quizAction.closest('.quiz-question');
+        var nextFieldsets = quizFieldsets(nextSection);
+        var nextIndex = nextOwnFieldset ? nextFieldsets.indexOf(nextOwnFieldset) : currentQuizStepIndex(nextSection);
+        if (nextSection.classList.contains('is-show-all') && nextOwnFieldset) {
+          var nextCard = nextFieldsets[nextIndex + 1];
+          if (nextCard) nextCard.scrollIntoView({ block: 'start', behavior: 'smooth' }); else focusQuizResultPanel(nextSection);
+          return;
+        }
+        if (nextIndex >= nextFieldsets.length - 1) { focusQuizResultPanel(nextSection); return; }
         goToQuizStep(nextSection, nextIndex + 1);
         return;
       }
       if (quizAction && quizAction.dataset.quizAction === 'prev') {
         var prevSection = quizAction.closest('.quiz');
-        goToQuizStep(prevSection, currentQuizStepIndex(prevSection) - 1);
+        var prevOwnFieldset = quizAction.closest('.quiz-question');
+        var prevFieldsets = quizFieldsets(prevSection);
+        var prevIndex = prevOwnFieldset ? prevFieldsets.indexOf(prevOwnFieldset) : currentQuizStepIndex(prevSection);
+        if (prevSection.classList.contains('is-show-all') && prevOwnFieldset) {
+          var prevCard = prevFieldsets[prevIndex - 1];
+          if (prevCard) prevCard.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          return;
+        }
+        goToQuizStep(prevSection, prevIndex - 1);
         return;
       }
       if (quizAction && quizAction.dataset.quizAction === 'jump') {
@@ -2170,7 +2276,9 @@
     kvFormulaCheatsheetMarkup: kvFormulaCheatsheetMarkup,
     commandCheatsheetMarkup: commandCheatsheetMarkup,
     securityCalloutItems: securityCalloutItems,
-    securityCheatsheetMarkup: securityCheatsheetMarkup
+    securityCheatsheetMarkup: securityCheatsheetMarkup,
+    modulePassed: modulePassed,
+    firstUnpassedModuleIndex: firstUnpassedModuleIndex
   };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

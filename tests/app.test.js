@@ -197,6 +197,86 @@ test('quiz result records count valid saved answers without storing question tex
   assert.equal('options' in record, false);
 });
 
+test('modulePassed applies the existing 80% completion rule to the current record or any history entry', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const withQuiz = { id: 'a', quiz: [{ id: 'q1' }, { id: 'q2' }] };
+  const noQuiz = { id: 'b', quiz: [] };
+
+  assert.equal(internals.modulePassed(noQuiz, {}, []), true, 'a module without quiz questions is always passed');
+  assert.equal(internals.modulePassed(withQuiz, {}, []), false, 'no attempt at all is not passed');
+  assert.equal(internals.modulePassed(withQuiz, { a: { moduleId: 'a', attempt: 1, answered: 2, correct: 1, total: 2 } }, []), false, 'below 80% does not pass');
+  assert.equal(internals.modulePassed(withQuiz, { a: { moduleId: 'a', attempt: 1, answered: 1, correct: 1, total: 2 } }, []), false, 'an incomplete attempt does not pass even at 100% of what was answered');
+  assert.equal(internals.modulePassed(withQuiz, { a: { moduleId: 'a', attempt: 1, answered: 2, correct: 2, total: 2 } }, []), true, '100% passes');
+  assert.equal(internals.modulePassed(withQuiz, {}, [{ moduleId: 'a', attempt: 1, answered: 2, correct: 2, total: 2 }]), true, 'a passing history entry counts even without a current record');
+  assert.equal(
+    internals.modulePassed(withQuiz, { a: { moduleId: 'a', attempt: 2, answered: 1, correct: 0, total: 2 } }, [{ moduleId: 'a', attempt: 1, answered: 2, correct: 2, total: 2 }]),
+    true,
+    'a later failed retry does not erase an earlier pass, matching "retries are allowed and expected"'
+  );
+});
+
+test('firstUnpassedModuleIndex finds the earliest gate in an ordered module list', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const a = { id: 'a', quiz: [{ id: 'q1' }] };
+  const b = { id: 'b', quiz: [{ id: 'q1' }] };
+  const c = { id: 'c', quiz: [] };
+  const list = [a, b, c];
+
+  assert.equal(internals.firstUnpassedModuleIndex(list, {}, []), 0, 'the first module gates everything after it until passed');
+  assert.equal(internals.firstUnpassedModuleIndex(list, { a: { moduleId: 'a', attempt: 1, answered: 1, correct: 1, total: 1 } }, []), 1);
+  assert.equal(
+    internals.firstUnpassedModuleIndex(list, { a: { moduleId: 'a', attempt: 1, answered: 1, correct: 1, total: 1 }, b: { moduleId: 'b', attempt: 1, answered: 1, correct: 1, total: 1 } }, []),
+    -1,
+    'passing every quiz-bearing module (module c has none) leaves nothing gated'
+  );
+  assert.equal(internals.firstUnpassedModuleIndex([], {}, []), -1, 'an empty list has nothing to gate');
+});
+
+test('renderQuizQuestion embeds per-option and per-reason notes statically for CSS to reveal once graded', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const mcQuestion = {
+    id: 'q1', question: 'Which option is correct?', answer: 1, options: ['Wrong one', 'Right one', 'Also wrong'],
+    optionNotes: ['Not this: it skips the check.', 'Correct: it applies the check every time.', 'Not this: it only works sometimes.']
+  };
+  const markup = internals.renderQuizQuestion(mcQuestion, 0, 'demo', {});
+  assert.equal((markup.match(/class="quiz-option-note"/g) || []).length, 3, 'every option with a note gets a note element');
+  assert.match(markup, /Correct: it applies the check every time\./);
+  assert.match(markup, /Not this: it skips the check\./);
+
+  const scenario = {
+    id: 'q2', type: 'scenario', question: 'What should you do?', scenario: 'A production incident is unfolding and needs a decision.',
+    options: ['Roll back', 'Push forward'], answer: 0,
+    optionNotes: ['Correct: rolling back restores a known-good state.', 'Not this: pushing forward risks compounding the incident.'],
+    reasons: ['It is faster', 'It is reversible'], reasonAnswer: 1,
+    reasonNotes: ['Not this: speed is not the deciding factor here.', 'Correct: reversibility is what makes rollback the safe default.']
+  };
+  const scenarioMarkup = internals.renderQuizQuestion(scenario, 0, 'demo', {});
+  assert.equal((scenarioMarkup.match(/class="quiz-option-note"/g) || []).length, 4, 'both the action tier and the reason tier get notes');
+  assert.match(scenarioMarkup, /Correct: reversibility is what makes rollback the safe default\./);
+
+  const noNotesMarkup = internals.renderQuizQuestion({ id: 'q3', question: 'A plain question here?', answer: 0, options: ['a', 'b', 'c'] }, 0, 'demo', {});
+  assert.doesNotMatch(noNotesMarkup, /quiz-option-note/, 'a question without optionNotes renders no note elements');
+});
+
+test('a graded quiz card renders its own bottom navigation row for restore and Show all', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const module = {
+    id: 'demo',
+    quiz: [
+      { id: 'q1', question: 'First question?', answer: 0, options: ['A', 'B'] },
+      { id: 'q2', question: 'Second question?', answer: 1, options: ['A', 'B'] }
+    ]
+  };
+  const markup = internals.renderQuiz(module);
+  assert.equal((markup.match(/class="quiz-bottom-nav"/g) || []).length, 2, 'every question card gets its own bottom row, present from the start');
+  assert.equal((markup.match(/class="quiz-bottom-nav"[^>]* hidden>/g) || []).length, 2, 'the bottom row stays hidden until the question is graded');
+  assert.match(markup, /class="quiz-bottom-nav"[^]*?data-quiz-action="next"/, 'the bottom row reuses the stepper Next action');
+  assert.match(markup, /Next question/, 'the first question is not the last, so its bottom Next reads "Next question"');
+  const lastCard = markup.slice(markup.lastIndexOf('data-question="1"'));
+  assert.match(lastCard, /data-quiz-action="prev"/, 'a later question also gets a bottom Previous control');
+  assert.match(lastCard, />Finish</, 'the last question\'s bottom row reads Finish');
+});
+
 test('renderQuiz shows one question at a time with a stepper and keeps every fieldset in the DOM', () => {
   const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
   const module = {

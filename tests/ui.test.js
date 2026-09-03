@@ -200,6 +200,52 @@ test('the quiz stepper shows one question at a time with next/back navigation an
   assert.match(css, /@media print[\s\S]+\.quiz-stepper \{ display:none !important; \}[\s\S]*\.quiz-question\[hidden\] \{ display:block !important; \}/, 'print always shows every question regardless of stepper state');
 });
 
+test('a graded quiz card gets its own bottom navigation row that reuses the stepper actions', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /function quizBottomNavMarkup\(qIndex, total\)/);
+  assert.match(app, /class="quiz-bottom-nav" role="group" aria-label="Question navigation" hidden/);
+  assert.match(app, /class="quiz-bottom-nav"[^]*?data-quiz-action="next"/);
+  assert.match(app, /class="quiz-bottom-nav"[^]*?data-quiz-action="prev"/);
+  assert.match(app, /bottomNav\.hidden = false/, 'applyQuizGrade reveals the bottom row after grading or restore');
+  assert.match(app, /if \(!element\.closest\('\.quiz-bottom-nav'\)\) element\.disabled = true;/, 'grading must not disable the bottom row it just revealed');
+  assert.match(app, /nextSection\.classList\.contains\('is-show-all'\) && nextOwnFieldset/, 'Next scrolls to the next card while every question is shown at once');
+  assert.match(app, /nextCard\.scrollIntoView/);
+  assert.match(css, /\.quiz-bottom-nav\[hidden\] \{ display:none; \}/);
+  assert.match(css, /\.quiz-question\.is-graded \.quiz-bottom-nav|\.quiz-bottom-nav \{/);
+});
+
+test('per-option and per-reason notes render statically and only become visible once the question is graded', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /question\.optionNotes && question\.optionNotes\[optionIndex\]/);
+  assert.match(app, /question\.reasonNotes && question\.reasonNotes\[reasonIndex\]/);
+  assert.match(app, /class="quiz-option-note"/);
+  assert.match(app, /function chosenWrongOptionNote\(question, value, grade\)/, 'the chosen wrong option note is computed for the feedback paragraph');
+  assert.match(css, /\.quiz-option-note \{ display:none;/);
+  assert.match(css, /\.quiz-question\.is-graded \.quiz-option-note \{ display:block; \}/);
+});
+
+test('locked modules show a lock glyph in the sidebar and redirect their route to the gating quiz', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /function modulePassed\(module, results, history\)/);
+  assert.match(app, /function firstUnpassedModuleIndex\(moduleList, results, history\)/);
+  assert.match(app, /function gatedModuleRedirect\(module\)/);
+  assert.match(app, /classes\.push\('locked'\)/);
+  assert.match(app, /aria-label="locked until the previous knowledge check is passed"/);
+  assert.match(app, /Finish the knowledge check for /);
+  assert.match(css, /\.nav-item\.locked \{/);
+});
+
+test('the next-module control is gated behind the quiz pass rule with an accessible note', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(html, /id="nextModule"[^>]*aria-describedby="nextModuleNote"/);
+  assert.match(html, /id="nextModuleNote" role="status" hidden/);
+  assert.match(app, /Pass this module's knowledge check \(80% or better\) to unlock the next module\./);
+  assert.match(app, /var crossingModule = Boolean\(next && next\.module\.id !== module\.id\);/);
+  assert.match(app, /var blockedByQuiz = crossingModule && !modulePassed\(module, state\.results, state\.history\);/);
+  assert.match(app, /nextButton\.disabled = !next \|\| blockedByQuiz;/);
+  assert.match(app, /Module passed\. The next module is now unlocked\./);
+});
+
 test('optional external resources are explicit, privacy-safe, and mobile readable', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   assert.match(app, /function renderResources\(module\)/);

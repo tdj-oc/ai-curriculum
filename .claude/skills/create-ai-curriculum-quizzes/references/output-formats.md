@@ -63,6 +63,8 @@ Every canonical question carries:
 - `source` — `{ moduleId, sectionId, objective }` where `objective` is the index into the module’s objectives list;
 - `misconception` (multiple choice) and optional `hint`.
 
+Optional per-option feedback: `optionNotes` is an array aligned one-to-one with `options` (and, for `scenario` questions, `reasonNotes` aligned with `reasons`). Each entry is a string that starts with `Correct:` for the correct index and `Not this:` for every other index — for example `["Not this: this drops precision without checking the tolerance.", "Correct: this stays inside the tolerance and matches the stated unit."]`. The site renders one under every option once the question is graded, and the learner's chosen wrong option's note also opens the feedback paragraph. `scripts/lib/quiz-invariants.mjs` checks this shape leniently (only when the field is present) — it is not yet a required field.
+
 Type-specific answer shapes:
 
 ```json

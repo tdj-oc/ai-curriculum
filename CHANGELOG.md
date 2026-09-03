@@ -16,6 +16,9 @@ All notable changes to the AI Curriculum are recorded here. Dates are ISO 8601. 
 - Gateway lab cleanup no longer prints secrets; the Compose lab reserves the GPU and documents the Apple-silicon limit; Linux learners get a least-privilege way to reach Ollama from the gateway container; port-collision and download-cache failure modes are shown.
 
 ### Added
+- Every choice-style question now explains why the correct option is right and why each wrong option is wrong (shown under the options after checking); the strict validator requires these notes and a two-sentence explanation.
+- A learner must pass a module's knowledge check (80% or better on any attempt; retries allowed) before the next module unlocks: the Next module control is disabled with a note, later modules are marked locked in the sidebar, and direct routes redirect to the pending check.
+- A Previous/Next row appears under each question once it is checked.
 - Quiz pages now present one question at a time with Previous, Next, a jump list, and a "Show all questions" toggle; question cards have a single clean border and the stem in the body font.
 - Ten new lessons closing the coverage gaps found in the review: structured output with schemas and grammars (sampling), the tool-calling wire format (agents), an observability stack and a multi-user cost model (operations), long-context techniques (context memory), vector-store choice (RAG), a runnable LoRA fine-tuning lab (learning), evaluation tooling (evaluation), model licensing (artifacts), and an on-device lane with a second model family (hardware lanes). Each carries dated version notes, primer terms, resources, and quiz items; the bank is now 303 questions.
 - "Am I ready?" checklist and lens preview cards on the course overview; printable cheat sheets for the KV formula, commands, and security checks at `#/cheatsheet/...`.

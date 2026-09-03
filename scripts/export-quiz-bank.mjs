@@ -81,6 +81,8 @@ export function toJson(entries) {
     explanation: question.explanation,
     misconception: question.misconception || undefined,
     hint: question.hint || undefined,
+    optionNotes: question.optionNotes || undefined,
+    reasonNotes: question.reasonNotes || undefined,
     source: { moduleId: module.id, sectionId: question.source ? question.source.sectionId : 'primer', route: routeFor(module, question), kind: question.source && question.source.kind ? question.source.kind : 'course-teaching' }
   }));
 }
@@ -148,6 +150,12 @@ export function toMarkdown(entries, { answerKey = true, title = 'AI Curriculum q
     for (const { module, question } of entries) {
       number += 1;
       lines.push(`${number}. **${correctText(question)}** — ${question.explanation}${question.misconception ? ' Common mix-up: ' + question.misconception : ''} (${routeFor(module, question)})`);
+      if (Array.isArray(question.optionNotes)) {
+        question.optionNotes.forEach((note, index) => lines.push(`   - ${String.fromCharCode(97 + index)}. ${note}`));
+      }
+      if (Array.isArray(question.reasonNotes)) {
+        question.reasonNotes.forEach((note, index) => lines.push(`   - reason ${index + 1}. ${note}`));
+      }
     }
     lines.push('');
   }

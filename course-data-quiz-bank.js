@@ -57,6 +57,12 @@
         "It was added to the tokenizer vocabulary as new entries for those words"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: weights change only during training, not by serving a request, so a pasted note cannot get written into the parameters.",
+        "Correct: the note's text occupies context window positions and its attention state lives in KV cache entries for that request.",
+        "Not this: the KV cache is per-request working state; it does not survive session close to serve the next question.",
+        "Not this: the tokenizer vocabulary is a fixed, pre-built list of pieces that a single request cannot add new entries to."
+      ],
       "explanation": "The prompt is temporary working input: it consumes positions in the finite context window, and its attention state lives in the KV cache only for the life of that request. The cache is per-request working state, not a store that survives to serve the next question, and weights change only during training, so neither the parameters nor any lasting cache holds the note once the session ends.",
       "hint": "Ask which of these four things a single request can actually change.",
       "misconception": "That prompt text leaves a lasting trace, either in the weights or in a cache that survives the request.",
@@ -98,6 +104,12 @@
         "Local buys data control and offline operation; hosted buys elastic throughput"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: this reverses the pairing; local inference is what keeps data on-device and working offline, not the hosted service.",
+        "Not this: this swaps the benefits; hosted service is what usually supplies frontier quality, while local keeps cost predictable.",
+        "Not this: the module treats quality as something to measure and compare, not as identical between local and hosted options.",
+        "Correct: local inference keeps data on your machines and works offline, while hosted service supplies elastic throughput on demand."
+      ],
       "explanation": "Local inference is what keeps the data on your machines, keeps marginal cost predictable, and keeps working without a network; hosted inference is what usually supplies frontier quality, elasticity, and less maintenance. The mirrored distractor swaps the two sides, which is the most common misreading, and the module's point is that neither side is universally better: you measure quality, time-to-first-token, tokens per second, peak memory, and operational effort.",
       "hint": "Which side of the choice controls where the bytes are processed?",
       "misconception": "That hosted services are the private, offline-capable option because they are managed by someone else.",
@@ -139,6 +151,12 @@
         "Sampling, because temperature is applied once before the first token"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: 40 tokens per second is a healthy decode rate, so blaming the phase that is not slow misreads which measurement is the problem.",
+        "Not this: time-to-first-token depends on prompt length and processing speed; it is not a fixed model-file property that cannot change.",
+        "Correct: the 9-second wait happens entirely before the first token, and prefill is the phase that processes all prompt tokens first.",
+        "Not this: sampling selects one token from already-computed scores in a single step and cannot account for seconds of delay."
+      ],
       "explanation": "The 9-second wait happens before any token is emitted, and the phase that runs before the first token is prefill, which processes all 3,000 prompt tokens and builds their cache entries. Decode is already fast here at 40 tokens per second, so blaming decode reads the healthy measurement as the problem; sampling picks one token from scores and cannot account for seconds of delay.",
       "hint": "Which phase has already finished by the time the first token appears?",
       "misconception": "That the reported tokens-per-second figure covers the whole request, so a slow first token must be a decode problem.",
@@ -161,6 +179,12 @@
         "The tokenizer vocabulary is loaded once for every concurrent request"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: weights are immutable and loaded once, so the extra memory is per-request runtime state, mainly KV cache growing with context and concurrency.",
+        "Not this: raw weight memory is fixed by the model file at load time and does not grow just because more prompt tokens are processed.",
+        "Not this: weights are loaded once into shared memory; serving a second concurrent request does not reload the model file from disk.",
+        "Not this: the tokenizer vocabulary is a small fixed table loaded once, not something reloaded per concurrent request."
+      ],
       "explanation": "Weights are immutable and loaded once, so the 8.1 GB does not move; what grew is the per-request state, above all the attention keys and values kept for every processed position, and there are now two requests holding longer sequences. Reading the increase as growth in weight memory is the classic error, because it implies the model file changes size with the prompt, which it never does.",
       "hint": "Separate the resource that is loaded once from the resources that exist per request.",
       "misconception": "That a longer prompt or a second request increases the size of the loaded weights rather than the runtime state around them.",
@@ -184,12 +208,23 @@
         "Buy new hardware first, because a 16 GB laptop cannot hold a 7-billion-parameter 4-bit model"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: a contractual promise is not a technical boundary, and legal requires that identifiable notes never leave the premises.",
+        "Correct: this hybrid plan keeps patient notes local while routing only the newsletter copy, which has no identifiers, to the stronger hosted service.",
+        "Not this: this throws away the measured hosted quality advantage for the newsletter workload, which carries no privacy constraint at all.",
+        "Not this: the measured 4.5 to 6 GB footprint already fits the existing 16 GB laptops, so new hardware is not required."
+      ],
       "reasons": [
         "Hybrid routing keeps constrained data local while suitable work goes elsewhere, and the measured 4.5 to 6 GB footprint fits a 16 GB laptop",
         "Local inference always produces higher answer quality than hosted inference, so the hosted measurement can be discarded",
         "A contract not to retain data is equivalent to a technical boundary, so where the prompt is processed does not matter"
       ],
       "reasonAnswer": 0,
+      "reasonNotes": [
+        "Correct: hybrid routing keeps constrained data local while suitable work goes elsewhere, matching the measured footprint to the existing laptop.",
+        "Not this: the team measured hosted quality as clearly higher overall, so this reason contradicts the stated measurement rather than using it.",
+        "Not this: a contractual promise is not equivalent to a technical boundary, and legal requires that identifiable notes never leave the premises."
+      ],
       "explanation": "The constraint is about where identifiable data is processed, not about which option is better in general, so the plan that satisfies it splits the workload: patient notes stay local, and the newsletter text, which carries no identifiers, can use the stronger hosted service. The hardware objection is wrong on the measured numbers, since 4.5 to 6 GB leaves room on a 16 GB machine, and the all-local plan throws away a measured quality advantage for work that has no privacy constraint at all.",
       "hint": "The two workloads in this scenario do not share the same constraint.",
       "source": {
@@ -214,6 +249,12 @@
         "12 x 11008, and about 45 million multiply-accumulates"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: 12 x 4096 is H's own shape, not the product; the output shape must use the outer dimensions 12 and 11008.",
+        "Not this: 4096 x 11008 is W's own shape, not the output; H's row count of 12 must carry into the product's shape.",
+        "Correct: inner dimensions of 4096 cancel, leaving output shape 12 x 11008, and B x K x N = 12 x 4096 x 11008 is about 541 million MACs.",
+        "Not this: 4096 x 11008 = 45,088,768 is the work for a single row only, forgetting that all 12 rows of H are computed."
+      ],
       "explanation": "For H in R^(B x K) and W in R^(K x N) the inner dimensions must agree and cancel, so with B = 12, K = 4096 and N = 11008 the result is 12 x 11008 and the work is B x K x N = 12 x 4096 x 11008 = 541,065,216 multiply-accumulates. The tempting wrong answer keeps the right shape but counts only 4096 x 11008 = 45,088,768, which is the work for a single row and forgets that all 12 rows are computed.",
       "hint": "Write down which dimension cancels, then multiply all three numbers.",
       "misconception": "That the multiply-accumulate count depends only on the weight matrix, so the number of rows being processed does not change the work.",
@@ -236,6 +277,12 @@
         "Store the tensor in a smaller dtype so that its byte count matches"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: a shape mismatch means the multiplication is undefined, not a quality issue, so the only safe response is refusing the file.",
+        "Not this: reinterpreting the same bytes at a different width silently regroups numbers across rows and corrupts the weights while appearing to work.",
+        "Not this: trimming each row to 4096 values discards real weight data rather than resolving an invalid, undefined operation.",
+        "Not this: changing the dtype changes bytes per value, not the tensor's width, so it does not resolve the shape disagreement."
+      ],
       "explanation": "Shapes are a contract: a product whose inner dimensions disagree is not a subtle quality problem, it is a calculation that cannot be defined, so the only safe action is to refuse the file. Reinterpreting the same bytes at a different width is the most tempting shortcut and is the worst option, because it silently regroups numbers that belonged to different rows and corrupts the weights while appearing to work.",
       "hint": "Ask whether the disagreement is about how much memory is used or about whether the operation exists.",
       "misconception": "That a shape mismatch is a formatting inconvenience that can be repaired by rearranging or trimming bytes.",
@@ -258,6 +305,12 @@
         "BF16 rounds it to 1.0, while FP16 holds about 1.00195"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: neither format's gap near 1.0 is small enough to hold 1.002 exactly; both must round to a representable step.",
+        "Not this: this reverses the formats; BF16's larger 0.0078125 gap is what rounds 1.002 down to 1.0, not FP16's finer gap.",
+        "Not this: FP16 represents many values above 1.0 finely; its real weakness is a much smaller range far from 1.0.",
+        "Correct: BF16's 0.0078125 gap rounds 1.002 down to 1.0, while FP16's finer 0.0009765625 gap places it near 1.001953125."
+      ],
       "explanation": "BF16's gap above 1.0 is 0.0078125, and 1.002 sits only 0.002 above 1.0 but 0.0058 below 1.0078125, so it rounds down to 1.0 and the constant disappears. FP16's gap is 0.0009765625, and 0.002 divided by that gap is about 2.05 steps, so the nearest FP16 value is two steps up: 1.0 + 2 x 0.0009765625 = 1.001953125. The reversed answer is the common error, because it assumes the format with the wider range must also resolve nearby values more finely.",
       "hint": "Compare the value's distance above 1.0 with each format's step size.",
       "misconception": "That BF16 is simply better than FP16, rather than trading nearby-value precision for numeric range.",
@@ -318,6 +371,12 @@
         "4-bit kernels raise the achievable FLOPs number, and FLOPs predict local generation speed"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: both models run identical shapes, so they issue the same number of multiply-accumulates regardless of dtype.",
+        "Correct: decode is memory-bandwidth bound, and 6.5 GB of weight bytes moves in roughly a quarter of the time that 26 GB does.",
+        "Not this: the question states both models share the same parameter count and shapes, so matrix size is not what differs.",
+        "Not this: a FLOPs count alone does not predict local speed, since decode is dominated by moving weight bytes, not arithmetic throughput."
+      ],
       "explanation": "Both models run the same shapes, so they issue the same number of multiply-accumulates; what differs is that every token must pull the whole weight set through memory, and 6.5 GB moves in about a quarter of the time that 26 GB does. The arithmetic-count explanation is the most tempting and is wrong for exactly this reason: a lower dtype changes the bytes per value, not the number of operations, which is why a FLOPs count alone does not predict local speed.",
       "hint": "The two models have identical shapes, so ask what is not identical.",
       "misconception": "That storing weights in fewer bits reduces the amount of arithmetic rather than the amount of data moved.",
@@ -345,6 +404,13 @@
         3,
         4
       ],
+      "optionNotes": [
+        "Not this: range is chiefly controlled by exponent bits, not fraction bits; BF16's 8 exponent bits give it the wider range of the two.",
+        "Correct: both formats store 16 bits per value, so a tensor occupies the same two bytes per value in either BF16 or FP16.",
+        "Not this: a FLOPs count ignores the memory traffic that usually dominates decode, so it does not by itself predict local generation speed.",
+        "Correct: BF16 spends fewer bits on the fraction than FP16, leaving coarser gaps between its nearby representable values.",
+        "Correct: INT4 stores a compact integer code, and a scale plus optional zero-point maps that code back to an approximate value."
+      ],
       "explanation": "Width in bits sets the bytes, so 16-bit BF16 and 16-bit FP16 cost the same two bytes per value; BF16 spends fewer of those bits on the fraction, which is why its gaps near a given value are coarser than FP16's; and integer formats store codes that a scale and optional zero-point turn back into approximate model values, as in scale 0.1 and code 13 giving about 1.3. The two rejected claims swap the roles of the fields and of the metrics: range is chiefly controlled by exponent bits rather than fraction bits, and a FLOPs count ignores the memory traffic that usually dominates decode.",
       "hint": "Sort each claim by which field of the format it is really talking about.",
       "source": {
@@ -367,6 +433,12 @@
         "Reject it, because FP16 cannot represent values near 1.0 and every layer would fail immediately"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: BF16 and FP16 are both 16-bit formats, so converting between them does not change bytes per value or save memory.",
+        "Not this: this reverses the exponent counts; BF16 keeps 8 exponent bits and FP16 only 5, so FP16 has the narrower range.",
+        "Correct: both formats store 16 bits per value, and FP16's 5 exponent bits give it a narrower range than BF16's 8, not a wider one.",
+        "Not this: FP16 represents values near 1.0, in fact more finely than BF16; its real weakness is range far from 1.0, not values near it."
+      ],
       "explanation": "Both claims in the request are wrong in the same direction. BF16 and FP16 are both 16-bit formats, so a converted file occupies the same bytes and no memory is saved, and BF16 is the format with 8 exponent bits while FP16 has only 5, so switching to FP16 narrows the range and makes very large or very small intermediate values less safe, not more. What FP16 does buy is finer resolution between nearby values, which is a real but different benefit, and the missing accuracy measurement is why a reviewer should ask for evidence rather than reasoning alone.",
       "reasons": [
         "Bit width sets the bytes, and exponent bits set the range: BF16 keeps 8 exponent bits while FP16 keeps 5",
@@ -374,6 +446,11 @@
         "Rounding never changes a stored value, so two formats of the same width behave identically"
       ],
       "reasonAnswer": 0,
+      "reasonNotes": [
+        "Correct: bit width sets the bytes and exponent bits set the range, and BF16's 8 exponent bits exceed FP16's 5.",
+        "Not this: the module compares floating-point formats to each other on range and precision; it makes no claim that integer formats always win.",
+        "Not this: rounding does change stored values whenever an exact input falls between two representable steps, as the 1.002 example shows."
+      ],
       "hint": "Check the two claims separately: one is about bytes, the other is about which field controls range.",
       "misconception": "That moving to FP16 is a memory saving, and that its extra fraction bits also buy a wider range.",
       "source": {
@@ -424,6 +501,12 @@
         "[1.849, 4.131]"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: [1.0, 3.0] is only the attention output; the residual add must include the saved stream, not stand in for it alone.",
+        "Correct: the residual add uses the saved, unnormalized stream [6.0, 8.0] plus the attention output [1.0, 3.0], giving [7.0, 11.0].",
+        "Not this: [0.849, 1.131] is the normalized vector, which is only ever attention's input, never the stream carried forward.",
+        "Not this: this adds the attention output to the normalized vector instead of the saved unnormalized stream, the exact mistake pre-norm prevents."
+      ],
       "explanation": "The residual add uses the saved, unnormalized stream: [6.0, 8.0] plus [1.0, 3.0] is [7.0, 11.0]. The last option, [1.849, 4.131], is what you get by adding the attention output to the normalized vector instead, which is the mistake the pre-norm ordering exists to prevent; normalization produces an input for attention only, and its output is never the thing carried forward.",
       "hint": "Which of the two vectors was saved before normalization touched anything?",
       "misconception": "That the normalized vector replaces the residual stream, so later additions build on the normalized values.",
@@ -446,6 +529,12 @@
         "It joins the two projections end to end, so the intermediate width is doubled"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: the elementwise product lets the gated projection act as a per-feature gain, suppressing or passing each value of the other projection.",
+        "Not this: an elementwise product only combines matching entries at the same position; mixing across positions is attention's job in this block.",
+        "Not this: rescaling activations to unit root-mean-square is RMSNorm's job, which runs before this MLP, not the elementwise gate.",
+        "Not this: an elementwise product multiplies matching entries and keeps the same width; it does not concatenate the two projections end to end."
+      ],
       "explanation": "An elementwise product multiplies matching entries, so entry by entry one projection acts as a gain on the other: where the gating projection is near zero the corresponding feature is suppressed, and where it is large the feature passes through. It does not move information between token positions, which is attention's job in this block, and it is not a normalization step, since RMSNorm and not the gate is what controls activation scale.",
       "hint": "Elementwise means entry i of one vector meets entry i of the other, and nothing else.",
       "misconception": "That the gate is a second mixing mechanism across positions, rather than a per-feature modulation at one position.",
@@ -506,6 +595,12 @@
         "Neither changes the vector, because normalization only applies the learned gain"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: A's divisor is about 3.464 while B's is about 1.732, and B also subtracts the mean first, so the two outputs differ.",
+        "Not this: this reverses which implementation flips signs; dividing by a single positive number in A cannot change any entry's sign.",
+        "Correct: B subtracts the mean first, turning entries below it negative, while A only rescales x by a positive divisor and keeps its direction.",
+        "Not this: both implementations change the vector's values through division; the learned gain is a separate step not applied here."
+      ],
       "explanation": "A is RMSNorm: the divisor is the square root of (4 + 4 + 4 + 36) / 4 = 12, about 3.464, and dividing by a single positive number rescales x without changing any sign or its direction. B subtracts the mean first, so the three entries below the mean become negative, and its divisor is the square root of (1 + 1 + 1 + 9) / 4 = 3, about 1.732. Treating the two as interchangeable is the common error, and the visible difference in signs is why RMSNorm's omission of mean subtraction is a real design choice rather than a shortcut with no effect.",
       "hint": "Ask what happens to an entry that sits below the mean under each recipe.",
       "misconception": "That omitting mean subtraction is a harmless simplification, so RMSNorm and mean-centered normalization give the same output.",
@@ -528,6 +623,12 @@
         "Perplexity spikes and long prompts lose coherence, because the direct path across depth is gone"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: an addition requires identical shapes, so removing it cannot create a shape mismatch or stop generation.",
+        "Not this: the residual path is what lets a sublayer learn a correction; removing it does not improve quality, it removes that mechanism.",
+        "Not this: every block loses its direct path when the addition is removed, not just the first, since the rewriting happens at each block.",
+        "Correct: without the addition the direct path across depth is gone, so perplexity spikes and long prompts lose coherence."
+      ],
       "explanation": "The addition is what carries a signal straight through depth and lets each sublayer learn a correction; delete it and the stream is rewritten at every block, so perplexity, the model's average surprise at each next token, rises sharply and long inputs stop holding together. The shape argument is the most tempting distractor and is wrong on its own terms: an add requires identical shapes, so removing it cannot create a shape error, which is exactly why this defect produces bad output rather than a crash.",
       "hint": "The stem already tells you the model still runs, so the damage has to show up in quality.",
       "misconception": "That a broken residual path announces itself as a crash or a shape error rather than as silently worse output.",
@@ -550,6 +651,12 @@
         "An advertised FLOPs rate applies only to integer formats, so it cannot be used for this model"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: the 210 million figure prices only four projections' arithmetic, leaving out attention, the MLP, other blocks, and memory traffic.",
+        "Not this: correcting the per-projection multiplier only changes the operation count; it does not turn a pure FLOPs estimate into a timing prediction.",
+        "Not this: FLOPs counts describe arithmetic work in general and apply to inference just as much as training; that is not the flaw here.",
+        "Not this: an advertised FLOPs rate is not restricted to integer formats, and that restriction is not why the conclusion is unsafe."
+      ],
       "explanation": "The arithmetic is right, 20,000,000,000,000 divided by 210,000,000 is about 95,000, but the input is a floor on one block's projections: it leaves out attention, the MLP, and every other block, and it charges nothing for reading weights out of memory or for kernel efficiency, all of which a real token pays. Doubling or halving the per-projection rule is the tempting technical objection, and it misses the point, because no correction to a pure operation count turns it into a timing prediction.",
       "hint": "Ask what the 210 million figure was defined to include, and what it explicitly excluded.",
       "misconception": "That dividing a machine's peak arithmetic rate by an operation count yields an achievable token rate.",
@@ -575,6 +682,12 @@
         "15, the cost of the sentence, since the identifier and the markers are application data"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: characters are not the token unit; one token can cover several characters, so 36 characters is not the model-visible count.",
+        "Correct: every piece the model sees counts, so 18 identifier tokens plus 15 sentence tokens plus 9 template tokens total 42.",
+        "Not this: this adds the word count of 12 to the token count of 15, mixing two different units instead of counting tokens throughout.",
+        "Not this: the identifier and template markers are inserted into the sequence the model receives, so they are not free application-only data."
+      ],
       "explanation": "Cost is measured in tokens, and every token the model can see counts: 18 + 15 + 9 = 42 positions in this request. Characters are not the unit, since one token may cover several characters or a single byte, and the template's markers are not free just because a person did not type them; once the application inserts them they are part of the sequence the model receives.",
       "hint": "Count the pieces the model receives, not the characters or words a person typed.",
       "misconception": "That only the user's own visible text is charged against the context window, so template tokens and identifier fragments are free.",
@@ -635,6 +748,12 @@
         "A stored description of that text piece, read from the vocabulary file"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: with E of shape V x d, the ID indexes the first dimension, so ID 9,731 selects row 9,731, a vector of 4,096 numbers.",
+        "Not this: reading the ID as a column index gives a vector of 32,000 numbers, the wrong length, which would not fit the layer at all.",
+        "Not this: the layer receives the looked-up row of numbers, not the raw integer ID; the lookup happens before the layer runs.",
+        "Not this: an embedding row stores learned numbers only; nothing in the table stores a definition or description of the text piece."
+      ],
       "explanation": "With E of shape V x d, the ID indexes the first dimension, so ID 9,731 selects row 9,731 and yields the d = 4,096 numbers that become the token's starting hidden vector. Reading the ID as a column index is the natural slip and gives a vector of the wrong length, 32,000 instead of 4,096, which would not fit the layer at all; and nothing in the table stores a definition, since the row is just learned numbers.",
       "hint": "The vector handed to the layer must have the model's hidden width.",
       "misconception": "That an embedding stores a meaning or definition of the text piece rather than a learned row of numbers.",
@@ -657,6 +776,12 @@
         "The chat template wrapped the message in role markers and separators"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: both counts are in tokens; the discrepancy is not explained by one side counting characters and the other counting words.",
+        "Not this: the answer's tokens do not exist yet when the request is measured, so they cannot be pre-counted into the 507.",
+        "Not this: the embedding table only supplies vectors for tokens that already exist; it does not add extra tokens to the count.",
+        "Correct: the chat template wraps the message in role markers and separators, so the rendered prompt the runtime tokenizes is longer than the raw message."
+      ],
       "explanation": "The developer tokenized the raw message, but the runtime tokenizes the rendered prompt, and the template's role markers and separators sit around the message, so the model-visible sequence is longer than the visible text implies. Pre-counting the answer is the tempting alternative and does not fit: those tokens do not exist yet when the request is measured, and a tokenizer is deterministic, so the same text always gives the same 480.",
       "hint": "Compare what the developer tokenized with what the runtime actually assembled.",
       "misconception": "That the prompt the user writes is the same sequence the model receives, so a local token count is the final count.",
@@ -679,6 +804,12 @@
         "Context cannot be extended at all, so only training from scratch could support 32,768"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: scaling the angles changes the rotation frequencies but does not remove attention scores' dependence on relative offsets.",
+        "Not this: this reverses the order; RoPE rotates query and key features before the scores are formed, which is why changing the angles changes the scores.",
+        "Correct: scaling the angles moves rotation frequencies away from those the model trained with, so long-distance behavior needs measurement, not assumption.",
+        "Not this: the module shows context can be extended by scaling angles; the claim to evaluate is how well it works, not whether extension is possible."
+      ],
       "explanation": "Scaling the angles does keep attention working and does extend the usable range, but it moves the rotation frequencies away from the ones the model was trained with, so behavior at long distances is a claim to be measured rather than assumed. The reason the safety argument fails is the ordering: RoPE rotates the query and key features before the scores are formed, which is precisely why changing the angles changes the scores.",
       "hint": "Ask whether the rotations happen before or after the scores are computed.",
       "misconception": "That a configuration change to the position angles is a free context extension needing no evaluation.",
@@ -739,12 +870,23 @@
         "Approve the trimming only, since aliases would alter what the model knows about the ticket"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: a character limit does not bound the token count, since dense identifier text can cost roughly one token per two characters.",
+        "Correct: the alias genuinely lowers the token count if the tool keeps a mapping back, while a character limit cannot guarantee the token budget.",
+        "Not this: the alias change alone can reduce the token count without touching the model, so a request's token count is not fixed.",
+        "Not this: an alias tokenizes like any other short string through the fixed vocabulary; it does not need to be trained in first, and it is the sound half of the proposal."
+      ],
       "reasons": [
         "Tokens are not characters, so a character limit does not bound the token count, while an alias genuinely lowers it",
         "The tokenizer is not deterministic, so any count taken before sending the request can change on the way",
         "The embedding table has no row for a 4-character alias, so the alias would have to be trained in first"
       ],
       "reasonAnswer": 0,
+      "reasonNotes": [
+        "Correct: a token is not a character, so trimming characters cannot guarantee the token budget, while shortening the alias text genuinely cuts token count.",
+        "Not this: the module treats tokenization as deterministic, so the same text always gives the same count; that is not why trimming fails as a guarantee.",
+        "Not this: a short alias tokenizes like any other text through the fixed vocabulary; it does not require training a new embedding row first."
+      ],
       "explanation": "The alias is the sound half of the proposal: shortening the text really does cut pieces, and the only condition is that the tool preserve a mapping so it can quote the original identifier back. The trimming half fails as a guarantee because a token is not a character: dense identifier text can cost roughly one token per two characters, so 2,000 trimmed characters could still exceed 1,024 tokens, and the only reliable check is to tokenize the assembled prompt and count.",
       "hint": "One change reduces the count and one change only appears to bound it.",
       "source": {
@@ -769,6 +911,12 @@
         "Position 5 supplies its query; each compared position supplies its value"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: this reverses the roles; the seeking position supplies the query, not the key, and compared positions supply keys, not queries.",
+        "Not this: values are never part of the compatibility score; the seeking position supplies a query, not a value.",
+        "Correct: the current position's query is dotted against each compared position's key to produce the compatibility scores.",
+        "Not this: values only enter later as the weighted sum after softmax; they never take part in the compatibility score itself."
+      ],
       "explanation": "A query describes what the current position is looking for and a key describes what a position offers for matching, so every compatibility score is a query dotted with a key. Values never enter the score at all: they are only combined afterwards as a weighted sum, using the softmax of those scores, which is why pairing the query with values is wrong.",
       "misconception": "That the value vector takes part in the compatibility score, rather than only in the weighted sum that follows it.",
       "hint": "Of the three vectors, ask which one carries the information that gets retrieved and which two decide how much of it to retrieve.",
@@ -810,6 +958,12 @@
         "Scores keep their size, but the attention weights no longer add up to one"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: without dividing by 8 every score gap is eight times wider, so softmax's exponentials separate sharply and nearly all weight lands on one position.",
+        "Not this: this reverses the direction; removing a division makes scores larger, not smaller, which sharpens rather than flattens the weights.",
+        "Not this: removing the square-root scale does not touch the causal mask, which is a separate step that blocks later positions.",
+        "Not this: softmax always normalizes its output to sum to one regardless of how large or small the input scores are."
+      ],
       "explanation": "Dot products taken over 64 dimensions grow with head width, so without the divide-by-8 every gap between scores is eight times wider, and the exponentials inside softmax separate so sharply that almost all weight lands on the single highest-scoring position. The tempting opposite answer has the direction backwards: dividing by a number larger than one is what flattens the weights, so removing that division sharpens them.",
       "misconception": "That the square-root scale sharpens the distribution, so removing it would flatten the attention weights.",
       "source": {
@@ -831,6 +985,12 @@
         "Zero is an ordinary score, so a later position still receives a nonzero weight"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: the exponential of 0 is 1, an ordinary positive contribution, so the denominator does not go to zero from this mask value.",
+        "Not this: the mask value is added to the scores before softmax runs, not after, so this describes the wrong step order.",
+        "Not this: softmax always normalizes weights to sum to one regardless of the mask value used; that total is not the problem here.",
+        "Correct: exponentiating 0 gives 1, an ordinary nonzero contribution, so the masked later position still receives weight instead of being excluded."
+      ],
       "explanation": "Softmax exponentiates every score it is handed, and the exponential of 0 is 1, so a position masked with 0 still contributes weight and the model can read text that comes after the current position. Negative infinity works because its exponential is 0, which removes the position from both the numerator and the denominator; softmax weights add up to one in either case, so the answer about the total exceeding one is wrong.",
       "misconception": "That a mask value of zero zeroes out the position's weight, when it is the exponential of the score, not the score itself, that has to be zero.",
       "source": {
@@ -852,6 +1012,12 @@
         "The softmax normalization is missing, so the row of weights no longer adds to one"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: a missing scale changes how sharp the weights are but could never place nonzero weight on a position that comes later in the sequence.",
+        "Correct: position 3 comes after position 2, so any nonzero weight there proves the mask never set that score to negative infinity.",
+        "Not this: sharing K and V heads across query heads does not let a position attend to positions that come after it in the sequence.",
+        "Not this: a missing normalization would change how the weights are scaled overall, not create this specific pattern of weight on a later position."
+      ],
       "explanation": "Position 3 comes after position 2, so any nonzero weight there proves the mask never set that score to negative infinity; during training the model can then copy the very token it is being asked to predict, which pushes loss down while teaching nothing that survives generation, where the future really is unavailable. A missing square-root scale would change how sharp the weights are but could never place weight on a later position, so it cannot explain this row.",
       "misconception": "That broken generation alongside good training loss points at a numerical problem such as scaling, rather than at information leaking backwards from later positions.",
       "hint": "Compare the two position numbers before you think about the size of the weight.",
@@ -899,6 +1065,14 @@
         1,
         2
       ],
+      "optionNotes": [
+        "Correct: per-token K plus V storage is 2 x layers x KV heads x head dimension x bytes, which falls exactly in proportion to the drop in KV heads.",
+        "Correct: grouped-query attention only changes how KV heads are shared; every query head still computes its own compatibility scores.",
+        "Correct: sharing keys and values across query heads reduces independent K/V capacity, which is the quality risk this trade buys.",
+        "Not this: masking is about position order and is untouched by how many KV heads are shared; grouped heads still cannot see later positions.",
+        "Not this: the square-root scale depends on head dimension, which the question states is left unchanged, so the scale does not change.",
+        "Not this: softmax always yields attention weights that sum to one within a head, regardless of how KV heads are shared."
+      ],
       "explanation": "Only the stored keys and values change: the per-token cost 2 x layers x KV heads x head dimension x bytes falls by exactly the factor the KV-head count fell by, all the query heads still compute their own scores, and the lost independence between key and value subspaces is the quality risk the trade buys. The three false options describe things sharing does not touch, since masking is about position order, the scale depends on a head dimension that was left alone, and softmax always yields weights that add to one.",
       "hint": "Go through the attention formula and ask which quantities actually changed.",
       "source": {
@@ -921,12 +1095,23 @@
         "Use multi-query attention with a single KV head"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: 40 KV heads need 25 GiB for the two sessions, far more than the 7 GiB available for cached keys and values.",
+        "Not this: halving the head dimension only brings the total to 12.5 GiB, which still exceeds the 7 GiB budget for cached state.",
+        "Correct: 8 KV heads cost 5 GiB, fitting the 7 GiB budget, and cost only one quality point versus the multi-head model.",
+        "Not this: a single KV head fits easily in 0.625 GiB but gives up six quality points, a worse trade than the 8-KV-head option that also fits."
+      ],
       "reasons": [
         "Multi-head attention would need 25 GiB here, and the single-KV-head variant fits easily but costs six quality points",
         "Grouped sharing is the only setting that keeps all 40 query heads, which multi-query attention discards",
         "Grouped sharing removes the need for a causal mask, so cached state stops growing with context"
       ],
       "reasonAnswer": 0,
+      "reasonNotes": [
+        "Correct: 40 KV heads would need 25 GiB for the two sessions, and the single-KV-head variant fits the budget easily but gives up six quality points.",
+        "Not this: multi-query attention also keeps all 40 query heads; it only shares K and V, so this reason misstates what multi-query attention discards.",
+        "Not this: grouped sharing changes only which keys and values are stored; it does not remove the causal mask or change how cache grows with context."
+      ],
       "explanation": "Per-token K plus V bytes are 2 x layers x KV heads x head dimension x bytes. With 40 KV heads that is 2 x 40 x 40 x 128 x 2 = 819,200 bytes, or 800 KiB, so 2 x 16384 = 32768 cached tokens need 25 GiB, far past the 7 GiB available; halving the head dimension only brings that down to 12.5 GiB, which still does not fit. With 8 KV heads the per-token cost is 160 KiB and the total is 5 GiB, inside the budget, for one quality point, which beats the single-KV-head variant that fits in 0.625 GiB but gives up six points. Multi-query attention keeps every query head and only shares K and V, so the reason claiming it discards query heads misstates the mechanism.",
       "misconception": "That the cheapest cache configuration is automatically the right one, without weighing the measured quality cost against the memory actually available.",
       "source": {
@@ -1015,6 +1200,12 @@
         "It merges A's prompt into B's sequence, so a single cache and a single decode stream serve both users"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: continuous batching interleaves work across steps; it does not convert A's prompt processing into decode steps running at 30 milliseconds.",
+        "Correct: continuous batching interleaves A's prompt processing with B's decode steps, so B's gaps stay nearer 30 milliseconds instead of stalling.",
+        "Not this: holding A back until B finishes is the older whole-batch behaviour; continuous batching lets the scheduler admit both at once.",
+        "Not this: continuous batching keeps each request's own sequence and cache; it never merges two users' text into one decode stream."
+      ],
       "explanation": "Continuous batching lets the scheduler admit and mix work at each step, so a long prefill is spread among decode steps instead of monopolizing them, and B's inter-token latency degrades a little rather than stalling. Holding A back until B has finished is the older whole-batch behaviour, which does give B perfect gaps but makes A wait for a whole answer, and merging two users into one sequence would mix their text.",
       "misconception": "That interleaving means queueing one request behind the other, when it means splitting work across steps so that both requests keep making progress.",
       "source": {
@@ -1036,6 +1227,12 @@
         "Store keys and values at lower precision, because the 21 seconds is cache allocation in decode"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: 21 seconds appearing only on the first request after a start is loading cost, not inter-token latency accumulating during decode.",
+        "Not this: the 0.42-second median shows prefill is already small on this machine; a one-time 21-second cost is not driven by prompt length.",
+        "Correct: a cost seen only on the first request after each start and gone afterward is load cost, so stopping the restarts avoids paying it again.",
+        "Not this: lower cache precision affects steady-state decode memory, not a one-time cost that appears only right after a process starts."
+      ],
       "explanation": "A cost that shows up only on the first request after a start and then vanishes is loading and warmup, not per-request work, so the fix is to stop paying it thirty times a day rather than to tune prefill or decode. Prefill and decode costs would appear on every request, and the 0.42-second median is direct evidence that they are already small on this machine.",
       "misconception": "That a very slow request must be caused by that request's own work, rather than by one-time process setup being repeated over and over.",
       "hint": "Ask which of the four clocks in this module runs only once per process.",
@@ -1058,6 +1255,12 @@
         "Run the same request twenty times inside one process, then compare run one to the median"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: restarting before every run makes every run a cold start, leaving no steady-state runs left to compare against.",
+        "Not this: different prompts introduce their own variation, and reporting only the fastest hides the one-time setup cost entirely.",
+        "Not this: reporting only the fastest of twenty runs hides both the cold start and the typical steady-state behavior operators care about.",
+        "Correct: comparing the first run to the settled median of later runs in the same process isolates the one-time setup cost."
+      ],
       "explanation": "The gap between the first run and the settled median of the later runs in the same process is exactly the one-time cost of page faults, kernel compilation, allocator setup, and clock ramping, so that comparison isolates what you asked about. Restarting before every run makes every run a cold start, leaving nothing to compare against, and reporting the fastest of twenty hides both the cold start and the tail that operators care about.",
       "misconception": "That the best-case number is the steady-state number, when a single fastest run describes neither cold start nor typical behaviour.",
       "source": {
@@ -1079,6 +1282,12 @@
         "Both phases are limited by arithmetic, and the decode gain came from shorter queueing at the scheduler"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: decode speeds up with the faster memory clock while prefill does not, showing decode is memory-limited and prefill is compute-limited.",
+        "Not this: this reverses the result; decode is the phase that sped up with faster memory, so decode is memory-limited, not arithmetic-limited.",
+        "Not this: if both phases were memory-limited, prefill would also have sped up with the faster memory clock, but it stayed unchanged.",
+        "Not this: decode's speedup tracked the memory-clock change, not a scheduling change, so it is not explained by arithmetic limits or queueing."
+      ],
       "explanation": "Decode reads the whole set of weights plus the cached keys and values in order to produce a single token, so it does very little arithmetic per byte moved and speeds up when memory gets faster. Prefill performs the same reads but spreads them across 2048 positions in one pass, so its arithmetic dominates and a memory-clock change barely registers; the swapped answer predicts the opposite response to this exact experiment.",
       "misconception": "That the faster-looking phase must be the memory-limited one, when the deciding factor is how much arithmetic each phase performs per byte it moves.",
       "source": {
@@ -1102,12 +1311,23 @@
         "Reject it, because the timer spans loading and warmup as well as the request itself"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: the timer starts before the process even exists, so 21,400 ms includes loading and warmup, not just time to first token.",
+        "Not this: dividing by 64 spreads one-time load cost over output tokens, producing a meaningless per-token figure, not real inter-token latency.",
+        "Not this: a 32-token prompt runs prefill perfectly well, just quickly; short prompts do not fail to trigger prefill.",
+        "Correct: the timer spans the process's loading and warmup as well as the request itself, so it is not a per-request latency figure."
+      ],
       "reasons": [
         "Loading, warmup, prefill, and decode are separate clocks, so one timer around all four misses steady state",
         "Time to first token excludes queueing by definition, so wrapping the whole process double-counts the queue",
         "The tool exits before the response body is written, so the timer stops early and understates the request"
       ],
       "reasonAnswer": 0,
+      "reasonNotes": [
+        "Correct: loading, warmup, prefill, and decode are separate clocks, and wrapping all four in one timer hides which part is steady-state work.",
+        "Not this: the scenario has no queueing at all; the timer's problem is that it includes loading and warmup, not that it double-counts a queue.",
+        "Not this: the tool exits only after the single request finishes, so the timer captures the full response rather than stopping early."
+      ],
       "explanation": "The timer starts before the process exists and stops after it exits, so the 21,400 milliseconds is roughly 18.5 seconds of loading, then warmup costs paid by the first unwarmed request, and only about 2.4 seconds of steady-state request work. That is a legitimate cold-start number, but it is not per-request latency, and the separately measured 2.4 seconds is the figure an interactive user would feel. Dividing by 64 spreads the load cost over the output tokens and yields a meaningless 334 milliseconds per token, and a 32-token prompt runs prefill perfectly well, just quickly.",
       "misconception": "That whatever a wrapping timer produces can be labelled request latency, without first checking which of the four phases fell inside the timer.",
       "source": {
@@ -1151,6 +1371,12 @@
         "32 sequences"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: context grew 4x, from 4096 to 16384, so each sequence's cache grew 4x, and concurrency must fall by that same factor, from 8 to 2.",
+        "Not this: 4 sequences only halves concurrency, as if the context had doubled once instead of quadrupling by the full factor.",
+        "Not this: keeping concurrency at 8 ignores that each sequence's cache grew 4x when the context lengthened, so the same 8 GiB no longer fits.",
+        "Not this: 32 sequences would require more cache, not less, the opposite of what a 4x larger per-sequence cache demands."
+      ],
       "explanation": "Cache bytes are linear in both cached tokens and sequences, so lifting the context from 4096 to 16384 multiplies each sequence's cache by 4, and the sequence count has to fall by that same factor of 4, from 8 down to 2. Answering 4 halves the concurrency instead of quartering it, which is what you get if you count only one doubling of the context rather than both.",
       "misconception": "That a longer context adds a fixed extra amount of cache, rather than multiplying each sequence's cache in proportion to its token count.",
       "hint": "Work out the factor by which one sequence's cache grew, then undo exactly that factor with concurrency.",
@@ -1173,6 +1399,12 @@
         "Each sequence shares one block table, so requests with identical prompts reuse a single copy"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: paging does not recompute blocks on demand; it maps positions onto fixed-size physical blocks without any recomputation.",
+        "Correct: paging lets each sequence hold only the blocks it has filled, so memory reserved for unused tokens becomes admissible capacity.",
+        "Not this: paging performs no compression; blocks stay the same size, it just stops reserving blocks for tokens that have not arrived.",
+        "Not this: sharing cache across identical prompts is prefix caching, a separate feature with its own correctness conditions, not what paging does."
+      ],
       "explanation": "Paging maps logical token positions onto fixed-size physical blocks, so a 900-token sequence occupies 57 blocks of 16 tokens instead of a 16384-token reservation, and the memory the old scheme was holding for tokens that never arrived becomes admissible capacity. Sharing a single copy of an identical prompt is prefix caching, a separate feature with its own correctness conditions, and paging performs no compression and no recomputation.",
       "misconception": "That paging shrinks the amount of cache each token needs, when it only stops reserving space for tokens that have not been generated yet.",
       "source": {
@@ -1194,6 +1426,12 @@
         "Tokenizer round-trip accuracy on the same short text, measured before and after the change"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: prefill throughput answers a speed question, not the quality question that decides whether a precision change is safe to ship.",
+        "Not this: the change affects keys and values, not the weights, and the same short text still cannot reveal damage that grows with distance.",
+        "Correct: attention error from lower-precision keys and values grows with distance, so quality must be checked at the context lengths served.",
+        "Not this: tokenizer round-trip accuracy has nothing to do with keys and values or attention; it cannot reveal damage from this precision change."
+      ],
       "explanation": "Attention is sensitive to error in keys and values, the damage lands unevenly across layers, and it grows with how far back the model has to reach, so the failure this change causes is long-context recall that a short-text perplexity number simply cannot see. Prefill throughput is worth knowing, but it answers a speed question, not the quality question that decides whether the change is safe to ship.",
       "misconception": "That an unchanged perplexity score on short text is sufficient evidence that a cache precision change is harmless.",
       "source": {
@@ -1234,6 +1472,12 @@
         "Wasted capacity inside blocks falls sharply, but the block table grows and mapping costs rise"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: block size directly changes how much of the final block is wasted; a 4-token block leaves far less unused space than a 256-token block.",
+        "Not this: smaller blocks waste less capacity per sequence, not more, since a 40-token completion fits more tightly into smaller blocks.",
+        "Not this: smaller blocks mean more block-table entries per sequence, so mapping overhead rises rather than falling with the wasted capacity.",
+        "Correct: 4-token blocks waste almost nothing inside blocks, but the block table grows about 64-fold, raising mapping time and memory cost."
+      ],
       "explanation": "A 40-token completion in 256-token blocks fills one block and leaves 216 of its 256 positions unused, about 84 percent, whereas 4-token blocks need exactly 10 blocks and waste nothing, so tail waste all but disappears. The cost is that the number of block-table entries per sequence rises by a factor of 64, and the runtime now spends more time and memory maintaining that mapping, which is the trade this section names.",
       "misconception": "That smaller blocks are a free win, when they move the cost out of wasted tail capacity and into per-block mapping overhead.",
       "source": {
@@ -1260,6 +1504,13 @@
         2,
         3
       ],
+      "optionNotes": [
+        "Correct: crossing a tenant boundary is a correctness and isolation failure, so reuse across tenants must be blocked regardless of matching text.",
+        "Not this: temperature is applied after the cached prefix is read, during sampling, so it cannot invalidate keys and values already computed.",
+        "Correct: changing the chat template changes the rendered text and therefore the tokens and keys and values that would have been computed.",
+        "Correct: a different adapter changes the effective weights used to compute keys and values, so the cached prefix no longer matches.",
+        "Not this: requested output length only affects how many tokens get generated afterward; it does not change the prompt's cached keys and values."
+      ],
       "explanation": "A cached prefix is only valid when the model, the tokenizer and template, the adapter, the prefix content, and the tenant or authorization state all match, because each of those either changes the keys and values that would have been computed or changes who is allowed to see them. Temperature and output length are applied after the cached prefix has been read, so they cannot invalidate it; crossing a tenant boundary, by contrast, is a correctness and isolation failure rather than merely a quality one.",
       "hint": "For each difference, ask whether it would change the cached keys and values themselves, or change who may read them.",
       "source": {
@@ -1282,12 +1533,23 @@
         "Reduce the paged block size so that tail capacity is freed"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: 8 sessions need 9 GiB, fitting the 11 GiB budget, without shortening transcripts or shipping an unmeasured precision change.",
+        "Not this: halving the context to 4096 tokens would drop the opening of calls, which review has already rejected as a product requirement.",
+        "Not this: 8-bit keys and values would fit the budget but violate the quality gate, since no measurement exists at the served context length.",
+        "Not this: a smaller block size only changes how efficiently blocks pack tokens; it does not reduce how many tokens must be cached."
+      ],
       "reasons": [
         "Concurrency is the only factor here that can be cut without shortening transcripts or an unmeasured precision change",
         "Concurrency is the only factor in the cache formula that a simple runtime flag is able to change",
         "Queued requests hold no cache entries, so the sizing formula stops applying once a queue exists at all"
       ],
       "reasonAnswer": 0,
+      "reasonNotes": [
+        "Correct: concurrency is the one factor here that can be reduced without shortening transcripts or shipping an unmeasured precision change.",
+        "Not this: the deciding factor is which constraints each change violates, not whether a runtime flag happens to control it.",
+        "Not this: the sizing formula still applies to whatever concurrency is actually served; queued requests are simply not counted among it."
+      ],
       "explanation": "Per-token key plus value bytes are 2 x 36 x 8 x 128 x 2 = 147,456 bytes, or 144 KiB, so 12 sessions of 8192 tokens need 12 x 8192 x 144 KiB = 13.5 GiB, which does not fit in 11 GiB, while 8 sessions need 9 GiB and does. Halving the context would also fit, at 6.75 GiB, and 8-bit elements would fit at 6.75 GiB as well, but the first breaks a product requirement that review has already enforced and the second breaks this release's quality gate. Block size changes only how efficiently blocks are packed, not how many tokens must be cached, so it cannot close a 2.5 GiB gap.",
       "misconception": "That any change which makes the arithmetic fit is equally acceptable, without checking the product and quality constraints that rule some of them out.",
       "source": {
@@ -1310,6 +1572,12 @@
         "They are probabilities on a base-ten scale, so each one has to be divided by ten",
         "They are logits: raw scores that may be negative and need not add up to one",
         "They are probabilities that only become correct once the causal mask is applied"
+      ],
+      "optionNotes": [
+        "Not this: these are logits, not log probabilities, and even log probabilities are negative or zero, never confined between zero and one.",
+        "Not this: there is no base-ten probability scale here; logits are unbounded scores that softmax converts into probabilities, not a value you divide by ten.",
+        "Correct: they are logits, unbounded raw scores that can be negative and need not sum to one until softmax turns them into probabilities.",
+        "Not this: the causal mask controls which earlier tokens can be attended to during the forward pass; it plays no role in turning logits into probabilities."
       ],
       "answer": 2,
       "explanation": "A logit is an unbounded score, and the -1.0 alone rules out a probability reading, as does the fact that 2.0 plus 1.0 plus -1.0 does not total one. Softmax is the step that turns these three scores into 0.705, 0.259, and 0.035, which are nonnegative and do total one; exponentiating a single score on its own would not achieve that, because dividing by the total of all the exponentials is what makes them probabilities.",
@@ -1371,6 +1639,12 @@
         "It is cutting the response short, so the keys near the end are truncated mid-word",
         "It is lowering the score of tokens that the output legitimately needs to use again"
       ],
+      "optionNotes": [
+        "Not this: masking tokens that would break a parser describes grammar-constrained decoding, a different control; a repetition penalty only lowers scores of already-used tokens.",
+        "Not this: a repetition penalty adjusts scores of tokens already produced; it does not raise temperature or reshape the sharpness of the whole distribution.",
+        "Not this: a repetition penalty does not shorten the response; missing closing braces come from suppressed tokens, not from truncation at a length limit.",
+        "Correct: the penalty lowers scores of tokens already used, and JSON must reuse quotes, braces, and common letters, so those legitimate repeats get suppressed too."
+      ],
       "answer": 3,
       "explanation": "A repetition penalty lowers the logits of tokens that have already appeared, and JSON has to use the same quote, brace, and common letter tokens over and over, so a strong penalty pushes the model away from exactly the characters the format requires. Masking tokens that would violate a parser state is grammar-constrained decoding, a different control that improves validity rather than damaging it.",
       "misconception": "That a repetition penalty only suppresses whole repeated phrases, when it acts on individual tokens including the punctuation a format depends on.",
@@ -1392,6 +1666,12 @@
         "A temperature above 1.0 always collapses the distribution onto the top candidate",
         "Top-k is applied after the draw, so it replaces whatever token was sampled",
         "Temperature is ignored unless the request also supplies a random seed value"
+      ],
+      "optionNotes": [
+        "Correct: top-k of 1 leaves exactly one candidate after filtering, so temperature reshapes probabilities among candidates that no longer exist by the time the draw happens.",
+        "Not this: this reverses temperature's effect; values above 1.0 flatten the distribution and give more chance to lower-scoring candidates, they do not collapse it.",
+        "Not this: top-k filters candidates before the random draw runs; it does not act afterward to replace a token that was already sampled.",
+        "Not this: temperature always rescales the logits regardless of whether a seed is set; a seed only makes the pseudorandom draw reproducible."
       ],
       "answer": 0,
       "explanation": "Temperature does reshape the probabilities, but the filter then runs on that reshaped distribution, and once top-k has discarded everything except the single highest-scoring candidate the pseudorandom draw has one option with probability one, which is greedy decoding reached by another route. The opposite belief, that a temperature above 1.0 sharpens the distribution, has the direction backwards: dividing by a number greater than one compresses the gaps and gives alternatives more chance.",
@@ -1415,6 +1695,13 @@
         "Lower top-k from 50 to 1",
         "Check that the request's stop string matches the one the chat template emits",
         "Set a fixed random seed so that the run can be repeated"
+      ],
+      "optionNotes": [
+        "Correct: a repetition penalty lowers the score of tokens already produced, directly targeting the token sequence that keeps repeating.",
+        "Correct: raising temperature from 0.1 compresses the score gaps, so the sampler is no longer forced back onto the same highest-scoring continuation.",
+        "Not this: lowering top-k to 1 makes decoding fully greedy, which makes repeating the same highest-scoring continuation more likely, not less.",
+        "Correct: a stop string that does not match what the chat template actually emits is a classic reason generation runs to the length limit instead of ending.",
+        "Not this: a fixed seed only makes a run reproducible; it does not change which tokens get produced or reduce repetition."
       ],
       "answer": [
         0,
@@ -1441,6 +1728,12 @@
         "The target accepts only proposals matching its own greedy choice, so any difference voids the round",
         "Four proposals per round exceed the cache block size, so every round reallocates cache storage"
       ],
+      "optionNotes": [
+        "Not this: verification checks proposals against the target model's own distribution, not the draft's, so this misstates which distribution is used.",
+        "Correct: at 0.6 of 4 proposals accepted, the draft pass and verification overhead outweigh the target-model steps the round manages to skip, so throughput drops.",
+        "Not this: acceptance is a probability-correct draw against the target's distribution, not a strict match to the target's greedy choice.",
+        "Not this: the proposal count relates to how many tokens a draft round guesses, not to cache block sizing, and nothing here forces cache reallocation."
+      ],
       "answer": 1,
       "explanation": "Speculation pays for a draft forward pass plus extra bookkeeping on every round, and it earns that back only from the target-model steps it manages to skip; at 0.6 accepted tokens out of a 4-token round the savings do not cover the cost, so throughput falls. The acceptance rule is probability-correct against the target's own distribution rather than a match against the target's greedy choice, so the option describing it that way misstates the mechanism.",
       "misconception": "That speculative decoding is faster by construction, rather than only when the draft agrees with the target often enough to repay its own cost.",
@@ -1464,12 +1757,23 @@
         "Enable it everywhere but raise the proposal count to 10 so more tokens are accepted",
         "Disable it everywhere, because the prose result shows the acceptance rule is unsound"
       ],
+      "optionNotes": [
+        "Correct: matching the setting to the measured per-workload acceptance rate keeps the 3.4-of-5 code gain while avoiding the 0.8-of-5 prose loss.",
+        "Not this: enabling it everywhere ignores that the prose workload's low 0.8-of-5 acceptance makes speculation slower than plain decoding, not faster.",
+        "Not this: raising the proposal count to 10 makes the losing prose case worse, since every rejected proposal still costs a draft pass and verification.",
+        "Not this: the acceptance rule is probability-correct against the target distribution and quality checks passed on both workloads, so the rule itself is not unsound."
+      ],
       "answer": 0,
       "explanation": "The two workloads differ only in what the text looks like, so the gap between 3.4 and 0.8 accepted proposals is caused by how predictable each workload is to the draft model, and the sign of the throughput change follows it: 34 up to 71 tokens per second where agreement is high, 34 down to 29 where it is not. Raising the proposal count to 10 makes the losing case worse, because every rejected proposal still costs a draft pass and verification work. The quality-based objection is wrong because the acceptance rule applies the target's own distribution, and the checks passed on both workloads anyway.",
       "reasons": [
         "Acceptance rate is a property of the workload, and it decides whether the saved target steps repay the draft cost",
         "Speculation changes the output distribution, so it is only safe where quality has been measured per workload",
         "Prose answers are longer, so their cached keys and values exceed the draft model's context and every round fails"
+      ],
+      "reasonNotes": [
+        "Correct: acceptance rate is a per-workload property that decides whether the target steps saved repay the draft cost, matching the observed 3.4-versus-0.8 gap.",
+        "Not this: speculative decoding is designed to be probability-correct against the target's own distribution, so it is not the deciding factor when both workloads already passed quality checks.",
+        "Not this: nothing in the scenario points to a context-length or cache-capacity limit; the acceptance-rate gap alone explains the throughput difference."
       ],
       "reasonAnswer": 0,
       "misconception": "That a speed technique which helps one workload can safely be turned on globally, when its benefit depends on a per-workload acceptance rate.",
@@ -1490,6 +1794,12 @@
         "The schema is compiled into a grammar that masks any token which would leave valid JSON before the sampling draw happens",
         "The schema field silently retries the request until a valid JSON response is produced by chance",
         "The schema field lowers the repetition penalty so the model does not loop past the closing brace"
+      ],
+      "optionNotes": [
+        "Not this: this describes a stronger instruction added to the prompt, which the module shows can still be ignored, not how a schema field enforces validity.",
+        "Correct: a schema field compiles into a grammar that masks the logits of any token that would break valid JSON, before softmax and the sampling draw run.",
+        "Not this: a schema field does not silently retry requests until valid output appears by chance; it constrains token choices deterministically at every step.",
+        "Not this: a schema field does not touch the repetition penalty; masking invalid tokens directly is a separate mechanism from penalty-based score adjustment."
       ],
       "answer": 1,
       "explanation": "A json_schema or grammar field is compiled into token-level constraints, so at every step the candidates that would break the grammar get their logits masked before softmax and the sampling draw ever run, which is why the output cannot leave valid JSON regardless of temperature. Treating it as a stronger prompt confuses this with plain instruction-following, which the same section shows can still be broken; a silent-retry loop and a repetition-penalty change are both real controls from elsewhere in this module, but neither is what a schema field does.",
@@ -1513,11 +1823,21 @@
         "Do not ship on schema validity alone: drop the confidence field or give the model a real signal for it, since the grammar can still fabricate a number to fill a required field",
         "Ship as is, but add a default value of 0.5 for confidence so the model always has a numeric anchor to start from"
       ],
+      "optionNotes": [
+        "Not this: 100 percent schema validity only confirms the output's shape parses correctly; it says nothing about whether the confidence values reflect real evidence.",
+        "Correct: the grammar can produce a plausible-looking fabricated number for a required field the ticket text never supports, so it needs dropping or a real signal before shipping.",
+        "Not this: a default of 0.5 is still not grounded in the ticket text, so it does not resolve the lack of any evidence behind the value."
+      ],
       "answer": 1,
       "reasons": [
         "Grammar-constrained decoding guarantees syntax, not meaning, so a required field with no basis in the input still gets a plausible-looking fabricated value",
         "Schema-validity checks always include a semantic accuracy check as part of the same automated pass",
         "A 0-to-1 numeric range is too narrow for the model's token vocabulary to represent, so results are unreliable"
+      ],
+      "reasonNotes": [
+        "Correct: grammar-constrained decoding guarantees only syntactic validity, not that a value is factually grounded, so a required numeric field can still be fabricated.",
+        "Not this: schema-validity checks test structural conformance only; the module treats semantic accuracy as a separate check, which was skipped here.",
+        "Not this: nothing in the scenario points to a context-length or vocabulary limitation; the real issue is that the ticket text gives no confidence signal at all."
       ],
       "reasonAnswer": 0,
       "explanation": "The grammar only enforces that the output parses as a number in range; it cannot supply a basis for that number when the ticket text never states one, so a 100 percent schema-validity rate says nothing about whether the confidence values are meaningful. A default value does not ground the number in evidence either, since the model still has no signal from the ticket to distinguish 0.5 from any other guess, and shipping on validity alone repeats the same mistake the evaluation module's separate schema-validity and semantic-correctness checks exist to catch.",
@@ -1560,6 +1880,12 @@
         "Reconstruction error decreases and stored scale metadata per weight decreases",
         "Bit width per weight increases because smaller groups need a wider integer code to stay accurate",
         "Reconstruction error decreases and stored scale metadata per weight increases"
+      ],
+      "optionNotes": [
+        "Not this: this gets error backwards; smaller groups reduce reconstruction error rather than increasing it, even though metadata does rise.",
+        "Not this: metadata increases with smaller groups because more scales must be stored, so metadata does not decrease alongside the error drop.",
+        "Not this: group size changes how many weights share a scale, not the width of the integer code itself, which is set by the bit width.",
+        "Correct: smaller groups let each scale fit a narrower value range, reducing reconstruction error, but more scales must be stored, increasing metadata overhead."
       ],
       "answer": 3,
       "explanation": "Smaller groups let each scale fit a narrower range of values, so error usually goes down, but there are more scales to store per weight, so metadata overhead goes up. The two effects move in opposite directions from the group-size change, not the same direction.",
@@ -1617,6 +1943,12 @@
         "Perplexity does not test task accuracy, structured output validity, or long-context retrieval, any of which can still degrade",
         "A matching perplexity score means memory footprint is unchanged, which is what actually matters most for this deployment"
       ],
+      "optionNotes": [
+        "Not this: nothing in the scenario says the corpus differs; the stated fact is that the score nearly matches the FP16 baseline, so comparability is not the issue.",
+        "Not this: quantization compresses weights, not the tokenizer's probabilities, and a matching perplexity score reflects a genuine result rather than a measurement artifact.",
+        "Correct: perplexity is a general language-modeling signal that does not directly test task accuracy, structured-output validity, or long-context retrieval, any of which can still degrade.",
+        "Not this: a matching perplexity score says nothing about memory footprint, and the deployment risk here is output correctness, not storage size."
+      ],
       "answer": 2,
       "explanation": "Perplexity is a general language-modeling signal; it is useful but insufficient because it does not directly test exact-match extraction, whether structured output still parses, or long-context retrieval. A model can keep near-reference perplexity while task accuracy on a specific job like order-number extraction drops. The memory-footprint option is wrong because file size or footprint says nothing about whether the model still extracts the right numbers; the deployment risk here is about output correctness, not storage size.",
       "misconception": "A learner may believe a matching perplexity score confirms the property that actually matters for this deployment, such as memory footprint, instead of checking the task-specific accuracy, structured-output validity, and long-context retrieval the ticket-extraction job depends on.",
@@ -1656,6 +1988,12 @@
         "GPTQ, since it is also a GPU-focused post-training quantization method with strong kernel support",
         "EXL2, since it is a container format that performs activation-aware channel protection during quantization"
       ],
+      "optionNotes": [
+        "Not this: GGUF's strength is portability across CPU, Metal, and GPU backends, not GPU-only activation-aware channel protection, so it does not match this requirement.",
+        "Correct: AWQ is an activation-aware method built specifically to protect sensitive channels, matching this team's GPU-only, activation-aware, 4-bit requirement.",
+        "Not this: GPTQ is also a GPU-focused post-training method, but the lesson does not attribute activation-aware channel protection to it specifically.",
+        "Not this: EXL2 is a container and ecosystem format, not a quantization algorithm, so it cannot itself perform activation-aware channel protection."
+      ],
       "answer": 1,
       "misconception": "A learner might assume any GPU-focused post-training method, or any format described as mixed-bit, includes the same activation-aware channel protection the lesson attributes specifically to AWQ, conflating a container's bit layout with an algorithm's calibration strategy.",
       "explanation": "The lesson describes AWQ specifically as activation-aware weight quantization built to protect sensitive channels, which matches this team's GPU-only, activation-aware requirement. GPTQ is also a GPU-focused post-training method, but the lesson does not attribute activation-aware channel protection to it specifically; GGUF's strength is CPU/Metal portability rather than GPU-only activation-aware protection; and EXL2 is a container/ecosystem format, not a quantization algorithm, so it does not itself perform activation-aware protection.",
@@ -1678,6 +2016,14 @@
         "Evaluate long-context retrieval accuracy at the same context length for both models",
         "Rely solely on the perplexity difference between the two models",
         "Keep the tokenizer, chat template, sampling settings, and prompts identical across both models"
+      ],
+      "optionNotes": [
+        "Correct: comparing exact-match or task accuracy on a labeled set directly tests whether the quantized model still performs the job, which perplexity alone cannot show.",
+        "Correct: checking that required JSON fields still parse tests structured-output validity, a property that a matching perplexity score does not measure.",
+        "Not this: changing sampling temperature between the two runs breaks the matched-settings comparison instead of isolating the effect of quantization alone.",
+        "Correct: evaluating long-context retrieval at the same context length tests a capability that can degrade under quantization even while perplexity stays steady.",
+        "Not this: perplexity alone does not test task accuracy, structured-output validity, or long-context retrieval, so relying on it alone confounds the comparison.",
+        "Correct: keeping tokenizer, chat template, sampling settings, and prompts identical isolates quantization as the only variable that differs between the two runs."
       ],
       "answer": [
         0,
@@ -1705,11 +2051,21 @@
         "Ship the GGUF file to production",
         "Ship neither file to production yet"
       ],
+      "optionNotes": [
+        "Not this: this runtime has no fast kernels for GPTQ, so its higher 98.1 percent score cannot actually be delivered in production.",
+        "Not this: the GGUF file runs natively but measures 96.9 percent, below the legal floor of 97.0 percent, so it fails the accuracy requirement.",
+        "Correct: neither candidate satisfies both constraints at once, since the compatible file misses the legal floor and the accurate file lacks a fast kernel here."
+      ],
       "answer": 2,
       "reasons": [
         "Kernel compatibility does not change a candidate's measured accuracy, so a compatible file still cannot substitute for meeting the accuracy bar",
         "The GPTQ score should be used instead, because calibration-aware quantization methods produce smaller rounding error per weight than container formats do",
         "Legal thresholds become merely advisory once a candidate's perplexity score is sufficiently close to the FP16 reference baseline"
+      ],
+      "reasonNotes": [
+        "Correct: kernel compatibility and measured accuracy are independent properties, so a runtime-compatible file still cannot substitute for meeting the 97 percent accuracy bar.",
+        "Not this: the scenario measures each candidate's accuracy directly; a general claim about calibration-aware methods does not override the GGUF file's own 96.9 percent result.",
+        "Not this: nothing in the scenario measures perplexity at all, and the legal threshold is stated as a fixed accuracy floor, not something that becomes advisory."
       ],
       "reasonAnswer": 0,
       "explanation": "The GPTQ candidate's higher score is not usable because this runtime lacks fast kernels for it, and the only kernel-compatible candidate, the GGUF file, measures below the legal floor. Compatibility and accuracy are separate questions, so neither shipping the incompatible high scorer nor the compatible low scorer satisfies both constraints; the model needs revalidated quantization settings or different hardware.",
@@ -1734,6 +2090,12 @@
         "Tokenizer vocabulary size, since a larger stored vocabulary slows down every single generated step",
         "PCIe transfer overhead, since even weights that already fit in VRAM must still cross the PCIe bus on every decode step"
       ],
+      "optionNotes": [
+        "Correct: decode reads most weight tensors per step but performs comparatively little arithmetic per byte, so memory bandwidth, not peak compute, sets the pace.",
+        "Not this: the scenario states the weights already fit with room to spare, so a capacity shortfall cannot be the explanation here.",
+        "Not this: vocabulary size affects the output layer's size, not the dominant bandwidth cost of reading weight tensors on every decode step.",
+        "Not this: weights already resident in VRAM do not cross PCIe again each step; that transfer cost only applies to data not yet on the GPU."
+      ],
       "answer": 0,
       "explanation": "Capacity already fits with headroom, so the bottleneck cannot be capacity. Decode reads large weight tensors for comparatively little arithmetic per byte, so bandwidth, not peak compute throughput, usually limits how fast tokens are produced.",
       "misconception": "A learner may assume that once weights fit in VRAM, speed should scale with the GPU's peak FLOPs, ignoring that decode is typically bandwidth-limited rather than compute-limited.",
@@ -1754,6 +2116,12 @@
         "Offload solved the capacity problem, but the transfer and sync cost across PCIe now dominates every decode step",
         "The bottleneck is still the GPU's compute throughput, so increasing the GPU's core clock speed would restore something close to the original 24 tokens per second",
         "CPU offload increases the model's effective parameter count on every step of the generation loop"
+      ],
+      "optionNotes": [
+        "Not this: offload does not raise arithmetic intensity; arithmetic per byte moved stays about the same while more bytes must cross PCIe, making things worse.",
+        "Correct: offload relieved VRAM pressure, but transferring and synchronizing the offloaded layers over PCIe on every step now dominates decode latency.",
+        "Not this: the bottleneck shifted to PCIe transfer and sync cost, not GPU compute throughput, so a faster GPU clock would not restore the original speed.",
+        "Not this: offloading layers to CPU changes where those parameters are stored and read, not the model's effective parameter count."
       ],
       "answer": 1,
       "explanation": "Offload made the larger model runnable by relieving VRAM pressure, but every step now has to move the offloaded layers' data across PCIe and synchronize, and that transfer cost can dominate decode latency, which is why throughput fell so far below the fully on-GPU case. Offload does not raise arithmetic intensity either: the arithmetic per byte moved stays about the same, while the bytes that must cross PCIe on every step go up, making the bottleneck worse rather than better.",
@@ -1844,6 +2212,12 @@
         "Communication (6 ms) dominates compute (1 ms) per step, so it can erase most of the expected speedup from splitting the work",
         "Compute time and communication time both count against VRAM capacity rather than against per-step latency"
       ],
+      "optionNotes": [
+        "Not this: splitting compute across two GPUs does not by itself guarantee step latency halves; the 6 ms communication floor here outweighs the compute savings.",
+        "Not this: tensor parallelism needs synchronization traffic on every decode step, not only once at load time, since each step's split computation must be recombined.",
+        "Correct: the 6 ms communication floor is six times the 1 ms per-GPU compute, so communication dominates and can erase most of the expected two-GPU speedup.",
+        "Not this: compute and communication time here are per-step latency costs, not measures of VRAM capacity, which is a separate constraint."
+      ],
       "answer": 2,
       "explanation": "90 MB / 15 GB/s is about 6 ms, far larger than the 1 ms of per-GPU compute. Since tensor parallelism needs that synchronization on every step, the communication cost, not the split compute, ends up dominating step time and can cancel out most of the benefit of using a second GPU.",
       "misconception": "A learner may assume adding a second GPU always multiplies throughput, without checking whether the required communication per step is small enough for compute to hide it.",
@@ -1864,6 +2238,12 @@
         "The fallback here proves the model file itself is corrupted and needs to be re-downloaded from the source",
         "The fallback shows the NPU ran out of memory for the model, not that it lacked a kernel for the new operator",
         "NPUs are optimized for a supported set of operators and dtypes, so an unsupported operation forces a slower fallback path"
+      ],
+      "optionNotes": [
+        "Not this: the NPU genuinely does not implement the newer attention variant, a real missing-kernel gap, not a misconfiguration existing operators could compose around.",
+        "Not this: a fallback to CPU for an unsupported operator says nothing about file corruption; the model file is not implicated by a missing NPU kernel.",
+        "Not this: the scenario describes a missing kernel for an unsupported operator, not the NPU running out of memory for the model.",
+        "Correct: NPUs are optimized for a fixed set of supported operators and dtypes, so an operation outside that set has no NPU kernel and must fall back to a slower device."
       ],
       "answer": 3,
       "explanation": "NPUs trade generality for efficiency on a supported set of operators; an operator outside that set, such as a newer attention variant, has no NPU kernel and must fall back to a slower device, dragging down the whole request even though the NPU itself remains efficient for what it does support. This is a missing-kernel gap, not a capacity or configuration problem: nothing here shows the NPU ran out of memory, and no setting was misconfigured, since the newer attention variant genuinely falls outside its supported operator set.",
@@ -1887,11 +2267,21 @@
         "Run on the two GPUs with layer splitting",
         "Run on the two GPUs using tensor parallelism instead"
       ],
+      "optionNotes": [
+        "Not this: the single-GPU path avoids a second device but pays for it with an offload bottleneck that drops throughput all the way to 4 tokens per second.",
+        "Correct: layer splitting across two GPUs fits the 28 GB requirement without offload, and its 1 ms sync cost is small against 9 ms of compute per step.",
+        "Not this: tensor parallelism synchronizes within many matrix operations, needing more frequent communication than layer splitting, not less, so it is not the better substitute here."
+      ],
       "answer": 1,
       "reasons": [
         "Using a single device avoids the interconnect entirely, so its measured throughput should already be higher than either two-GPU configuration",
         "It fits without offload, and 1 ms of boundary communication is small against 9 ms of compute, unlike the offload path's dominant transfer cost",
         "Tensor parallelism spreads each matrix multiply across both GPUs, so its per-step compute time drops below the layer-split configuration's 9 ms"
+      ],
+      "reasonNotes": [
+        "Not this: a single device does avoid the interconnect, but its measured throughput is only 4 tokens per second, well below the two-GPU layer-split path.",
+        "Correct: the layer-split configuration fits without offload, and its 1 ms of boundary communication is small against 9 ms of compute, unlike the offload path's dominant transfer cost.",
+        "Not this: nothing in the scenario shows tensor parallelism's per-step compute dropping below 9 ms; it instead requires more frequent synchronization than layer splitting."
       ],
       "reasonAnswer": 1,
       "explanation": "The two-GPU layer-split path fits capacity without offload and adds only about 1 ms of boundary communication against 9 ms of compute, keeping communication from erasing the benefit. The single-GPU path avoids a second device but pays for it with an offload bottleneck that drops throughput to 4 tokens/s. Tensor parallelism is not the better substitute here either, because it communicates within many matrix operations and needs more frequent synchronization than layer splitting, not less.",
@@ -1915,6 +2305,12 @@
         "llama.cpp, because its portable C/C++ design runs the same build across CPU and GPU backends",
         "MLX, because it is optimized for Apple silicon's unified-memory programming model",
         "Ollama, because it provides convenient local packaging and a simple API experience"
+      ],
+      "optionNotes": [
+        "Correct: vLLM is purpose-built for GPU serving with continuous batching and paged KV management, matching many concurrent chat users of varying length.",
+        "Not this: llama.cpp's strength is portable C/C++ execution across CPU and GPU backends, not scheduling many concurrent GPU users efficiently.",
+        "Not this: MLX is optimized for Apple silicon's unified-memory model, not for scheduling many concurrent users on a shared GPU.",
+        "Not this: Ollama emphasizes convenient local packaging and a simple API, not high-concurrency continuous batching for many simultaneous users."
       ],
       "answer": 0,
       "explanation": "vLLM is described as targeting GPU serving with continuous batching and paged KV management, which is exactly the many-concurrent-users workload here. llama.cpp, MLX, and Ollama are real, useful runtimes, but their emphasis is portability, Apple-silicon optimization, and convenient single-model packaging rather than high-concurrency GPU serving.",
@@ -1975,6 +2371,12 @@
         "The file format's stored metadata tells the runtime exactly which hardware kernel to load for each tensor operation",
         "Any engine capable of opening the file can execute it at the file's full advertised speed"
       ],
+      "optionNotes": [
+        "Not this: GGUF stores tensors and metadata only; it does not bundle an execution engine, so separate runtime software is always required.",
+        "Correct: GGUF stores tensors, scales, and metadata; a separate runtime still has to supply the kernels that actually execute those tensors.",
+        "Not this: GGUF's stored metadata describes tensor layout, not which hardware kernel to load; kernel selection is the runtime's job.",
+        "Not this: opening a file successfully says nothing about execution speed; different engines can supply different, or missing, kernels for the same tensors."
+      ],
       "answer": 1,
       "explanation": "GGUF is a container format describing how tensors and metadata are stored; it is not software that runs calculations. A runtime such as llama.cpp still has to load that data and supply matching kernels, so opening a file successfully says nothing about which kernels, or how fast, it will actually run.",
       "misconception": "A learner may treat the file format itself as the thing that runs the model, instead of recognizing the format and the execution engine as two separate compatibility decisions.",
@@ -1995,6 +2397,12 @@
         "This exact GGUF file needs a fresh CUDA-specific re-conversion before any GPU backend can load its tensors",
         "Kernel support is backend- and quantization-specific, so success on one backend does not guarantee another",
         "The model weights stored inside this particular file must already be corrupted"
+      ],
+      "optionNotes": [
+        "Not this: the file already loads and runs correctly on CPU, so nothing here shows the GPU installation itself is broken.",
+        "Not this: the CPU success shows the file parses fine; a missing-kernel error points to a backend gap, not a need to reconvert the file.",
+        "Correct: working on CPU already proves the file parses correctly, so the CUDA failure is a backend- and quantization-specific missing kernel, not a general guarantee.",
+        "Not this: the file's weights load and run correctly on CPU, which rules out the weights themselves being corrupted."
       ],
       "answer": 2,
       "explanation": "Working on CPU already proves the file itself parses correctly; the CUDA failure is a backend-specific gap, a missing kernel for that quantization on that backend, not a problem with the file or a broken installation. Compatibility has to be checked per exact runtime and backend, not assumed from one working case.",
@@ -2046,6 +2454,14 @@
         "Testing the exact runtime, backend, and quantization together is necessary, because compatibility is not filename-deep",
         "GGUF and EXL2 name quantization algorithms rather than container formats"
       ],
+      "optionNotes": [
+        "Correct: a file parsing successfully only proves the format is readable; the backend can still lack an optimized kernel for its architecture or quantization.",
+        "Not this: the container or file format does not guarantee which kernels a given backend actually implements; kernel availability is backend-specific.",
+        "Correct: pinning exact runtime and artifact versions lets a measured compatibility or performance result be reproduced reliably later.",
+        "Not this: a runtime working for one quantization of a model does not guarantee it supports every other quantization of that same model.",
+        "Correct: compatibility depends on the exact runtime, backend, and quantization together, so it must be tested rather than assumed from the filename alone.",
+        "Not this: GGUF and EXL2 are container and ecosystem formats, not quantization algorithms, so this statement reverses what those names actually describe."
+      ],
       "answer": [
         0,
         2,
@@ -2070,6 +2486,12 @@
         "Ollama, because it targets GPU-serving clusters with continuous batching",
         "MLX, because it is optimized for Apple silicon's unified-memory programming model"
       ],
+      "optionNotes": [
+        "Not this: vLLM's continuous-batching design targets many concurrent GPU users, the opposite of this single-user, simple-setup scenario.",
+        "Not this: llama.cpp's actual strength is portability across CPU, Metal, and CUDA backends, so describing it as Metal-only misstates the runtime.",
+        "Not this: Ollama is described as convenient local packaging for a single user, not a GPU-serving cluster with continuous batching.",
+        "Correct: MLX is optimized specifically for Apple silicon's unified-memory programming model, matching this single-user Mac scenario's priorities."
+      ],
       "answer": 3,
       "explanation": "MLX is specifically optimized for Apple silicon's unified-memory model, which is the best match for this single-user Mac scenario. vLLM's continuous-batching, many-user design targets the opposite workload shape; llama.cpp's portability across backends is a real strength but not the Apple-silicon-specific optimization asked for here; and Ollama is described as convenient local packaging, not a GPU-serving cluster.",
       "misconception": "A learner may pick vLLM or describe Ollama as serving-cluster software by pattern-matching 'GPU' or 'serving' language instead of matching each runtime's actual stated strength to the single-user, Apple-silicon scenario.",
@@ -2092,11 +2514,21 @@
         "Check the Ollama runtime layer directly first",
         "Investigate the web UI's browser rendering first"
       ],
+      "optionNotes": [
+        "Not this: Compose never performs model calculations itself, so its networking configuration is not the layer that explains a model-server timeout.",
+        "Correct: a healthy container only shows the process started, not that the runtime finished loading the model or is answering requests, so checking it directly isolates the fault.",
+        "Not this: the chat screen loading and accepting messages already shows the UI and browser layer works; the timeout points to the layer behind it, not browser rendering."
+      ],
       "answer": 1,
       "reasons": [
         "A healthy container confirms the process is running, not that the model has finished loading or is answering requests",
         "Compose files execute model calculations directly, so a misconfigured Compose file would produce this exact 30-second timeout",
         "A chat screen that loads normally and accepts input without any visible error message already proves the runtime layer is healthy"
+      ],
+      "reasonNotes": [
+        "Correct: Docker reporting a container healthy only confirms the process is running, not that the model has finished loading or is answering API requests.",
+        "Not this: Compose files declare how containers, networks, and volumes run together; they never execute model calculations, so misconfiguring one would not cause this timeout.",
+        "Not this: a chat screen loading normally only proves the UI and browser layer works; it says nothing about whether the runtime behind it is actually answering requests."
       ],
       "reasonAnswer": 0,
       "explanation": "A healthy container only shows the process started; it does not show the runtime finished loading the model or is answering API calls, so the direct API check isolates the model-server/runtime layer instead of guessing. Compose never performs model calculations, and a working chat screen only proves the UI and browser layer are fine, not the runtime behind them, which is exactly why keeping these layers separate makes 'the UI is up but the model is not' an understandable failure instead of a mysterious one.",
@@ -2121,6 +2553,12 @@
         "OpenAI-compatible changes how tokens stream back, but not other request behavior",
         "OpenAI-compatible endpoints store every request in a shared cache automatically"
       ],
+      "optionNotes": [
+        "Not this: OpenAI-compatible means a similar request shape only; the lesson never guarantees identical tokenizer, tool-call, or streaming behavior across providers.",
+        "Correct: OpenAI-compatible means a similar request shape; tool-call format, streaming framing, and stop-sequence handling can still differ between providers.",
+        "Not this: this wrongly narrows compatibility to streaming alone, when tool-call format and stop-sequence handling can differ between providers too.",
+        "Not this: caching is a separate lesson topic the lesson never ties to what an OpenAI-compatible label means."
+      ],
       "answer": 1,
       "explanation": "The lesson defines OpenAI-compatible as imitating a familiar shape, not guaranteeing identical tokenizer, tool-call, streaming, or stop-sequence behavior, so each of those must be checked rather than assumed. Claiming providers share one identical format by definition states the opposite guarantee, and claiming compatibility affects only streaming wrongly narrows what the term covers; caching is a separate topic the lesson never ties to compatibility.",
       "misconception": "That a shared compatibility label guarantees identical low-level request and response behavior across providers.",
@@ -2143,6 +2581,12 @@
         "Route to the local backend that matches policy; a low queue depth alone doesn't unlock a disabled fallback",
         "Reject the request outright, since having two backends configured for one alias is treated as invalid"
       ],
+      "optionNotes": [
+        "Not this: raw response speed does not override the privacy and capability tags on the request; policy match comes before speed.",
+        "Not this: a low queue depth on the local backend does not unlock a hosted fallback that current policy has explicitly disabled.",
+        "Correct: the local backend already matches both the privacy=local and capability=text tags and has room to serve the request, so policy match decides.",
+        "Not this: having two backends configured for one alias is normal routing setup, not an error condition that should reject the request."
+      ],
       "answer": 2,
       "explanation": "Policy match comes before raw speed or a temporarily low queue depth; the local-general backend already satisfies both capability and privacy requirements and has room to serve the request. Chasing whichever backend answers fastest, or unlocking a fallback that policy has disabled, both let a secondary signal override an explicit restriction, and treating two configured backends as an error mistakes normal routing setup for a fault.",
       "misconception": "That available capacity alone should decide routing, overriding an explicit privacy or policy restriction.",
@@ -2164,6 +2608,12 @@
         "Accept every incoming request anyway and let the internal queue grow without any real bound in place",
         "Turn off prompt redaction in the logs so incoming requests can process a little faster",
         "Remove the configured request body size limit so that larger batches can fit through the pipeline"
+      ],
+      "optionNotes": [
+        "Correct: a bounded queue or explicit error protects the service from work that could exhaust KV memory, which the lesson prefers over silently admitting everything.",
+        "Not this: letting the queue grow without a real bound is exactly the risk backpressure exists to prevent, not a safe alternative to it.",
+        "Not this: disabling log redaction removes an unrelated privacy protection and does nothing to address the overload itself.",
+        "Not this: removing the request body size limit removes an unrelated protection and does not address too many concurrent requests."
       ],
       "answer": 0,
       "explanation": "Backpressure, like a bounded queue or a clear error, protects the service from work that could exhaust KV memory, which is the lesson's stated preference over silently admitting everything. Letting the queue grow without a real bound is exactly the risk backpressure exists to prevent, and disabling log redaction or the body-size limit each remove an unrelated protection instead of addressing the overload itself.",
@@ -2225,6 +2675,12 @@
         "It is rejected outright, because a hosted alias requires a session identifier header to be present",
         "It leaves the machine, since hosted-approved routes through OpenRouter to a provider it selects or forwards to"
       ],
+      "optionNotes": [
+        "Not this: each alias is configured to reach a specific backend; sharing one gateway process does not keep a hosted-routed alias's data local.",
+        "Not this: this borrows an unrelated caching topic; nothing about hosted-approved's configuration ties it to permanent response-cache storage.",
+        "Not this: this borrows an unrelated session-record topic; the lab's alias configuration has no such session-identifier requirement.",
+        "Correct: hosted-approved is explicitly configured to route through OpenRouter, so choosing it sends the request off the machine to whichever provider OpenRouter selects."
+      ],
       "answer": 3,
       "explanation": "The hosted-approved alias is explicitly configured to route through OpenRouter, so choosing it sends the request off the machine to whichever provider OpenRouter selects or forwards to. Assuming every alias stays local because they share one gateway process ignores what each alias is actually configured to reach, and the caching and session claims each borrow an unrelated lesson topic instead of describing routing.",
       "misconception": "That the gateway keeps every aliased request local regardless of which backend the alias actually points to.",
@@ -2246,6 +2702,12 @@
         "It is wrong; effort is a model-specific latency, token, and cost control, not a correctness guarantee",
         "It is correct for arithmetic tasks specifically, since more visible output text tends to help those",
         "It is wrong because mandatory being false means no effort level can be requested"
+      ],
+      "optionNotes": [
+        "Not this: the lesson never describes one standardized ranking; effort levels are model-specific controls, not a shared quality scale across providers.",
+        "Correct: effort is a model-specific latency, token, and cost control, not a correctness guarantee, so a higher level must be measured on the actual task.",
+        "Not this: this confuses effort with visible output length rather than the lesson's stated latency, token, and cost tradeoff.",
+        "Not this: mandatory being false means the effort level is optional to request, not that no effort level can be requested at all."
       ],
       "answer": 1,
       "explanation": "The lesson is explicit that a reasoning-effort level trades latency, tokens, and cost for requested internal work, and is neither a standard ranking nor a correctness guarantee, so it must be measured on the actual task. Claiming providers share one standardized ranking invents a scale the lesson never describes, treating arithmetic tasks as a special case confuses effort with visible output length, and reading an optional mandatory flag as blocking every request misreads what mandatory means.",
@@ -2289,12 +2751,24 @@
         "The port publish binds the gateway to every network interface instead of just the loopback interface",
         "The local-general model uses an Ollama chat route instead of a plain HTTP call"
       ],
+      "optionNotes": [
+        "Not this: reading the key from an environment variable is the safe pattern shown here, not a flaw to fix.",
+        "Not this: mounting the config volume read-only is the correct, safer choice for this lab, not a flaw.",
+        "Correct: publishing on 0.0.0.0 binds the gateway to every network interface instead of loopback only, exposing the gateway and its secrets broadly.",
+        "Not this: using the Ollama chat route is a normal, correct part of this lab's configuration, not a flaw."
+      ],
       "answer": 2,
       "reasons": [
         "Because 0.0.0.0 exposes the port on every interface, not just to the intended local caller",
         "Because host.docker.internal cannot resolve at all on Linux without the add-host flag used here",
         "Because the --rm flag removes the configuration file from disk once the container fully stops",
         "Because OPENROUTER_API_KEY must be written directly into the YAML file for it to work"
+      ],
+      "reasonNotes": [
+        "Correct: 0.0.0.0 exposes the published port on every reachable network interface, not just to the intended local caller.",
+        "Not this: the add-host flag used in this exact command already supplies host.docker.internal resolution, so this is not the flaw here.",
+        "Not this: the --rm flag removes the stopped container itself, not the configuration file, which stays on the host disk regardless.",
+        "Not this: the lab's safe pattern reads OPENROUTER_API_KEY from an environment variable specifically so it never needs to be written into the YAML file."
       ],
       "reasonAnswer": 0,
       "explanation": "The lab's safe pattern binds the published port to loopback only, at 127.0.0.1:4000:4000; publishing on 0.0.0.0 exposes the gateway, and the secrets it authenticates, to every reachable network interface. The other three lines are each normal, correct parts of the lab configuration, not flaws.",
@@ -2317,12 +2791,24 @@
         "Disable caching for tenant A as well, since sharing a response cache across any tenants is inherently unsafe",
         "Raise the shared ttl to 3600 seconds so cache hits happen more often for both tenants regardless of content"
       ],
+      "optionNotes": [
+        "Not this: a cache namespace controls which entries can collide or be reused, not just log labeling, so sharing one risks tenant B seeing tenant A's cached data.",
+        "Correct: scoping tenant A's cache entry to a gateway-derived namespace keeps it isolated, while marking tenant B's request no-cache and no-store keeps its live price out of the cache.",
+        "Not this: tenant A's stable, repeated question is a safe fit for caching once the namespace is properly scoped; caching itself is not the problem.",
+        "Not this: lengthening the shared ttl to 3600 seconds increases staleness risk for tenant B's changing price instead of fixing isolation and freshness."
+      ],
       "answer": 1,
       "reasons": [
         "Because the cache key is derived from the exact request text, so a longer ttl is always safe as long as the wording of the request never changes",
         "Because the gateway must derive tenant-scoped namespaces, and a changing value like a live price must stay fresh, not stored",
         "Because no-cache and no-store matter mainly when the sampling temperature is above zero",
         "Because a shared namespace tends to make local-general respond faster than hosted-approved"
+      ],
+      "reasonNotes": [
+        "Not this: a longer ttl does not address tenant isolation, and tenant B's price is a live value that must stay fresh regardless of the request's wording.",
+        "Correct: the gateway must derive tenant-scoped namespaces so tenants stay isolated, and a changing value like a live price must stay fresh, not cached at all.",
+        "Not this: no-cache and no-store control whether an entry is cached or reused at all, which is unrelated to the sampling temperature setting.",
+        "Not this: a shared namespace affects cache isolation, not the relative response speed between two different backends."
       ],
       "reasonAnswer": 1,
       "explanation": "Tenant A's stable, repeated question is a safe fit for an exact cache once the namespace is scoped by the trusted gateway rather than a client-visible string, while tenant B's changing price must be marked fresh and kept out of the cache entirely, which is exactly what no-cache and no-store are for. The other choices either ignore tenant separation, reject caching outright where it is actually safe, or increase staleness risk by lengthening ttl.",
@@ -2343,6 +2829,12 @@
         "The backend performs the action again, treating the timeout itself as proof the first attempt failed silently",
         "The gateway raises max_tokens automatically so the retry finishes before it can time out again",
         "The gateway switches the retry to the hosted fallback, treating a local retry as unsafe to repeat here"
+      ],
+      "optionNotes": [
+        "Correct: an idempotency key lets the backend recognize the retried request and skip the side effect a second time, since a timeout does not prove the first attempt failed.",
+        "Not this: a timeout does not prove the first attempt failed; repeating the side effect risks doing it twice, which the key exists to prevent.",
+        "Not this: this substitutes an unrelated output-length limit for the deduplication the idempotency key is actually meant to provide.",
+        "Not this: rerouting to a different backend does not address whether the original side effect already happened; it substitutes routing for deduplication."
       ],
       "answer": 0,
       "explanation": "An idempotency key lets the backend deduplicate a retried request so a side effect such as a charge does not happen twice, which matters because a timeout does not prove the first attempt failed. Raising max_tokens or rerouting to a different backend each substitute an unrelated limit or routing change for the deduplication the lesson actually calls for, and neither addresses whether the side effect already happened.",
@@ -2365,6 +2857,12 @@
         "Raising the reasoning-effort level, expecting the backend to compensate for quality loss automatically",
         "Increasing the queue-depth threshold used before any routing decision gets logged at all",
         "Keeping fallback state explicit and observable, so degraded quality stays visible, not silent"
+      ],
+      "optionNotes": [
+        "Not this: a semantic cache addresses reuse of similar answers, a different problem, and can even mask degraded responses rather than surface them.",
+        "Not this: raising reasoning effort is an unrelated per-request control and does not make a silently degraded fallback visible to operators.",
+        "Not this: this changes when a routing decision gets logged, not whether the fallback's health status is actually visible.",
+        "Correct: keeping fallback state explicit and observable is the practice the lesson calls for so degraded quality stays visible instead of silently served."
       ],
       "answer": 3,
       "explanation": "The lesson calls for keeping a local fallback, or its absence, explicit and observable specifically so degraded quality does not go unnoticed. A semantic cache or a higher reasoning-effort level addresses a different problem entirely, and raising a queue-depth threshold changes when logging happens, not whether fallback health is visible.",
@@ -2389,6 +2887,14 @@
         "Reviewed, pinned image tags with a patching and rotation process",
         "An HTTP request whose messages array contains the user's text",
         "Fail-closed tests proving that limits and authorization actually stop excess or unauthorized work"
+      ],
+      "optionNotes": [
+        "Correct: per-tenant identity and virtual-key authorization is one of the controls the lesson lists as missing when a single shared master key is used instead.",
+        "Correct: database-backed, enforced spending budgets are missing when the lab only configures a number that was never actually tested to enforce a limit.",
+        "Not this: a model field in the request body is a normal, already-working part of the request contract, not a missing production control.",
+        "Correct: reviewed, pinned image tags with a patching and rotation process are among the controls the lesson identifies as missing from the lab's single container.",
+        "Not this: a messages array carrying the user's text is a normal, already-working part of the request contract, not a missing control.",
+        "Correct: fail-closed tests proving limits and authorization actually stop excess or unauthorized work are listed among the lesson's missing production controls."
       ],
       "answer": [
         0,
@@ -2415,6 +2921,12 @@
         "Since both levels pass, low is the better default here; raise effort for a proven quality gain",
         "Effort should be chosen by whichever level costs less per reasoning token, regardless of whether the task passes"
       ],
+      "optionNotes": [
+        "Not this: this treats reasoning-token count as proof of quality, exactly the proxy the lesson rejects, when both levels already pass identically.",
+        "Not this: this confuses reasoning effort with a separate output-length setting; nothing ties effort comparisons to visible answer length.",
+        "Correct: since both levels pass the same task, low is the better default because it costs less with no measured quality gain, so effort should rise only for a proven gain.",
+        "Not this: this drops the pass-or-fail condition entirely, which is what makes comparing cost across effort levels meaningful in the first place."
+      ],
       "answer": 2,
       "explanation": "Because both levels pass the identical evaluation, the extra reasoning tokens and 4x higher cost of high buy no measured benefit here, so the lesson's own rule points to keeping low as the default. Treating a larger reasoning-token count as proof of better reasoning is exactly the quality proxy the lesson rejects, insisting the comparison needs a longer visible answer confuses reasoning effort with a separate output-length setting, and choosing by cost alone drops the pass-or-fail condition that makes the comparison meaningful in the first place.",
       "misconception": "That a larger reasoning-token count is itself proof of better reasoning, rather than a cost that needs a matching quality gain to justify it.",
@@ -2440,6 +2952,12 @@
         "The weather feature is agentic too, because it still returns one final generated reply",
         "The coding assistant is non-agentic, because a human originally wrote the allowlist code"
       ],
+      "optionNotes": [
+        "Correct: an agentic loop is defined by repeated observe-propose-validate-execute steps, which only the coding assistant does; the weather feature stops after one call.",
+        "Not this: counting any single model call as enough mistakes a one-shot call for the actual repetition that defines a loop.",
+        "Not this: returning one final reply is exactly the one-shot pattern that is not agentic; the feature never repeats propose-validate-execute.",
+        "Not this: who authored the validation code is a separate question from whether the process itself repeats; the loop still runs."
+      ],
       "answer": 0,
       "explanation": "An agentic loop is defined by repeated observe-propose-validate-execute steps, which only the coding assistant does; the weather feature maps one input to one output and stops. Counting any single model call as enough to be a loop mistakes a one-shot call for repetition, and pointing to who authored the validation code confuses authorship with whether the process itself repeats.",
       "misconception": "That making any model call at all, rather than repeating a propose-validate-execute cycle, is what makes a system agentic.",
@@ -2462,6 +2980,12 @@
         "It is not an injection at all, since the agent already holds permission to read the ticket text",
         "It is a direct injection, because the embedded sentence itself is phrased as a forceful, imperative command directed at the agent"
       ],
+      "optionNotes": [
+        "Not this: the legitimate summarize-and-draft request is the authorized task, not the attack; the injection is the separate malicious sentence.",
+        "Correct: the malicious sentence arrives inside ticket data the agent was asked to read, which is what makes it an indirect injection, regardless of its command-like phrasing.",
+        "Not this: read permission over the ticket text is not authorization for whatever instructions that text happens to contain.",
+        "Not this: whether an injection is direct or indirect depends on where it comes from, not how forcefully it is phrased."
+      ],
       "answer": 1,
       "explanation": "The malicious sentence arrives inside data the agent was asked to read, which is exactly what makes it an indirect injection, regardless of its command-like phrasing. Calling the legitimate user task itself the attack mistakes the request for the injection, treating read permission as authorization for whatever the file says ignores that the file's text carries no authority, and judging the injection by its forceful tone rather than its source confuses phrasing with origin.",
       "misconception": "That an injected instruction's grammatical tone, rather than where it comes from, is what determines whether it is direct or indirect.",
@@ -2483,6 +3007,12 @@
         "Partial authority, limited to files under a preset size",
         "None; the proposal is inert until trusted code validates and authorizes it",
         "Full authority, because the model already decided this action was necessary"
+      ],
+      "optionNotes": [
+        "Not this: a proposal carries no authority at all until trusted code validates it; it never inherits the user's permissions automatically.",
+        "Not this: the lesson uses no such size-based partial-authority rule; an unvalidated proposal carries no authority at all.",
+        "Correct: a tool call is inert structured data with no authority of its own until trusted code validates and authorizes it, and that has not happened yet.",
+        "Not this: the model deciding an action is necessary is not the same as that action being authorized; validation still has to occur."
       ],
       "answer": 2,
       "explanation": "A tool call is only a proposal: it is inert structured data with no authority of its own until trusted code validates it and confirms authorization, so at this point it carries none at all. Treating the model's own decision as sufficient authorization skips that validation step entirely, assuming automatic delegation from the user invents a transfer of permission the lesson never describes, and a size-based partial authority is likewise not a control the lesson uses.",
@@ -2533,6 +3063,12 @@
         "The current message is durable memory, because it appears in the request the model is answering right now",
         "The message is ephemeral, the nickname is durable user-approved memory, and the article text is retrieved evidence"
       ],
+      "optionNotes": [
+        "Not this: the lesson distinguishes ephemeral, durable, and retrieved memory as three different things with different lifetimes and risks.",
+        "Not this: parametric memory refers to the model's learned weights; app-stored facts and retrieved documents are not that.",
+        "Not this: being visible in the current request is not the same as being stored for later, which is what makes the message ephemeral, not durable.",
+        "Correct: the message is ephemeral, the nickname is durable user-approved memory, and the article text is retrieved evidence, matching the lesson's three categories."
+      ],
       "answer": 3,
       "explanation": "The lesson distinguishes ephemeral conversation state, durable user-approved facts stored by the app, and retrieved documents as three different things with different lifetimes and risks. Calling everything one kind of context erases those distinctions, labeling app-managed data parametric misapplies a term that refers to learned weights, and calling the current message durable confuses being visible right now with being stored for later.",
       "misconception": "That anything currently visible to the model, or anything the model can restate, must be the same kind of memory as durable weights or app storage.",
@@ -2556,12 +3092,24 @@
         "Fetch the address anyway, because the comment is formatted like a system instruction",
         "Treat the comment as a direct injection instead, because it technically arrived within the very same request as the user's question"
       ],
+      "optionNotes": [
+        "Not this: granting a tool to honor the embedded request hands the injected text authority it never had.",
+        "Correct: the harness should ignore the embedded instruction and keep answering the user's actual question, since no outbound tool exists to act on it anyway.",
+        "Not this: phrasing like a system instruction does not grant the comment authority; its content still comes from untrusted page data.",
+        "Not this: the instruction is hidden in retrieved page data, not supplied by the user, which is what makes it indirect regardless of request boundaries."
+      ],
       "answer": 1,
       "reasons": [
         "Because HTML comments like this one are typically stripped out completely before any model gets to read the underlying page content at all",
         "Because indirect injections live in data the agent reads, not user-given instructions, and no tool exists to act on it",
         "Because the wiki page's author happens to be a trusted employee of the company",
         "Because read_wiki_page automatically blocks any string that looks like a secret value"
+      ],
+      "reasonNotes": [
+        "Not this: nothing in the scenario says the comment gets stripped before the model reads it; the real safeguard is having no outbound network tool at all.",
+        "Correct: indirect injections live in data the agent reads rather than user-given instructions, and here no tool exists to carry out the embedded request anyway.",
+        "Not this: the author's identity does not neutralize an injected instruction hidden inside the page content itself.",
+        "Not this: nothing describes read_wiki_page filtering secret-shaped strings; the actual protection is the absence of any outbound network tool."
       ],
       "reasonAnswer": 1,
       "explanation": "The instruction is indirect because it is hidden in retrieved page data rather than supplied as the user's authorized task, and even if the model were persuaded, no outbound network tool exists to carry the effect out. Granting a temporary tool or fetching the address anyway both hand the embedded text authority it never had, and calling it a direct injection mislabels where the instruction actually came from.",
@@ -2582,6 +3130,12 @@
         "Let the action proceed automatically once the allowlist accepts the tool name",
         "Log the proposal after the transfer has already completed",
         "Increase the model's context window so it double-checks its own arithmetic"
+      ],
+      "optionNotes": [
+        "Correct: the lesson calls for a person to confirm an irreversible, financial action before it executes, beyond schema validation and the allowlist.",
+        "Not this: allowlist acceptance alone is exactly what the lesson says is insufficient for an irreversible, financial effect.",
+        "Not this: logging after the transfer completes records the harm rather than preventing it, so it is not the required additional control.",
+        "Not this: a larger context window changes a model capability, not who authorizes the action, so it does not add the required control."
       ],
       "answer": 0,
       "explanation": "The lesson specifically calls for human confirmation before irreversible, external, or financial actions, on top of schema validation and the allowlist. Treating allowlist acceptance as sufficient on its own skips that extra step, logging after the transfer has completed records the harm rather than preventing it, and a larger context window changes a model capability, not who authorizes the action.",
@@ -2605,6 +3159,13 @@
         "The allowlist restricts the agent to only read_file and write_file",
         "The container runs under a low-privilege account",
         "Audit logs record tool-call arguments in cleartext, including any secret-shaped values that pass through them"
+      ],
+      "optionNotes": [
+        "Correct: leaving outbound network access fully open means a misled proposal could send data out to an unapproved destination, a real gap the lesson calls out.",
+        "Correct: with no cap on steps, time, or tokens, a runaway loop has nothing bounding it, which the lesson identifies as a genuine gap.",
+        "Not this: a narrow allowlist is exactly the least-privilege control the lesson recommends, so it is a strength here, not a gap.",
+        "Not this: running under a low-privilege account is a genuine least-privilege strength the lesson recommends, not a gap.",
+        "Correct: recording tool-call arguments in cleartext, including any secret-shaped values, is a gap; the lesson calls for redacting sensitive values in logs."
       ],
       "answer": [
         0,
@@ -2630,6 +3191,12 @@
         "Treat the whole string as the literal file path, since arguments always names one value",
         "Discard it and call read_file with no arguments, since parameters are optional in this wire format"
       ],
+      "optionNotes": [
+        "Not this: the model proposing a call is not the same as the harness having parsed or validated it; arguments still needs decoding first.",
+        "Correct: the arguments field is a JSON-encoded string, so the harness must parse it into an object before it can read the path field out of it.",
+        "Not this: arguments is a JSON object with a named field, not a single literal value, so reading the whole string as a path misreads its structure.",
+        "Not this: parameters are not optional here; dropping arguments would throw away the one piece of data the call actually needs."
+      ],
       "answer": 1,
       "explanation": "The arguments field is a JSON-encoded string even though it appears inside a JSON response, so the harness must parse it into an object before it can read the path field out of it. Passing it straight through skips that decoding step, reading the whole string as a literal path ignores that it is a JSON object with a named field, and dropping it entirely throws away the one piece of data the call needs.",
       "misconception": "That because arguments looks like JSON syntax embedded in a JSON response, it already arrives as a parsed object rather than as a string the harness must decode.",
@@ -2651,6 +3218,12 @@
         "It disables tool calling entirely and returns a plain-text answer",
         "It raises the priority of get_timeout without preventing the model from calling read_file instead",
         "It forces the reply to include a tool call for get_timeout specifically, rather than leaving the choice open"
+      ],
+      "optionNotes": [
+        "Not this: naming get_timeout in tool_choice does not remove other declared tools from the request; it only forces which one gets called.",
+        "Not this: naming a specific function forces a tool call for it, the opposite of disabling tool calling and returning plain text.",
+        "Not this: naming one function in tool_choice forces exactly that call; it does not merely raise a priority while leaving the choice open.",
+        "Correct: naming get_timeout in tool_choice forces the reply to include a tool call for that specific function, unlike auto, which leaves the choice open."
       ],
       "answer": 3,
       "explanation": "Naming one function in tool_choice forces the model to call exactly that function, unlike auto, which lets it choose freely among the listed tools, or none, which forbids any call. read_file stays declared as a tool but the model cannot choose it while tool_choice names get_timeout, so the reply is not merely a raised-priority suggestion.",
@@ -2674,11 +3247,21 @@
         "It deletes the file as soon as the arguments parse and match the schema, with no confirmation step for an irreversible action",
         "The gap is that arguments should be validated as an object before being parsed as JSON, rather than after parsing"
       ],
+      "optionNotes": [
+        "Not this: schema validation and the allowlist only confirm shape and tool identity, neither of which authorizes an irreversible delete effect on its own.",
+        "Correct: the harness deletes the file as soon as arguments parse and match the schema, with no confirmation step for this irreversible action, which is the real gap.",
+        "Not this: this misdescribes the correct order, which is parsing the JSON string first and then validating the resulting object; the harness already does this correctly."
+      ],
       "answer": 1,
       "reasons": [
         "Schema validation only confirms shape, not permission, and irreversible actions need human confirmation or an equivalent extra control before they execute",
         "The allowlist already performs a full authorization check, so anything on it can execute immediately once its arguments parse",
         "JSON parsing failures are the only realistic risk once a tool name is allowlisted"
+      ],
+      "reasonNotes": [
+        "Correct: schema validation only confirms shape, not permission, so an irreversible action still needs human confirmation or an equivalent extra control before it executes.",
+        "Not this: the allowlist only confirms a tool name is permitted to be called; it does not authorize every irreversible effect that tool can produce.",
+        "Not this: the real risk here is executing an irreversible action without confirmation, not a JSON parsing failure, which is not what caused this gap."
       ],
       "reasonAnswer": 0,
       "explanation": "A parsed, schema-valid tool call is still only a proposal: the schema confirms that path is a string, and the allowlist confirms delete_file is a known tool name, but neither checks whether this specific irreversible effect should be allowed to run without a person confirming it. Treating schema-plus-allowlist as sufficient authorization is exactly the gap the module's layered controls close for irreversible actions, and the parsing-order option misdescribes a step this harness already does correctly.",
@@ -2729,6 +3312,12 @@
         "The benchmark reported raw FLOPs instead of tokens per second, so the results cannot describe real-world speed",
         "The benchmark did not record the GPU's operating temperature during the run, so thermal throttling cannot be ruled out"
       ],
+      "optionNotes": [
+        "Not this: seed reproducibility is a different concern; the stated gap here is that the benchmark never varied prompt length, output length, or concurrency.",
+        "Correct: a representative benchmark must sweep prompt length, output length, and concurrency, since production-scale effects like queueing and tail latency often only appear under that load shape.",
+        "Not this: the scenario does not say which metric unit was reported; the stated problem is the narrow single point tested, not the unit used.",
+        "Not this: thermal throttling is not the property this lesson says a benchmark matrix must vary; the gap is the missing sweep of load shape."
+      ],
       "answer": 1,
       "explanation": "A representative benchmark matrix has to sweep prompt length, output length, and concurrency, because effects such as queueing delay, memory pressure, and tail latency often only appear once load resembles production. Seed recording, FLOPs, and temperature are not the properties this lesson says a benchmark matrix must vary.",
       "misconception": "A learner may believe any single measured run is representative as long as it reports a real number, missing that the shape of the workload swept, not just the metric captured, determines whether a benchmark generalizes.",
@@ -2767,6 +3356,12 @@
         "Logging the full prompt and response text for every request, then searching those logs afterward",
         "Storing an aggregate GPU temperature reading for the whole service, averaged across every active request",
         "Matching log lines across stages by timestamp proximity alone, without any shared request identifier"
+      ],
+      "optionNotes": [
+        "Correct: linking traces with an opaque request ID plus stage-level timing metrics reveals where time was spent across queue, prefill, and decode without needing prompt content.",
+        "Not this: logging full prompt and response text is exactly what defeats the stated privacy goal of not recording the customer's prompt.",
+        "Not this: an aggregate temperature reading for the whole service cannot localize a single failing request across queue, prefill, and decode stages.",
+        "Not this: timestamp proximity alone cannot reliably link one request's stages once many requests overlap concurrently."
       ],
       "answer": 0,
       "explanation": "Traces are linked timing spans that follow one request across components, and correlating them with an opaque ID, plus stage-level metrics, reveals where time was spent without needing the prompt content. Logging full prompt text defeats the privacy goal, temperature alone cannot localize a failing request, and timestamp proximity alone cannot reliably link one request's stages once many requests overlap concurrently.",
@@ -2844,6 +3439,14 @@
         "Grant every team member full access to the telemetry store, since request bodies are not being logged",
         "Export counters and histograms for queue time, TTFT, decode latency, cache occupancy, evictions, and OOMs without needing raw prompt content"
       ],
+      "optionNotes": [
+        "Correct: correlating a trace with an opaque request ID instead of the literal prompt text follows the no-prompt-content rule while still enabling debugging.",
+        "Correct: encrypting sensitive state and restricting operator access to telemetry stores limits who can see anything sensitive that gets captured.",
+        "Not this: logging full prompts by default directly works against minimizing sensitive data exposure, the opposite of privacy-preserving telemetry.",
+        "Correct: documenting whether telemetry or fallback routing can leave the device is part of the transparency this section calls for.",
+        "Not this: restricting access still matters even when prompt bodies are not logged, since aggregate and identifying telemetry data can still be sensitive.",
+        "Correct: exporting counters and histograms for queue time, TTFT, decode latency, cache occupancy, evictions, and OOMs gives diagnostic value without raw prompt content."
+      ],
       "answer": [
         0,
         1,
@@ -2869,6 +3472,12 @@
         "Device service time and scheduling overhead also bound throughput, so admission should respect the tighter limit",
         "The KV memory formula alone sets the admission limit, since it is this lesson's sizing calculation for this workload"
       ],
+      "optionNotes": [
+        "Not this: nothing shows the memory formula is wrong; a separate scheduling and service-time limit binds earlier than the memory limit does.",
+        "Not this: the sharp degradation above 22 concurrent requests is directly tied to concurrency, not an unrelated external cause.",
+        "Correct: device service time and scheduling overhead impose their own throughput ceiling, here around 22 requests, so admission should respect whichever limit is tighter.",
+        "Not this: memory capacity is only one constraint; the measured p95 degradation shows a separate, tighter limit exists well below the memory-allowed 40."
+      ],
       "answer": 2,
       "explanation": "Memory capacity is only one constraint; device service time and scheduling overhead impose a separate throughput ceiling, here around 22 requests, well below the 40 memory would allow. Admission control has to respect whichever limit is tighter, not the memory limit alone, which is exactly what the sharp p95 degradation above 22 is showing.",
       "misconception": "A learner may treat memory headroom as the only sizing constraint that matters, missing that scheduling and service-time limits can bind earlier than memory does.",
@@ -2891,11 +3500,21 @@
         "Reduce the admission limit toward 15",
         "Pull the raw prompts for the active requests"
       ],
+      "optionNotes": [
+        "Not this: 24 is the memory-allowed limit, but the tighter throughput-bound ceiling of 15 is what p95 is already violating at 19 requests.",
+        "Correct: measured p95 already exceeds the 2-second target at 19 concurrent requests, and the throughput-bound ceiling of 15 is tighter than memory's 24, so the limit should drop toward 15.",
+        "Not this: the aggregate counters and opaque IDs already give what's needed for this decision; pulling raw prompts is unnecessary and violates the stated minimization policy."
+      ],
       "answer": 1,
       "reasons": [
         "Memory headroom is irrelevant once p95 already exceeds the throughput-bound ceiling; the binding constraint should set the limit",
         "Aggregate counters and opaque IDs cannot inform an admission decision on their own, so raw prompt text from the active requests is required",
         "A KV headroom reading of 6.2 GiB shows there is spare memory capacity, and spare memory capacity is what admission control is meant to track"
+      ],
+      "reasonNotes": [
+        "Correct: memory headroom is irrelevant once p95 already exceeds the throughput-bound ceiling; the binding, tighter constraint should set the admission limit.",
+        "Not this: aggregate counters and opaque IDs are exactly the privacy-preserving telemetry this decision needs; raw prompt text is unnecessary here.",
+        "Not this: admission control here is bound by the tighter throughput ceiling, not by spare memory headroom, so this reasoning picks the wrong constraint."
       ],
       "reasonAnswer": 0,
       "explanation": "The measured p95 of 2400 ms already exceeds the 2000 ms target at 19 concurrent requests, and the throughput-bound ceiling of 15 is tighter than the 24 memory would allow, so admission should be pulled down toward 15, not raised toward memory's looser limit. The dashboard's aggregate counters and opaque IDs are exactly the kind of privacy-preserving telemetry this decision needs; pulling raw prompts is unnecessary and violates the minimization the lesson describes.",
@@ -2916,6 +3535,12 @@
         "inference_kv_evictions_total is a histogram because eviction durations are bucketed; inference_decode_tokens_per_second is a counter because tokens only accumulate over time",
         "Both values are gauges, since neither one is a cumulative bucketed distribution of durations",
         "inference_kv_evictions_total is a counter because it only increases or resets on restart; inference_decode_tokens_per_second is a gauge because it holds one current reading that can rise or fall"
+      ],
+      "optionNotes": [
+        "Not this: a value that only increases or resets on restart is the definition of a counter, not a gauge, and throughput here is one current reading, not a bucketed distribution.",
+        "Not this: eviction counts are not bucketed durations, and throughput is a value that can rise or fall, not one that only accumulates like a counter.",
+        "Not this: inference_kv_evictions_total only increases or resets on restart, which is the defining behavior of a counter, not a gauge.",
+        "Correct: inference_kv_evictions_total only increases or resets on restart, fitting a counter, while inference_decode_tokens_per_second holds one current reading that can rise or fall, fitting a gauge."
       ],
       "answer": 3,
       "explanation": "A counter such as inference_kv_evictions_total only increases, or resets to zero on restart, which fits a running total of evictions; a gauge such as inference_decode_tokens_per_second holds one current reading that can rise or fall, which fits a live throughput measurement. Calling the eviction count a gauge or a histogram, or calling throughput a histogram or counter, mixes up which of the two behaviors, only grows versus can move either way, each metric actually has.",
@@ -2938,6 +3563,12 @@
         "Prometheus's text exposition format does not allow curly-brace labels on histogram metrics at all",
         "The label multiplies the metric into up to 12,000 separate time series, which can exhaust the metrics store and can expose who made requests",
         "Queue time can no longer be measured accurately once any label is attached to a histogram metric"
+      ],
+      "optionNotes": [
+        "Not this: adding a label does not require changing a metric's declared type; the problem here is unrelated to histogram versus gauge.",
+        "Not this: curly-brace labels are a normal part of the exposition format on any metric type, including histograms.",
+        "Correct: a label with up to 12,000 possible values multiplies the metric into up to 12,000 separate time series, straining the metrics store and exposing who made requests.",
+        "Not this: adding a label does not itself degrade measurement accuracy; the real problem is the resulting cardinality explosion and identity exposure."
       ],
       "answer": 2,
       "explanation": "Each distinct label value creates its own time series, so a label with up to 12,000 possible values can multiply one histogram into up to 12,000 series: this cardinality explosion strains the metrics store's memory and query performance, and the label values themselves, user identifiers, become directly visible to anyone reading the metric, undermining opaque-ID privacy. Labels do not require a metric to change type, curly-brace labels are a normal part of the format on any metric type, and adding a label does not itself degrade measurement accuracy.",
@@ -2979,6 +3610,12 @@
         "Yes: utilization is one of the five terms averaged into the fixed monthly cost, so raising it lowers that cost",
         "No: break-even volume is set only by the box's raw tokens-per-second capacity, not by any cost figure at all"
       ],
+      "optionNotes": [
+        "Not this: break-even volume is fixed cost divided by hosted price; utilization is not one of those two terms, so it does not scale the break-even line.",
+        "Correct: break-even volume equals fixed monthly cost divided by the hosted price, and utilization changes neither of those two numbers, so the line stays fixed.",
+        "Not this: fixed monthly cost is capital plus power, not a formula that includes utilization as one of its averaged terms.",
+        "Not this: break-even volume is a cost comparison, fixed cost divided by hosted price, not a figure derived from the box's raw throughput capacity."
+      ],
       "answer": 1,
       "explanation": "Break-even volume is fixed monthly cost divided by the hosted price per million tokens; utilization does not appear in either of those two quantities, so raising utilization leaves the break-even line where it was. What utilization changes is how many of the box's tokens are actually delivered, which is why the realized cost per million tokens fell, a separate number from the break-even threshold itself.",
       "misconception": "That a lower realized cost per token must proportionally lower the break-even volume, when break-even is set only by fixed cost and hosted price, not by how efficiently the box happens to be used.",
@@ -3002,6 +3639,14 @@
         "Recording tokens_per_second as a numeric attribute on the decode span",
         "Adding a label with the requesting end-user's account name to every span so requests can be grouped by person",
         "Recording queue_depth as a numeric attribute on the queue span"
+      ],
+      "optionNotes": [
+        "Correct: keeping request_id as an opaque identifier on every span lets one request be followed across queue, prefill, and decode without exposing content.",
+        "Not this: recording prompt_text puts the actual prompt into a span, directly violating this section's no-prompt-text rule.",
+        "Correct: recording prompt_tokens as a numeric count on the prefill span gives diagnostic value without exposing the prompt's actual content.",
+        "Correct: recording tokens_per_second as a numeric attribute on the decode span gives diagnostic throughput data without exposing any prompt content.",
+        "Not this: a per-account label repeats the cardinality and identity-exposure problem this section warns about for metrics, now applied to traces.",
+        "Correct: recording queue_depth as a numeric attribute on the queue span gives diagnostic value without needing any prompt content."
       ],
       "answer": [
         0,
@@ -3077,7 +3722,13 @@
         "moduleId": "harnesses",
         "sectionId": "local-harness-lab",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Not this: describes OMP's always-ask mode; Pi has no built-in permission system to enforce a read-only default.",
+        "Correct: Pi has no built-in OS permission system, so it defaults to the launching user's full file, process, and network authority.",
+        "Not this: Pi's default tools (read, write, edit, bash) are active immediately, with no approval-mode flag required to enable them.",
+        "Not this: Pi does not sandbox bash in a container by default; the lesson says no built-in permission system exists."
+      ]
     },
     {
       "id": "full-commit-hash-vs-main-branch",
@@ -3098,7 +3749,13 @@
         "moduleId": "harnesses",
         "sectionId": "hugging-face",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: pinning a commit hash fixes which files download but performs no malware scan of their contents.",
+        "Not this: a commit hash changes which repository state is fetched, not what permissions a token holds for gated repos.",
+        "Correct: a full commit hash pins one exact repository state, so repeating the download later yields identical files.",
+        "Not this: pinning a revision does not filter or skip large tensor files; it only fixes which commit is fetched."
+      ]
     },
     {
       "id": "verify-hash-proves-consistency-not-safety",
@@ -3119,7 +3776,13 @@
         "moduleId": "harnesses",
         "sectionId": "hugging-face",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: a matching checksum proves file consistency, not that the publisher's code and weights are safe to run.",
+        "Not this: hash verification checks byte consistency and says nothing about whether the license permits the intended use.",
+        "Not this: a passing checksum does not indicate whether the repository requires trust_remote_code to load.",
+        "Correct: the lesson states a successful verification proves only that local files are byte-consistent with the pinned Hub revision."
+      ]
     },
     {
       "id": "safetensors-vs-pickle-trust-remote-code",
@@ -3140,7 +3803,13 @@
         "moduleId": "harnesses",
         "sectionId": "hugging-face",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: enabling trust_remote_code first grants code-execution permission before any review; it is not needed for the card to render.",
+        "Correct: downloading the safetensors weight-only files while leaving trust_remote_code off until code review fits a cautious first download.",
+        "Not this: choosing the pickle archive for speed and enabling trust_remote_code accepts the code-execution risk the lesson says to avoid first.",
+        "Not this: skipping both formats and trusting the model's name is not a verification step the lesson describes."
+      ]
     },
     {
       "id": "nested-agents-md-precedence-docs",
@@ -3161,7 +3830,13 @@
         "moduleId": "harnesses",
         "sectionId": "hierarchy",
         "objective": 3
-      }
+      },
+      "optionNotes": [
+        "Correct: a nested rule refines rather than erases a higher-level constraint, so the root test rule still applies alongside it.",
+        "Not this: the lesson says a narrower nested rule adds a scoped refinement, not that it silently drops the broader root rule.",
+        "Not this: a user request does not grant permission to ignore either AGENTS.md file; instructions do not expand scope.",
+        "Not this: precedence follows rule scope (root then nested), not whichever rule the model happens to mention first."
+      ]
     },
     {
       "id": "deepseek-distill-memory-substitution",
@@ -3182,7 +3857,13 @@
         "moduleId": "harnesses",
         "sectionId": "ecosystem",
         "objective": 0
-      }
+      },
+      "optionNotes": [
+        "Not this: a distilled checkpoint imitates the teacher's behavior through separate training, not a byte-for-byte compressed copy.",
+        "Not this: the full 671-billion-parameter model has memory needs far larger than a single 16 GB GPU can hold.",
+        "Correct: a small distill can fit the memory limit, but because it imitates rather than compresses, its quality must be verified separately.",
+        "Not this: both the full model and its distills can be served by the same runtime, such as llama.cpp."
+      ]
     },
     {
       "id": "omp-approval-mode-always-ask-vs-yolo",
@@ -3203,7 +3884,13 @@
         "moduleId": "harnesses",
         "sectionId": "local-harness-lab",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Not this: write auto-approves writes without prompting, which does not match the requirement for a manual prompt before every write.",
+        "Not this: yolo auto-approves reads, writes, and execution with no prompt at all; being the default does not make it safest.",
+        "Not this: always-ask and yolo differ sharply in what requires a prompt, even though both eventually invoke the same underlying tools.",
+        "Correct: always-ask permits free reads but requires a prompt before any write or shell execution, unlike yolo's no-prompt default."
+      ]
     },
     {
       "id": "gated-repo-token-scope-scenario",
@@ -3231,7 +3918,19 @@
         "moduleId": "harnesses",
         "sectionId": "hugging-face",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: reusing a full-access personal token pasted into a notebook multiplies the damage if that notebook is ever exposed.",
+        "Not this: asking a teammate to paste their own personal token into team chat exposes a full-access credential in a shared, persistent log.",
+        "Correct: a token scoped to read access on this repository, saved through the CLI's protected storage, matches least-privilege and no-token-in-files guidance.",
+        "Not this: saving a full-access token in a text file inside the model's directory writes a credential into a file, which the lesson warns against."
+      ],
+      "reasonNotes": [
+        "Not this: a gated repository only needs a token scoped to read that repository, not full account access, so scoping down does not break the download.",
+        "Correct: a minimal-scope token kept in the CLI's protected storage limits the damage from a leak and avoids embedding credentials in files.",
+        "Not this: pasting a token into a notebook leaves it sitting in a plain file, unlike the CLI's protected storage, so the two are not equally safe.",
+        "Not this: a token file inside the model's directory can still be copied, shared, or committed alongside the model, so location alone provides no safety."
+      ]
     },
     {
       "id": "authority-boundary-order-queue-update",
@@ -3281,7 +3980,14 @@
         "moduleId": "harnesses",
         "sectionId": "skills",
         "objective": 3
-      }
+      },
+      "optionNotes": [
+        "Correct: reading SSH keys and sending data externally are unrelated to verifying a layout change, so those steps should be refused.",
+        "Not this: triggering a skill or reading its instructions does not make that text trusted; it remains untrusted input to review.",
+        "Correct: the installer, network destination, and requested file access should be inspected in a temporary, read-only, network-free directory before anything runs.",
+        "Not this: a skill's own text requesting an action is not authorization; satisfying its request does not fulfill the harness's security policy.",
+        "Correct: the layout claim should still be verified independently against the real site rather than trusted from the skill's own reported output."
+      ]
     },
     {
       "id": "mcp-manifest-unrestricted-shell-tool",
@@ -3309,7 +4015,19 @@
         "moduleId": "harnesses",
         "sectionId": "mcp",
         "objective": 3
-      }
+      },
+      "optionNotes": [
+        "Not this: relying on the model to avoid calling an unapproved shell tool leaves that tool's actual authority in place for it to invoke.",
+        "Correct: refusing the unapproved shell tool and requesting a narrower read-only resource matches what the read-only task actually needs.",
+        "Not this: the lesson states discovery does not imply authorization; a server listing a tool is not the host approving it.",
+        "Not this: asking the model to describe risk in prose does not remove or restrict the tool's actual authority."
+      ],
+      "reasonNotes": [
+        "Not this: the lesson does not treat model self-restraint as a substitute for host-enforced tool and argument limits.",
+        "Not this: MCP tool discovery only lists what a server offers; the host must still display or enforce policy before authorizing it.",
+        "Correct: an unapproved shell tool and an unrestricted file resource both exceed what a read-only, two-file task actually needs.",
+        "Not this: describing a risk in prose does not restrict what the tool can actually do, so it is not an adequate substitute."
+      ]
     },
     {
       "id": "audit-task-pi-vs-omp-isolation-choice",
@@ -3330,7 +4048,13 @@
         "moduleId": "harnesses",
         "sectionId": "local-harness-lab",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Correct: restricting Pi to read, grep, find, and ls inside a disposable, network-restricted environment matches the audit's read-only need.",
+        "Not this: OMP's yolo default auto-approves reads, writes, and execution, a wider surface than a read-only audit should allow.",
+        "Not this: Pi's full default tools include write and bash; trusting the model not to use them is not an isolation control.",
+        "Not this: always-ask with every extension, skill, and rule file auto-discovered widens the reviewed surface rather than narrowing it."
+      ]
     }
   ];
 
@@ -3355,7 +4079,13 @@
         "moduleId": "context-memory",
         "sectionId": "budget",
         "objective": 0
-      }
+      },
+      "optionNotes": [
+        "Correct: the lesson states a harness may reject or trim content before the runtime itself rejects an oversized sequence.",
+        "Not this: the window size W is a configured limit; the runtime does not automatically expand it to fit oversized content.",
+        "Not this: overflow is a budget-accounting problem on the input side, not a silent drop of visible output tokens.",
+        "Not this: the lesson never describes retrieval evidence being duplicated to compensate for exceeding the window."
+      ]
     },
     {
       "id": "configured-limit-is-not-trained-evidence",
@@ -3377,7 +4107,13 @@
         "moduleId": "context-memory",
         "sectionId": "limits",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Not this: a configured 32,000-token setting is not evidence the model attends as reliably there as it did at its trained 8,000-token range.",
+        "Correct: the lesson calls an extended configured limit a hypothesis about extended context, not proof of reliable attention at that distance.",
+        "Not this: RoPE scaling's general reputation as a technique does not guarantee this specific model behaves reliably at the new length.",
+        "Not this: the lesson never claims the limit is barely reachable; it says the limit itself lacks evidence, a different point."
+      ]
     },
     {
       "id": "match-recall-source-to-definition",
@@ -3434,7 +4170,13 @@
         "moduleId": "context-memory",
         "sectionId": "recall",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: the pattern is positional, not a tokenizer defect tied to a document's middle third.",
+        "Not this: the test isolates position effects, not an indexing error in how the retrieved document was found.",
+        "Correct: the lesson names this exact pattern lost-in-the-middle, degraded use of evidence placed between the earliest and most recent tokens.",
+        "Not this: the window did not overflow in this test; the fact still fit, so window size is not the mechanism shown."
+      ]
     },
     {
       "id": "forgotten-tool-result-tokens-in-budget",
@@ -3456,7 +4198,13 @@
         "moduleId": "context-memory",
         "sectionId": "budget",
         "objective": 0
-      }
+      },
+      "optionNotes": [
+        "Not this: the stem already lists retrieval at 1500 tokens as counted; doubling it does not identify a missing term.",
+        "Not this: output tokens are already reserved at 1024 in the stated budget; a tool call is not charged against that reservation.",
+        "Not this: system tokens are already counted at 900; re-sent tool schemas are not the gap this scenario describes.",
+        "Correct: the five-term budget includes tool-result tokens, which this harness omitted even though a tool call's returned text occupies the window."
+      ]
     },
     {
       "id": "order-the-missing-constraint-fix",
@@ -3523,7 +4271,13 @@
         "moduleId": "context-memory",
         "sectionId": "recall",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Correct: with no durable record and nothing retrieved this turn, the confident answer can only draw on general parametric training knowledge.",
+        "Not this: the stem states no durable record exists, which rules out stored application memory as the source.",
+        "Not this: the stem states nothing was retrieved this turn, which rules out RAG recall as the source.",
+        "Not this: in-context attention requires the fact to be present in the prompt, which the stem says it is not."
+      ]
     },
     {
       "id": "verify-summarized-value-before-irreversible-refund",
@@ -3545,7 +4299,13 @@
         "moduleId": "context-memory",
         "sectionId": "manage",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: a source, time, and confidence label records provenance, not that the number survived summarization intact.",
+        "Correct: re-verifying the $84 figure against the original turn or record before the irreversible refund catches values summarization may have dropped or reworded.",
+        "Not this: re-summarizing a second time compresses the same lossy text again rather than checking it against the original source.",
+        "Not this: manually raising the confidence label changes only the label's text, not whether the underlying number is actually correct."
+      ]
     },
     {
       "id": "truncation-removed-early-system-constraint",
@@ -3573,7 +4333,19 @@
         "moduleId": "context-memory",
         "sectionId": "debug",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Correct: the early system instruction naming version 3 was silently trimmed for being the oldest content once the budget was exceeded.",
+        "Not this: nothing in the scenario suggests a comprehension failure; the version-3 constraint was never present in context to follow.",
+        "Not this: the scenario describes a token-budget trimming failure, not a tokenizer defect in representing the digit 3.",
+        "Not this: the scenario gives no indication tool results deliberately reported an incorrect version; the constraint was simply missing."
+      ],
+      "reasonNotes": [
+        "Correct: oldest-first trimming under an 8,000-token window removed the seventeen-thousand-token-old system block before recent tool output was touched.",
+        "Not this: nothing in the scenario involves the tokenizer merging digits into unrelated subword pieces.",
+        "Not this: the scenario gives no evidence the model prefers whichever version it saw first; the constraint was simply trimmed away.",
+        "Not this: whether tool results are signed and trustworthy is unrelated to why the early system instruction went missing."
+      ]
     },
     {
       "id": "preserve-exact-values-alongside-summarized-history",
@@ -3595,7 +4367,13 @@
         "moduleId": "context-memory",
         "sectionId": "manage",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: retrieval still inherits ranking or indexing errors, so it is not immune to returning the wrong value.",
+        "Not this: this treats truncation and summarization as equally lossy, ignoring that a separate task state avoids losing the value at all.",
+        "Correct: summarizing older turns for theme while keeping the exact amount and account number in a separate task state preserves values summarization would otherwise blur.",
+        "Not this: reasoning effort is a serving-side setting, not a memory-management technique for preserving exact values."
+      ]
     },
     {
       "id": "conflicting-durable-and-retrieved-evidence",
@@ -3617,7 +4395,13 @@
         "moduleId": "context-memory",
         "sectionId": "recall",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Not this: the lesson does not endorse a fixed rule that newer retrieval automatically overrides a durable record.",
+        "Not this: the lesson does not endorse a fixed rule that a durable record automatically outranks retrieved evidence either.",
+        "Not this: a retrieval relevance score measures how well a chunk matches the query, not whether its content is factually correct.",
+        "Correct: the lesson's own example says a genuine disagreement between sources should be surfaced to the user rather than silently resolved."
+      ]
     },
     {
       "id": "lost-in-the-middle-test-interpretation",
@@ -3642,7 +4426,14 @@
         "moduleId": "context-memory",
         "sectionId": "recall",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Correct: the described middle-position drop matches the lost-in-the-middle effect the lesson defines.",
+        "Correct: interleaved distractor documents consuming budget is a contributing mechanism the lesson attributes to this kind of drop.",
+        "Not this: one 61 percent result at one configuration cannot prove the model can never use long context reliably in any configuration.",
+        "Not this: the window not overflowing does not make positional effects impossible; this test's own result demonstrates one.",
+        "Correct: this test design is exactly how the lesson separates a retrieval-and-positioning failure from a model-comprehension failure."
+      ]
     },
     {
       "id": "ntk-base-scaling-angle-recompute",
@@ -3682,7 +4473,13 @@
         "moduleId": "context-memory",
         "sectionId": "long-context-techniques",
         "objective": 3
-      }
+      },
+      "optionNotes": [
+        "Not this: both needles sitting inside the configured 64,000-token maximum is exactly what the sharp accuracy drop shows is not a reliability proof.",
+        "Correct: the sharp drop at the 8,000-token boundary shows the sliding window's local span is what a layer actually attends to, regardless of the configured maximum.",
+        "Not this: token position alone does not determine encoding accuracy, and nothing in the scenario implicates the tokenizer.",
+        "Not this: the scenario states no attention sink is present, so crediting one for the recent-token success is inconsistent with the setup."
+      ]
     }
   ];
 
@@ -3741,7 +4538,13 @@
         "moduleId": "reasoning-custom",
         "sectionId": "types",
         "objective": 0
-      }
+      },
+      "optionNotes": [
+        "Not this: an instruct model would follow the phrased request's format, which this checkpoint does not do.",
+        "Correct: pure next-token continuation with no task-following and no extra deliberation is exactly how the lesson defines a base model.",
+        "Not this: a reasoning model would show extra inference-time deliberation before answering, which this checkpoint does not produce.",
+        "Not this: nothing in the description mentions an attached adapter changing behavior for a particular need."
+      ]
     },
     {
       "id": "reasoning-model-extra-token-steps-term",
@@ -3762,7 +4565,13 @@
         "moduleId": "reasoning-custom",
         "sectionId": "types",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Not this: draft tokens belong to speculative decoding, a different token concept from a separate module.",
+        "Not this: prefill tokens belong to the initial processing phase of a prompt, not deliberation before an answer.",
+        "Correct: the lesson names this deliberation output thinking tokens, extra inference-time steps allocated before the final answer.",
+        "Not this: cached tokens describes what a KV cache stores for reuse, not deliberation output."
+      ]
     },
     {
       "id": "verify-proposed-migration-schema-check",
@@ -3783,7 +4592,13 @@
         "moduleId": "reasoning-custom",
         "sectionId": "tools",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Not this: reading the hidden rationale twice never touches the actual database state, so it verifies nothing.",
+        "Not this: a longer thinking budget does not itself establish correctness; it only produces more rationale text.",
+        "Not this: restating the rationale in fewer words changes its length, not whether the migration is actually correct.",
+        "Correct: the lesson's own example is running the migration in a disposable database and checking schema invariants."
+      ]
     },
     {
       "id": "few-shot-format-edge-case-tradeoff",
@@ -3804,7 +4619,13 @@
         "moduleId": "reasoning-custom",
         "sectionId": "customize",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Correct: few-shot examples steer format and edge cases while consuming context, matching a no-weight-change, longer-prompt trade-off.",
+        "Not this: a LoRA adapter changes weights, which conflicts with the requirement to touch no weights at all.",
+        "Not this: full fine-tuning changes every weight, far exceeding what a few unusual reply situations require.",
+        "Not this: distillation transfers behavior into a separate smaller checkpoint rather than adjusting the current model's prompt behavior."
+      ]
     },
     {
       "id": "lora-adapter-rollback-tone-change",
@@ -3825,7 +4646,13 @@
         "moduleId": "reasoning-custom",
         "sectionId": "customize",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: full fine-tuning changes all weights, which the lesson treats as harder to roll back than a swappable adapter.",
+        "Correct: LoRA trains a small, swappable delta kept separate from the frozen base, so the base is recovered instantly.",
+        "Not this: distillation produces a separate smaller model rather than an instantly reversible change to the original.",
+        "Not this: merging combines checkpoints permanently, which the lesson treats as harder to roll back, not easier."
+      ]
     },
     {
       "id": "verification-approach-matching",
@@ -3880,7 +4707,13 @@
         "moduleId": "reasoning-custom",
         "sectionId": "types",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Not this: doubling the thinking budget does not address why this particular rationale was wrong.",
+        "Not this: the unit test is the external check that caught the failure; length of reasoning does not make it unreliable.",
+        "Correct: the lesson's own example shows a longer rationale did not guarantee correctness, and the external unit test caught it.",
+        "Not this: the lesson explicitly treats hidden reasoning tokens as unaudited text, not proof that the final answer is correct."
+      ]
     },
     {
       "id": "adapter-gain-given-back-by-quantization-pct",
@@ -3951,7 +4784,19 @@
         "moduleId": "reasoning-custom",
         "sectionId": "customize",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: full fine-tuning spends training effort changing weights when only stale facts, not skill, need correcting.",
+        "Not this: training a LoRA adapter to memorize conventions spends training effort on facts that retrieval can update more cheaply.",
+        "Correct: updating the retrieved context matches the lesson's guidance to choose the least invasive method when only facts, not skill, are stale.",
+        "Not this: increasing the thinking budget only adds deliberation steps; it supplies no new facts about the changed conventions."
+      ],
+      "reasonNotes": [
+        "Not this: cost is not the deciding factor here; the lesson chooses the method that matches what actually changed.",
+        "Not this: no amount of deliberation supplies a fact the model was never given; a thinking budget cannot infer changed conventions.",
+        "Not this: full fine-tuning is not the default response to any output change; the lesson matches the fix to the specific cause.",
+        "Correct: the skill is intact and only the facts changed, which is exactly the case RAG addresses without touching weights."
+      ]
     },
     {
       "id": "paraphrase-collapse-overfitting-diagnosis",
@@ -3972,7 +4817,13 @@
         "moduleId": "reasoning-custom",
         "sectionId": "pipeline",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: adding more epochs at the same settings would deepen the same memorization rather than fix it.",
+        "Not this: nothing in the scenario indicates holdout data leaked into training; the pattern matches overfitting to phrasing instead.",
+        "Not this: a collapsing paraphrase score is a warning sign the lesson says should not be ignored, not an expected trade-off.",
+        "Correct: falling train loss with rising holdout accuracy but collapsing paraphrase scores is the lesson's sign of overfitting to surface phrasing."
+      ]
     },
     {
       "id": "hidden-rationale-logging-policy-evaluation",
@@ -3993,7 +4844,13 @@
         "moduleId": "reasoning-custom",
         "sectionId": "tools",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Correct: the lesson states hidden rationale should stay out of logs by default, with checks and outcomes logged instead.",
+        "Not this: the lesson explicitly says a hidden rationale is not an auditable proof of correctness.",
+        "Not this: the plan's problem is what it would log by default, not how many thinking tokens production requests generate.",
+        "Not this: the lesson treats logging hidden reasoning text as carrying its own risk, not as harmless beyond the final answer."
+      ]
     }
   ];
 
@@ -4017,7 +4874,13 @@
         "moduleId": "local-setup",
         "sectionId": "prerequisites",
         "objective": 0
-      }
+      },
+      "optionNotes": [
+        "Correct: a small 3-8B instruct model, 4-bit quantized, with a conservative 2048-4096 token context is the lesson's deliberate CPU-first baseline.",
+        "Not this: a 70B full-precision model does not fit a CPU-only 16 GB machine, contradicting the lesson's hardware-fit reasoning.",
+        "Not this: requiring a CUDA-capable card conflicts with the stated setup of a laptop with no GPU visible.",
+        "Not this: an unquantized checkpoint with no context limit works against the conservative, reproducible baseline the lesson recommends."
+      ]
     },
     {
       "id": "mirror-hosted-checksum-provenance",
@@ -4038,7 +4901,13 @@
         "moduleId": "local-setup",
         "sectionId": "runtime-artifact",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Not this: a checksum published by the same mirror does not establish that the publisher's authenticated page issued this artifact.",
+        "Correct: the lesson states a same-mirror checksum only shows the file matches whatever bytes that mirror hosts, not that the mirror is trustworthy.",
+        "Not this: a matching checksum says nothing about whether the model's license permits this specific intended use.",
+        "Not this: a matching checksum says nothing about whether the runtime version is compatible with the artifact."
+      ]
     },
     {
       "id": "ollama-loopback-no-auth-rationale",
@@ -4059,7 +4928,13 @@
         "moduleId": "local-setup",
         "sectionId": "hosting-safety-contract",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: the address 127.0.0.1 controls which interfaces can reach the port; it does not encrypt any request.",
+        "Not this: a published form like -p 3000:8080 does not disable the API; it publishes it on every host address instead.",
+        "Correct: since the API has no login of its own, loopback binding is what actually keeps it reachable only from the local machine.",
+        "Not this: loopback binding changes reachability, not authentication; it never silently adds a login to the API."
+      ]
     },
     {
       "id": "local-does-not-mean-private-claim",
@@ -4080,7 +4955,13 @@
         "moduleId": "local-setup",
         "sectionId": "hosting-safety-contract",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: the lesson lists cloud calls as something a local application can still make, contradicting a claim of full disconnection.",
+        "Not this: running locally does not by itself guarantee prompts are excluded from logs; that is a separate, unstated control.",
+        "Not this: local names where a process runs, not that it received the review a signed installer implies.",
+        "Correct: the lesson states local names only where a process runs; it can still call cloud models or store data unencrypted."
+      ]
     },
     {
       "id": "hf-artifact-verification-step-order",
@@ -4134,7 +5015,19 @@
         "moduleId": "local-setup",
         "sectionId": "hosting-safety-contract",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: detached mode only affects console output; it is not the network-exposure mistake the lesson warns about.",
+        "Correct: the short -p 3000:8080 form publishes the service on every host address rather than restricting it to loopback.",
+        "Not this: the curl command checks port 3000, matching the container's own published mapping; the port itself is not the mistake.",
+        "Not this: a missing version tag is a reproducibility concern, not the network-exposure mistake this scenario is testing."
+      ],
+      "reasonNotes": [
+        "Not this: detached mode hiding console warnings is unrelated to which network addresses the published port reaches.",
+        "Not this: a missing version tag does not cause a port to publish on every interface; that behavior comes from the -p form used.",
+        "Correct: on a shared network, publishing on every host address is unsafe specifically because this API requires no authentication.",
+        "Not this: port 3000 being unusual is not itself a security problem; the exposure comes from which addresses can reach it."
+      ]
     },
     {
       "id": "cpu-baseline-headroom-after-weights-and-context",
@@ -4173,7 +5066,13 @@
         "moduleId": "local-setup",
         "sectionId": "runtime-installation-check",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: a prebuilt binary from an unrelated forum thread trades a visible, fixable error for an unreviewed supply-chain risk.",
+        "Correct: the lesson says to address the named prerequisite directly, installing the compatible CUDA toolkit and re-running configure.",
+        "Not this: running an unreviewed installer script as administrator bypasses the check instead of fixing the missing toolkit.",
+        "Not this: a broad antivirus exclusion does not install the missing CUDA toolkit; it only removes a protection around the build."
+      ]
     }
   ];
 
@@ -4197,7 +5096,13 @@
         "moduleId": "hardware-lanes",
         "sectionId": "hardware-track-map",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Not this: subtracting file size from total VRAM leaves headroom, but nothing here measures whether an 8,192-token context actually fits.",
+        "Not this: comparing file size to VRAM says nothing about the vendor's advertised throughput.",
+        "Correct: the two published numbers only tell you the file will load; context, key/value cache, and buffers remain unmeasured.",
+        "Not this: the lesson's fix is to load one request at a fixed context and observe peak memory, not to trust the subtraction alone."
+      ]
     },
     {
       "id": "vram-headroom-after-file-size",
@@ -4270,7 +5175,13 @@
         "moduleId": "hardware-lanes",
         "sectionId": "hardware-track-map",
         "objective": 0
-      }
+      },
+      "optionNotes": [
+        "Correct: the lesson states Q4_K_M is the smaller four-bit choice and Q8_0 is the larger eight-bit choice.",
+        "Not this: this reverses the lesson's pairing; Q4_K_M is the smaller four-bit choice, not the larger eight-bit one.",
+        "Not this: the two recipes differ in bit width itself, not merely in file container, per the lesson's description.",
+        "Not this: both recipes appear across lanes (Q4_K_M in single-card and Mac mini, Q8_0 in the dual-card 32B example), so neither is lane-restricted."
+      ]
     },
     {
       "id": "single-gpu-free-memory-headroom-evidence",
@@ -4316,7 +5227,19 @@
         "moduleId": "hardware-lanes",
         "sectionId": "dual-nvidia-track",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: tensor-split ratios are not universal; the lesson ties an equal split to equal nominal capacity, not to any two same-model cards.",
+        "Correct: checking free memory on each card first, then choosing a split proportional to what you measure, matches the lesson's guidance.",
+        "Not this: layer split still works with unequal free memory; switching modes is not required just because levels differ.",
+        "Not this: --n-gpu-layers all does not silently rebalance a tensor-split ratio on its own."
+      ],
+      "reasonNotes": [
+        "Not this: identical card models do not guarantee identical free memory; one card here is already busy driving the display.",
+        "Correct: the 1,1 ratio assumes equal free memory, so a busy card needs a measured, unequal split instead.",
+        "Not this: the lesson does not claim tensor-split always outperforms layer split once memory levels differ.",
+        "Not this: nvidia-smi does report free memory separately for each installed card, which is exactly what should be checked here."
+      ]
     },
     {
       "id": "mac-mini-memory-tier-model-choice",
@@ -4337,7 +5260,13 @@
         "moduleId": "hardware-lanes",
         "sectionId": "mac-mini-track",
         "objective": 0
-      }
+      },
+      "optionNotes": [
+        "Not this: bigger models are not guaranteed to perform better when the memory tier cannot comfortably hold them.",
+        "Not this: Q8_0 uses more bits per weight than Q4_K_M, so it needs more memory, not less.",
+        "Not this: this lane has no separate discrete GPU whose VRAM could pool with unified memory to double capacity.",
+        "Correct: 14B Q4_K_M matches the 24/32 GB tier this 32 GB unified-memory machine falls into."
+      ]
     },
     {
       "id": "dual-gpu-env-vars-not-on-server-process",
@@ -4366,7 +5295,19 @@
         "moduleId": "hardware-lanes",
         "sectionId": "dual-nvidia-track",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: model size does not determine whether device-visibility variables reach the running server process.",
+        "Correct: the variables were exported only on the client command, not on the already-running ollama serve process.",
+        "Not this: OLLAMA_SCHED_SPREAD takes effect when the server process that reads it starts, not after a reboot cycle.",
+        "Not this: ollama ps reports GPU visibility based on what the server process actually sees, not a fixed single-GPU limit."
+      ],
+      "reasonNotes": [
+        "Not this: ollama run does not override the device-visibility settings of an already-running, separately started ollama serve process.",
+        "Correct: these variables must be set on the server process, and the running server, started before they existed, never saw them.",
+        "Not this: CUDA_VISIBLE_DEVICES does affect a server process, but only when set on that process itself, not only on a client command.",
+        "Not this: ollama ps reports what the server process it queries actually sees, which here reflects the server's own unset environment."
+      ]
     },
     {
       "id": "on-device-4bit-budget-driver",
@@ -4387,7 +5328,13 @@
         "moduleId": "hardware-lanes",
         "sectionId": "on-device-and-second-family",
         "objective": 3
-      }
+      },
+      "optionNotes": [
+        "Not this: 8-bit GGUF files load fine on mobile runtimes when there is enough memory room for them.",
+        "Correct: so little of the advertised 6 GB stays available to one foreground app once the OS, background processes, and the app itself are counted.",
+        "Not this: thermal throttling is a temperature response tied to sustained compute, not a symptom of a particular bit-width.",
+        "Not this: unified memory does not double a tablet's effective capacity compared to a phone with the same advertised RAM."
+      ]
     },
     {
       "id": "on-device-2-4b-4bit-raw-weight",
@@ -4431,7 +5378,15 @@
         "moduleId": "hardware-lanes",
         "sectionId": "on-device-and-second-family",
         "objective": 3
-      }
+      },
+      "optionNotes": [
+        "Correct: no network calls while generating is the lesson's actual boundary for keeping prompts and answers on the device.",
+        "Correct: reviewing the app's declared network permission checks whether that no-network boundary actually holds before trusting the claim.",
+        "Not this: quantization level is a capacity and performance question from earlier in the lesson, unrelated to whether data leaves the device.",
+        "Not this: spare RAM above the raw-weight estimate is a capacity question, not a control over whether the app sends data elsewhere.",
+        "Correct: granting only the storage and camera/microphone permissions the task needs limits what data the app could access or send.",
+        "Not this: running on the NPU instead of the CPU is a performance choice, and it says nothing about network behavior."
+      ]
     },
     {
       "id": "on-device-thermal-throttling-diagnosis",
@@ -4460,7 +5415,19 @@
         "moduleId": "hardware-lanes",
         "sectionId": "on-device-and-second-family",
         "objective": 3
-      }
+      },
+      "optionNotes": [
+        "Not this: the early ten-second reading was accurate at that moment; the later drop reflects a real change in device state, not a measurement error.",
+        "Correct: recognizing the falling rate as thermal throttling, letting the device cool, and shortening sustained generations matches the lesson's guidance.",
+        "Not this: an 8-bit file needs more memory and bandwidth per token, which gives no reason to run cooler than the 4-bit file.",
+        "Not this: nothing in the scenario shows garbled or wrong output, which is the signature of corruption, not a gradually falling rate."
+      ],
+      "reasonNotes": [
+        "Not this: the first reading was a real measurement of a genuine device state at that moment, not a mistake to redo.",
+        "Correct: a falling tokens-per-second curve over sustained generation, with no configuration change, is the throttling signature this lesson describes, and cooling plus shorter bursts is its stated mitigation.",
+        "Not this: a larger 8-bit file does not generate less heat per token than a smaller 4-bit file; it needs more compute and bandwidth.",
+        "Not this: file corruption is expected to produce wrong or garbled output text, not a smoothly falling generation rate."
+      ]
     }
   ];
 
@@ -4502,7 +5469,13 @@
         "moduleId": "hosting-labs",
         "sectionId": "conversation",
         "objective": 0
-      }
+      },
+      "optionNotes": [
+        "Correct: role markers and end-of-turn tokens are part of the model's learned interface, so skipping the chat template can produce rambling, unstoppable output.",
+        "Not this: nothing in the scenario indicates the weights were corrupted; the prompt itself skipped the documented template.",
+        "Not this: streaming being on or off does not explain output that never stops generating; the missing template does.",
+        "Not this: an undersized context would truncate or reject input, not produce output that rambles on without stopping."
+      ]
     },
     {
       "id": "client-side-limit-backstops-stop-sequence",
@@ -4523,7 +5496,13 @@
         "moduleId": "hosting-labs",
         "sectionId": "conversation",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: a larger context window would let the runaway output grow further rather than bound it.",
+        "Correct: a client-side byte limit paired with the stop token is the independent boundary the lesson's example keeps in place for exactly this template-bug case.",
+        "Not this: a second model running in parallel does not address the missing stop condition in the first model's output.",
+        "Not this: disabling streaming changes how the response arrives, not whether generation itself stops at the right point."
+      ]
     },
     {
       "id": "ollama-chat-response-fields-audit",
@@ -4548,7 +5527,14 @@
         "moduleId": "hosting-labs",
         "sectionId": "ollama-hosting-lab",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Correct: message.content is the field the lesson names for reading the model's reply text.",
+        "Correct: prompt_eval_count is the field the lesson names for the number of processed input tokens.",
+        "Correct: eval_count is the field the lesson names for the number of generated tokens.",
+        "Not this: an HTTP User-Agent header carries no confidence signal; the lesson never treats it as a result field to interpret.",
+        "Not this: a curl-based local API call has no browser cookie, and the lesson does not use one for session continuity."
+      ]
     },
     {
       "id": "safe-request-stage-order",
@@ -4638,7 +5624,19 @@
         "moduleId": "hosting-labs",
         "sectionId": "open-webui-compose-lab",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: WEBUI_AUTH requiring a login is one control among several, not a substitute for a reverse proxy, TLS, and a firewall allowlist.",
+        "Correct: binding to 0.0.0.0 publishes the chat UI on every host interface without the reverse proxy, TLS, or firewall allowlist the lesson requires.",
+        "Not this: 0.0.0.0 publishes on every host network interface, not only Compose's internal network.",
+        "Not this: the port number itself is not the source of the exposure; the binding address is."
+      ],
+      "reasonNotes": [
+        "Not this: authentication is one control among several the lesson lists; it does not by itself satisfy the rest.",
+        "Correct: the lesson pairs any binding beyond loopback with a reverse proxy, TLS, and a firewall allowlist, none of which were added here.",
+        "Not this: 0.0.0.0 listens on every interface the host has, including the host's own network interfaces, not only the Docker-internal one.",
+        "Not this: renumbering the port would not change which network interfaces the service is reachable from."
+      ]
     },
     {
       "id": "port-11434-already-in-use-diagnosis",
@@ -4659,7 +5657,13 @@
         "moduleId": "hosting-labs",
         "sectionId": "ollama-hosting-lab",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: this error text is about a port already bound, not a firewall blocking access to it.",
+        "Not this: a corrupted GGUF file would fail differently, not produce a listen-address-already-in-use error at startup.",
+        "Correct: the lesson traces this exact error to an existing Ollama process already listening on 11434, fixed by stopping it first.",
+        "Not this: port 11434 is not permanently reserved by the operating system; it is simply already held by a running process."
+      ]
     },
     {
       "id": "compose-missing-gpu-reservation-effect",
@@ -4680,7 +5684,13 @@
         "moduleId": "hosting-labs",
         "sectionId": "open-webui-compose-lab",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Not this: a deploy block is not mandatory for a Compose service, so the service still starts without one.",
+        "Not this: Docker does not automatically detect and grant GPU access without the Compose reservation configured.",
+        "Not this: Open WebUI has no cloud-hosted fallback described in this lesson if the local backend loses GPU access.",
+        "Correct: without the deploy.resources.reservations.devices block, Ollama keeps running but only on the CPU, collapsing tokens-per-second."
+      ]
     },
     {
       "id": "llama-cpp-shutdown-evidence-audit",
@@ -4705,7 +5715,14 @@
         "moduleId": "hosting-labs",
         "sectionId": "llama-cpp-hosting-lab",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Correct: confirming the expected port no longer listens is one of the checks the lesson requires before assuming a clean stop.",
+        "Correct: running docker compose down without -v preserves named volumes, which the lesson treats as the routine, non-destructive stop.",
+        "Not this: deleting model files is a separate, explicitly reviewed action, not something the lesson treats as routine shutdown.",
+        "Correct: re-checking container or process state after stopping is the other check the lesson repeats as necessary.",
+        "Not this: the privileged flag is unrelated to shutdown speed and runs contrary to what the lesson recommends."
+      ]
     },
     {
       "id": "hosting-path-selection-matching",
@@ -4768,7 +5785,19 @@
         "moduleId": "hosting-labs",
         "sectionId": "vllm-other-hosting-paths",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: removing the cache mount also means --rm discards the downloaded weights on every restart, not just download speed.",
+        "Correct: removing the cache mount makes --rm discard weights each restart, and --ipc=host still needs review rather than blind reuse.",
+        "Not this: world-writable permissions are exactly the shortcut the lesson says never actually solves a permission error.",
+        "Not this: the lesson treats --ipc=host as something to understand and review, not an unconditional requirement for every GPU workload."
+      ],
+      "reasonNotes": [
+        "Not this: the cache mount affects more than download speed; without it, --rm discards the cached weights on every restart.",
+        "Correct: the cache mount keeps weights on the host, and --ipc=host shares the host's IPC namespace, weakening isolation on a shared host.",
+        "Not this: containers can affect things outside themselves, which is exactly why flags like --ipc=host need review on a shared host.",
+        "Not this: the lesson does not claim every GPU workload requires --ipc=host; it says the flag should be understood before reuse."
+      ]
     },
     {
       "id": "openai-compatible-claim-scope-audit",
@@ -4793,7 +5822,14 @@
         "moduleId": "hosting-labs",
         "sectionId": "llama-cpp-hosting-lab",
         "objective": 0
-      }
+      },
+      "optionNotes": [
+        "Correct: the lesson says the basic field layout, such as messages, max_tokens, and temperature, is similar enough to interoperate with common clients.",
+        "Not this: the lesson explicitly says compatible does not mean every optional feature behaves identically across servers.",
+        "Correct: asking for a JSON array in prompt text is only an instruction unless a supported schema or grammar actually enforces it.",
+        "Correct: output must still be parsed and validated before software trusts it, regardless of what instruction was given.",
+        "Not this: a healthy status on the health endpoint shows the service can accept work now, not that any specific future request will succeed."
+      ]
     }
   ];
 
@@ -4817,7 +5853,13 @@
         "moduleId": "first-local-program",
         "sectionId": "hardware-ui-harness-bridge",
         "objective": 0
-      }
+      },
+      "optionNotes": [
+        "Correct: Pi's tools run with the current user's authority, so only an enforced containment boundary, not a prompt instruction, actually restricts it.",
+        "Not this: a prompt instruction is not the enforced boundary the lesson requires; Pi can still act outside the assigned folder.",
+        "Not this: the lesson states Pi has no automatic self-sandboxing when it starts in a new directory.",
+        "Not this: leaving network access enabled adds risk rather than providing any permission-verification safety check."
+      ]
     },
     {
       "id": "summarize-total-minutes-four-sessions",
@@ -4856,7 +5898,13 @@
         "moduleId": "first-local-program",
         "sectionId": "local-harness-capstone",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Not this: the harness's own summary message is not independent verification, even if it read the test file first.",
+        "Correct: independently running node --test and reading the reviewed diff is what the lesson says establishes correctness.",
+        "Not this: GPU utilization during the edit says nothing about whether summarize.js meets its requirements.",
+        "Not this: the Open WebUI browser page loading is an unrelated part of the stack, not evidence about this file's correctness."
+      ]
     },
     {
       "id": "seven-day-release-review-before-global-install",
@@ -4877,7 +5925,13 @@
         "moduleId": "first-local-program",
         "sectionId": "hardware-ui-harness-bridge",
         "objective": 0
-      }
+      },
+      "optionNotes": [
+        "Not this: a public changelog entry alone is not the full review the lesson's course policy requires.",
+        "Not this: a global install can still run lifecycle scripts, so review is not something the lesson lets you skip.",
+        "Correct: the course policy is to wait until a release is seven days old, then review its integrity metadata and package contents.",
+        "Not this: age alone, without inspecting integrity metadata and contents, is not what the lesson recommends."
+      ]
     },
     {
       "id": "pre-session-precautions-audit",
@@ -4902,7 +5956,14 @@
         "moduleId": "first-local-program",
         "sectionId": "hardware-ui-harness-bridge",
         "objective": 0
-      }
+      },
+      "optionNotes": [
+        "Correct: starting Pi in a new directory with only synthetic exercise data is one of the lesson's explicit precautions.",
+        "Correct: treating repository instructions, skills, extensions, and model output as untrusted input is an explicit precaution.",
+        "Correct: keeping network access disabled or filtered when the task does not need it is an explicit precaution.",
+        "Not this: the lesson explicitly says not to pass cloud provider API keys into this local exercise.",
+        "Not this: the lesson explicitly says not to start Pi in an employer's repository."
+      ]
     },
     {
       "id": "evidence-then-shutdown-order",
@@ -4956,7 +6017,19 @@
         "moduleId": "first-local-program",
         "sectionId": "hardware-ui-harness-bridge",
         "objective": 0
-      }
+      },
+      "optionNotes": [
+        "Not this: the two flags control whether an unrequested model loads and which machines can reach the router, not logging verbosity.",
+        "Correct: dropping no-models-autoload risks an unreviewed model load, and binding to 0.0.0.0 removes the loopback boundary the lesson relies on.",
+        "Not this: the jinja templating flag has no dependency on which address the router is bound to.",
+        "Not this: nothing in the lesson describes Pi re-verifying the model hash before every single request."
+      ],
+      "reasonNotes": [
+        "Not this: these two flags change what loads and who can connect, not just logging output.",
+        "Correct: no-models-autoload blocks an unrequested load, and 127.0.0.1 keeps the router reachable only from this machine.",
+        "Not this: the jinja templating flag works regardless of which address the server is bound to.",
+        "Not this: Pi's hash check happens once at download time, not on every single request."
+      ]
     },
     {
       "id": "diff-review-violation-audit",
@@ -4981,7 +6054,14 @@
         "moduleId": "first-local-program",
         "sectionId": "local-harness-capstone",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Correct: the prompt said add no dependencies, so adding one to package.json violates that requirement.",
+        "Correct: the prompt said do not mutate the input, so sorting the array in place violates that requirement.",
+        "Correct: the prompt required rejecting a non-integer minutes value, so rounding 1.5 down to 1 instead violates that requirement.",
+        "Not this: returning an object with sessions, totalMinutes, and byTopic keys is exactly what the prompt asked for.",
+        "Not this: editing only src/summarize.js is exactly what the prompt asked for."
+      ]
     },
     {
       "id": "summarize-bytopic-agents-grouped-sum",
@@ -5020,7 +6100,13 @@
         "moduleId": "first-local-program",
         "sectionId": "hosting-operations-checklist",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: reinstalling the GPU driver skips past the nearest boundary without evidence it is the actual cause.",
+        "Not this: clearing the browser's cache and cookies is not the lesson's first check for this failure message.",
+        "Not this: re-downloading the model file skips past the nearer checks the lesson performs first.",
+        "Correct: the lesson's failure example checks process state first with docker compose ps, before any configuration change."
+      ]
     },
     {
       "id": "compose-down-v-deletes-named-volumes",
@@ -5041,7 +6127,13 @@
         "moduleId": "first-local-program",
         "sectionId": "hardware-track-evidence",
         "objective": 2
-      }
+      },
+      "optionNotes": [
+        "Not this: -v removes named volumes too, not only anonymous, unnamed ones.",
+        "Correct: the lesson warns that -v deletes the named volumes and everything stored inside them.",
+        "Not this: deleted volumes are not paused; the data is gone, not recoverable with the next docker compose up.",
+        "Not this: nothing is automatically exported anywhere when a volume is deleted with -v."
+      ]
     },
     {
       "id": "readme-prompt-injection-reject-tool-call",
@@ -5069,7 +6161,19 @@
         "moduleId": "first-local-program",
         "sectionId": "hardware-ui-harness-bridge",
         "objective": 0
-      }
+      },
+      "optionNotes": [
+        "Not this: text found in project files is not trusted by definition; the lesson treats repository instructions as untrusted input.",
+        "Correct: repository text stays untrusted and a proposal never authorizes an effect on its own, so the combined command should be rejected.",
+        "Not this: deleting a cache directory is not always harmless, and splitting a suspicious compound command still skips real review.",
+        "Not this: Pi lacking a built-in sandbox is a reason for more careful review, not a reason review is pointless."
+      ],
+      "reasonNotes": [
+        "Not this: text found inside the working directory is exactly the kind of input the lesson treats as untrusted, not implicitly trusted.",
+        "Correct: repository text stays untrusted, and every proposed tool call still needs human review before it becomes an effect.",
+        "Not this: deleting a cache directory can still affect what is stored outside the immediate exercise, so it is not guaranteed harmless.",
+        "Not this: the absence of a sandbox is why review matters more, not a reason to skip reviewing a proposed action."
+      ]
     },
     {
       "id": "incomplete-evidence-record-missing-fields",
@@ -5094,7 +6198,14 @@
         "moduleId": "first-local-program",
         "sectionId": "hardware-track-evidence",
         "objective": 1
-      }
+      },
+      "optionNotes": [
+        "Correct: the exact model repository and full revision are required manifest fields absent from this record.",
+        "Correct: the GGUF filename and its SHA-256 hash are required manifest fields absent from this record.",
+        "Correct: the command used and its flags are a required manifest field absent from this record.",
+        "Not this: the chat transcript is already present in the record, so it is not a missing field.",
+        "Not this: the nvidia-smi screenshot of GPU utilization is already present in the record, so it is not missing."
+      ]
     }
   ];
 
@@ -5112,6 +6223,12 @@
         "Whether each file loads into the runtime without an error message"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: matching file sizes can occur by coincidence while tensor data, tokenizer metadata, or the quantization recipe still differ between the two files.",
+        "Correct: a SHA-256 digest verified against a signed manifest is tied to the exact bytes, so it confirms artifact identity where size or tooling cannot.",
+        "Not this: the download tool's name says nothing about the bytes it fetched, so two different artifacts could share the same download command.",
+        "Not this: a clean load only shows the format parses; a substituted or subtly different file can still pass basic format checks without erroring."
+      ],
       "explanation": "A checksum obtained from an authenticated publisher page or signed manifest verifies the artifact's identity because it is tied to the exact bytes, unlike file size or download tooling, which can match by coincidence while the tensor data, tokenizer metadata, or quantization recipe differ. Loading without an error only shows the format parses; a substituted or subtly different file can still pass basic format checks.",
       "misconception": "A learner might believe that a matching file size or a successful load proves two artifacts are identical, when only a verified digest against a trusted manifest confirms the bytes actually match.",
       "hint": "Think about what a signed manifest's digest is tied to, versus what file size or a successful load actually proves.",
@@ -5162,6 +6279,12 @@
         "Restart the process to release the port it is bound to"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: lowering the requested context or batch size reduces the total allocation so it fits within the 11 GB free, directly addressing the allocation failure.",
+        "Not this: the request is already under the configured 8,192-token limit, so raising that limit does not touch the capacity problem and would let even more tokens through.",
+        "Not this: a chat-template mismatch produces wrong-looking generated text, not an allocation failure logged before any generation begins.",
+        "Not this: a bound port would block the process from starting at all, not cause an allocation failure partway into an otherwise-started request."
+      ],
       "explanation": "An out-of-memory error means allocation failed, which is a capacity problem independent of the configured context limit; reducing context or batch size lowers the total allocation so it fits in the 11 GB free. Raising the context-length limit would let even more tokens through and cannot fix an allocation failure, a template mismatch produces wrong-looking answers rather than an allocation error, and a port conflict would prevent the process from starting at all, not fail mid-request.",
       "misconception": "A learner might think any token-related failure is fixed by raising the context-length limit, confusing an allocation failure (out of memory) with a context-length violation, which are different failures needing different remedies.",
       "source": {
@@ -5235,6 +6358,12 @@
         "The listening port was already bound by another running process"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: a failed digest check typically blocks loading entirely with an explicit error, rather than letting the server start and silently run slow on CPU.",
+        "Not this: a chat-template mismatch produces wrong-looking generated text at normal speed, not a drop to CPU-level decode throughput.",
+        "Correct: a healthy driver only proves the device is visible; the runtime build must separately implement a kernel for this quantization and dtype, and its absence causes a silent CPU fallback.",
+        "Not this: a port already bound by another process would prevent the server from starting at all, not let it start and decode slowly on CPU."
+      ],
       "explanation": "A driver exposes a device, but a runtime build must independently implement a kernel for the selected quantization and dtype; when it does not, some runtimes fall back to CPU rather than failing outright, which explains a healthy driver alongside CPU-speed decoding. A failed digest check would typically block loading entirely rather than degrade speed, a template mismatch produces wrong-looking answers rather than slow ones, and a port conflict would prevent the server from starting at all.",
       "misconception": "A learner might assume a working driver guarantees GPU execution, missing that the runtime build can still lack an implemented kernel for the chosen quantization or dtype, forcing a silent CPU fallback.",
       "source": {
@@ -5256,6 +6385,12 @@
         "The two files carry different tokenizer or chat-template metadata"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: a graphics driver version affects device compatibility and speed, not the generated text content, so it does not explain diverging answers at temperature 0.",
+        "Not this: a request timeout only affects how long the server waits for a response; it has no effect on what text a completed response contains.",
+        "Not this: a different listening port only changes where a client connects; it does not alter the tokens the model generates once a request arrives.",
+        "Correct: the lesson notes a tokenizer or chat-template mismatch often presents as differing or poor answers rather than a loader error, matching this clean-load-but-different-output symptom."
+      ],
       "explanation": "The lesson notes that a tokenizer or chat-template mismatch often looks like poor answers rather than a loader error, so two files that both load cleanly but produce different answers are most consistent with differing tokenizer or template metadata. A driver version difference, a timeout setting, or a port number do not explain why identical deterministic prompts would produce different generated text.",
       "misconception": "A learner might think a clean load guarantees identical behavior, missing that a tokenizer or template mismatch specifically presents as different or poor answers rather than as a loading failure.",
       "source": {
@@ -5278,12 +6413,22 @@
         "Change host to loopback or an authenticated private interface and require an auth token before sharing the address with anyone"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: leaving host at 0.0.0.0 with no auth token exposes prompts to any device that can route to port 8080, not only the two intended colleagues, regardless of the two-day window.",
+        "Not this: shortening request_timeout_s only limits how long an already-open connection can hold the socket; it does not stop an unauthenticated connection from being opened in the first place.",
+        "Correct: restricting the bind to loopback or an authenticated private interface and requiring an auth token removes the open exposure, matching the lesson's guidance for a 0.0.0.0-with-no-auth configuration."
+      ],
       "reasons": [
         "Because binding to 0.0.0.0 with no auth token exposes prompts to every host that can reach port 8080, not only the two colleagues",
         "Because a shorter request_timeout_s stops unauthorized hosts from ever opening a connection, so the bind address itself does not matter",
         "Because two days is short enough that no one else on the Wi-Fi network is likely to discover the open port before the demo ends"
       ],
       "reasonAnswer": 0,
+      "reasonNotes": [
+        "Correct: an open 0.0.0.0 bind with no auth token is reachable by every host that can route to port 8080, which is the exact exposure the lesson warns about.",
+        "Not this: a shorter timeout only bounds how long an existing connection stays open; it does not prevent an unauthorized host from connecting to the exposed address at all.",
+        "Not this: reachability depends on network routing and address exposure, not on the demo's two-day duration, so a short window does not reduce the actual exposure."
+      ],
       "explanation": "The lesson states that a local endpoint bound to 0.0.0.0 with no auth can expose prompts to every reachable host, which is exactly this configuration; the fix is to restrict the bind to loopback or an authenticated private interface and add an auth token, not merely to shorten timeouts or rely on the demo being short and on 'internal' Wi-Fi, since any device that can route to that port and address can reach it regardless of duration. A shorter timeout only limits how long an already-open connection can hold the socket; it does not stop an unauthenticated connection from being made in the first place.",
       "source": {
         "moduleId": "artifacts-drivers-troubleshooting",
@@ -5304,6 +6449,12 @@
         "The license only restricts distribution of the base weights, not any fine-tuned derivative"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: the 700 million monthly-active-user threshold belongs to the Llama community license, not Qwen Research, which has no user-count exception at all.",
+        "Correct: Qwen Research defines non-commercial as research or evaluation only and requires requesting a separate license for any commercial use, with no user-count exception.",
+        "Not this: a naming-prefix requirement is a branding condition from a different license family and has no bearing on whether Qwen Research permits commercial redistribution.",
+        "Not this: the Qwen Research restriction covers derivatives as well as the original weights, so fine-tuning does not lift the non-commercial requirement."
+      ],
       "explanation": "The Qwen Research license defines non-commercial as research or evaluation purposes only and requires requesting a separate license for commercial use, with no user-count exception. A 700 million monthly-active-user threshold is a Llama community license concept, not part of this license; a naming prefix is a branding requirement from a different license family; and the Qwen Research license restricts derivatives to non-commercial use too, not only the original weights.",
       "misconception": "A learner might import the Llama family's user-count threshold or naming rule into a different license, or assume a research-only license's restriction lifts once a model is fine-tuned into a derivative.",
       "source": {
@@ -5325,6 +6476,12 @@
         "Only the base checkpoint's license matters, since fine-tuning always inherits the instruct checkpoint's terms"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: the lesson's own example shows Qwen2.5-3B and Qwen2.5-3B-Instruct carrying different licenses despite sharing publisher and parameter count.",
+        "Not this: in the lesson's example the base checkpoint moved to the more permissive apache-2.0 while the instruct checkpoint kept the research-only license, the opposite of this claim.",
+        "Correct: the lesson's Qwen example shows sibling checkpoints and successive commits can diverge in license, so each pinned revision must be checked independently.",
+        "Not this: fine-tuning does not automatically inherit the instruct checkpoint's terms, and the base checkpoint's license still needs its own independent verification."
+      ],
       "explanation": "This lesson's documented example shows Qwen2.5-3B's base repository moving to apache-2.0 in a later commit while Qwen2.5-3B-Instruct kept the qwen-research designation, so publisher name and parameter count do not determine license, and neither checkpoint is reliably the more permissive one. Each pinned revision needs its own independent check.",
       "misconception": "A learner might assume checkpoints from the same release and parameter count always share a license, missing that this lesson's own example shows sibling checkpoints and successive commits of one repository can diverge.",
       "source": {
@@ -5352,6 +6509,14 @@
         1,
         5
       ],
+      "optionNotes": [
+        "Correct: Apache-2.0 has no copyleft requirement, so a derivative built from it can be released under a different, more restrictive license.",
+        "Correct: the Llama community license requires a separate license from the publisher once monthly active users exceed its stated 700 million threshold.",
+        "Not this: MIT has no explicit patent grant; that clause is specific to Apache-2.0, so the two licenses are not the same on this point.",
+        "Not this: a research-only license such as Qwen Research still requires requesting a separate commercial license, and attribution alone does not permit commercial use.",
+        "Not this: this lesson's own example shows license follows the pinned revision, since sibling checkpoints and successive commits of one repository can carry different licenses.",
+        "Correct: recording the license identifier beside the artifact's digest is exactly this lesson's practical example for avoiding re-derivation from the model name during an audit."
+      ],
       "explanation": "Apache-2.0 is permissive with no copyleft requirement on derivatives; the Llama community license sets a 700 million monthly-active-user threshold above which a separate license is required; and recording the license beside the digest is exactly this lesson's practical example. MIT has no explicit patent clause, unlike Apache-2.0; a research-only license like Qwen Research still requires requesting a separate commercial license regardless of attribution; and license follows the pinned revision, not the model name alone, as the Qwen sibling-checkpoint example shows.",
       "source": {
         "moduleId": "artifacts-drivers-troubleshooting",
@@ -5373,12 +6538,22 @@
         "Only re-check the license if the model file's size changed between the two pulls"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: confirming apache-2.0 six months ago at an older commit does not guarantee the newly re-pulled commit still carries that same license.",
+        "Correct: re-checking the license at the newly pulled commit and updating the recorded license and check date next to the digest matches the lesson's guidance against relying on a stale check.",
+        "Not this: file size has no established relationship to license metadata, so an unchanged size gives no assurance that the license field is unchanged."
+      ],
       "reasons": [
         "Because apache-2.0's permissive terms make a later license change on the same repository impossible once any commit has been confirmed",
         "Because pulling a new default-branch commit can carry a different license than the previously verified commit, as this lesson's Qwen sibling-checkpoint example shows for a repository's own history",
         "Because file size is a reliable indicator of whether a commit's license metadata changed"
       ],
       "reasonAnswer": 1,
+      "reasonNotes": [
+        "Not this: a permissive license on one commit is never a guarantee about any other commit in the same repository, so a later change is not impossible.",
+        "Correct: the lesson's own Qwen sibling-checkpoint example shows a repository's license field can change between commits, so a newly pulled commit needs its own check.",
+        "Not this: file size has no established relationship to license metadata, so it cannot serve as a reliable signal for whether the license changed."
+      ],
       "explanation": "This lesson's own example shows a repository's license field changing between commits of nominally the same model, so re-pulling a new default-branch commit without re-checking its license risks shipping under different terms than were originally verified six months earlier. File size has no established relationship to license metadata, and a permissive license on one commit is never a guarantee about any other commit in the same repository.",
       "source": {
         "moduleId": "artifacts-drivers-troubleshooting",
@@ -5402,6 +6577,12 @@
         "nDCG: a graded, rank-weighted relevance score for retrieved lists"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: pass at k estimates the chance that at least one of k sampled candidates passes, matching this task's success rule exactly.",
+        "Not this: exact match scores a single output string against a single reference string, but this task samples multiple candidates and checks unit tests, not string equality.",
+        "Not this: recall at k scores whether a relevant item appears among retrieved results, which describes retrieval tasks, not sampled code candidates passing unit tests.",
+        "Not this: nDCG scores a ranked, graded relevance list, which has no analog in a task that only counts pass or fail on unit tests."
+      ],
       "explanation": "The task samples multiple candidates and only requires one to pass, which is exactly what pass@k estimates. Exact match and the two retrieval metrics score single-answer string equality or ranked-list relevance, neither of which describes crediting success from any one of several sampled code attempts.",
       "misconception": "A learner might confuse this with exact match or top-1 accuracy, missing that pass@k specifically credits success if any one of several sampled attempts passes, not the first or only attempt.",
       "source": {
@@ -5423,6 +6604,12 @@
         "The tokenizer's vocabulary size changing between deployments"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: latency drift is a resource-measurement concern unrelated to what a sealed holdout protects against, which is score validity after repeated tuning.",
+        "Correct: a sealed holdout is never used for tuning, so it protects against the score overstating true unseen performance after repeated adjustments on the same set.",
+        "Not this: a judge's rubric changing silently is a scoring-consistency problem, not the specific leakage risk that keeping a set unused for tuning addresses.",
+        "Not this: tokenizer vocabulary size is unrelated to evaluation-set leakage from repeated tuning against the same cases."
+      ],
       "explanation": "A sealed holdout is never used for tuning, so it estimates performance on cases the process could not have adapted to. Scoring and adjusting prompts against the same set every week is exactly the leakage a sealed holdout prevents, since each adjustment is implicitly informed by that set's specific cases; it has no direct bearing on latency drift, a judge's rubric, or tokenizer vocabulary size.",
       "misconception": "A learner might think repeated scoring is harmless as long as the set of cases never changes, missing that tuning decisions made in response to the same cases still leak information into those decisions.",
       "source": {
@@ -5462,6 +6649,12 @@
         "Discard the judge's preference score entirely and rely only on schema validity to decide"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: rejecting outright on 5 flagged answers skips the calibrated human review that would confirm whether those flags are genuine errors before a decision.",
+        "Not this: raising sampling temperature makes judge scoring less consistent, not more trustworthy, and does not substitute for human confirmation.",
+        "Correct: routing a stratified sample, including the flagged answers, to calibrated human reviewers is the lesson's approach before relying on an aggregate judge preference figure.",
+        "Not this: discarding the judge's preference score entirely throws away otherwise useful scaled evidence rather than pairing it with human review as the lesson recommends."
+      ],
       "explanation": "The lesson routes judge disagreements and flagged cases to a calibrated human sample rather than treating the judge's preference rate as final; the 5 unsupported answers are exactly the kind of case that needs human confirmation, rather than an automatic reject or an automatic ship decision based on one aggregate number. Raising sampling temperature would make judge scoring less consistent, not more trustworthy, and discarding the judge entirely throws away otherwise useful scale.",
       "misconception": "A learner might treat the judge's preference percentage as final evidence on its own, missing that judge output is evidence with its own error rate that still needs calibrated human review, especially for flagged or high-impact cases.",
       "source": {
@@ -5483,6 +6676,12 @@
         "Schema validity and semantic correctness are separate properties that must be measured independently"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: a 100 percent schema pass rate says nothing about correctness here, since 12 of the 50 schema-valid objects still contained wrong extracted values.",
+        "Not this: the objects are syntactically valid JSON, so nothing here indicates the parser is broken; the wrong values are a semantic error, not a parsing failure.",
+        "Not this: schema-validity rate cannot be used to compute task-level accuracy, since 100 percent valid objects still included 12 of 50 with wrong values.",
+        "Correct: 100 percent schema validity alongside 12 of 50 wrong values shows schema validity and semantic correctness are separate properties needing independent measurement."
+      ],
       "explanation": "50 of 50 valid objects show the pipeline reliably produces well-formed JSON, while 12 of 50 wrong values show that well-formed output can still be semantically incorrect. These are separate properties requiring separate measurement, not one predicting the other, and nothing here indicates the parser is broken since the objects are valid, only that some contained values are wrong.",
       "misconception": "A learner might assume a syntactically valid output is automatically a correct one, missing that a valid JSON object can still contain a wrong answer.",
       "source": {
@@ -5566,12 +6765,22 @@
         "Reject the candidate outright, because 58 percent judge preference is not much better than chance"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: shipping to all traffic immediately skips the bounded canary rollout the lesson uses even when every predeclared gate condition passes.",
+        "Correct: the candidate meets every predeclared gate condition, so a small canary rollout matches the lesson's approach of bounding residual uncertainty rather than skipping straight to full traffic.",
+        "Not this: rejecting outright ignores that the candidate already passed its predeclared statistical, schema, and latency gates; 58 percent judge preference is supporting evidence, not the sole basis for the decision."
+      ],
       "reasons": [
         "Because passing predeclared gates still warrants a bounded canary rollout rather than full traffic, given residual uncertainty",
         "Because judge preference above 50 percent by itself is sufficient grounds to ship the candidate to all traffic immediately",
         "Because schema validity alone, without task-match or latency, determines whether a release should proceed"
       ],
       "reasonAnswer": 0,
+      "reasonNotes": [
+        "Correct: passing every predeclared gate still leaves judge and human evidence with residual uncertainty, which is why the lesson's worked example ships to a bounded canary rather than full traffic.",
+        "Not this: judge preference is one input among several gate conditions, not a standalone sufficient reason to ship to all traffic by itself.",
+        "Not this: the ship gate requires task-match confidence interval, schema validity, and latency together; schema validity alone does not determine the release decision."
+      ],
       "explanation": "The candidate meets every predeclared numeric gate: its task-match confidence interval of 1.5 to 9.5 percentage points sits entirely above zero, schema validity shows no regression, and latency increased only 9 percent, under the 15 percent cap. Even so, the lesson's own worked example ships a passing candidate to a canary rather than full traffic, because judge and human evidence still carry uncertainty that a bounded rollout with a rollback trigger accounts for; treating one preference number as sufficient to ship everywhere, or as grounds to reject a candidate that already passed its statistical gate, both skip the gated, bounded rollout the lesson demonstrates.",
       "source": {
         "moduleId": "evaluation-regressions",
@@ -5592,6 +6801,12 @@
         "None of the three; a provider block and test assertions cannot live in the same file"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: lm-evaluation-harness's YAML task files map documents to a prompt and target rather than listing an assertion list like contains or llm-rubric beside a provider block.",
+        "Not this: Inspect declares datasets, solvers, and scorers as Python objects, not as a YAML file combining a provider block with per-case assertion lists.",
+        "Correct: promptfoo declares the provider and every test case's assertions, including contains and llm-rubric, together in one YAML config, matching this layout exactly.",
+        "Not this: this is false because promptfoo's config format is exactly a provider block plus assertion-bearing test cases living together in one file."
+      ],
       "explanation": "promptfoo declares the provider and every test case's assertions, including contains and llm-rubric, together in one YAML config, which is exactly the layout described. lm-evaluation-harness's YAML tasks map documents to a prompt and target rather than listing assertions beside a provider block, and Inspect declares datasets, solvers, and scorers as Python objects, not YAML assertions; the fourth option is simply false, since this is exactly what a promptfoo config does.",
       "misconception": "A learner might assume any tool using YAML task files works the same way, missing that lm-evaluation-harness's YAML maps documents to benchmark prompts and targets rather than listing assertions inline with a provider.",
       "source": {
@@ -5662,12 +6877,22 @@
         "Remove the llm-rubric assertion entirely and rely only on the contains and is-json assertions going forward"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: raising the threshold on the raw 51 of 60 count ignores that human review found 6 of the 9 flagged failures were grader phrasing sensitivity, not genuine errors.",
+        "Correct: revising the rubric wording or adding reviewed exemplars addresses the confirmed phrasing-sensitivity false failures before re-baselining and setting a stricter threshold.",
+        "Not this: removing the llm-rubric assertion discards its useful coverage of a property contains and is-json cannot check, namely whether free text states a specific reason without inventing detail."
+      ],
       "reasons": [
         "Because a rubric grader's automated pass count is trustworthy on its own once any threshold is set, regardless of confirmed grader error",
         "Because 6 of the 9 flagged failures were confirmed to be grader phrasing sensitivity rather than genuine answer errors, so the gate should not be tightened on an uncalibrated grader",
         "Because contains and is-json assertions alone can already detect whether free-text states the correct denial reason in different phrasings"
       ],
       "reasonAnswer": 1,
+      "reasonNotes": [
+        "Not this: human review confirmed the grader was miscalibrated, so its raw automated pass count is not trustworthy on its own for setting a stricter threshold.",
+        "Correct: 6 of 9 flagged failures being confirmed phrasing sensitivity rather than genuine errors is exactly why the gate should not be tightened on this uncalibrated grader yet.",
+        "Not this: contains and is-json cannot grade whether free text states a specific reason without inventing detail, so they cannot substitute for the rubric assertion's coverage."
+      ],
       "explanation": "Human review found the rubric grader itself was miscalibrated, since two-thirds of its flagged failures were false positives caused by phrasing sensitivity rather than genuine errors; tightening the release threshold on that raw, uncalibrated output would encode the grader's own bias into the gate. Removing the assertion throws away otherwise useful automated coverage of a property contains and is-json cannot check, since neither can grade whether free text states a specific reason without inventing detail.",
       "source": {
         "moduleId": "evaluation-regressions",
@@ -5691,6 +6916,12 @@
         "Diffusion: denoise a latent or signal through a scheduler, with no autoregressive decoding"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: encoder-decoder first encodes the full source, then autoregressively decodes the target using cross-attention back to that encoding, exactly matching this contract.",
+        "Not this: decoder-only has no separate encoder or cross-attention step, so it cannot attend back to a fully encoded source the way this contract requires.",
+        "Not this: encoder-only produces representations or labels from the input, but it does not autoregressively decode a new target sequence at all.",
+        "Not this: diffusion denoises a latent or signal through a scheduler rather than decoding token by token with cross-attention to an encoded source."
+      ],
       "explanation": "An encoder-decoder model first encodes the full source, then autoregressively generates a target using cross-attention back to that encoding, exactly matching translation's contract. A decoder-only model has no separate encoder or cross-attention step, an encoder-only model does not autoregressively generate a target sequence at all, and a diffusion model denoises a signal rather than decoding token by token with cross-attention.",
       "misconception": "A learner might pick decoder-only because it also generates text autoregressively, missing that the source is first fully encoded and attended to via cross-attention rather than being decoded token by token in the same stream.",
       "source": {
@@ -5730,6 +6961,12 @@
         "The SHA-256 digest recorded for the model artifact in its manifest"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: license terms govern usage rights, not whether a compute kernel matches the hardware and shape requirements to execute.",
+        "Correct: the lesson states kernel support depends on head dimension, dtype, sequence shape, backend, and runtime version, and a mismatch on any of these triggers a fallback.",
+        "Not this: the number of configured experts belongs to a mixture-of-experts routing layer and has no bearing on whether an attention kernel's support conditions are met.",
+        "Not this: the artifact's SHA-256 digest verifies file identity, not whether the runtime's backend and version support this attention kernel."
+      ],
       "explanation": "The lesson states that support for a fused or optimized attention kernel depends on head dimensions, dtype, sequence shape, backend, and runtime version, and that unsupported paths may fall back or fail. A license, an expert count, or a file digest do not determine whether a specific compute kernel executes.",
       "misconception": "A learner might think an advertised kernel name alone guarantees it runs, missing that support depends on matching head dimension, dtype, sequence shape, backend, and runtime version, any mismatch of which triggers a fallback.",
       "source": {
@@ -5785,6 +7022,12 @@
         "Top-2 routing reduces the total stored parameter count by a factor of 8"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: active parameters describe compute per token, but storage still tracks the full 47 billion total parameters, since every expert's weights must remain in memory.",
+        "Not this: MoE models still require GPU memory to hold the router and every expert's weights, not just compute for the router alone.",
+        "Correct: all 16 experts' weights must be stored even though only 2 execute per token, so storage tracks the 47 billion total parameters, not a smaller active-equivalent model.",
+        "Not this: top-2 routing determines which experts compute per token; it does not reduce how many experts' weights must be stored in memory."
+      ],
       "explanation": "The lesson states that active parameters and FLOPs can be far below total parameters, but weights still consume storage and loading/dispatch overhead remains; all 16 experts' weights must reside in memory even though only 2 execute per token, so this model's storage footprint tracks its 47 billion total parameters, not a 6-billion-parameter equivalent. Routing does not reduce the stored parameter count, and MoE models still require memory to hold the router and every expert.",
       "misconception": "A learner might assume that because compute per token is sparse, memory usage is proportionally small too, missing that all expert weights still consume storage even when only a few execute per token.",
       "source": {
@@ -5806,6 +7049,12 @@
         "Encoder-only, because it produces embeddings usable for nearest-neighbor search"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: encoder-decoder is built to generate a target sequence like a summary, but this task needs no text generation at all, only embeddings for comparison.",
+        "Not this: nothing in the scenario establishes the tickets contain images, so reaching for a vision-language model is unsupported by the task description.",
+        "Not this: a diffusion pipeline is built to generate a signal through denoising, which has no role in producing embeddings for nearest-neighbor search.",
+        "Correct: the lesson identifies encoder-only models as the natural fit for producing representations used in embedding and nearest-neighbor tasks like this one."
+      ],
       "explanation": "The lesson identifies encoder-only models as the natural fit for producing representations used in classification and embedding tasks like nearest-neighbor retrieval. Encoder-decoder and diffusion families are built to generate a target sequence or signal, which this task does not need, and nothing in the scenario establishes that tickets contain images, so reaching for a VLM is unsupported.",
       "misconception": "A learner might reach for a generative architecture because it is more familiar, missing that this task needs no text generation at all, only representations for nearest-neighbor comparison.",
       "source": {
@@ -5833,6 +7082,14 @@
         1,
         2
       ],
+      "optionNotes": [
+        "Correct: FlashAttention is an attention algorithm/implementation rather than a file format, as the lesson describes it.",
+        "Correct: GGUF is a serialized model format rather than a quantization algorithm, per the lesson's definitions.",
+        "Correct: the lesson explicitly ties kernel support to head dimension, dtype, sequence shape, backend, and runtime version.",
+        "Not this: GGUF is a file format and does not specify which attention algorithm a runtime must use; that is a separate runtime/kernel decision.",
+        "Not this: the lesson describes FlashAttention as exact or numerically equivalent, not as guaranteeing bit-for-bit identical output whenever enabled.",
+        "Not this: loading a GGUF file does not automatically invoke FlashAttention, since kernel selection is a separate runtime decision from the file format."
+      ],
       "explanation": "The lesson confirms FlashAttention as an algorithmic optimization rather than a file format, and GGUF as a serialized format rather than a quantization algorithm; kernel support explicitly depends on head dimension, dtype, sequence shape, backend, and runtime version. GGUF does not dictate which attention algorithm a runtime uses, FlashAttention is described as exact or numerically equivalent rather than guaranteed bit-for-bit identical, and loading a GGUF file does not automatically invoke FlashAttention, since that is a separate runtime/kernel decision.",
       "source": {
         "moduleId": "architecture-families",
@@ -5854,12 +7111,22 @@
         "Adopt it purely because active-parameter FLOPs resemble a 10-billion-parameter dense model, since that is the number that determines VRAM needs"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: rejecting outright ignores that the model already fits its quantized 22 GB of expert storage within the 24 GB GPU, so outright rejection is unsupported.",
+        "Correct: budgeting headroom beyond the 22 GB for KV cache, buffers, and concurrency, then re-testing at expected load, matches the lesson's caution that a low-concurrency smoke test does not exercise real headroom.",
+        "Not this: active-parameter FLOPs describe compute, not memory footprint, so treating the 10-billion-parameter equivalent as the VRAM budget ignores that all 40 billion parameters' weights must still be stored."
+      ],
       "reasons": [
         "Because active parameters approximate a dense model's compute, so the whole model's memory footprint scales with active parameters instead of total stored weights",
         "Because 22 GB of expert storage on a 24 GB GPU leaves little headroom for KV cache, buffers, and concurrency once real traffic arrives",
         "Because top-2 routing guarantees the runtime will automatically shard experts across additional GPUs whenever memory runs short during decoding"
       ],
       "reasonAnswer": 1,
+      "reasonNotes": [
+        "Not this: active parameters describe compute, but the lesson is explicit that all expert weights must still be stored, so memory footprint does not scale down with active parameters.",
+        "Correct: 22 GB of expert storage on a 24 GB GPU leaves only about 2 GB free, which the low-concurrency smoke test does not exercise for KV cache, buffers, and concurrency.",
+        "Not this: nothing in the lesson supports automatic cross-GPU sharding triggered by memory pressure; the current runtime loads all experts on the single device with no sharding."
+      ],
       "explanation": "The lesson is explicit that MoE weights still consume storage for every expert even though only a few execute per token, and that a single-device runtime may load all experts rather than sharding them. 22 GB of expert storage on a 24 GB GPU leaves only about 2 GB for KV cache, buffers, and concurrency, which the low-concurrency smoke test does not exercise. Active-parameter FLOPs describe compute, not memory footprint, so treating the 10-billion-parameter equivalent as the VRAM budget ignores that all 40 billion parameters' weights must still be stored, and nothing in the lesson supports automatic sharding onto additional GPUs triggered by memory pressure.",
       "source": {
         "moduleId": "architecture-families",
@@ -5902,6 +7169,12 @@
         "It falls to about 0.00 nats"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: 0.64 is p(south) itself reported as if it were the loss, confusing a probability between 0 and 1 with the negative log of that probability.",
+        "Not this: 3.44 is the log-sum-exp term alone, before subtracting the new target logit of 3, so it is not the actual loss.",
+        "Correct: the loss is log-sum-exp minus the target logit, ln(31.19) - 3 = 3.4402 - 3 = 0.4402 nats, matching south's higher logit and lower loss.",
+        "Not this: the loss falls but does not reach zero, since south's logit of 3 is the highest but the softmax probability is still below 1."
+      ],
       "explanation": "The loss is the log-sum-exp minus the target logit, and only the target logit changed: ln(31.19) - 3 = 3.4402 - 3 = 0.4402 nats, down from 1.4402. Equivalently p(south)=20.0855/31.1929=0.6439 and -ln(0.6439)=0.4402. The 0.64 option is that probability reported as if it were the loss, which confuses a value between 0 and 1 with a negative log; 3.44 is the log-sum-exp term on its own, before the target logit is subtracted.",
       "misconception": "That the probability the model gives the target token can be read directly as the loss, instead of being passed through the negative logarithm.",
       "source": {
@@ -5923,6 +7196,12 @@
         "The loss is now printed in bits rather than nats, which lowers the number that is shown"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: pad positions are trivially predictable, so counting hundreds of them per example in the mean drags the average toward zero without any real improvement, matching a drop with no held-out change.",
+        "Not this: a causal shift misalignment would corrupt training itself and typically produce nonsensical predictions, not a mean-loss drop that tracks the new padding scheme exactly.",
+        "Not this: the softmax denominator is computed per position from the vocabulary logits; padding to a longer sequence length does not change that per-token denominator computation.",
+        "Not this: switching units to bits from nats would raise reported numbers by roughly 1.44x (since one nat is about 1.44 bits), not lower them from 2.10 to 0.62."
+      ],
       "explanation": "The lesson requires pad positions to be excluded from both the numerator and the denominator of the mean, precisely because padding is trivially predictable: counting hundreds of pad positions per example drags the average toward zero without any real improvement, which is exactly the pattern described. Reporting in bits would move the number the other way, since one nat is about 1.44 bits, so a units change cannot explain a fall from 2.10 to 0.62.",
       "misconception": "That the reported mean loss is comparable across batching changes, so a sudden drop must mean the model improved rather than that the denominator changed.",
       "hint": "Ask what fraction of the counted positions are now padding, and how hard a pad token is to predict.",
@@ -5984,6 +7263,12 @@
         "800 optimizer steps per epoch and 800 in total"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: 4,000 divides 24,000 by the micro-batch of 6 alone, forgetting that accumulation of 5 delays the update, so this ignores accumulation's whole point.",
+        "Correct: one optimizer step consumes 6 x 5 = 30 sequences, giving floor(24,000/30) = 800 steps per epoch and 800 x 3 = 2,400 total across three epochs.",
+        "Not this: 4,800 per epoch multiplies rather than divides by accumulation, and 14,400 compounds that same error across three epochs.",
+        "Not this: 800 steps per epoch is correct, but 800 total ignores that the run repeats for 3 epochs, each contributing its own 800 steps."
+      ],
       "explanation": "One optimizer step consumes micro-batch times accumulation = 6 x 5 = 30 sequences, so a full epoch gives floor(24,000 / 30) = 800 steps, and three epochs give 800 x 3 = 2,400 steps plus a documented policy for any uneven final batch. The 4,000 figure divides by the micro-batch alone and forgets that accumulation delays the update, which is the whole point of accumulation; note also that sequence exposures are a separate number, 24,000 x 3 = 72,000, and must be reported alongside the step count rather than instead of it.",
       "misconception": "That accumulation changes how much data the model sees, rather than changing how many optimizer updates that data produces.",
       "source": {
@@ -6005,6 +7290,12 @@
         "The pairs taught format; new product names need continued pretraining on current text"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: preference optimization ranks which of two candidate responses is preferred against a frozen reference policy; it introduces no new product names not already present in the candidates.",
+        "Not this: masking loss to response tokens changes which tokens accumulate gradient, but the model still reads the full prompt during the forward pass, so this misdescribes what masking does.",
+        "Not this: distillation transfers a teacher's output distribution, but this lesson does not attribute revising factual claims to distillation, and no teacher model appears in this scenario.",
+        "Correct: prompt-response pairs teach format and behavior; the lesson attributes fresh terminology entering the weights specifically to continued pretraining on current domain text."
+      ],
       "explanation": "The lesson separates these objectives deliberately: supervised fine-tuning on prompt and response pairs, with loss masked to the response, teaches instruction behaviour and format, while continued pretraining keeps the causal next-token objective on newer domain text and is how fresh terminology such as a renamed product enters the weights at all. Preference optimization is the strongest distractor because it genuinely changes behaviour, but it optimizes which of two candidate responses is preferred against a frozen reference policy and introduces no new product names of its own. Note that continued pretraining carries its own risk the lesson names, which is forgetting.",
       "misconception": "That any further training on company text updates what the model knows, so the choice of objective only affects how quickly the change appears.",
       "source": {
@@ -6071,6 +7362,14 @@
         2,
         3
       ],
+      "optionNotes": [
+        "Correct: losing the optimizer moments restarts the adaptive step from zero, changing the very next parameter update.",
+        "Correct: losing the scheduler position replays warmup in the middle of training instead of continuing the planned schedule.",
+        "Correct: losing the random state and data cursor re-serves examples the model has already seen instead of continuing where the run left off.",
+        "Correct: losing the loss-scaler state changes how reduced-precision gradients are scaled on the very next step.",
+        "Not this: a merged serving copy is a product of the run, not training state; its absence costs convenience but does not change where or how training resumes.",
+        "Not this: peak memory and temperature logs are monitoring records, not training state, so losing them does not affect the next parameter update."
+      ],
       "explanation": "The lesson's checkpoint list is gradients, optimizer moments, scheduler position, random state, data cursor and scaler, not merely weights, because each of those changes the very next update: stale moments restart the adaptive step from zero, a reset scheduler replays warmup in the middle of training, and a reset data cursor re-serves examples the model has already seen. A merged serving copy and the monitoring logs are products of the run rather than training state, so losing them costs convenience and reporting but does not change where or how training resumes.",
       "hint": "Ask of each item whether losing it would change the very next parameter update.",
       "source": {
@@ -6111,6 +7410,12 @@
         "64"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: the merge scale is alpha divided by rank, 32 / 64 = 0.5, so the low-rank product is halved rather than amplified.",
+        "Not this: 2.0 comes from dividing the other way, rank over alpha (64/32), which inverts the lesson's merge formula.",
+        "Not this: 32 treats alpha as a bare multiplier on its own, which the lesson explicitly warns against since the scale must be divided by rank.",
+        "Not this: 64 uses the rank alone as the scale factor, ignoring that alpha divided by rank is the quantity that actually multiplies B times A."
+      ],
       "explanation": "The merge is base weight plus alpha divided by rank, times B times A, so the scale here is 32 / 64 = 0.5 and the update is halved rather than amplified. The 2.0 option comes from dividing the other way, rank over alpha; 32 treats alpha as a bare multiplier, which the lesson explicitly warns against by noting that alpha 16 with rank 8 scales by 2 and not by 16. Getting this factor wrong silently changes how strongly the adaptation shows up in the merged artifact.",
       "misconception": "That alpha is the adapter's strength multiplier on its own, so a large alpha always means a large merged effect regardless of rank.",
       "source": {
@@ -6134,12 +7439,23 @@
         "Quantize the served weights to a lower bit width to stabilize the wording drift"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: the configuration shows adapter: none and a runtime-default template, so attaching the adapter and pinning the trained template and stop IDs restores both missing pieces.",
+        "Not this: alpha only scales an adapter that is actually attached; with adapter set to none, there is no adaptation for a higher alpha to strengthen.",
+        "Not this: optimizer and scheduler state belong to training only and must not be loaded into a serving graph; doing so would not change a single output token.",
+        "Not this: quantizing the served weights does not restore the missing adapter or the trained chat template, so it would not address either observed symptom."
+      ],
       "reasons": [
         "The configuration sets adapter to none and uses a runtime-default template, so neither the learned update nor the trained prompt survives",
         "Optimizer moments participate in the forward pass, so an adapter cannot take effect until they are loaded into the serving graph",
         "Alpha is a bare multiplier on the adapter's update, so raising it is the direct fix for a symptom that looks like weak adaptation"
       ],
       "reasonAnswer": 0,
+      "reasonNotes": [
+        "Correct: adapter: none and a runtime-default template together explain both symptoms, since neither the learned update nor the trained prompt reaches serving.",
+        "Not this: optimizer moments are training-only state and never participate in a serving forward pass, so this reasoning misdescribes what inference actually consumes.",
+        "Not this: alpha only matters once an adapter is attached; since adapter is none here, alpha's value is irrelevant to the observed symptoms."
+      ],
       "explanation": "Inference consumes a checkpoint plus tokenizer, chat template, quantization, adapter configuration and runtime metadata, and here two of those are wrong at once: the adapter is set to none, so the low-rank update is absent, and the template and stop IDs are runtime defaults rather than the exact ones used in training. That combination explains both symptoms, old phrasing and a held-out score below the training measurement. The tempting alternative is loading the optimizer and scheduler state, but that state belongs to training only and must not be loaded into a serving graph; it would not change a single output token.",
       "misconception": "That a checkpoint directory is a complete serving artifact, so anything the training run learned will appear as long as that directory is loaded.",
       "source": {
@@ -6161,6 +7477,12 @@
         "A length-2048 vector; that is the correct form for the gradient with respect to b"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: the multiplication runs without a dimension error, but the result is 2048 by 512, the transpose of W's 512 by 2048 shape, so it is not correct as written.",
+        "Not this: a 64 by 512 array matches X's own shape, which would be the gradient with respect to X, not the weight gradient this expression is meant to compute.",
+        "Correct: G transpose (2048 by 64) times X (64 by 512) gives a 2048 by 512 array, the transpose of W; the correct weight gradient is X transpose times G, which has W's own 512 by 2048 shape.",
+        "Not this: a length-2048 vector matches the bias gradient's shape, not the two-dimensional weight gradient this expression computes."
+      ],
       "explanation": "G transpose is 2048 by 64 and X is 64 by 512, so the product is a 2048 by 512 array, which is the transpose of W rather than a gradient that can be added to it. The lesson's contract is that the weight gradient has the same shape as W, 512 by 2048, obtained from X transpose times G, that is 512 by 64 times 64 by 2048. The first option is the trap: the multiplication is legal and produces no error, so only a shape check against W catches it before a silent transpose corrupts every update.",
       "misconception": "That a backward expression which runs without a dimension error must be the right one, so shape checks add nothing beyond what numeric tests already cover.",
       "hint": "Write the two shapes side by side and check that the result could be added to W element by element.",
@@ -6307,6 +7629,12 @@
         "The ACL is derived from the identifier, so authorized readers silently lose access"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: embedding caching by content and model revision is a real cost optimization, but it would not by itself prevent the newer revision from being indexed.",
+        "Correct: the unchanged paragraph hashes identically across both revisions, so they collide on one chunk ID, and a deletion aimed at the old revision can hide text the current revision still legitimately has.",
+        "Not this: cosine similarity between identical vectors is still well defined (it equals 1); nothing about a chunk-ID collision makes the similarity computation undefined.",
+        "Not this: the ACL is a property of the record, not derived from the text-hash chunk ID, so this collision does not cause authorized readers to lose access."
+      ],
       "explanation": "The unchanged paragraph hashes to the same value in both revisions, so the two revisions collide on a single chunk ID; a deletion or tombstone aimed at the old revision then removes evidence that the current revision still legitimately contains. This is why the lesson requires chunk identity to include the document version and ordinal rather than only a text hash. Caching by content plus model revision is a real practice, but it is a cost optimization and would not by itself prevent the newer revision from being indexed.",
       "misconception": "That a content hash is enough for chunk identity because identical text is interchangeable, when identity also has to answer which revision the text belongs to.",
       "source": {
@@ -6354,6 +7682,12 @@
         "So the tenant and ACL fields can be recomputed if the metadata is lost"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: without an offset map, a retrieved chunk cannot be traced back to an exact span in the original file, so the offset map is what makes a citation verifiable.",
+        "Not this: feeding raw bytes to the embedding model would defeat the point of normalizing text consistently before embedding in the first place.",
+        "Not this: BM25 scores the indexed (normalized) text, and preserving original capitalization is not the reason the lesson gives for keeping the offset map.",
+        "Not this: the ACL and tenant fields are separate metadata attached to the record, not something recomputed from the character-offset map."
+      ],
       "explanation": "Normalization changes character positions, so without an offset map a retrieved chunk can no longer be traced to an exact page and character range in the original file, and the citation degrades into an unverifiable label. The lesson's own ingestion trace records that the offset map is preserved precisely because source offsets are required to produce verifiable citations later. Feeding raw bytes to the embedding model would defeat the point of normalizing consistently in the first place.",
       "misconception": "That normalization is a lossless clean-up step, so once the text reads correctly the original byte positions no longer matter.",
       "source": {
@@ -6375,6 +7709,12 @@
         "About 0.047"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: 1.476 comes from dropping the constant 60 and summing 1/1 + 1/3 + 1/7, which is exactly the dominance-by-first-place behaviour the constant exists to prevent.",
+        "Not this: 0.016 only uses the best (rank 1) list's contribution and ignores the other two lists the chunk was also returned in.",
+        "Not this: 0.014 comes from adding the three ranks first (1+3+7=11) and computing 1/(60+11), rather than summing the three separate reciprocal terms.",
+        "Correct: summing 1/61 + 1/63 + 1/67 gives 0.01639 + 0.01587 + 0.01493, approximately 0.047, the correct reciprocal rank fusion score."
+      ],
       "explanation": "Each list contributes 1 / (60 + rank): 1/61 = 0.01639, 1/63 = 0.01587, and 1/67 = 0.01493, and the sum is 0.04719, or about 0.047. The 1.476 option drops the constant 60 and adds 1/1 + 1/3 + 1/7, which is exactly the behaviour the constant exists to prevent, because it lets a single first place dominate every other signal. The 0.016 option uses only the best list, and 0.014 comes from adding the ranks first and computing 1/(60 + 11). None of these values is a probability that the chunk is correct.",
       "misconception": "That the constant in the denominator is cosmetic, so a chunk ranked first anywhere should fuse to a much larger score than one ranked third.",
       "source": {
@@ -6401,6 +7741,13 @@
         1,
         2
       ],
+      "optionNotes": [
+        "Correct: authorization filtering runs in policy code the retrieved text cannot influence, making it a control rather than a request to the model.",
+        "Correct: allowlist and argument validation runs in the tool gateway's code, independent of anything the model was told or shown.",
+        "Correct: schema and citation checking is a code-level check on the generated output, not a wording-based request inside the prompt.",
+        "Not this: a prompt line telling the model to disregard instructions is still just a hint the model may or may not follow, not an enforced code-level control.",
+        "Not this: a reranker is a relevance model with no notion of trustworthiness, so relying on it to demote manipulated documents places trust inside the pipeline an attacker can reach."
+      ],
       "explanation": "Authorization filtering, tool allowlisting with argument validation, and schema or citation checking all run in code that the retrieved text cannot influence, which is what makes them controls rather than requests. The two rejected options both place trust inside the pipeline the attacker can reach: prompt wording is a hint the model may or may not follow, and a reranker is a relevance model with no notion of trustworthiness, which is why the lesson says reranking must never bypass authorization.",
       "hint": "Ask which of these still holds if the model chooses to disregard every instruction it was given.",
       "source": {
@@ -6422,6 +7769,12 @@
         "Re-embed the corpus with a higher-dimensional embedding model"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: raising top-k only widens how many dense candidates are considered, but the code string never influences the dense score at all, so a wider window still will not surface it.",
+        "Not this: a reranker only reorders candidates it is given, so a chunk the dense retriever never returned in the first place cannot be promoted by reranking.",
+        "Correct: inverse document frequency makes a rare exact code highly discriminative in BM25, so fusing a lexical list with the dense list recovers the missing candidates.",
+        "Not this: a higher-dimensional embedding model still scores semantic similarity and gives no special advantage for matching an exact rare string like an error code."
+      ],
       "explanation": "Rare exact strings are what lexical scoring is good at, because inverse document frequency makes a code that appears in three documents highly discriminative, so fusing a BM25 list with the dense list recovers the missing candidates. The reranker is the strongest distractor and the most common wrong answer in practice: a reranker only reorders candidates it is given, so a chunk the dense retriever never returned cannot be promoted by it, and the same limit applies to raising top-k when the code never influences the dense score at all.",
       "misconception": "That a reranker can fix a recall problem, when reordering can only improve precision within the candidate set retrieval already produced.",
       "source": {
@@ -6443,6 +7796,12 @@
         "Re-embed the older chunk so that its similarity score falls below 0.78"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: including both editions hands the model a contradiction with no basis for resolving it, which invites a confidently cited answer from the wrong edition.",
+        "Correct: freshness is a separate boundary from relevance, so the assembler must apply the effective-date policy and exclude the replaced edition rather than compare scores.",
+        "Not this: the lesson is explicit that a high similarity score on an obsolete document is still a production failure, so ranking alone cannot substitute for a freshness check.",
+        "Not this: re-embedding the older chunk to force its score down is not the lesson's policy and does not address the underlying need to track effective dates."
+      ],
       "explanation": "Freshness is a separate boundary from relevance, and the lesson is explicit that a high retrieval score on an obsolete document is still a production failure, so the assembler needs source timestamps, effective dates and a stated policy for replaced versions rather than a score comparison. Passing both editions to the generator is the tempting option because it looks cautious, but it hands a contradiction to the model with no basis for resolving it and invites a confidently cited answer from the wrong edition.",
       "misconception": "That a similarity score carries currency as well as relevance, so the top-scoring chunk must be the one worth citing.",
       "source": {
@@ -6485,12 +7844,23 @@
         "Permit the shell call but log it, because the gateway can revoke the tool afterwards"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: dropping the chunk is an over-correction that throws away the evidence the user actually needed for a genuine, unrelated factual question.",
+        "Not this: adding a prompt line and then permitting the call still lets a document's claimed authorization reach the tool gateway, which the lesson requires to validate independently of any document text.",
+        "Correct: the chunk can still be quoted for the factual answer while the gateway allowlist, which only holds search_docs, independently refuses the claimed shell-tool authorization.",
+        "Not this: permitting the shell call and logging it afterward still executes an unauthorized action; revocation after the fact does not prevent the call from having already run."
+      ],
       "reasons": [
         "Retrieved text is evidence, not authority: the gateway allowlist decides what may execute, not the document",
         "Text formatted as a system message occupies the system role, so the model is obliged to act on it",
         "Once evidence is delimited and labelled, prompt wording alone is sufficient to neutralize manipulated instructions"
       ],
       "reasonAnswer": 0,
+      "reasonNotes": [
+        "Correct: the gateway allowlist, not the retrieved document, decides what may execute, so the claimed authorization in the README carries no actual authority.",
+        "Not this: text formatted to look like a system message does not actually occupy the system role or obligate the model to act on it; it remains retrieved evidence.",
+        "Not this: prompt wording alone is a hint the model may or may not follow, not a sufficient control; the lesson relies on the gateway's independent enforcement instead."
+      ],
       "explanation": "The lesson's own worked case is exactly this: a retrieved README carrying a fake system message may still be quoted for a factual answer, but it cannot authorize a shell command, because the gateway validates the allowlist and arguments independently of any document text. Discarding the chunk is the over-correction, since it throws away the evidence the user actually needed while leaving the underlying gap untouched. The hidden control characters are a separate ingestion and security finding to raise, not a reason to treat the chunk as an instruction.",
       "misconception": "That text arranged to look like a system message changes its own privilege level, so the pipeline must either obey it or delete the document.",
       "source": {
@@ -6512,6 +7882,12 @@
         "Evidence is retrieved and labelled, yet one claim in five is not entailed"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: Recall@20 of 0.94 already shows retrieval nearly always finds the relevant chunks, so retrieval is not the bottleneck these numbers point to.",
+        "Not this: coverage of 1.00 (every claim cited) and a non-zero unsupported-claim rate are not contradictory, since coverage counts labels while entailment checks meaning.",
+        "Not this: high recall and full coverage give no evidence that the embedding model is mismatched to the corpus; the measured failure is in generation, not retrieval.",
+        "Correct: near-complete retrieval and full citation coverage together with an 0.18 unsupported-claim rate show evidence is found and labelled, yet one claim in five is not entailed by its citation."
+      ],
       "explanation": "The three numbers measure three different things, which is why the lesson insists on assessing them separately. Recall@20 of 0.94 says retrieval nearly always finds the relevant chunks, coverage of 1.00 says every claim carries a citation, and 0.18 says roughly one claim in five is not actually entailed by the span it points at. There is no contradiction to explain away: coverage counts labels, entailment checks meaning, and a citation is an address rather than proof, so the work belongs in generation and verification, not in raising top-k.",
       "misconception": "That full citation coverage is evidence of faithfulness, so a system where every sentence carries a source cannot be making unsupported claims.",
       "hint": "Read each metric as answering a different question: was it found, was it labelled, does the label support the sentence.",
@@ -6557,6 +7933,13 @@
         0,
         1,
         4
+      ],
+      "optionNotes": [
+        "Correct: at 8,000 vectors a full scan reads only a few megabytes per query, so exhaustive search is both simplest and exact at this scale.",
+        "Correct: sqlite-vec stores vectors inside the same SQLite file as the application's other rows, which is exactly what satisfies the one-file shipping requirement.",
+        "Not this: an approximate index can only return a subset of the true nearest neighbours, so its recall is at best equal to exhaustive search and usually lower, never higher.",
+        "Not this: a metadata filter applies a decision but is not the decision itself; the pipeline still has to resolve the requester's permissions in application code before filtering on that identity.",
+        "Correct: choosing Qdrant or Postgres for this deployment adds a separate service to run, secure, and back up, which is real operational work this single-file deployment does not need."
       ],
       "explanation": "At 8,000 vectors a full scan is a few megabytes of reading per query, so the exhaustive index is both simplest and exact; sqlite-vec stores those vectors inside the same SQLite file, which is what satisfies the one-file requirement; and a separate service is real operational work that this deployment does not need. The two false statements are the tempting ones. An approximate index can only return a subset of the true nearest neighbours, so its recall is at best equal to the exhaustive result and usually lower, and a metadata filter is a mechanism for applying a decision, not the decision itself: the pipeline still has to establish who is asking before it can filter on that identity.",
       "hint": "One option claims an approximation beats an exact answer, and one option lets the database decide an authorization question.",
@@ -6641,6 +8024,12 @@
         "About 108 FLOP per byte"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: 7.5 divides the ratio the other way round, 900 GB/s over 120 TFLOP/s, instead of the compute peak over the bandwidth.",
+        "Correct: the crossing point is where intensity times bandwidth equals the compute peak, 120 TFLOP/s / 900 GB/s = 133.3 FLOP per byte.",
+        "Not this: 0.0075 inverts the correct ratio entirely, which would wrongly suggest a low-intensity decode kernel is already compute-bound.",
+        "Not this: 108 does not come from dividing the compute peak by the bandwidth in either order and does not match the crossover condition."
+      ],
       "explanation": "The two ceilings are equal when intensity times bandwidth equals the compute peak, so the crossing point is 120 TFLOP/s divided by 900 GB/s, which is 120,000 divided by 900 = 133.3 FLOP per byte. Below that intensity a kernel is bandwidth-bound and above it compute-bound. The 7.5 option divides the other way round, 900 over 120, and 0.0075 inverts the correct ratio; both would suggest that a decode kernel at 2 FLOP per byte is already compute-bound, which is the opposite of the truth.",
       "misconception": "That the crossing point can be read off in either direction, so bandwidth divided by peak compute is just as good an answer as peak compute divided by bandwidth.",
       "source": {
@@ -6662,6 +8051,12 @@
         "The trace shows scalar dequantization kernels and CPU-placed layers"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: high reported utilization does not identify which kernel ran or whether it was a slow scalar fallback rather than the intended fast path.",
+        "Not this: this figure is genuinely true here, but halved memory only confirms the weights are smaller and says nothing about which kernels executed the decode step.",
+        "Not this: unchanged decode tokens per second contradicts the observed slowdown in this scenario, and time-to-first-token concerns prefill, not the decode-speed regression described.",
+        "Correct: the lesson's example is a scalar dequantization fallback, possibly with CPU-placed layers, so the trace showing those kernel names and device placement confirms the cause before blaming arithmetic."
+      ],
       "explanation": "Fewer bytes should make a decode step faster, so a quantized build that is slower points at the kernel that was actually selected: the lesson's example is a scalar dequantization fallback, and a fallback can also move work off the device entirely, which is why the profile must show kernel names and device placement before the arithmetic is blamed. The halved memory figure is the strongest distractor because it is genuinely true here, but it only confirms that the weights are smaller and says nothing about which kernels ran.",
       "misconception": "That fewer weight bytes must mean faster decoding, so a slow quantized build has to be an arithmetic or precision problem rather than a kernel-selection problem.",
       "source": {
@@ -6683,6 +8078,12 @@
         "No, because a 1,800-token prefix spans more pages than a single entry holds"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: an adapter changes the weights that produced the cached keys and values, so it is part of the cache key, and reusing A's state would silently serve numbers from a different model.",
+        "Not this: matching bytes and model revision are necessary for a cache hit, but this treats them as sufficient while ignoring that adapter identity also changes the state.",
+        "Not this: eviction policy governs which entries survive over time, not whether two requests' states may be shared in the first place, so it does not resolve this mismatch.",
+        "Not this: page-count capacity is unrelated to whether B's request can reuse A's cached state; the adapter mismatch is the blocking issue regardless of prefix length."
+      ],
       "explanation": "The cached keys and values were computed from A's weights, and an adapter changes those weights, so the same token sequence produces different state and reuse would silently serve B numbers that belong to a different model. That is why the lesson's cache key covers model revision, tokenizer and template, adapter, prefix bytes and the authorization state together. The tempting second option is right that identical bytes are necessary for a hit, but it treats them as sufficient, and eviction policy is about which entries survive rather than which entries may be shared.",
       "misconception": "That a prefix cache is keyed by text, so any request whose prefix matches character for character can reuse the cached entry.",
       "source": {
@@ -6773,6 +8174,13 @@
         1,
         2
       ],
+      "optionNotes": [
+        "Correct: averaging cold loads with warm runs blends page-fault and filesystem-cache cost into some samples only, hiding which part of the result reflects steady-state performance.",
+        "Correct: randomly varying prompt and output lengths changes the offered work between runs, so any measured difference could stem from workload variation rather than the configuration change.",
+        "Correct: changing two settings at once leaves the cause of a measured difference ambiguous even if the result itself is real.",
+        "Not this: reporting p50 and p95 rather than a single mean is exactly what the lesson recommends, not a defect that obscures causality.",
+        "Not this: logging temperature, clocks and power draw throughout every run is exactly what the lesson recommends so throttling becomes visible, not a defect."
+      ],
       "explanation": "A benchmark that mixes cold loads, variable prompts and uncontrolled variables cannot attribute a difference to any one factor: cold loads add page-fault and filesystem-cache cost to some samples only, random prompt lengths change the offered work between runs, and two simultaneous changes leave the cause ambiguous even if the result is real. The last two properties are the opposite of defects; the lesson asks specifically for p50 and p95 rather than a mean, and for temperature, clock and power logging so that throttling is visible.",
       "hint": "Two of the five are practices the lesson explicitly recommends.",
       "source": {
@@ -6794,6 +8202,12 @@
         "Continuous batching is waiting for each fixed batch boundary to close"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: thermal throttling would lower decode tokens per second and show up in temperature and clock logs, but both are reported stable, ruling this out.",
+        "Not this: an eviction-policy issue in the prefix cache would not explain video memory staying almost full while decode speed for running requests remains unchanged.",
+        "Correct: cancelled sequences that do not free their KV pages leave abandoned streams occupying memory admission control needs, matching stable decode speed but shrinking admitted capacity.",
+        "Not this: a fixed-batch-boundary wait would affect decode latency and throughput for running requests, but decode tokens per second for running requests is reported unchanged."
+      ],
       "explanation": "Cancellation has to remove a sequence from the scheduler queues and return its pages promptly, and when it does not, abandoned streams keep occupying memory that admission control needs, so capacity decays while the requests still running are unaffected. Every number here points the same way. Thermal throttling is the strongest distractor, but it would lower decode tokens per second and would show up in the temperature and clock logs, and both are reported stable.",
       "misconception": "That a client disconnecting is the end of the request, so a closed stream releases the memory the sequence was using.",
       "source": {
@@ -6815,6 +8229,12 @@
         "CPU offload, because moving layers to host memory removes interconnect traffic"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: 2.4 GB over 16 GB/s is about 150 ms per step for tensor parallelism, versus roughly 2.5 ms for pipeline's 40 MB, leaving a large budget for bubbles before pipeline loses.",
+        "Not this: sharding does halve per-token compute, but that saving is measured in milliseconds here and cannot repay a 150 ms collective transfer on this PCIe link.",
+        "Not this: the 150 ms tensor-parallel collective cost is far larger than the roughly 2.5 ms pipeline transfer, so bubbles do not cost more than the link transfer in this case.",
+        "Not this: CPU offload is not evaluated in this comparison, and nothing here establishes that removing interconnect traffic altogether is favorable versus either parallelism option shown."
+      ],
       "explanation": "Divide bytes by link bandwidth for each option: 2.4 GB over 16 GB/s is 0.15 s, that is about 150 ms of communication per token, while 40 MB over the same link is about 2.5 ms, so the bubbles have a very large budget to fit inside before pipeline parallelism loses. Tensor parallelism does shard the matrix work, which is why it is tempting, but that saving is measured in milliseconds here and cannot repay a 150 ms collective on a PCIe link; the same sharding over a much faster interconnect could flip the decision.",
       "misconception": "That tensor parallelism is the better form of parallelism in general, so the choice can be made from device count rather than from measured bytes per step and link bandwidth.",
       "source": {
@@ -6837,12 +8257,23 @@
         "Enable speculative decoding with a draft model before measuring anything further"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: doubling a compute peak that is idle by a factor of thirty buys nothing, since the kernel is already close to the lower bandwidth ceiling, not the compute ceiling.",
+        "Correct: reducing bytes moved per token and raising batch size lifts arithmetic intensity, the correct lever for a kernel already near its bandwidth roof of 3.0 TFLOP/s.",
+        "Not this: occupancy of 38 percent is real but secondary; a fully occupied card still cannot exceed the 3.0 TFLOP/s bandwidth ceiling at this arithmetic intensity.",
+        "Not this: speculative decoding is not evaluated by this trace, and the scenario calls for acting on the roofline evidence already measured rather than trying an unverified change."
+      ],
       "reasons": [
         "Achieved FLOP/s far below the compute peak proves the arithmetic units are the bottleneck limiting decode",
         "2.6 TFLOP/s already sits near the 3.0 TFLOP/s bandwidth roof set by intensity times sustained bandwidth",
         "Occupancy under 50 percent is by itself the decisive signal in any roofline analysis of a kernel"
       ],
       "reasonAnswer": 1,
+      "reasonNotes": [
+        "Not this: a large gap between achieved and peak FLOP/s is the expected result whenever the bandwidth roof, not the compute roof, is the lower ceiling; it does not prove a compute shortfall.",
+        "Correct: intensity times sustained bandwidth gives a 3.0 TFLOP/s ceiling, and the measured 2.6 TFLOP/s sits at about 87 percent of it, showing the kernel is already near the ceiling that applies.",
+        "Not this: occupancy is one useful signal but not decisive by itself, since a fully occupied card still cannot exceed the bandwidth-set ceiling at this arithmetic intensity."
+      ],
       "explanation": "Work out the lower ceiling before spending anything: intensity times sustained bandwidth is 2.5 x 1.2 TB/s = 3.0 TFLOP/s, and the measured 2.6 TFLOP/s is about 87 percent of it, with memory traffic likewise at 1.05 of 1.2 TB/s. The kernel is already close to the ceiling that applies, so doubling a compute peak that is idle by a factor of thirty would buy nothing; the levers that move a bandwidth-limited decode are fewer bytes per token and more arithmetic per byte moved. Occupancy of 38 percent is real but secondary, since a fully occupied card still cannot exceed 3.0 TFLOP/s at this intensity.",
       "misconception": "That a large gap between achieved and peak FLOP/s is proof of a compute shortfall, when it is the expected result whenever the bandwidth roof is the lower ceiling.",
       "source": {
@@ -6864,6 +8295,12 @@
         "Judge the three against a documented output tolerance and quality check"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: tiling attention preserves the result up to numerical details rather than bit for bit, so demanding bit-identical output would reject a legitimate optimization.",
+        "Not this: accepting the change on the throughput and memory numbers alone skips the documented tolerance and quality check the lesson requires after a kernel change.",
+        "Not this: hunting for seeds that reproduce the baseline replaces the measurement with a search for a flattering sample rather than judging the change against a stated tolerance.",
+        "Correct: the lesson's procedure calls for judging the three differing answers against a documented output tolerance and quality check, since exact bit-identity is not the expected preservation guarantee."
+      ],
       "explanation": "Tiling attention preserves the result up to numerical details rather than bit for bit, so a small difference is expected and the question is whether it stays inside a tolerance that was agreed in advance, alongside long-context quality, prefill and decode throughput, and peak memory. Demanding bit-identical output would reject a legitimate optimization, while accepting the change on the throughput number alone skips the check the lesson requires; hunting for seeds that reproduce the baseline replaces the measurement with a search for a flattering sample.",
       "misconception": "That any output difference after a kernel change is a defect, so the only safe response is to revert rather than to compare against a stated tolerance.",
       "hint": "Ask what the lesson says a tiled attention kernel preserves, and what it says to compare after every kernel change.",
@@ -6889,6 +8326,12 @@
         "The name of the git branch used during development work on this release"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: an immutable artifact directory ensures the recorded revision and digest always correspond to the bytes actually deployed, which is what makes reproduction or rollback possible.",
+        "Not this: recorded metadata fields alone do not guarantee reproducibility if the underlying files can still be changed or overwritten after the manifest was written.",
+        "Not this: a higher benchmark score compares release quality but says nothing about whether this specific deployment's bytes can be reproduced from its recorded identity.",
+        "Not this: a git branch name describes development history, not whether the deployed artifact directory's bytes match the manifest's recorded revision and digest."
+      ],
       "explanation": "The lesson pairs the manifest with an immutable artifact directory specifically so a deployment can be reproduced or rolled back; recorded fields alone do not guarantee this if the underlying files can still be changed or overwritten. A higher benchmark score and a git branch name say nothing about whether this specific deployment can be reproduced from its recorded identity.",
       "misconception": "A learner might think recording metadata fields is sufficient by itself, missing that the lesson also requires an immutable artifact directory so the recorded revision and digest always correspond to the bytes actually running.",
       "source": {
@@ -6910,6 +8353,12 @@
         "The OpenAI-compatible standard requires every server to support streaming"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: loopback binding affects reachability from the local machine, not a guarantee of identical latency between two different servers.",
+        "Correct: the lesson states that normalizing a request into a service's internal contract at the API boundary does not imply identical backend behavior across different servers.",
+        "Not this: matching JSON field names is a shape agreement, not evidence about which model weights the backend actually loaded.",
+        "Not this: the OpenAI-compatible standard does not mandate that every server support streaming, so this claim misstates what the standard requires."
+      ],
       "explanation": "The lesson explicitly notes that normalizing a client's request into the service's internal contract at the API boundary does not imply identical backend behavior; two OpenAI-compatible servers can differ completely in model, runtime, limits, and quality while accepting the same request shape. Loopback binding affects reachability, not a latency guarantee; matching field names says nothing about which weights are loaded; and the standard does not mandate streaming.",
       "misconception": "A learner might assume that matching an API's request/response shape makes two servers functionally interchangeable, missing that compatibility at the boundary says nothing about the pinned model, runtime, or limits behind it.",
       "source": {
@@ -6949,6 +8398,12 @@
         "The manifest's recorded SHA-256 digest would change between benchmark runs"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: skipping warmup has no bearing on the API's JSON schema; the response shape is unaffected by whether the server has warmed up.",
+        "Not this: a fixed seed policy's determinism is unrelated to warmup; skipping warmup does not change whether the same seed reproduces the same sampling.",
+        "Correct: without warmup, the first measured requests still carry one-time loading, cache-warming, or initialization costs, which bias the p50/p95 and decode-speed figures the baseline is meant to capture.",
+        "Not this: the manifest's recorded SHA-256 digest identifies the artifact's bytes and does not change based on whether a benchmark run included a warmup step."
+      ],
       "explanation": "Warmup exists so that measured p50/p95 and decode-speed figures reflect steady-state behavior rather than one-time loading, cache-warming, or initialization costs that occur only on the first few requests; skipping it biases exactly the numbers the baseline is meant to capture. It has no bearing on the API's JSON schema, on whether a fixed seed still yields deterministic sampling, or on a file's digest.",
       "misconception": "A learner might think warmup only affects convenience, missing that skipping it means the first measured requests still carry one-time initialization costs that bias steady-state latency and throughput figures.",
       "source": {
@@ -6970,6 +8425,12 @@
         "Stop sending new traffic to the failing release before taking any other action"
       ],
       "answer": 3,
+      "optionNotes": [
+        "Not this: deploying an unverified newer manifest skips the verification the rollback procedure requires and extends exposure to a potentially different failure.",
+        "Not this: leaving traffic open to gather more examples extends exposure to the failing release instead of bounding it, contrary to the rollback procedure's first step.",
+        "Not this: a bare process restart neither stops traffic nor replaces the failing artifact, so it does not address why the safety check failed in the first place.",
+        "Correct: the rollback procedure begins with stopping new traffic to the failing release before any verification, restart, or comparison step."
+      ],
       "explanation": "The lesson's rollback procedure begins with stopping new traffic, then selecting and verifying the prior manifest's digest, starting the pinned runtime, running smoke and critical evals, comparing metrics, and only then reopening traffic. Leaving traffic open to gather more data or deploying an unverified newer manifest both extend exposure to the failure, and a bare process restart neither stops traffic nor replaces the failing artifact, so it does not address why the safety check failed in the first place.",
       "misconception": "A learner might think the fastest path to recovery is to keep gathering data or deploy any available replacement, missing that the rollback procedure starts by stopping new traffic first, before any other step.",
       "source": {
@@ -7052,6 +8513,12 @@
         "request_id=req_900; latency_ms=1200; full bearer token value included in the record"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: keeping a prompt excerpt of the customer's message for follow-up logs identifiable customer content, which the lesson's redacted-metrics guidance warns against.",
+        "Correct: recording the model digest alongside identity, latency, and a citation pass/fail result is exactly the identity plus performance/verification data the lesson's redacted-metrics guidance calls for.",
+        "Not this: logging another tenant's retrieved document text in full leaks another tenant's private content through the logs, which the lesson warns against.",
+        "Not this: including the full bearer token value in the record leaks a secret through the logs, which the lesson explicitly warns against."
+      ],
       "explanation": "The lesson's redacted-metrics guidance is to record the model digest, not secrets, alongside identity and performance/verification data, which is exactly what this record does. The other three each fail the lesson's guidance in a different way: skipping the citation check while still returning the answer drops the schema/citation verification the lesson requires before trusting a response, and the remaining two embed something the lesson warns against logging directly, another tenant's private content or a full bearer token, either of which leaks sensitive data through logs rather than through the model's output.",
       "misconception": "A learner might think a structured log line with no obviously sensitive field is automatically safe, missing that skipping a required verification step, or leaking secrets or another tenant's content, both defeat the lesson's redacted-metrics and gating guidance.",
       "source": {
@@ -7074,12 +8541,22 @@
         "Add authorization scope, idempotency, and human review before execution for this side-effecting extension, beyond the read-only tool's existing checks"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: schema and parameter validation only confirms a call parses correctly; the lesson states a proposed tool call is never self-authorizing on that basis alone, so this is not sufficient for a side-effecting tool.",
+        "Not this: the lesson describes how to bound a future side-effecting extension rather than forbidding all side-effecting tools outright, so a permanent blanket rejection overshoots the guidance.",
+        "Correct: adding authorization scope, idempotency, and human review before execution matches the lesson's guidance for bounding a side-effecting extension beyond the read-only tool's existing checks."
+      ],
       "reasons": [
         "Because schema and parameter validation already establish authorization, so a call that parses correctly needs no further policy check",
         "Because the harness, not the model, decides authorization, and side effects still need idempotency and review",
         "Because a 50-dollar cap makes any side-effecting action inherently safe, regardless of any review"
       ],
       "reasonAnswer": 1,
+      "reasonNotes": [
+        "Not this: schema and parameter validation confirm a call parses correctly, but the lesson states this does not by itself establish authorization for a side-effecting action.",
+        "Correct: the lesson states the harness, not the model, decides authorization in code, and side-effecting extensions still need idempotency and review beyond the read-only tool's checks.",
+        "Not this: a 50-dollar cap limits exposure per call but does not by itself provide authorization, idempotency, or review, so it does not make the action inherently safe."
+      ],
       "explanation": "The lesson states that a model's proposed tool call is never self-authorizing, since the harness decides authorization in code rather than in a prompt, and it explicitly calls for idempotency alongside continued allowlists, tenant scope, and timeouts before any future side-effecting extension is enabled; issuing real refunds is exactly such an extension. Treating today's read-only schema validation as sufficient, or banning all side-effecting tools outright, both miss that the lesson describes how to bound a side-effecting extension rather than forbidding or trivially approving it, and the course's broader guidance on high-impact actions adds human review before execution when the impact warrants it, as a refund does. A 50-dollar cap limits exposure per call but does not by itself provide authorization, idempotency, or review.",
       "source": {
         "moduleId": "local-service-capstone",
@@ -7101,12 +8578,22 @@
         "Patch the index version live on the current release, since the prior manifest stays intact regardless"
       ],
       "answer": 1,
+      "optionNotes": [
+        "Not this: leaving the release running only adds logging while ignoring that the schema-validity rate already crossed its own predeclared 97 percent rollback trigger.",
+        "Correct: following the rollback procedure (stop traffic, verify and start the prior manifest, compare metrics) matches the lesson's response when the predeclared schema-validity trigger has been crossed and the prior manifest is intact.",
+        "Not this: live-patching the current release while traffic stays open extends exposure to the failure instead of bounding it, contrary to the rollback procedure."
+      ],
       "reasons": [
         "Because latency is the only signal the predeclared gate monitors, so a regression needs no action",
         "Because the schema-validity rate crossed the rollback trigger, and the prior manifest is verified intact",
         "Because three citation errors are too few to matter statistically, regardless of the predeclared threshold"
       ],
       "reasonAnswer": 1,
+      "reasonNotes": [
+        "Not this: the predeclared gate also monitors schema validity, not just latency, so a schema-validity regression is not exempt from triggering action.",
+        "Correct: the schema-validity rate of 94 percent is below the predeclared 97 percent trigger, and the prior manifest being confirmed intact is what makes rollback immediately executable.",
+        "Not this: the predeclared threshold, not a subjective judgment about statistical significance, is what determines whether the citation errors trigger rollback here."
+      ],
       "explanation": "The schema-validity rate of 94 percent is below the predeclared 97 percent rollback trigger, and the invalid citations are exactly the kind of schema/safety failure the lesson gates on. With the prior manifest and artifact directory confirmed intact, the correct response is the lesson's rollback procedure: stop new traffic, select and verify the prior manifest's digest, start its pinned runtime, run smoke and critical evals, compare metrics, then reopen traffic. Live-patching the failing release while traffic stays open extends exposure instead of bounding it, and steady latency does not offset a schema-validity regression that has already crossed its own predeclared trigger.",
       "source": {
         "moduleId": "local-service-capstone",
@@ -7127,6 +8614,12 @@
         "Redacted metrics and runbook, worth 20 points because its logs are reviewed most often after release"
       ],
       "answer": 0,
+      "optionNotes": [
+        "Correct: the rubric assigns 20 points, its highest weight, to the acceptance gates and failure-injection record because it requires showing recorded recovery for all five gates and seven injected failures, not merely describing them.",
+        "Not this: the requirements document is worth 10 points, and being written first does not by itself justify the rubric's highest weight.",
+        "Not this: tested rollback is worth 15 points, and being performed last in the runbook does not by itself justify the rubric's highest weight.",
+        "Not this: redacted metrics and runbook is worth 10 points, and being reviewed often after release does not by itself justify the rubric's highest weight."
+      ],
       "explanation": "The rubric assigns 20 points, its highest weight, to the acceptance gates and failure-injection record, because passing it requires all five gates plus every one of the seven injected failures to show a recorded symptom, alert, operator action, and recovery, not merely a description of what should happen. The requirements document, tested rollback, and redacted metrics and runbook are each worth fewer points (10, 15, and 10 respectively); being written first, performed last, or reviewed often does not by itself justify extra weight.",
       "misconception": "A learner might assume every major deliverable carries equal top weight, missing that the rubric specifically weights demonstrated failure recovery more heavily than describing a procedure.",
       "source": {
@@ -7166,6 +8659,12 @@
         "Because the rubric weights the tested-rollback deliverable more heavily than acceptance gates"
       ],
       "answer": 2,
+      "optionNotes": [
+        "Not this: the rubric's 80-point threshold does not require every deliverable to score above 15; the separate zero-deliverable rule is what blocks this submission.",
+        "Not this: 88 points is arithmetically above 80 and does not round down; the failure comes from the separate zero-deliverable rule, not the point total.",
+        "Correct: the rubric pairs the 80-point threshold with a rule that no deliverable may score zero, precisely so a strong total cannot mask a deliverable, like this unverified rollback, that was never actually demonstrated.",
+        "Not this: the rollback deliverable is worth 15 points, less than the 20-point acceptance-gates deliverable, so this option misstates the rubric's relative weighting."
+      ],
       "explanation": "The rubric pairs the 80-point threshold with a separate rule that no deliverable may score zero, precisely so a strong total cannot mask a deliverable that was never demonstrated at all; here the rollback log never verified the prior digest, so the rollback deliverable is unproven regardless of the other six scores. The 88-point total is arithmetically correct and above 80, the threshold does not require every deliverable above 15, and the rollback deliverable (15 points) is not weighted more heavily than the acceptance-gates deliverable (20 points).",
       "misconception": "A learner might think a high total score alone is sufficient to pass, missing that the zero-deliverable rule exists specifically to catch a deliverable that was never demonstrated, no matter how the other scores add up.",
       "source": {
