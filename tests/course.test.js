@@ -66,7 +66,9 @@ test('the published guided-study estimate matches all module durations', () => {
 
 test('every quiz question has a stable id, a valid answer shape, and an explanation', async () => {
   const { validateQuizBank } = await import(pathToFileURL(path.join(root, 'scripts', 'lib', 'quiz-invariants.mjs')).href);
-  const report = validateQuizBank(loadCourse(), { strict: true });
+  const { loadPersonaCatalog } = await import(pathToFileURL(path.join(root, 'scripts', 'lib', 'load-course.mjs')).href);
+  const personaQuizLevels = (loadPersonaCatalog(root).profiles || []).map((profile) => profile.quizLevels).filter(Array.isArray);
+  const report = validateQuizBank(loadCourse(), { strict: true, poolGrowth: true, personaQuizLevels });
   assert.deepEqual(report.errors, []);
 });
 
@@ -464,8 +466,14 @@ test('hardware practicals use three alternative lanes and one shared UI, harness
   assert.doesNotMatch(text, /--privileged(?:\s|&lt;)/i);
 });
 
-test('the static knowledge-check count matches the loaded course', () => {
-  const total = loadCourse().modules.reduce((sum, module) => sum + module.quiz.length, 0);
+test('the static knowledge-check count matches the number of questions one attempt presents', () => {
+  const course = loadCourse();
+  // The static count on the course overview advertises how many questions a learner will actually
+  // see (module.quizPresented, via course.quizPresentedCount), not the size of the underlying
+  // question pool a randomized draw picks from — those two can diverge once a module's pool grows
+  // past its presented count (see docs/QUIZ-POOL.md).
+  assert.equal(typeof course.quizPresentedCount, 'function', 'course-data-quiz-bank.js must expose quizPresentedCount');
+  const total = course.modules.reduce((sum, module) => sum + course.quizPresentedCount(module), 0);
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.match(html, new RegExp(`id="quizCount">${total}<`), `index.html must advertise ${total} knowledge checks`);
 });

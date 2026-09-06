@@ -218,9 +218,9 @@
       }
     },
     {
-      id: 'mac-mini-track', reviewedAt: '2026-08-30',
+      id: 'mac-mini-track', reviewedAt: '2026-09-06',
       title: 'Hardware lane C: a Mac mini with substantial unified memory',
-      body: '<p><strong>Unified memory</strong> is one physical memory pool addressable by the Apple-silicon central processing unit (CPU) and graphics processing unit (GPU). It avoids copying all data between separate system RAM and VRAM pools, but macOS, applications, model weights, key/value cache, and temporary buffers still compete for the same finite capacity. <strong>Metal</strong> is Apple’s graphics and compute programming interface; Ollama and llama.cpp use it to accelerate supported operations.</p><p>Apple’s current ' + officialLink('https://www.apple.com/mac-mini/specs/', 'Mac mini specifications') + ' include configurations with 24, 32, 48, or 64 GB of unified memory. The table in the lane chooser intentionally keeps large headroom. It is a planning heuristic across Apple-silicon generations, not a claim that every Mac mini has the same memory bandwidth or speed.</p>' +
+      body: '<p><strong>Unified memory</strong> is one physical memory pool addressable by the Apple-silicon central processing unit (CPU) and graphics processing unit (GPU). It avoids copying all data between separate system RAM and VRAM pools, but macOS, applications, model weights, key/value cache, and temporary buffers still compete for the same finite capacity. <strong>Metal</strong> is Apple’s graphics and compute programming interface; Ollama and llama.cpp use it to accelerate supported operations.</p><p>Apple’s current ' + officialLink('https://www.apple.com/mac-mini/specs/', 'Mac mini specifications') + ' include configurations with 16, 24, 32, 48, or 64 GB of unified memory (verified 2026-09-06; check the linked page, since Apple changes memory tiers across chip generations). The table in the lane chooser intentionally keeps large headroom. It is a planning heuristic across Apple-silicon generations, not a claim that every Mac mini has the same memory bandwidth or speed.</p>' +
         codeBlock('Record the Mac and observe shared-memory pressure', [
           'uname -m',
           'system_profiler SPHardwareDataType SPDisplaysDataType',

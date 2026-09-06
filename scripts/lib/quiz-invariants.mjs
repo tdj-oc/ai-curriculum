@@ -18,6 +18,68 @@ function normalizeStem(text) {
   return String(text || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+// Word-set Jaccard similarity between two normalized stems: |intersection| / |union|. Used to flag
+// two questions that read as near-duplicates of each other rather than distinct assessments.
+function stemJaccard(left, right) {
+  const leftWords = new Set(normalizeStem(left).split(' ').filter(Boolean));
+  const rightWords = new Set(normalizeStem(right).split(' ').filter(Boolean));
+  if (!leftWords.size || !rightWords.size) return 0;
+  let intersection = 0;
+  for (const word of leftWords) if (rightWords.has(word)) intersection += 1;
+  const union = leftWords.size + rightWords.size - intersection;
+  return union ? intersection / union : 0;
+}
+
+// The number of questions one attempt presents for a module: module.quizPresented, clamped to the
+// pool size, falling back to the whole pool when unset or out of range. Mirrors
+// course.quizPresentedCount (course-data-quiz-bank.js) so a course object without it attached
+// (a hand-built fixture in a test) still behaves the same way.
+function presentedCountOf(course, module) {
+  if (course && typeof course.quizPresentedCount === 'function') return course.quizPresentedCount(module);
+  const poolLength = Array.isArray(module.quiz) ? module.quiz.length : 0;
+  const raw = Number(module.quizPresented);
+  return Number.isInteger(raw) && raw >= 1 && raw <= poolLength ? raw : poolLength;
+}
+
+// Attempts 1..count of course.quizDraw for one module and one lens (an allowed-levels array, or
+// null for the full pool), asserting the draw always covers every objective present in the
+// filtered pool, shows at least as many question types as that pool can offer (never more than the
+// pool actually contains — a thin pool is a content gap, not a draw-algorithm bug), and returns
+// exactly the composed draw count every time.
+function simulateModuleDraws(course, module, levels, attempts, errors, label) {
+  if (typeof course.quizDraw !== 'function') return;
+  const pool = Array.isArray(module.quiz) ? module.quiz : [];
+  if (!pool.length) return;
+  const levelList = Array.isArray(levels) && levels.length ? levels : null;
+  let filtered = levelList ? pool.filter((question) => levelList.includes(question.level || 'core')) : pool;
+  if (!filtered.length) filtered = pool;
+  const presented = presentedCountOf(course, module);
+  const expectedDrawCount = Math.min(filtered.length, Math.ceil((presented * filtered.length) / pool.length));
+  const objectivesInPool = new Set();
+  for (const question of filtered) if (question.source && Number.isInteger(question.source.objective)) objectivesInPool.add(question.source.objective);
+  const typesInPool = new Set(filtered.map((question) => questionType(question)));
+  const expectedTypes = Math.min(2, typesInPool.size);
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const draw = course.quizDraw(module, attempt, levelList);
+    if (draw.length !== expectedDrawCount) {
+      errors.push(`${module.id}: strict: ${label} attempt ${attempt} drew ${draw.length} questions, expected ${expectedDrawCount}`);
+    }
+    const objectivesInDraw = new Set();
+    const typesInDraw = new Set();
+    for (const question of draw) {
+      if (question.source && Number.isInteger(question.source.objective)) objectivesInDraw.add(question.source.objective);
+      typesInDraw.add(questionType(question));
+    }
+    for (const objective of objectivesInPool) {
+      if (!objectivesInDraw.has(objective)) errors.push(`${module.id}: strict: ${label} attempt ${attempt} omits objective ${objective}, which is present in the filtered pool`);
+    }
+    if (typesInDraw.size < expectedTypes) {
+      errors.push(`${module.id}: strict: ${label} attempt ${attempt} shows ${typesInDraw.size} question type(s); the filtered pool offers ${typesInPool.size}, so at least ${expectedTypes} should appear`);
+    }
+  }
+}
+
 // Lenient shape check for optionNotes/reasonNotes: an array aligned one-to-one with the items it
 // annotates, of strings, where the note for a correct item starts with "Correct:" and every other
 // note starts with "Not this:". `items` is the aligned array (question.options or question.reasons).
@@ -51,18 +113,30 @@ export function answerDistribution(course) {
   return { counts, total };
 }
 
-export function validateQuizBank(course, { strict = false } = {}) {
+export function validateQuizBank(course, { strict = false, poolGrowth = false, personaQuizLevels = [], simulateAttempts = 50 } = {}) {
   const errors = [];
   const warnings = [];
   const stats = { questions: 0, byType: {}, byLevel: {}, byBloom: {}, modules: {} };
   const stems = new Map();
   const idsAcrossModules = new Map();
+  // Deduplicated lens level-sets to simulate draws for, plus the unfiltered full pool (null).
+  const simulationLevelSets = [{ label: 'full pool', levels: null }];
+  const seenLevelSets = new Set();
+  for (const levels of personaQuizLevels) {
+    if (!Array.isArray(levels) || !levels.length) continue;
+    const key = JSON.stringify([...levels].sort());
+    if (seenLevelSets.has(key)) continue;
+    seenLevelSets.add(key);
+    simulationLevelSets.push({ label: `lens [${levels.join(',')}]`, levels });
+  }
 
   for (const module of course.modules) {
     const quiz = Array.isArray(module.quiz) ? module.quiz : [];
     const sectionIds = new Set((module.sections || []).map((section) => section.id));
     const objectiveCount = (module.objectives || []).length;
     const objectiveHits = new Set();
+    const objectiveCounts = new Map();
+    const stemsByObjective = new Map();
     const ids = new Set();
     const moduleStats = { count: quiz.length, types: new Set(), levels: {}, blooms: {} };
     const fail = (question, message) => errors.push(`${module.id}/${question && question.id ? question.id : '?'}: ${message}`);
@@ -99,7 +173,20 @@ export function validateQuizBank(course, { strict = false } = {}) {
           if (!sectionIds.has(question.source.sectionId)) fail(question, `source.sectionId ${question.source.sectionId} does not exist`);
           if (question.source.objective !== undefined) {
             if (!Number.isInteger(question.source.objective) || question.source.objective < 0 || question.source.objective >= objectiveCount) fail(question, 'source.objective is out of range');
-            else objectiveHits.add(question.source.objective);
+            else {
+              objectiveHits.add(question.source.objective);
+              objectiveCounts.set(question.source.objective, (objectiveCounts.get(question.source.objective) || 0) + 1);
+              if (strict) {
+                const objectiveStems = stemsByObjective.get(question.source.objective) || [];
+                for (const previous of objectiveStems) {
+                  if (stemJaccard(previous.question, question.question) >= 0.6) {
+                    warnings.push(`${module.id}/${question.id}: strict: stem reads as a near-duplicate of ${previous.id} (same objective ${question.source.objective})`);
+                  }
+                }
+                objectiveStems.push({ id: question.id, question: question.question });
+                stemsByObjective.set(question.source.objective, objectiveStems);
+              }
+            }
           }
         }
       }
@@ -178,20 +265,48 @@ export function validateQuizBank(course, { strict = false } = {}) {
       }
     }
 
-    stats.modules[module.id] = { count: quiz.length, types: [...moduleStats.types], levels: moduleStats.levels, blooms: moduleStats.blooms };
+    const presented = presentedCountOf(course, module);
+    stats.presentedTotal = (stats.presentedTotal || 0) + presented;
+    stats.modules[module.id] = {
+      count: quiz.length,
+      pool: quiz.length,
+      presented,
+      types: [...moduleStats.types],
+      levels: moduleStats.levels,
+      blooms: moduleStats.blooms,
+      objectives: Object.fromEntries(objectiveCounts)
+    };
     if (quiz.length < 3) errors.push(`${module.id}: needs at least three questions`);
     if (strict) {
+      // The compact/heavy question-count band and the course-wide total (below) describe how many
+      // questions one attempt PRESENTS, not how large the underlying question pool is — a pool can
+      // grow past its presented count once quizDraw is drawing a subset of it (see docs/QUIZ-POOL.md).
       const heavy = isHeavyModule(module);
       const [min, max] = heavy ? [12, 16] : [8, 10];
-      if (quiz.length < min || quiz.length > max) errors.push(`${module.id}: strict: ${quiz.length} questions, expected ${min}-${max}`);
-      if ((moduleStats.levels.core || 0) < 3) errors.push(`${module.id}: strict: needs at least three core questions`);
-      if ((moduleStats.levels.stretch || 0) < 1) errors.push(`${module.id}: strict: needs at least one stretch question`);
-      if (moduleStats.types.size < 2) errors.push(`${module.id}: strict: needs at least two question types`);
+      if (presented < min || presented > max) errors.push(`${module.id}: strict: ${presented} presented questions, expected ${min}-${max}`);
+      if ((moduleStats.levels.core || 0) < 3) errors.push(`${module.id}: strict: needs at least three core questions in the pool`);
+      if ((moduleStats.levels.stretch || 0) < 1) errors.push(`${module.id}: strict: needs at least one stretch question in the pool`);
+      if (moduleStats.types.size < 2) errors.push(`${module.id}: strict: needs at least two question types in the pool`);
       for (let index = 0; index < objectiveCount; index += 1) {
         if (!objectiveHits.has(index)) errors.push(`${module.id}: strict: objective ${index} ("${module.objectives[index]}") is never assessed`);
       }
+      if (poolGrowth) {
+        const requiredPool = Math.ceil(1.5 * presented);
+        if (quiz.length < requiredPool) errors.push(`${module.id}: strict: pool has ${quiz.length} questions, expected at least ${requiredPool} (1.5x the ${presented} presented)`);
+        for (let index = 0; index < objectiveCount; index += 1) {
+          const count = objectiveCounts.get(index) || 0;
+          if (count < 2) errors.push(`${module.id}: strict: objective ${index} ("${module.objectives[index]}") has only ${count} pool question(s); needs at least 2 so a draw can vary`);
+        }
+      }
+      for (const { label, levels } of simulationLevelSets) {
+        simulateModuleDraws(course, module, levels, simulateAttempts, errors, label);
+      }
     }
   }
+
+  stats.simulation = strict
+    ? { attempts: simulateAttempts, levelSets: simulationLevelSets.map((entry) => entry.label), modules: course.modules.length }
+    : null;
 
   const distribution = answerDistribution(course);
   stats.answerDistribution = distribution;
@@ -200,7 +315,8 @@ export function validateQuizBank(course, { strict = false } = {}) {
       const share = (distribution.counts[index] || 0) / distribution.total;
       if (share < 0.15 || share > 0.35) errors.push(`strict: option index ${index} holds ${(share * 100).toFixed(1)}% of multiple-choice answers; expected 15-35%`);
     }
-    if (stats.questions < 250 || stats.questions > 400) errors.push(`strict: ${stats.questions} questions in total; expected 250-400`);
+    const presentedTotal = stats.presentedTotal || 0;
+    if (presentedTotal < 250 || presentedTotal > 400) errors.push(`strict: ${presentedTotal} presented questions in total; expected 250-400`);
   }
   return { errors, warnings, stats };
 }

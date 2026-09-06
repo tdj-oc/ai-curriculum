@@ -15,7 +15,7 @@
     pytorchTensors: {
       title: 'PyTorch tutorial: Tensors',
       kind: 'Official guide',
-      href: 'https://docs.pytorch.org/tutorials/beginner/basics/tensor_tutorial.html',
+      href: 'https://docs.pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html',
       why: 'Turns shapes, data types, devices, and tensor operations into small executable examples using a widely used framework.'
     },
     googleEmbeddings: {
@@ -141,7 +141,7 @@
     http: {
       title: 'RFC 9110: HTTP Semantics',
       kind: 'Internet standard',
-      href: 'https://www.rfc-editor.org/rfc/rfc9110',
+      href: 'https://www.rfc-editor.org/rfc/rfc9110.html',
       why: 'Defines the request, response, method, status, and caching semantics beneath an inference API instead of relying on one vendor’s examples.'
     },
     liteLlmProxy: {
@@ -169,10 +169,10 @@
       why: 'Explains current prompt, response, and metadata handling at the hosted routing layer so learners can review the real external data boundary.'
     },
     openAiReasoning: {
-      title: 'OpenAI model reasoning guidance',
+      title: 'OpenAI reasoning models guide',
       kind: 'Official guide',
-      href: 'https://developers.openai.com/api/docs/guides/latest-model',
-      why: 'Demonstrates that reasoning-effort values and defaults vary by model and should be selected through representative quality, latency, and cost evaluation.'
+      href: 'https://developers.openai.com/api/docs/guides/reasoning',
+      why: 'Explains reasoning tokens and the reasoning-effort parameter across OpenAI’s reasoning-capable model family, showing that effort values and defaults vary by model and should be selected through representative quality, latency, and cost evaluation.'
     },
     react: {
       title: 'ReAct: Synergizing Reasoning and Acting in Language Models',
@@ -328,7 +328,7 @@
   };
 
   /* phase5 resources agents:tool-call-format */
-  sources.openaiChatToolsReference = {"title":"OpenAI API reference: Chat Completions tools, tool_choice, and tool_calls","kind":"Official documentation","href":"https://developers.openai.com/api/docs/api-reference/chat/create","why":"Documents the exact Chat Completions wire shape this section teaches: the tools array (type function, nested function.name/description/parameters), the tool_choice values, the response's tool_calls array (id, type, function.name, function.arguments as a JSON string), and the follow-up role: \"tool\" / tool_call_id message."};
+  sources.openaiChatToolsReference = {"title":"OpenAI API reference: Chat Completions tools, tool_choice, and tool_calls","kind":"Official documentation","href":"https://developers.openai.com/api/reference/resources/chat","why":"Documents the exact Chat Completions wire shape this section teaches: the tools array (type function, nested function.name/description/parameters), the tool_choice values, the response's tool_calls array (id, type, function.name, function.arguments as a JSON string), and the follow-up role: \"tool\" / tool_call_id message."};
   sources.ollamaToolCalling = {"title":"Ollama API reference: tool calling (tools and tool_calls)","kind":"Official documentation","href":"https://github.com/ollama/ollama/blob/main/docs/api.md","why":"Documents Ollama's native /api/chat tools/tool_calls shape directly, which is the source for the lesson's caveat that native tool_calls[].function.arguments is a parsed object, not a JSON string, unlike the OpenAI-compatible endpoint."};
   resourceKeysByModule["agents"] = (resourceKeysByModule["agents"] || []).concat(["openaiChatToolsReference", "ollamaToolCalling"]);
 
@@ -368,7 +368,7 @@
   /* phase5 resources rag-ingestion-grounded-answer:vector-store-choice */
   sources.sqliteVecDocs = {"title":"sqlite-vec documentation","kind":"Official documentation","href":"https://alexgarcia.xyz/sqlite-vec/","why":"Shows the vec0 virtual table constructor, metadata columns, partition keys, and the KNN query form used in the lesson."};
   sources.pgvectorRepo = {"title":"pgvector repository and README","kind":"Official documentation","href":"https://github.com/pgvector/pgvector","why":"Documents the vector column type, the HNSW and IVFFlat index types, and the distance operators that decide ranking direction."};
-  sources.qdrantIndexing = {"title":"Qdrant indexing and filtered search","kind":"Official documentation","href":"https://qdrant.tech/documentation/concepts/indexing/","why":"Explains why payload indexes must exist before ingestion for filtered HNSW search to stay accurate."};
+  sources.qdrantIndexing = {"title":"Qdrant indexing and filtered search","kind":"Official documentation","href":"https://qdrant.tech/documentation/manage-data/indexing/","why":"Explains why payload indexes must exist before ingestion for filtered HNSW search to stay accurate."};
   resourceKeysByModule["rag-ingestion-grounded-answer"] = (resourceKeysByModule["rag-ingestion-grounded-answer"] || []).concat(["sqliteVecDocs", "pgvectorRepo", "qdrantIndexing"]);
 
   /* phase5 resources sampling:structured-output */

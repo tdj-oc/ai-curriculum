@@ -4,7 +4,14 @@ All notable changes to the AI Curriculum are recorded here. Dates are ISO 8601. 
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.2.0 - 2026-09-06
+
 ### Fixed
+- The MCP trust-topology diagram paired the model and audit-boundary trace steps with the wrong blocks. The long-context RoPE example no longer claims an unreachable 2i/d = 1; the quantization error example states its sign convention; the tensors equation defines the bias vector it uses; three illustrative speed and load-time figures are labelled as measurements with the configuration that produced them.
+- Resource links: the PyTorch tensors tutorial (was 404), RFC 9110, the OpenAI chat reference, the Qdrant indexing page, and the OpenAI reasoning guide now point at current pages.
+- LoRA lab: the transcript shows the six loss lines it promises and the TRL pin note explains why it stays on 0.29.1 while a newer major exists. The gateway lab states that the Docker bridge address is reachable by every container on that bridge. The downloadable LiteLLM config carries the same cache TTL as the lesson. The Mac mini lane lists the current 16 GB base tier. The SCORM packaging test now checks both manifest casings.
 - Module study-time estimates now scale with the added lessons and questions (nine modules; the guided-study total is 46h 5m).
 - A leftover empty selector in the view-hiding helper threw on every route in a real browser and left the page blank; removed, with a source guard in the interface tests. Code blocks in lessons and quiz scenarios now scroll inside their own container at 320 px.
 - Removed the dead inline quiz arrays from the module files; the bank file is the only source of questions. Corrected module-number cross-references left over from the module split.
@@ -16,6 +23,7 @@ All notable changes to the AI Curriculum are recorded here. Dates are ISO 8601. 
 - Gateway lab cleanup no longer prints secrets; the Compose lab reserves the GPU and documents the Apple-silicon limit; Linux learners get a least-privilege way to reach Ollama from the gateway container; port-collision and download-cache failure modes are shown.
 
 ### Added
+- Knowledge checks now draw from a question pool 1.5× the size of each attempt (460 pool questions, 303 presented): every attempt still covers every objective of the module, mixes question types and levels, and a new attempt draws a different set. The draw is deterministic per attempt, so reloading mid-attempt shows the same questions; options are never reordered. Learning lenses keep their smaller level-filtered sets. The strict validator now checks the pool ratio, at least two questions per objective, and simulates fifty attempts per module and lens; print views show the full pool with its size labelled.
 - Every choice-style question now explains why the correct option is right and why each wrong option is wrong (shown under the options after checking); the strict validator requires these notes and a two-sentence explanation.
 - A learner must pass a module's knowledge check (80% or better on any attempt; retries allowed) before the next module unlocks: the Next module control is disabled with a note, later modules are marked locked in the sidebar, and direct routes redirect to the pending check.
 - A Previous/Next row appears under each question once it is checked.

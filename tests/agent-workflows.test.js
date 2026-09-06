@@ -143,6 +143,9 @@ test('the SCORM packager lists every public file and writes a readable zip', asy
   const manifest = manifestFor(loadCourse(root), '2004');
   for (const name of publicFiles) assert.ok(manifest.includes(`href="${name}"`), `manifest must list ${name}`);
   assert.match(manifest, /adlcp:scormType="sco" href="index.html"/);
+  const manifest12 = manifestFor(loadCourse(root), '1.2');
+  for (const name of publicFiles) assert.ok(manifest12.includes(`href="${name}"`), `1.2 manifest must list ${name}`);
+  assert.match(manifest12, /adlcp:scormtype="sco" href="index.html"/);
   const zip = zipStore([{ name: 'a.txt', data: Buffer.from('hello') }]);
   assert.equal(zip.readUInt32LE(0), 0x04034b50);
   assert.equal(zip.readUInt32LE(14), crc32(Buffer.from('hello')));

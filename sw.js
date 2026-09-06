@@ -1,6 +1,6 @@
 /* Offline cache for the AI Curriculum. Every file the course needs is listed here and cached on install;
    nothing else is ever fetched by the service worker. Bump CACHE_NAME whenever any listed file changes. */
-var CACHE_NAME = 'ai-curriculum-v3';
+var CACHE_NAME = 'ai-curriculum-v4';
 var PRECACHE = [
   './',
   'index.html',

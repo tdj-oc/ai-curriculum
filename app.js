@@ -210,6 +210,14 @@
     module.quiz.forEach(function (question, index) { if (!found && quizQuestionId(question, index) === String(questionId)) found = question; });
     return found;
   }
+  // The number of questions a learner sees in one attempt. course.quizPresentedCount (defined by
+  // course-data-quiz-bank.js) reads module.quizPresented, clamped to the module's question pool; a
+  // fixture module without a loaded quiz bank (as in tests) falls back to the whole pool, matching
+  // behaviour from before the pool could be larger than what any attempt presents.
+  function presentedCountFor(module) {
+    if (course.quizPresentedCount) return course.quizPresentedCount(module);
+    return module && Array.isArray(module.quiz) ? module.quiz.length : 0;
+  }
   function isIntegerArray(value) { return Array.isArray(value) && value.every(function (entry) { return Number.isInteger(entry); }); }
   function isPermutation(value, length) {
     if (!isIntegerArray(value) || value.length !== length) return false;
@@ -287,9 +295,11 @@
     var answered = Number(record.answered);
     var correct = Number(record.correct);
     var storedTotal = Number(record.total);
-    // A record's total is the number of questions presented in that attempt (lenses may show a subset);
-    // it is clamped to the module's current bank so an old record cannot claim more questions than exist.
-    var total = Number.isInteger(storedTotal) && storedTotal >= 1 && storedTotal <= module.quiz.length ? storedTotal : module.quiz.length;
+    // A record's total is the number of questions presented in that attempt (a lens, or the random
+    // draw itself, may show a subset of the module's question pool); it is clamped to the module's
+    // current presented count so an old record cannot claim more questions than an attempt ever shows.
+    var presentedTotal = presentedCountFor(module);
+    var total = Number.isInteger(storedTotal) && storedTotal >= 1 && storedTotal <= presentedTotal ? storedTotal : presentedTotal;
     if (!Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(answered) || !Number.isInteger(correct)) return null;
     if (answered < 0 || answered > total || correct < 0 || correct > answered) return null;
     var updatedAt = typeof record.updatedAt === 'string' && Number.isFinite(Date.parse(record.updatedAt)) ? record.updatedAt : '';
@@ -505,7 +515,7 @@
   }
   function completedCount(moduleList) { return (moduleList || modules).filter(function (module) { return Boolean(state.done[module.id]); }).length; }
   function stepWeight(module, step) {
-    if (step.type === 'quiz') return Math.max(8, 1.5 * (module.quiz || []).length);
+    if (step.type === 'quiz') return Math.max(8, 1.5 * presentedCountFor(module));
     var section = step.section || {};
     var words = String(section.body || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
     var codeBlocks = (String(section.body || '').match(/<pre/g) || []).length;
@@ -742,7 +752,7 @@
     var visible = activeModules();
     $('#moduleGrid').innerHTML = visible.map(moduleCard).join('');
     $('#moduleCount').textContent = visible.length;
-    $('#quizCount').textContent = visible.reduce(function (sum, module) { return sum + quizQuestionsFor(module, profile).length; }, 0);
+    $('#quizCount').textContent = visible.reduce(function (sum, module) { return sum + presentedQuizQuestions(module).length; }, 0);
     $('#courseTime').textContent = formatCourseDuration(courseDurationMinutes(visible));
     $('#moduleCountLabel').textContent = profile && state.pathOnly ? 'recommended modules' : 'deep modules';
     $('#quizCountLabel').textContent = profile && state.pathOnly ? 'path knowledge checks' : (profile ? 'knowledge checks for this lens' : 'knowledge checks');
@@ -1234,7 +1244,18 @@
     var filtered = all.filter(function (question) { return profile.quizLevels.indexOf(quizQuestionLevel(question)) >= 0; });
     return filtered.length ? filtered : all;
   }
-  function presentedQuizQuestions(module) { return quizQuestionsFor(module, selectedProfile()); }
+  function presentedQuizQuestions(module) {
+    var profile = selectedProfile();
+    // course.quizDraw (defined by course-data-quiz-bank.js) draws a deterministic, attempt-specific
+    // subset from the module's question pool so every attempt need not show the same questions; a
+    // fixture module used without a loaded quiz bank (as in tests) falls back to the pre-draw
+    // behaviour of simply filtering the whole pool by the lens's allowed levels.
+    if (course.quizDraw) {
+      var levels = profile && Array.isArray(profile.quizLevels) && profile.quizLevels.length ? profile.quizLevels : null;
+      return course.quizDraw(module, quizAttemptNumber(module.id), levels);
+    }
+    return quizQuestionsFor(module, profile);
+  }
   function quizOptionMarkup(moduleId, qIndex, groupSuffix, optionIndex, option, inputType, note) {
     var noteMarkup = typeof note === 'string' && note ? '<small class="quiz-option-note">' + escapeHtml(note) + '</small>' : '';
     return '<label class="quiz-option"><input type="' + inputType + '" name="quiz-' + escapeHtml(moduleId) + '-' + qIndex + groupSuffix + '" value="' + optionIndex + '"><span class="quiz-option-text">' + escapeHtml(option) + '</span>' + noteMarkup + '</label>';
@@ -1460,10 +1481,16 @@
   }
   function renderQuiz(module) {
     var profile = selectedProfile();
-    var questions = quizQuestionsFor(module, profile);
-    var intro = questions.length < module.quiz.length && profile
-      ? '<p class="quiz-intro">' + questions.length + ' of ' + module.quiz.length + ' questions are shown for the ' + escapeHtml(profile.name) + ' lens. Choose “Full course” to see every question.</p>'
-      : '<p class="quiz-intro">' + questions.length + ' question' + (questions.length === 1 ? '' : 's') + '. Your first checked answer counts for this attempt.</p>';
+    var questions = presentedQuizQuestions(module);
+    var presentedTarget = presentedCountFor(module);
+    var poolSize = module && Array.isArray(module.quiz) ? module.quiz.length : 0;
+    // Once a module's question pool grows past its presented count, every attempt draws from more
+    // questions than it shows, so a fresh attempt (see "Start a new attempt" below) can present a
+    // different set even for a learner with no lens selected.
+    var randomDrawNote = poolSize > presentedTarget ? ' A new attempt may draw a different set of questions from this module’s question pool.' : '';
+    var intro = questions.length < presentedTarget && profile
+      ? '<p class="quiz-intro">' + questions.length + ' of ' + presentedTarget + ' questions are shown for the ' + escapeHtml(profile.name) + ' lens. Choose “Full course” to see every question.' + randomDrawNote + '</p>'
+      : '<p class="quiz-intro">' + questions.length + ' question' + (questions.length === 1 ? '' : 's') + '.' + randomDrawNote + ' Your first checked answer counts for this attempt.</p>';
     return '<section class="quiz" data-quiz-current="0" aria-labelledby="quiz-title"><p class="eyebrow">Knowledge check</p><h2 id="quiz-title">Test the mental model</h2>' + intro + renderQuizStepper(module, questions) +
       questions.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, { answerKey: Boolean(profile && profile.quizAnswerKey), hidden: qIndex !== 0, total: questions.length }); }).join('') +
       renderQuizResultPanel(module) + '</section>';
@@ -1837,7 +1864,7 @@
     var single = moduleList.length === 1;
     var body = moduleList.map(function (module) {
       var sections = module.sections.map(function (section, index) { return renderSection(section, index, single ? 'h2' : 'h3', false); }).join('');
-      var quiz = '<section class="quiz print-quiz"><h2>Knowledge check: ' + escapeHtml(module.title) + '</h2>' + module.quiz.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, { total: module.quiz.length }); }).join('') + '</section>';
+      var quiz = '<section class="quiz print-quiz"><h2>Knowledge check: ' + escapeHtml(module.title) + '</h2>' + (module.quiz.length > presentedCountFor(module) ? '<p class="quiz-intro">Full question pool: ' + module.quiz.length + ' questions. Each online attempt draws ' + presentedCountFor(module) + ' of them.</p>' : '') + module.quiz.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, { total: module.quiz.length }); }).join('') + '</section>';
       var key = '<section class="print-answer-key"><h2>Answer key: ' + escapeHtml(module.title) + '</h2><ol>' + module.quiz.map(function (question) { return '<li>' + answerKeyMarkup(question) + '</li>'; }).join('') + '</ol></section>';
       return '<article class="print-module">' + (single ? '' : '<h2 class="print-module-title">Module ' + module.number + ': ' + escapeHtml(module.title) + '</h2><p class="lede">' + escapeHtml(module.summary) + '</p>') + sections + quiz + key + renderTakeaways(module) + renderResources(module) + '</article>';
     }).join('');
@@ -2258,6 +2285,9 @@
     normalizeQuizRecord: normalizeQuizRecord,
     quizTypeNames: quizTypeNames,
     quizQuestionsFor: quizQuestionsFor,
+    presentedQuizQuestions: presentedQuizQuestions,
+    presentedCountFor: presentedCountFor,
+    quizAttemptNumber: quizAttemptNumber,
     renderQuizQuestion: renderQuizQuestion,
     renderQuiz: renderQuiz,
     quizAnswerKey: quizAnswerKey,

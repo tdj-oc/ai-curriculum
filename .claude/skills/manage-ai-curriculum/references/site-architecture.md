@@ -16,7 +16,7 @@ The document loads these files in order:
 8. course-data-math-notes.js enriches notation and equations.
 9. course-data-flow-examples.js attaches concrete traces to diagrams and validates them.
 10. course-data-resources.js attaches curated optional primary and official sources to each module.
-11. course-data-quiz-bank.js is the sole source of each module's knowledge-check questions; module definitions in every earlier file carry only an empty `quiz: []` placeholder until this file assigns `module.quiz` from the bank.
+11. course-data-quiz-bank.js is the sole source of each module's knowledge-check questions; module definitions in every earlier file carry only an empty `quiz: []` placeholder until this file assigns `module.quiz` from the bank. It also sets `module.quizPresented` (how many questions one attempt shows) and defines `course.quizDraw`, the deterministic per-attempt draw from the larger pool that app.js and the validator share; see `docs/QUIZ-POOL.md`.
 12. app.js renders and operates the interface.
 
 Tests and scripts that load the course must use the same order in a VM sandbox with a window object.

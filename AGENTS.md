@@ -46,6 +46,8 @@ The browser loads curriculum extensions in this exact order:
 
 The extension files mutate `window.LOCAL_AI_COURSE`. Preserve this order in `index.html`, tests, and any tool that loads the course. Every module begins with a `primer` section, contains at least one explicit practical example, has three or more useful quiz questions, and ends with plain-language takeaways.
 
+`course-data-quiz-bank.js` holds each module's question pool and its `quizPresented` count. Every attempt draws a deterministic, objective-covering subset of the pool (the pool must be at least 1.5× the presented count with two or more questions per objective); options are never reordered. `docs/QUIZ-POOL.md` is the contract that the bank, `app.js`, the strict validator, and the tests implement.
+
 `course-data-flow-examples.js` enforces one complete data trace per diagram. When adding or removing a diagram, update the trace and its explicit diagram-count invariant together.
 
 `course-data-resources.js` maps each module to optional primary or canonical external sources without making runtime requests. Prefer original research, standards, government guidance, official project docs, and established educational references. Every link needs a plain explanation of what it adds, HTTPS, no affiliate/tracking parameters, and an external-site privacy warning.

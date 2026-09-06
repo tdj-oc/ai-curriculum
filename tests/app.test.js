@@ -312,6 +312,37 @@ test('stored quiz history rejects impossible or unknown result shapes', () => {
   assert.equal(normalize({ attempt: 1, answered: 1, correct: 2 }, module), null);
 });
 
+test('a stored record clamps to the presented count, not the (possibly larger) question pool', () => {
+  // Once a module's pool grows past its presented count (see docs/QUIZ-POOL.md), an old record must
+  // still be clamped to what one attempt actually shows, never to the whole pool.
+  const fullSandbox = loadFullSandbox();
+  const internals = fullSandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const quiz = [];
+  for (let index = 0; index < 12; index += 1) quiz.push({ id: 'q' + index, options: ['A', 'B'], answer: 0 });
+  const module = { id: 'demo-pool-clamp', quizPresented: 8, quiz };
+  assert.equal(internals.presentedCountFor(module), 8);
+  assert.equal(internals.normalizeQuizRecord({ attempt: 1, answered: 8, correct: 8, total: 12 }, module).total, 8, 'a total claiming the whole 12-question pool clamps down to the 8 presented');
+  assert.equal(internals.normalizeQuizRecord({ attempt: 1, answered: 8, correct: 8, total: 8 }, module).total, 8, 'a total matching the presented count is preserved');
+  assert.equal(internals.normalizeQuizRecord({ attempt: 1, answered: 5, correct: 5, total: 5 }, module).total, 5, 'a smaller presented total (an earlier lens) is preserved');
+});
+
+test('the quiz intro names the presented count and, once the pool exceeds it, notes that a new attempt may draw differently', () => {
+  const fullSandbox = loadFullSandbox();
+  const internals = fullSandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const quiz = [];
+  for (let index = 0; index < 12; index += 1) quiz.push({ id: 'q' + index, question: 'Question number ' + index + '?', options: ['A', 'B', 'C'], answer: 0 });
+
+  const grownPool = { id: 'demo-intro-grown-pool', quizPresented: 8, quiz };
+  const grownMarkup = internals.renderQuiz(grownPool);
+  assert.match(grownMarkup, /8 questions\./, 'the intro reports how many questions this attempt presents, not the size of the pool');
+  assert.match(grownMarkup, /A new attempt may draw a different set of questions from this module.s question pool\./, 'once the pool exceeds the presented count, the intro says a new attempt can differ');
+
+  const samePool = { id: 'demo-intro-same-pool', quizPresented: 12, quiz };
+  const sameMarkup = internals.renderQuiz(samePool);
+  assert.match(sameMarkup, /12 questions\./);
+  assert.doesNotMatch(sameMarkup, /A new attempt may draw a different set/, 'when the pool equals the presented count there is nothing to note about future attempts');
+});
+
 test('stored quiz values are validated per question type and never accept text', () => {
   const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
   const valid = internals.isValidQuizValue;
