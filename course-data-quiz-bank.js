@@ -7622,6 +7622,203 @@
         "sectionId": "runtime-artifact",
         "objective": 1
       }
+    },
+    {
+      "id": "port-check-owner-recognition-before-stopping",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A learner starts a server and gets an error that the port is already in use. Per the lesson's rule for handling a busy port, what must be true before they consider stopping the process that owns it?",
+      "options": [
+        "They recognise and own that specific process; otherwise they move this lab to a different port instead",
+        "They only need to confirm some process is listening, since any listener may be safely stopped once it is found",
+        "They restart the machine so the operating system releases the port automatically",
+        "They contact the process's original developer for written permission before taking any action"
+      ],
+      "answer": 0,
+      "misconception": "A learner might assume any process blocking a port can be stopped once located, without checking whether they actually recognise and own it first.",
+      "explanation": "The lesson states the rule directly: stop only a process you own and recognise; if you do not recognise it, or it belongs to something else you need running, move this lab to a different port instead of stopping it. Restarting the machine or seeking developer permission are not the lesson's guidance, and treating any listener as safe to stop skips the recognition-and-ownership check entirely.",
+      "source": {
+        "moduleId": "local-setup",
+        "sectionId": "port-check",
+        "objective": 2
+      },
+      "optionNotes": [
+        "Correct: the lesson's rule is to stop only a process you own and recognise, moving the lab to a different port otherwise.",
+        "Not this: treating any listener as safe to stop skips the recognition-and-ownership check the lesson requires first.",
+        "Not this: the lesson never suggests restarting the machine as the way to resolve a busy port.",
+        "Not this: the lesson does not describe contacting a developer for permission; it describes checking ownership and recognition yourself."
+      ]
+    },
+    {
+      "id": "port-check-11436-sequential-probe-reason",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "analyze",
+      "question": "On a busy machine, node exercises/ports.mjs --write-env reported Ollama as busy on 11434 and suggested 11436, skipping straight past 11435, the number right after the canonical port. Per the lesson, why 11436 rather than 11435?",
+      "options": [
+        "The tool always reserves a one-number safety gap after any busy canonical port",
+        "Port 11435 is permanently reserved by the operating system for internal use and can never be assigned to any user program, unlike 11436",
+        "Port 11435 was also already busy on that machine, so the tool kept probing upward until it reached the first free port",
+        "The tool assigns a port at random whenever the canonical choice is already taken"
+      ],
+      "answer": 2,
+      "misconception": "A learner might assume the tool follows a fixed rule such as skipping one number or picking randomly, rather than actually probing each candidate port in order until one answers free.",
+      "explanation": "The lesson explains that the tool checks candidates one at a time from the canonical number and reports the first one that answers free; had 11435 been busy as well, the search would have kept going and reported 11436. No fixed offset, reserved-number rule, or random assignment is involved.",
+      "source": {
+        "moduleId": "local-setup",
+        "sectionId": "port-check",
+        "objective": 2
+      },
+      "optionNotes": [
+        "Not this: the lesson describes sequential probing, not a fixed safety gap after the canonical port.",
+        "Not this: the lesson never claims 11435 is reserved by the operating system; it would simply have been busy on that machine.",
+        "Correct: the tool kept probing upward past a busy 11435 until it reached the first free port, 11436.",
+        "Not this: the tool reports the first port that actually tests free; it does not assign a port at random."
+      ]
+    },
+    {
+      "id": "port-check-owner-lookup-command-choice",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A learner suspects a busy port is being held by a Docker container rather than a native process. Which command does the lesson show for identifying that specifically?",
+      "options": [
+        "ss -ltnp",
+        "Get-NetTCPConnection -LocalPort 11434 -State Listen",
+        "lsof -nP -iTCP:11434 -sTCP:LISTEN",
+        "docker ps --format '{{.Names}}\\t{{.Ports}}'"
+      ],
+      "answer": 3,
+      "misconception": "A learner might assume a general OS-level listener command such as ss or lsof always reveals a container's name, when the lesson offers a separate Docker-specific command for that case.",
+      "explanation": "The lesson lists docker ps --format '{{.Names}}\\t{{.Ports}}' as the command to run on any platform when the owner might be a container, alongside ss -ltnp for Linux, lsof for macOS, and Get-NetTCPConnection for Windows PowerShell, none of which are described as showing container names.",
+      "source": {
+        "moduleId": "local-setup",
+        "sectionId": "port-check",
+        "objective": 2
+      },
+      "optionNotes": [
+        "Not this: ss -ltnp is the Linux command the lesson shows, but it is not described as revealing a container's name.",
+        "Not this: this PowerShell command is the Windows equivalent the lesson shows; it does not name a container either.",
+        "Not this: lsof is the macOS command the lesson shows; it reports a process, not a container name.",
+        "Correct: the lesson names docker ps --format '{{.Names}}\\t{{.Ports}}' as the command to check when the owner might be a container."
+      ]
+    },
+    {
+      "id": "port-check-safe-defaults-multiselect",
+      "type": "multi-select",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "Select all statements that correctly describe how the lesson wants a busy port handled.",
+      "options": [
+        "A port is a numbered door on a network address that the operating system uses, together with the address, to route traffic to the correct running program",
+        "Only one process can listen on a given address-and-port pair at a time",
+        "The exercises/.env file the port tool writes can safely hold a secret such as an API key alongside the port numbers",
+        "Setting OLLAMA_HOST=0.0.0.0 is an acceptable way to resolve a busy-port error",
+        "docker compose --env-file exercises/.env changes only the host side of a port mapping; the container still listens on its own original internal port"
+      ],
+      "answer": [
+        0,
+        1,
+        4
+      ],
+      "optionNotes": [
+        "Correct: the lesson defines a port exactly this way, as the numbered door the OS uses with the address to route traffic.",
+        "Correct: the lesson states only one process can listen on a given address-and-port pair at a time, which is why a second program claiming the same door fails to start.",
+        "Not this: the lesson says the file holds ports only, never a secret, and is safe to regenerate at any time.",
+        "Not this: the lesson treats this as the wrong fix; it does not free the port and instead exposes the unauthenticated API to every network the machine can reach.",
+        "Correct: the lesson states only the host side of the mapping changes; the container keeps listening on its own original internal port."
+      ],
+      "explanation": "The lesson defines a port and a listener directly, states that only one process can hold a given address-and-port pair, and shows that --env-file only substitutes the host side of a Compose port mapping while the container keeps its own internal port. It also states the .env file holds ports only, never a secret, and treats widening the bind address as the wrong fix for a busy port, not an acceptable one.",
+      "source": {
+        "moduleId": "local-setup",
+        "sectionId": "port-check",
+        "objective": 2
+      }
+    },
+    {
+      "id": "port-check-load-and-verify-order",
+      "type": "ordering",
+      "level": "core",
+      "bloom": "apply",
+      "question": "Put these steps in the order the lesson describes for moving a busy lab to a free port and confirming it works.",
+      "options": [
+        "Load the values into the current shell with set -a; . exercises/.env; set +a, or pass --env-file directly to Compose",
+        "Run node exercises/ports.mjs --write-env to probe the six canonical ports and write exercises/.env",
+        "Call the service on its new port, for example with curl against the moved address, to confirm it answers",
+        "Read the tool's printed report to see which ports were busy and which free ports it suggests"
+      ],
+      "answer": [
+        1,
+        3,
+        0,
+        2
+      ],
+      "explanation": "The lesson's sequence is: run the port tool to probe the canonical ports and write exercises/.env, read its printed report of busy ports and suggested free ones, load those values into the shell or pass them to Compose, then call the service on its new port to confirm it answers. Loading values before the tool has even run, or calling the service before the values are loaded, would use the old canonical port instead of the moved one.",
+      "source": {
+        "moduleId": "local-setup",
+        "sectionId": "port-check",
+        "objective": 2
+      }
+    },
+    {
+      "id": "port-check-probe-count-numeric",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "The port tool probes candidate ports one at a time, starting at the busy canonical port, and stops at the first one that answers free. On one machine, the canonical port 11434 was busy and the very next port, 11435, was free. How many candidate ports did the tool probe in total before it stopped, including the one it stopped at?",
+      "answer": {
+        "value": 2,
+        "tolerance": 0,
+        "unit": "ports"
+      },
+      "explanation": "The tool starts at the canonical port, 11434, which is busy, counting as one probe; it then checks the next number, 11435, which answers free, counting as a second probe, and stops there because it found a free port. That is 2 probes total (11434 then 11435), matching the lesson's description that the tool checks candidates one at a time from the canonical port and does not skip ahead or guess.",
+      "source": {
+        "moduleId": "local-setup",
+        "sectionId": "port-check",
+        "objective": 2
+      }
+    },
+    {
+      "id": "port-check-widen-bind-scenario",
+      "type": "scenario",
+      "level": "stretch",
+      "bloom": "evaluate",
+      "question": "What is the safety mistake in this response to a busy port, per the lesson?",
+      "scenario": "Ollama refuses to start because port 11434 is already claimed by another process the learner does not recognize and does not need running. Instead of moving Ollama to a different port, the learner sets an environment variable intended to make the conflict disappear, then starts Ollama again.",
+      "scenarioCode": "OLLAMA_HOST=0.0.0.0 ollama serve",
+      "options": [
+        "Restarting Ollama a second time is itself the unsafe part of this response",
+        "Setting OLLAMA_HOST=0.0.0.0 does not free the busy port; it exposes the unauthenticated local API to every network the machine can reach",
+        "Port 11434 is hardcoded inside Ollama and must never be changed under any circumstances",
+        "The learner should have picked a random high port number instead of using any fixed value"
+      ],
+      "answer": 1,
+      "reasons": [
+        "Restarting a service after changing its configuration is unsafe regardless of which address it binds to",
+        "Port numbers below 1024 are the only ones that require special privileges to bind, which is unrelated to this case",
+        "Since this API has no login of its own, binding it to every network interface exposes it to anyone reachable on those networks, including a shared or public one",
+        "Choosing a random high port number would have avoided the address conflict without needing to check who owns the busy port"
+      ],
+      "reasonAnswer": 2,
+      "explanation": "The lesson's own contrast is exactly this: setting OLLAMA_HOST=0.0.0.0 to make a busy-port clash 'go away' does not free the port at all; it tells Ollama to accept connections from every network the machine is on, and this API requires no authentication of its own. The correct fix, shown in the same lesson, is a different loopback port, not a wider bind address.",
+      "source": {
+        "moduleId": "local-setup",
+        "sectionId": "port-check",
+        "objective": 2
+      },
+      "optionNotes": [
+        "Not this: restarting a service is not the safety issue the lesson is warning about here.",
+        "Correct: the lesson's own contrast is exactly this — widening the bind address does not resolve a clash, and this API requires no authentication, so widening it exposes the service broadly.",
+        "Not this: the lesson never claims a port is fixed and unchangeable; it shows how to move a lab to a different port instead.",
+        "Not this: picking a different port number is the lesson's actual fix, but this option frames it as a way to avoid checking ownership, not as the flaw in this scenario, which is the wide bind address."
+      ],
+      "reasonNotes": [
+        "Not this: restarting is unrelated to which network interfaces the port reaches.",
+        "Not this: privileged low ports are a different topic; port 11434 is not below 1024.",
+        "Correct: since the API accepts requests with no login, binding it to every interface is what actually exposes it once the machine is on a shared or public network.",
+        "Not this: a different port number does not by itself address whether the bind address is narrow or wide."
+      ]
     }
   ];
 
@@ -13076,7 +13273,7 @@
     'harnesses': 13,
     'context-memory': 15,
     'reasoning-custom': 13,
-    'local-setup': 8,
+    'local-setup': 12,
     'hardware-lanes': 12,
     'hosting-labs': 13,
     'first-local-program': 13,

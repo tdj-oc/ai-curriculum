@@ -4,7 +4,13 @@ All notable changes to the AI Curriculum are recorded here. Dates are ISO 8601. 
 
 ## Unreleased
 
+### Added
+- A new "Check ports before you start a lab" lesson in the local-setup module (right after the safety and version contract) defines listening and port ownership, lists this course's six canonical ports, shows owner lookups for Linux, macOS, Windows, and Docker, and walks through moving a busy Ollama port with the new port-discovery tool.
+- `exercises/ports.mjs`, a dependency-free helper that checks whether each lab's canonical port is free, reports a best-effort owner when it is busy, and writes `exercises/.env` with the next free port per service so a Compose file or shell can pick it up without editing any lesson command.
+
 ### Changed
+- The local-setup knowledge check now presents 12 questions from a pool of 19 (up from 8 of 12), reflecting the new port-check lesson: recognising a port's owner before stopping it, why the port tool moved llama.cpp to 8082, reading a Docker owner lookup, safe defaults for `exercises/.env` and Compose port overrides, and the busy-port arithmetic behind sequential probing.
+- The Ollama, llama.cpp, and Open WebUI hosting labs, the LiteLLM gateway lab, and the hardware lanes that run llama.cpp natively each gained one line showing the environment-variable override form (`LLAMA_PORT`, `OLLAMA_PORT`, `--env-file exercises/.env`) for a busy canonical port, alongside their existing fixed-port commands.
 - Forty-two short conceptual lessons across modules 3 to 28 now teach in full instead of asserting a formula and a number. Each rewritten lesson opens by naming what the previous lesson produced, keeps its original claims and worked numbers, explains why the design beats the obvious alternative, interprets its numbers, shows one concrete failure, and hands its result to the next lesson. Each module carries one running example through its lessons (the [3,4] toy vector in module 3, the ID-42 lookup in module 4, the 32-layer/8-KV-head cache in module 7, the 0.73 → 0.7 rounding in module 9, and one policy question-answering capstone in module 28). Checklist lessons such as the runtime selection checklist, the warm-up experiment, and the quantization validation are now one guided worked case each. No module duration changed; the guided-study total stays at 46h 5m.
 
 ### Fixed

@@ -21,5 +21,6 @@ test('pnpm enforces a fail-closed seven-day release-age cooldown', () => {
   assert.equal(packageJson.scripts.dev, 'python3 -m http.server 4173 --bind 127.0.0.1', 'the teaching server must default to loopback');
   assert.equal(fs.existsSync(path.join(root, 'pnpm-lock.yaml')), true, 'pnpm lockfile must be committed');
   assert.doesNotMatch(packageJson.scripts.check, /\bnpm\b/);
+  assert.match(packageJson.scripts.check, /check-syntax\.mjs/);
   assert.equal(fs.existsSync(path.join(root, '.npmrc')), false, 'legacy npm policy must be removed');
 });

@@ -1,0 +1,72 @@
+# Two-GPU llama.cpp overlay for exercises/compose.yaml (layer split across two
+# cards). Apply with:
+#   docker compose -f exercises/compose.yaml -f exercises/compose.llama-2gpu.yaml up -d
+# Ollama stays in the base file (idle, no VRAM) so you can compare both servers.
+# Pin the image to a reviewed tag or immutable digest before running this in
+# anything but a throwaway lab; the lesson that introduces this file records
+# the digest it validated against, and whether mixed GPU architectures worked
+# in one image.
+services:
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${LLAMA_PORT:-8080}:8080"
+    volumes:
+      - ${MODELS_DIR:-./models}:/models:ro
+    environment:
+      # On WSL2 this variable is what actually isolates the GPUs; the
+      # `device_ids` field on the deploy block below is ignored there.
+      # Put the faster/larger card first: it becomes CUDA0 and receives the
+      # first share of --tensor-split below. (--main-gpu only decides where
+      # intermediate results and the KV cache live in row split mode; in the
+      # layer split used here each card keeps the cache for its own layers.)
+      CUDA_VISIBLE_DEVICES: ${GPU_A:?set GPU_A to the first GPU UUID or index this lab may use},${GPU_B:?set GPU_B to the second GPU UUID or index this lab may use}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    # --tensor-split is proportional to free VRAM, not an even default: e.g.
+    # 7,4 for a 32 GB card paired with a 24 GB card. Measure with nvidia-smi
+    # before a real run. Optional KV cache quantization once you have a
+    # working split: add --cache-type-k q8_0 --cache-type-v q8_0 below.
+    command:
+      - -m
+      - /models/${MODEL_FILE:?set MODEL_FILE to the reviewed GGUF filename in MODELS_DIR}
+      - --n-gpu-layers
+      - all
+      - --ctx-size
+      - "8192"
+      - --parallel
+      - "1"
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --device
+      - CUDA0,CUDA1
+      - --split-mode
+      - layer
+      - --tensor-split
+      - ${TENSOR_SPLIT:-1,1}
+    healthcheck:
+      # /slots reports per-slot state on both devices once the model has
+      # finished loading across both cards, so it is a better readiness signal
+      # here than /health; the image ships curl.
+      test: ["CMD", "curl", "-f", "http://localhost:8080/slots"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 900s
+
+  open-webui:
+    environment:
+      OPENAI_API_BASE_URLS: http://llama:8080/v1
+      OPENAI_API_KEYS: not-a-secret-local-only
+      # Open WebUI copies connection settings into its data volume on first
+      # start and then ignores these variables; turning persistent config off
+      # makes the overlay's connection appear even on an existing volume.
+      ENABLE_PERSISTENT_CONFIG: "False"

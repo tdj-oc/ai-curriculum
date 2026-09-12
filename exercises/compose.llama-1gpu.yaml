@@ -1,0 +1,55 @@
+# One-GPU llama.cpp overlay for exercises/compose.yaml. Apply with:
+#   docker compose -f exercises/compose.yaml -f exercises/compose.llama-1gpu.yaml up -d
+# Ollama stays in the base file (idle, no VRAM) so you can compare both servers.
+# Pin the image to a reviewed tag or immutable digest before running this in
+# anything but a throwaway lab; the lesson that introduces this file records
+# the digest it validated against.
+services:
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${LLAMA_PORT:-8080}:8080"
+    volumes:
+      - ${MODELS_DIR:-./models}:/models:ro
+    environment:
+      # On WSL2 this variable is what actually isolates the GPU; the
+      # `device_ids` field on the deploy block below is ignored there.
+      CUDA_VISIBLE_DEVICES: ${GPU_A:?set GPU_A to the GPU UUID or index this lab may use}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command:
+      - -m
+      - /models/${MODEL_FILE:?set MODEL_FILE to the reviewed GGUF filename in MODELS_DIR}
+      - --n-gpu-layers
+      - all
+      - --ctx-size
+      - "8192"
+      - --parallel
+      - "1"
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+    healthcheck:
+      # The server-cuda image ships curl; this asks the server itself, not a
+      # separate process, so it fails closed if the binary is ever dropped.
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+
+  open-webui:
+    environment:
+      OPENAI_API_BASE_URLS: http://llama:8080/v1
+      OPENAI_API_KEYS: not-a-secret-local-only
+      # Open WebUI copies connection settings into its data volume on first
+      # start and then ignores these variables; turning persistent config off
+      # makes the overlay's connection appear even on an existing volume.
+      ENABLE_PERSISTENT_CONFIG: "False"

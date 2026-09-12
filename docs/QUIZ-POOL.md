@@ -40,7 +40,7 @@ Goal: each module's knowledge check draws a different subset per attempt from a 
 - Never include real credentials, private data, or unsafe commands.
 
 ## Presented and pool sizes (as of 2026-09-06)
-Compact modules present 8 (sampling 10) and hold a pool of 12 (sampling 15). Heavy modules present 12-15 and hold 18-23. Course-wide: 303 presented, 460 in the pool. Run `node scripts/validate-quiz-bank.mjs --strict` to print the current per-module pool, presented count, and per-objective counts.
+Compact modules present 8 (sampling 10) and hold a pool of 12 (sampling 15). Heavy modules present 12-15 and hold 18-23. Course-wide: 307 presented, 467 in the pool. Run `node scripts/validate-quiz-bank.mjs --strict` to print the current per-module pool, presented count, and per-objective counts.
 
 ## Growing a pool
 1. Author new questions for the module in the canonical schema; give every question a new id and fill the objectives with the fewest questions first.

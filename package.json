@@ -12,7 +12,7 @@
     "quiz:export": "node scripts/export-quiz-bank.mjs",
     "glossary": "node scripts/export-glossary.mjs",
     "scorm:build": "node scripts/build-scorm.mjs --out dist/scorm",
-    "check": "node --check persona-data.js && node --check course-data.js && node --check course-data-practical.js && node --check course-data-advanced.js && node --check course-data-hosting-labs.js && node --check course-data-hardware-practicals.js && node --check course-data-primers.js && node --check course-data-math-notes.js && node --check course-data-flow-examples.js && node --check course-data-resources.js && node --check course-data-quiz-bank.js && node --check app.js && node scripts/validate-quiz-bank.mjs --strict && pnpm test"
+    "check": "node scripts/check-syntax.mjs && node scripts/validate-quiz-bank.mjs --strict && pnpm test"
   },
   "engines": {
     "node": ">=22",

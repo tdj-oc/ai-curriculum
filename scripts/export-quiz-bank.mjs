@@ -177,6 +177,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try { options = parseArgs(process.argv.slice(2)); } catch (error) { console.error(error.message); console.error(usage()); process.exit(2); }
   if (options.help) { console.log(usage()); process.exit(0); }
   const root = findRepositoryRoot(path.dirname(fileURLToPath(import.meta.url)));
-  const output = exportQuizBank({ root, format: options.format, moduleId: options.module, levels: options.levels, personaId: options.persona, answerKey: options.answerKey || options.format !== 'markdown' });
+  let output;
+  try {
+    output = exportQuizBank({ root, format: options.format, moduleId: options.module, levels: options.levels, personaId: options.persona, answerKey: options.answerKey || options.format !== 'markdown' });
+  } catch (error) { console.error(error.message); process.exit(2); }
   if (options.out) { fs.writeFileSync(options.out, output); console.error(`Wrote ${options.out}`); } else process.stdout.write(output);
 }

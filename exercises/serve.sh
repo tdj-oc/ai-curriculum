@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Start llama-server for one reviewed GGUF with loopback-only binding.
-# Usage: MODEL=./models/<file>.gguf CTX=8192 NGL=all PORT=8080 ./serve.sh
+# Usage: set -a; . exercises/.env; set +a; MODEL=./models/<file>.gguf CTX=8192 NGL=all ./serve.sh
 # Dual-GPU lane: DEVICES=CUDA0,CUDA1 SPLIT="--split-mode layer --tensor-split 1,1" ./serve.sh
 set -euo pipefail
-MODEL="${MODEL:?set MODEL to the reviewed GGUF path}"
+[ -n "${MODEL:-}" ] || { echo "Set MODEL to the reviewed GGUF path." >&2; exit 2; }
 CTX="${CTX:-8192}"
 NGL="${NGL:-all}"
-PORT="${PORT:-8080}"
+PORT="${PORT:-${LLAMA_PORT:-8080}}"
 HOST="${HOST:-127.0.0.1}"
 DEVICES="${DEVICES:-}"
 SPLIT="${SPLIT:-}"

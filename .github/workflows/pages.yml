@@ -38,7 +38,7 @@ jobs:
           install -m 0644 index.html styles.css favicon.svg manifest.webmanifest sw.js app.js lms-adapters.js persona-data.js course-data*.js _site/
           install -m 0644 /dev/null _site/.nojekyll
           install -d _site/exercises/eval-skeleton
-          install -m 0644 exercises/GUIDE.md exercises/serve.sh exercises/compose.yaml exercises/litellm_config.yaml _site/exercises/
+          install -m 0644 exercises/GUIDE.md exercises/serve.sh exercises/compose.yaml exercises/compose.llama-1gpu.yaml exercises/compose.llama-2gpu.yaml exercises/litellm_config.yaml exercises/ports.mjs _site/exercises/
           install -m 0644 exercises/eval-skeleton/cases.json exercises/eval-skeleton/run-eval.mjs _site/exercises/eval-skeleton/
           test -f _site/index.html
           test -f _site/persona-data.js

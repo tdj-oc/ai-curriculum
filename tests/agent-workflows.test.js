@@ -115,7 +115,7 @@ test('publication workflow verifies and allowlists the complete static Pages sit
     'd6db90164ac5ed86f2b6aed7e0febac5b3c0c03e'
   ]) assert.ok(workflow.includes(sha), `Pages action must remain pinned to ${sha}`);
   assert.doesNotMatch(workflow, /uses:\s+[^\n]+@v\d+\s*$/m, 'action tags must not replace immutable SHAs');
-  for (const exercise of fs.readdirSync(path.join(root, 'exercises'), { recursive: true }).filter((entry) => fs.statSync(path.join(root, 'exercises', entry)).isFile())) {
+  for (const exercise of fs.readdirSync(path.join(root, 'exercises'), { recursive: true }).filter((entry) => !path.basename(entry).startsWith('.') && fs.statSync(path.join(root, 'exercises', entry)).isFile())) {
     assert.ok(workflow.includes(`exercises/${exercise}`), `Pages artifact must publish exercises/${exercise}`);
   }
   assert.match(workflow, /pnpm install --frozen-lockfile\s+pnpm check/);

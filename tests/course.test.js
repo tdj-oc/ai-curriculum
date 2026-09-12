@@ -408,7 +408,7 @@ test('hosting lessons are ordered, runnable after substitution, and explicit abo
   const firstRun = practicalModules(course);
   const ids = firstRun.sections.map((section) => section.id);
   const expectedOrder = [
-    'primer', 'prerequisites', 'hosting-safety-contract', 'runtime-installation-check', 'runtime-artifact',
+    'primer', 'prerequisites', 'hosting-safety-contract', 'port-check', 'runtime-installation-check', 'runtime-artifact',
     'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'on-device-and-second-family', 'conversation',
     'ollama-hosting-lab', 'llama-cpp-hosting-lab', 'open-webui-compose-lab',
     'vllm-other-hosting-paths', 'hardware-ui-harness-bridge', 'local-harness-capstone',

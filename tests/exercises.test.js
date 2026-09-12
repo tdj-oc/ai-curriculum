@@ -1,0 +1,263 @@
+const fs = require('node:fs');
+const os = require('node:os');
+const net = require('node:net');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const root = path.resolve(__dirname, '..');
+const modulePath = path.join(root, 'exercises', 'ports.mjs');
+
+function loadPorts() {
+  return import(pathToFileURL(modulePath).href);
+}
+
+function withTempDir(fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ports-test-'));
+  try {
+    return fn(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// Occupies a port on a given host until released; used to force "busy".
+function occupy(port, host) {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', reject);
+    server.listen({ port, host, exclusive: true }, () => resolve(server));
+  });
+}
+
+function release(server) {
+  return new Promise((resolve) => server.close(() => resolve()));
+}
+
+// Finds a free ephemeral port to build a deterministic, non-flaky fixture.
+function freeEphemeralPort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', reject);
+    server.listen({ port: 0, host: '127.0.0.1' }, () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+test('canonical port is preferred when the probe reports it free', async () => {
+  const { suggestPorts } = await loadPorts();
+  const alwaysFree = async () => true;
+  const { services, moved } = await suggestPorts(['dev'], { probe: alwaysFree, includeOwner: false });
+  assert.equal(services.length, 1);
+  assert.equal(services[0].suggested, services[0].canonical);
+  assert.equal(services[0].busy, false);
+  assert.deepEqual(moved, []);
+});
+
+test('service moves to the next free port when the canonical port is occupied (real bind)', async () => {
+  const { suggestPorts, probePort } = await loadPorts();
+  const occupiedPort = await freeEphemeralPort();
+  const server = await occupy(occupiedPort, '127.0.0.1');
+  try {
+    // Real net.createServer probing against the port we actually occupied,
+    // remapped onto the service's canonical port; every other candidate is
+    // treated as free so the result never depends on other host state.
+    const probe = async (candidatePort, host) => {
+      if (candidatePort === 8080) return probePort(occupiedPort, host);
+      return true;
+    };
+    const { services, moved } = await suggestPorts(['llama'], { range: 3, includeOwner: false, probe });
+    assert.equal(services[0].canonical, 8080);
+    assert.equal(services[0].busy, true, 'the occupied port must be reported busy');
+    assert.notEqual(services[0].suggested, 8080);
+    assert.ok(moved.includes('llama'));
+  } finally {
+    await release(server);
+  }
+});
+
+test('a wildcard-only (0.0.0.0) bind counts as busy', async () => {
+  const port = await freeEphemeralPort();
+  const server = await occupy(port, '0.0.0.0');
+  try {
+    const { probePort } = await loadPorts();
+    const freeOn127 = await probePort(port, '127.0.0.1');
+    assert.equal(freeOn127, false, 'binding 127.0.0.1 must fail while 0.0.0.0 holds the port');
+  } finally {
+    await release(server);
+  }
+});
+
+test('overlapping search windows never assign the same port to two services', async () => {
+  const { suggestPorts } = await loadPorts();
+  // llama (canonical 8080) and litellm (canonical 4000) get a wide enough
+  // range that their windows overlap; only ports 8080 and 8090 are ever free,
+  // forcing both services to compete for the same two slots.
+  const probe = async (port) => port === 8080 || port === 8090;
+  const { services } = await suggestPorts(['llama', 'litellm'], { range: 4200, probe, includeOwner: false });
+  const suggestions = services.map((service) => service.suggested).filter((value) => value !== null);
+  assert.equal(suggestions.length, 2);
+  assert.equal(new Set(suggestions).size, suggestions.length, 'no two services may share a suggested port');
+});
+
+test('a service with no free port anywhere in its range reports suggested: null', async () => {
+  const { suggestPorts } = await loadPorts();
+  const neverFree = async () => false;
+  const { services } = await suggestPorts(['dev'], { range: 5, probe: neverFree, includeOwner: false });
+  assert.equal(services[0].suggested, null);
+  assert.equal(services[0].busy, true);
+});
+
+test('--json emits the documented schema', async () => {
+  const { suggestPorts, buildEnv, OWNER_TOOLS } = await loadPorts();
+  const { services, moved } = await suggestPorts(['ollama', 'dev'], {
+    probe: async () => true,
+    includeOwner: false
+  });
+  const payload = {
+    checkedAt: new Date().toISOString(),
+    platform: process.platform,
+    hosts: ['127.0.0.1', '0.0.0.0'],
+    ownerTools: OWNER_TOOLS,
+    services,
+    moved,
+    env: buildEnv(services)
+  };
+  assert.match(payload.checkedAt, /^\d{4}-\d{2}-\d{2}T/);
+  assert.equal(payload.platform, process.platform);
+  assert.deepEqual(payload.hosts, ['127.0.0.1', '0.0.0.0']);
+  assert.ok(Array.isArray(payload.ownerTools));
+  for (const service of payload.services) {
+    for (const key of ['id', 'env', 'canonical', 'suggested', 'busy', 'owner', 'range']) {
+      assert.ok(key in service, `service is missing ${key}`);
+    }
+    assert.ok(Array.isArray(service.range));
+    assert.equal(service.range.length, 2);
+  }
+  assert.ok('OLLAMA_API_BASE' in payload.env);
+  assert.match(payload.env.OLLAMA_API_BASE, /^http:\/\/host\.docker\.internal:\d+$/);
+});
+
+test('--json produced by the CLI matches the schema and has no secret-looking values', () => {
+  const result = spawnSync(process.execPath, [modulePath, '--json', '--services', 'dev'], {
+    encoding: 'utf8',
+    timeout: 15000
+  });
+  assert.equal(result.status, 0);
+  const payload = JSON.parse(result.stdout);
+  assert.ok(payload.checkedAt);
+  assert.ok(Array.isArray(payload.services));
+  assert.equal(payload.services.length, 1);
+  assert.doesNotMatch(result.stdout, /KEY|TOKEN|PASSWORD|SECRET/i);
+});
+
+test('--write-env writes ports only, with no secret-looking lines', () => withTempDir(async (dir) => {
+  const target = path.join(dir, 'sample.env');
+  const result = spawnSync(
+    process.execPath,
+    [modulePath, '--services', 'ollama,dev', '--write-env', target, '--no-owner'],
+    { encoding: 'utf8', timeout: 15000 }
+  );
+  assert.ok(result.status === 0 || result.status === 1);
+  assert.ok(fs.existsSync(target));
+  const content = fs.readFileSync(target, 'utf8');
+  assert.match(content, /^OLLAMA_PORT=\d+$/m);
+  assert.match(content, /^DEV_PORT=\d+$/m);
+  assert.match(content, /^OLLAMA_API_BASE=http:\/\/host\.docker\.internal:\d+$/m);
+  for (const line of content.split('\n')) {
+    if (!line || line.startsWith('#')) continue;
+    assert.doesNotMatch(line, /KEY|TOKEN|PASSWORD|SECRET/i, `line looks secret-like: ${line}`);
+  }
+}));
+
+test('an unknown --services entry exits 2', () => {
+  const result = spawnSync(process.execPath, [modulePath, '--services', 'not-a-real-service'], {
+    encoding: 'utf8',
+    timeout: 15000
+  });
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /unknown service/);
+});
+
+test('an unknown flag exits 2', () => {
+  const result = spawnSync(process.execPath, [modulePath, '--not-a-flag'], { encoding: 'utf8', timeout: 15000 });
+  assert.equal(result.status, 2);
+});
+
+test('--help exits 0', () => {
+  const result = spawnSync(process.execPath, [modulePath, '--help'], { encoding: 'utf8', timeout: 15000 });
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /--services/);
+});
+
+test('parseArgs rejects an unknown service and a bad --range', async () => {
+  const { parseArgs } = await loadPorts();
+  assert.throws(() => parseArgs(['--services', 'nope']), /unknown service/);
+  assert.throws(() => parseArgs(['--range', '0']), /--range/);
+  assert.throws(() => parseArgs(['--range', 'abc']), /--range/);
+  const parsed = parseArgs(['--services', 'ollama,dev', '--json', '--range', '5']);
+  assert.deepEqual(parsed.services, ['ollama', 'dev']);
+  assert.equal(parsed.json, true);
+  assert.equal(parsed.range, 5);
+});
+
+test('parseDockerPs reads neutral fixture names and ignores unpublished ports', async () => {
+  const { parseDockerPs } = await loadPorts();
+  const fixture = [
+    'demo-ollama\t127.0.0.1:11434->11434/tcp',
+    'demo-webui\t127.0.0.1:3000->8080/tcp',
+    'demo-unpublished\t8000/tcp',
+    'demo-empty\t'
+  ].join('\n');
+  const owners = parseDockerPs(fixture);
+  assert.equal(owners.get(11434), 'demo-ollama');
+  assert.equal(owners.get(3000), 'demo-webui');
+  assert.equal(owners.has(8000), false);
+});
+
+test('parseSs reads a neutral ss -ltnp fixture with and without a process column', async () => {
+  const { parseSs } = await loadPorts();
+  const withProcess = 'LISTEN 0      4096        127.0.0.1:11434      0.0.0.0:*          users:(("demo-ollama",pid=4242,fd=7))';
+  const withoutProcess = 'LISTEN 0      4096        127.0.0.1:11434      0.0.0.0:*';
+  assert.equal(parseSs(withProcess, 11434), 'demo-ollama');
+  assert.equal(parseSs(withoutProcess, 11434), null);
+  assert.equal(parseSs(withProcess, 9999), null);
+});
+
+test('parseLsof reads a neutral lsof fixture', async () => {
+  const { parseLsof } = await loadPorts();
+  const fixture = [
+    'COMMAND   PID  USER   FD   TYPE DEVICE SIZE/OFF NODE NAME',
+    'demo-svc  4242 user   10u  IPv4 0x1234      0t0  TCP 127.0.0.1:11434 (LISTEN)'
+  ].join('\n');
+  assert.equal(parseLsof(fixture), 'demo-svc');
+  assert.equal(parseLsof(''), null);
+});
+
+test('parsePowerShell reads a neutral Get-NetTCPConnection-derived fixture', async () => {
+  const { parsePowerShell } = await loadPorts();
+  assert.equal(parsePowerShell('demo-svc\n'), 'demo-svc');
+  assert.equal(parsePowerShell('\n\n'), null);
+  assert.equal(parsePowerShell(''), null);
+});
+
+test('lookupOwner is never fatal when every tool fails or is missing', async () => {
+  const { lookupOwner } = await loadPorts();
+  const failingSpawn = () => ({ error: new Error('ENOENT'), stdout: undefined });
+  const result = lookupOwner(11434, { spawn: failingSpawn });
+  assert.equal(result, null);
+});
+
+test('lookupOwner returns the first tool that identifies an owner, in documented order', async () => {
+  const { lookupOwner } = await loadPorts();
+  const spawn = (command) => {
+    if (command === 'docker') return { status: 0, stdout: 'demo-ollama\t127.0.0.1:11434->11434/tcp\n' };
+    return { status: 1, stdout: '' };
+  };
+  const result = lookupOwner(11434, { spawn });
+  assert.deepEqual(result, { source: 'docker', name: 'demo-ollama' });
+});
