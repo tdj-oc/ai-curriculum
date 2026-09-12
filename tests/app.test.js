@@ -437,6 +437,88 @@ test('routes include printable module and course views and the glossary', () => 
   assert.equal(internals.parseSiteRoute('#/nothing'), null);
 });
 
+test('moduleCard caches its markup by module + lens + done, invalidating whenever either changes', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const module = { id: 'demo-card', number: 1, title: 'Demo module', summary: 'A demo module summary.', duration: '10 min', level: 'core', sections: [{ id: 'primer', title: 'Terms' }] };
+  const profileA = { id: 'lens-a', recommendedModules: ['demo-card'], moduleFocus: { 'demo-card': 'Focus for lens A' } };
+  const profileB = { id: 'lens-b', recommendedModules: [] };
+
+  const sizeBefore = Object.keys(internals.moduleCardCache).length;
+  const first = internals.moduleCard(module, null, false);
+  assert.equal(Object.keys(internals.moduleCardCache).length, sizeBefore + 1, 'a new (module, profile, done) combination adds one cache entry');
+
+  const second = internals.moduleCard(module, null, false);
+  assert.equal(second, first, 'an identical call returns the same markup');
+  assert.equal(Object.keys(internals.moduleCardCache).length, sizeBefore + 1, 'an identical call must hit the cache instead of adding a new entry');
+
+  const done = internals.moduleCard(module, null, true);
+  assert.notEqual(done, first, 'marking the module done must change the markup');
+  assert.match(done, /class="module-card complete"/);
+  assert.doesNotMatch(first, /complete/);
+
+  const withProfileA = internals.moduleCard(module, profileA, false);
+  const withProfileB = internals.moduleCard(module, profileB, false);
+  assert.notEqual(withProfileA, withProfileB, 'a different lens must change the markup (recommended vs reference badge)');
+  assert.match(withProfileA, /Recommended/);
+  assert.match(withProfileA, /Focus for lens A/);
+  assert.match(withProfileB, /Reference/);
+  assert.notEqual(withProfileA, first, 'selecting a lens must change the markup versus no lens');
+});
+
+test('glossaryEntries is memoized: repeated calls return the exact same array instead of rebuilding it', () => {
+  const fullSandbox = loadFullSandbox();
+  const internals = fullSandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const first = internals.glossaryEntries();
+  const second = internals.glossaryEntries();
+  assert.strictEqual(first, second, 'course data never changes at runtime, so the same cached array must come back');
+});
+
+test('quizDrawCount matches the length quizDraw actually returns for every module, lens, and attempt', () => {
+  const fullSandbox = loadFullSandbox();
+  const course = fullSandbox.window.LOCAL_AI_COURSE;
+  const catalog = fullSandbox.window.AI_CURRICULUM_PERSONAS;
+  const uniqueLevelSets = new Map();
+  uniqueLevelSets.set('null', null);
+  for (const profile of catalog.profiles) {
+    if (Array.isArray(profile.quizLevels) && profile.quizLevels.length) uniqueLevelSets.set(JSON.stringify(profile.quizLevels), profile.quizLevels);
+  }
+  const levelSets = Array.from(uniqueLevelSets.values());
+  assert.ok(levelSets.length > 1, 'the persona catalog must contribute at least one level-filtered lens to exercise this path');
+  for (const module of course.modules) {
+    for (const levels of levelSets) {
+      for (let attempt = 1; attempt <= 5; attempt += 1) {
+        const drawn = course.quizDraw(module, attempt, levels);
+        const count = course.quizDrawCount(module, levels);
+        assert.equal(count, drawn.length, `module ${module.id}, levels ${JSON.stringify(levels)}, attempt ${attempt}`);
+      }
+    }
+  }
+});
+
+test('renderNavigation only rebuilds the sidebar markup when its visible inputs actually change', () => {
+  const app = fs.readFileSync(path.resolve(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /var navigationSignature = null;/);
+  assert.match(app, /if \(signature !== navigationSignature\)/, 'the nav rebuild must be gated on a signature comparison, not run unconditionally');
+  assert.match(app, /'\|' \+ state\.current \+ '\|' \+ state\.step \+ '\|' \+ lockIndex \+ '\|' \+ \(pathOnly \? 1 : 0\)/, 'the signature must include the current step, not just the current module, since it feeds the active item\'s href');
+});
+
+test('renderPersonaControls skips redundant re-renders when the profile, path-only, and full-detail state is unchanged', () => {
+  const app = fs.readFileSync(path.resolve(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /var personaControlsSignature = null;/);
+  assert.match(app, /if \(signature === personaControlsSignature\) return;/);
+});
+
+test('a service worker update reloads the page once, but only announces itself while a quiz page might have unsaved answers', () => {
+  const app = fs.readFileSync(path.resolve(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /var hadController = Boolean\(navigator\.serviceWorker\.controller\)/);
+  assert.match(app, /addEventListener\('controllerchange'/);
+  assert.match(app, /if \(!hadController\) \{ hadController = true; return; \}/, 'the very first install must not be treated as an update');
+  assert.match(app, /if \(window\.__aiCurriculumReloadedForUpdate\) return;/, 'a reload must never loop');
+  assert.match(app, /if \(state\.step === 'quiz'\)/, 'a quiz page must not be silently reloaded out from under unsaved answers');
+  assert.match(app, /The course was updated; reload to get the latest lessons\./);
+  assert.match(app, /window\.__aiCurriculumReloadedForUpdate = true;/);
+});
+
 function loadFullSandbox() {
   const fullSandbox = { window: {} };
   for (const filename of [

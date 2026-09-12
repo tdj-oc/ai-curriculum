@@ -13302,6 +13302,19 @@
 
     return chosen.map(function (item) { return item.question; });
   }
+  // The number of questions quizDraw(module, attempt, levels) returns, for any attempt — the draw
+  // always chooses exactly this many questions (the level-floor and type-diversity fixups swap
+  // questions in and out without changing the count). Lets a caller that only needs the count (the
+  // course-overview knowledge-check total) skip running the whole draw once per module.
+  function quizDrawCount(module, levels) {
+    var pool = module && Array.isArray(module.quiz) ? module.quiz : [];
+    if (!pool.length) return 0;
+    var levelList = Array.isArray(levels) && levels.length ? levels : null;
+    var filtered = levelList ? pool.filter(function (question) { return levelList.indexOf(quizDrawQuestionLevel(question)) >= 0; }) : pool;
+    if (!filtered.length) filtered = pool;
+    var presented = quizPresentedCount(module);
+    return Math.max(0, Math.min(filtered.length, Math.ceil(presented * filtered.length / pool.length)));
+  }
 
   course.modules.forEach(function (module) {
     if (Array.isArray(bank[module.id]) && bank[module.id].length) {
@@ -13311,5 +13324,6 @@
   });
 
   course.quizDraw = quizDraw;
+  course.quizDrawCount = quizDrawCount;
   course.quizPresentedCount = quizPresentedCount;
 }());

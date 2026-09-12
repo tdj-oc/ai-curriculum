@@ -28,10 +28,11 @@
 
   function $(selector, root) { return (root || document).querySelector(selector); }
   function $$(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
+  var htmlEscapeMap = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  var htmlEscapeExpression = /[&<>"']/g;
+  function htmlEscapeReplacer(character) { return htmlEscapeMap[character]; }
   function escapeHtml(value) {
-    return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character];
-    });
+    return String(value == null ? '' : value).replace(htmlEscapeExpression, htmlEscapeReplacer);
   }
   function slug(value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''); }
   function profileById(id) {
@@ -572,17 +573,28 @@
     });
     return best;
   }
+  var readinessChecklistCache = {};
   function readinessChecklistMarkup(profile, idPrefix, glossary) {
+    // A profile's assumed-knowledge list and the glossary it is matched against are both static for
+    // the life of the page, so the same (profile, idPrefix) pair always produces the same markup.
+    var cacheKey = (profile ? profile.id : '') + '|' + idPrefix;
+    if (Object.prototype.hasOwnProperty.call(readinessChecklistCache, cacheKey)) return readinessChecklistCache[cacheKey];
     var items = (profile && profile.assumedKnowledge) || [];
-    if (!items.length) return '<p>No prior artificial-intelligence knowledge is assumed.</p>';
-    var rows = items.map(function (item, index) {
-      var pointer = primerPointerFor(item, glossary);
-      var module = pointer && pointer.modules && pointer.modules[0];
-      var checkboxId = 'ready-' + idPrefix + '-' + index;
-      var hint = module ? '<small class="readiness-primer-hint"><a href="#/module/' + encodeURIComponent(module.id) + '/lesson/primer">Taught in the ' + escapeHtml(module.title) + ' primer</a></small>' : '';
-      return '<li><label for="' + checkboxId + '"><input type="checkbox" id="' + checkboxId + '"><span>' + escapeHtml(item) + '</span></label>' + hint + '</li>';
-    }).join('');
-    return '<p><strong>Am I ready?</strong> Check off what you already know; these boxes are not saved, and anything else is explained in the lessons.</p><ul class="readiness-list">' + rows + '</ul>';
+    var markup;
+    if (!items.length) {
+      markup = '<p>No prior artificial-intelligence knowledge is assumed.</p>';
+    } else {
+      var rows = items.map(function (item, index) {
+        var pointer = primerPointerFor(item, glossary);
+        var module = pointer && pointer.modules && pointer.modules[0];
+        var checkboxId = 'ready-' + idPrefix + '-' + index;
+        var hint = module ? '<small class="readiness-primer-hint"><a href="#/module/' + encodeURIComponent(module.id) + '/lesson/primer">Taught in the ' + escapeHtml(module.title) + ' primer</a></small>' : '';
+        return '<li><label for="' + checkboxId + '"><input type="checkbox" id="' + checkboxId + '"><span>' + escapeHtml(item) + '</span></label>' + hint + '</li>';
+      }).join('');
+      markup = '<p><strong>Am I ready?</strong> Check off what you already know; these boxes are not saved, and anything else is explained in the lessons.</p><ul class="readiness-list">' + rows + '</ul>';
+    }
+    readinessChecklistCache[cacheKey] = markup;
+    return markup;
   }
   function personaPreviewCardMarkup(profile, glossary) {
     var recommended = modules.filter(function (module) { return (profile.recommendedModules || []).includes(module.id); });
@@ -620,8 +632,15 @@
     });
     return options;
   }
+  var personaControlsSignature = null;
   function renderPersonaControls() {
     var profile = selectedProfile();
+    // Everything this function writes is a pure function of (profile, pathOnly, fullDetail); when a
+    // caller (choosePersona, then navigateFromHash's renderOverview) invokes it twice in a row with
+    // no state change in between, the second call is a no-op instead of rebuilding the same markup.
+    var signature = (profile ? profile.id : '') + '|' + (state.pathOnly ? 1 : 0) + '|' + (state.fullDetail ? 1 : 0);
+    if (signature === personaControlsSignature) return;
+    personaControlsSignature = signature;
     var optionMarkup = personaOptionsMarkup();
     [$('#personaSelect'), $('#personaSelectSidebar')].forEach(function (select) {
       if (!select) return;
@@ -671,6 +690,7 @@
     navigateFromHash();
   }
 
+  var navigationSignature = null;
   function renderNavigation() {
     var nav = $('#courseNav');
     if (!nav) return;
@@ -680,20 +700,29 @@
       var visibleIds = new Set(visible.map(function (module) { return module.id; }).concat(currentModule.id));
       visible = modules.filter(function (module) { return visibleIds.has(module.id); });
     }
-    nav.setAttribute('aria-label', selectedProfile() && state.pathOnly ? 'Recommended path modules' : 'Modules');
+    var pathOnly = Boolean(selectedProfile() && state.pathOnly);
+    nav.setAttribute('aria-label', pathOnly ? 'Recommended path modules' : 'Modules');
     var lockIndex = firstUnpassedModuleIndex(visible, state.results, state.history);
-    nav.innerHTML = visible.map(function (module, index) {
-      var classes = ['nav-item'];
-      if (module.id === state.current) classes.push('active');
-      if (state.done[module.id]) classes.push('complete');
-      var locked = lockIndex >= 0 && index > lockIndex;
-      if (locked) classes.push('locked');
-      var route = module.id === state.current && state.step ? stepRoute(module, moduleSteps(module).find(function (step) { return step.key === state.step; }) || moduleSteps(module)[0]) : moduleStartRoute(module);
-      var lockGlyph = locked ? '<span class="nav-lock" role="img" aria-label="locked until the previous knowledge check is passed"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>' : '';
-      return '<a class="' + classes.join(' ') + '" href="' + route + '"' +
-        (module.id === state.current ? ' aria-current="page"' : '') + '><span class="nav-number">' +
-        String(module.number).padStart(2, '0') + '</span><span>' + escapeHtml(module.title) + '</span>' + lockGlyph + '</a>';
-    }).join('');
+    // The rendered markup is a pure function of the visible module list, each one's done flag, which
+    // module/step is current (state.step feeds the active item's href), the lock boundary, and the
+    // path-only label; skip the full innerHTML rebuild when none of those changed since the last render.
+    var signature = visible.map(function (module) { return module.id + ':' + (state.done[module.id] ? 1 : 0); }).join(',') +
+      '|' + state.current + '|' + state.step + '|' + lockIndex + '|' + (pathOnly ? 1 : 0);
+    if (signature !== navigationSignature) {
+      navigationSignature = signature;
+      nav.innerHTML = visible.map(function (module, index) {
+        var classes = ['nav-item'];
+        if (module.id === state.current) classes.push('active');
+        if (state.done[module.id]) classes.push('complete');
+        var locked = lockIndex >= 0 && index > lockIndex;
+        if (locked) classes.push('locked');
+        var route = module.id === state.current && state.step ? stepRoute(module, moduleSteps(module).find(function (step) { return step.key === state.step; }) || moduleSteps(module)[0]) : moduleStartRoute(module);
+        var lockGlyph = locked ? '<span class="nav-lock" role="img" aria-label="locked until the previous knowledge check is passed"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>' : '';
+        return '<a class="' + classes.join(' ') + '" href="' + route + '"' +
+          (module.id === state.current ? ' aria-current="page"' : '') + '><span class="nav-number">' +
+          String(module.number).padStart(2, '0') + '</span><span>' + escapeHtml(module.title) + '</span>' + lockGlyph + '</a>';
+      }).join('');
+    }
     updateProgress();
   }
 
@@ -724,15 +753,23 @@
       '<p class="history-clear-note">This clears module progress, current answers, quiz results, attempt history, and the resume position. Your theme and learning lens stay.</p>';
   }
 
-  function moduleCard(module) {
-    var profile = selectedProfile();
+  var moduleCardCache = {};
+  function moduleCard(module, profile, done) {
+    // A module card's markup depends only on the module, the active learning lens, and whether it is
+    // marked complete; caching by that triple avoids rebuilding all 28 cards on every overview render
+    // when none of those three inputs changed for a given card.
+    var cacheKey = module.id + '|' + (profile ? profile.id : '') + '|' + (done ? 1 : 0);
+    var cached = moduleCardCache[cacheKey];
+    if (cached !== undefined) return cached;
     var recommended = isRecommendedModule(module, profile);
     var focus = recommended ? moduleFocusFor(profile, module) : '';
     var badge = profile ? '<span class="persona-module-badge">' + (recommended ? 'Recommended' : 'Reference') + '</span>' : '';
-    return '<a class="module-card' + (state.done[module.id] ? ' complete' : '') + (profile ? (recommended ? ' persona-recommended' : ' persona-reference') : '') + '" href="' + moduleStartRoute(module) + '"><div>' +
+    var markup = '<a class="module-card' + (done ? ' complete' : '') + (profile ? (recommended ? ' persona-recommended' : ' persona-reference') : '') + '" href="' + moduleStartRoute(module) + '"><div>' +
       '<span class="card-number">MODULE ' + String(module.number).padStart(2, '0') + '</span><h3>' + escapeHtml(module.title) + '</h3><p>' +
       escapeHtml(focus || module.summary) + '</p>' + badge + '</div><div class="module-meta">' + escapeHtml(module.duration) + ' · ' + escapeHtml(module.level) +
       '</div><span class="card-arrow" aria-hidden="true">↗</span></a>';
+    moduleCardCache[cacheKey] = markup;
+    return markup;
   }
   function hideSiteInfoViews() {
     ['#privacyView', '#skillsView', '#glossaryView', '#cheatsheetView'].forEach(function (selector) {
@@ -750,9 +787,9 @@
     $('#moduleView').hidden = true;
     var profile = selectedProfile();
     var visible = activeModules();
-    $('#moduleGrid').innerHTML = visible.map(moduleCard).join('');
+    $('#moduleGrid').innerHTML = visible.map(function (module) { return moduleCard(module, profile, Boolean(state.done[module.id])); }).join('');
     $('#moduleCount').textContent = visible.length;
-    $('#quizCount').textContent = visible.reduce(function (sum, module) { return sum + presentedQuizQuestions(module).length; }, 0);
+    $('#quizCount').textContent = visible.reduce(function (sum, module) { return sum + presentedQuizCount(module); }, 0);
     $('#courseTime').textContent = formatCourseDuration(courseDurationMinutes(visible));
     $('#moduleCountLabel').textContent = profile && state.pathOnly ? 'recommended modules' : 'deep modules';
     $('#quizCountLabel').textContent = profile && state.pathOnly ? 'path knowledge checks' : (profile ? 'knowledge checks for this lens' : 'knowledge checks');
@@ -995,7 +1032,10 @@
   }
   function toggleDiagram(card) {
     card.dataset.autoplayed = 'true';
-    if (diagramObserver) diagramObserver.unobserve(card);
+    // A deliberate manual pause/play is never the scroll-driven pause below, so it always clears the
+    // scroll flag: scrolling this card away later re-pauses it if it is running, and scrolling it back
+    // will not auto-resume a pause the learner chose on purpose.
+    delete card.dataset.pausedOffscreen;
     var status = $('.diagram-status', card);
     if (status) status.setAttribute('aria-live', 'polite');
     if (card.dataset.flowState === 'running') pauseDiagram(card); else playDiagram(card);
@@ -1018,14 +1058,31 @@
       }
     });
     if (prefersReducedMotion() || typeof window.IntersectionObserver !== 'function') return;
+    // Keeps observing every card for as long as the lesson is on screen (never unobserves) so a
+    // playing diagram that scrolls out of view is paused instead of continuing its setTimeout chain
+    // and infinite CSS animations off-screen, and resumes automatically if the learner scrolls back
+    // to it before finishing or pausing it themselves.
     diagramObserver = new window.IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
-        if (!entry.isIntersecting || entry.target.dataset.autoplayed === 'true') return;
-        entry.target.dataset.autoplayed = 'true';
-        if (diagramObserver) diagramObserver.unobserve(entry.target);
-        var autoplayStatus = $('.diagram-status', entry.target);
-        if (autoplayStatus) autoplayStatus.setAttribute('aria-live', 'off');
-        playDiagram(entry.target);
+        var card = entry.target;
+        if (entry.isIntersecting) {
+          if (card.dataset.autoplayed !== 'true') {
+            card.dataset.autoplayed = 'true';
+            var autoplayStatus = $('.diagram-status', card);
+            if (autoplayStatus) autoplayStatus.setAttribute('aria-live', 'off');
+            playDiagram(card);
+            return;
+          }
+          if (card.dataset.pausedOffscreen === 'true' && card.dataset.flowState === 'paused') {
+            delete card.dataset.pausedOffscreen;
+            playDiagram(card);
+          }
+          return;
+        }
+        if (card.dataset.flowState === 'running') {
+          card.dataset.pausedOffscreen = 'true';
+          pauseDiagram(card);
+        }
       });
     }, { threshold: 0.15 });
     activeDiagramCards.forEach(function (card) { diagramObserver.observe(card); });
@@ -1255,6 +1312,17 @@
       return course.quizDraw(module, quizAttemptNumber(module.id), levels);
     }
     return quizQuestionsFor(module, profile);
+  }
+  // Same inputs and fallback as presentedQuizQuestions, but only the count a full draw would return
+  // (course.quizDrawCount mirrors quizDraw's count formula without building the drawn question list),
+  // so the course-overview knowledge-check total does not run the whole draw once per visible module.
+  function presentedQuizCount(module) {
+    var profile = selectedProfile();
+    if (course.quizDrawCount) {
+      var levels = profile && Array.isArray(profile.quizLevels) && profile.quizLevels.length ? profile.quizLevels : null;
+      return course.quizDrawCount(module, levels);
+    }
+    return quizQuestionsFor(module, profile).length;
   }
   function quizOptionMarkup(moduleId, qIndex, groupSuffix, optionIndex, option, inputType, note) {
     var noteMarkup = typeof note === 'string' && note ? '<small class="quiz-option-note">' + escapeHtml(note) + '</small>' : '';
@@ -1733,7 +1801,11 @@
     renderNavigation();
     resetRouteViewport(heading);
   }
+  var glossaryEntriesCache = null;
   function glossaryEntries() {
+    // Course data never changes at runtime, so the term table (and its locale-aware sort) is built
+    // once and reused; renderPersonaControls previously rebuilt this on every persona render.
+    if (glossaryEntriesCache) return glossaryEntriesCache;
     var seen = {};
     var entries = [];
     modules.forEach(function (module) {
@@ -1748,7 +1820,8 @@
         entries.push(entry);
       });
     });
-    return entries.sort(function (left, right) { return left.term.localeCompare(right.term, 'en', { sensitivity: 'base' }); });
+    glossaryEntriesCache = entries.sort(function (left, right) { return left.term.localeCompare(right.term, 'en', { sensitivity: 'base' }); });
+    return glossaryEntriesCache;
   }
   function renderGlossary(filter) {
     var content = $('#glossaryContent');
@@ -2262,7 +2335,29 @@
   function registerOfflineCache() {
     // Cache-first offline copy of the static course; only over HTTP(S), never for file:// where workers are unsupported.
     if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
-    try { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () { /* Offline support is optional. */ }); } catch (error) { /* Ignore registration failures. */ }
+    try {
+      // A controller already present when this page registers means an earlier visit's service
+      // worker is serving this load; a later controllerchange is then a real update taking over,
+      // not the very first install claiming an uncontrolled tab (which also fires controllerchange
+      // once, but there is nothing stale to warn about).
+      var hadController = Boolean(navigator.serviceWorker.controller);
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () { /* Offline support is optional. */ });
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) { hadController = true; return; }
+        if (window.__aiCurriculumReloadedForUpdate) return; // never reload more than once per tab
+        // A quiz page holds answers the learner has chosen but not yet checked (radio/checkbox
+        // state, a typed number, a reordered list) that a reload would silently discard, so an
+        // update arriving while state.step is the quiz step only announces itself instead of
+        // reloading; every other page has nothing unsaved to lose.
+        if (state.step === 'quiz') {
+          var status = $('#historyStatus');
+          if (status) status.textContent = 'The course was updated; reload to get the latest lessons.';
+          return;
+        }
+        window.__aiCurriculumReloadedForUpdate = true;
+        location.reload();
+      });
+    } catch (error) { /* Ignore registration failures. */ }
   }
   window.LOCAL_AI_COURSE_INTERNALS = {
     calculateLabMetrics: calculateLabMetrics,
@@ -2286,6 +2381,7 @@
     quizTypeNames: quizTypeNames,
     quizQuestionsFor: quizQuestionsFor,
     presentedQuizQuestions: presentedQuizQuestions,
+    presentedQuizCount: presentedQuizCount,
     presentedCountFor: presentedCountFor,
     quizAttemptNumber: quizAttemptNumber,
     renderQuizQuestion: renderQuizQuestion,
@@ -2308,7 +2404,9 @@
     securityCalloutItems: securityCalloutItems,
     securityCheatsheetMarkup: securityCheatsheetMarkup,
     modulePassed: modulePassed,
-    firstUnpassedModuleIndex: firstUnpassedModuleIndex
+    firstUnpassedModuleIndex: firstUnpassedModuleIndex,
+    moduleCard: moduleCard,
+    moduleCardCache: moduleCardCache
   };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

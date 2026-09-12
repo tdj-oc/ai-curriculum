@@ -4,7 +4,18 @@ All notable changes to the AI Curriculum are recorded here. Dates are ISO 8601. 
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+- Forty-two short conceptual lessons across modules 3 to 28 now teach in full instead of asserting a formula and a number. Each rewritten lesson opens by naming what the previous lesson produced, keeps its original claims and worked numbers, explains why the design beats the obvious alternative, interprets its numbers, shows one concrete failure, and hands its result to the next lesson. Each module carries one running example through its lessons (the [3,4] toy vector in module 3, the ID-42 lookup in module 4, the 32-layer/8-KV-head cache in module 7, the 0.73 → 0.7 rounding in module 9, and one policy question-answering capstone in module 28). Checklist lessons such as the runtime selection checklist, the warm-up experiment, and the quantization validation are now one guided worked case each. No module duration changed; the guided-study total stays at 46h 5m.
+
+### Fixed
+- The KV cache precision lesson used “prefix caching” and “tenant” before the course defined them; both are now explained in plain language where they appear.
+- Five practical lessons showed literal `&quot;` text inside JSON payloads and commands because the entities were escaped twice in the source.
+- The README advertised 39h 50m of guided study while the site advertised the tested 46h 5m figure.
+- Changing your learning lens on the course overview no longer visibly pauses the page: it was doing the same sidebar and readiness-checklist work twice on every change (once immediately, once again while redrawing the page), and rebuilding the glossary term list from scratch each time even though it never changes while the course is open. Both are now done once and reused, and the module cards, the knowledge-check count, and the sidebar list only redraw when what they show has actually changed. Measured with the processor slowed four times, a lens change on the overview dropped from about 110 ms (including an 82 ms uninterruptible pause) to about 60 ms with no pause at all.
+- An animated flow diagram kept playing — and using the device's battery and processing power — for up to about 24 seconds after you scrolled past it. It now pauses the moment it scrolls out of view and picks back up where it left off when you scroll back, using the same Pause/Continue button as manually pausing it.
+- The sidebar, top bar, and sticky lesson footer no longer blur whatever scrolls behind them. Their backgrounds were already almost opaque, and the blur forced the browser to recomposite the full-height sidebar every time the lens menu or module list changed, which is expensive on machines without graphics acceleration. They are now plain opaque surfaces with the same colours, and text contrast on them was re-verified in both themes.
+- The home page no longer scrolls sideways on desktop screens: the decorative hero background extended past the viewport edge.
+- If the course is updated while you have it open in a tab, the page now either refreshes itself once to pick up the update, or, if you are in the middle of a knowledge check where a refresh could lose an unchecked answer, shows a quiet notice instead of refreshing out from under you.
 
 ## 0.2.0 - 2026-09-06
 

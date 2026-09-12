@@ -1,6 +1,6 @@
 # AI Curriculum
 
-A dependency-free, 28-module interactive course with about 39 hours 50 minutes of guided study that explains local model inference from first principles through production operation. It serves newcomers, students, builders, operators, reviewers, and decision-makers with definitions, practical data, equations read in words, runnable workflows, and honest trade-offs—not just a list of tools.
+A dependency-free, 28-module interactive course with about 46 hours 5 minutes of guided study that explains local model inference from first principles through production operation. It serves newcomers, students, builders, operators, reviewers, and decision-makers with definitions, practical data, equations read in words, runnable workflows, and honest trade-offs—not just a list of tools.
 
 ## Run it
 

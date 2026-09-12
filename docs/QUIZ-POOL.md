@@ -7,6 +7,7 @@ Goal: each module's knowledge check draws a different subset per attempt from a 
 ## Data contract (course-data-quiz-bank.js)
 - Each module carries `module.quizPresented`, the number of questions one attempt shows (the counts fixed on 2026-09-06 when the pool was introduced). The bank file sets it when it assigns `module.quiz`.
 - The bank file also defines the pure, dependency-free, ES5 draw function and exposes it as `window.LOCAL_AI_COURSE.quizDraw` (so app.js and Node scripts share ONE implementation; `loadCourse()` already returns this object). No new script file may be added.
+- The bank also exposes `quizDrawCount(module, levels)`, which returns only the number of questions a draw would contain (the drawCount formula below) so the course overview can total the knowledge checks without running a draw per module. It must always equal `quizDraw(...).length`; a test in `tests/app.test.js` asserts that for every module, lens, and attempts 1-5.
 - Signature: `quizDraw(module, attempt, levels)` -> array of question objects (subset of module.quiz, in draw order).
   - `levels`: array of allowed levels from the learning lens (`profile.quizLevels`), or null/empty for all levels.
   - pool = module.quiz filtered by levels; if the filter empties the pool, use all levels (the same fallback app.js used before the pool existed).
