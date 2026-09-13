@@ -100,3 +100,33 @@ US institutions relying on this course toward Title IV-eligible distance educati
 - The formal module specification and recommended assessment weighting: `MODULE-DESCRIPTOR.md`.
 - The week-by-week schedule these touchpoints attach to: `SYLLABUS.md`.
 - The exact mechanics of the knowledge-check draw referenced throughout this guide: `docs/QUIZ-POOL.md`.
+
+## Importing the course into your platform
+
+The repository can emit four packages. `pnpm scorm:build` writes SCORM 1.2 and SCORM 2004 packages
+with one unit per module, so your gradebook records a score per module rather than one score for the
+whole course. `pnpm qti:export` writes the question bank as QTI 3.0, which is the format to import if
+you want your own platform to hold the questions, draw them per student, and mark them.
+`pnpm cartridge:export` writes a Common Cartridge of the course structure. `pnpm badge:export` writes
+an Open Badges achievement definition and an unsigned credential template.
+
+Read these limitations before you plan an import.
+
+- **They are verified as structurally correct, not as accepted.** The manifests and item files are
+  checked by tests for well formedness, required structure, and, for the question bank, the element
+  order the QTI schema requires. None of it has been validated against the official schema, because
+  that needs a validator we will not add as a dependency, and none of it has been through a real
+  import into a live platform. Import into a sandbox course first.
+- **The cartridge carries no assessment.** Common Cartridge expects a much older question format than
+  the bank is written in. Import the QTI package separately for the questions.
+- **The course is a single page, and its packages assume relative paths survive.** A platform that
+  serves an imported package as a live directory will work. A platform that rewrites every file into
+  its own separate address can break the links between the course files.
+- **Let the platform own sequencing.** Inside a package, each module unit reports only its own module,
+  so navigating onward in the course will not overwrite the unit you launched. The course's own rule
+  that a module unlocks at 80% still applies inside the page, and it can disagree with the order your
+  platform presents. If you need enforced prerequisites, set them in your platform. The SCORM 2004
+  sequencing rules are the proper long-term answer and are not implemented here.
+- **Offline caching does not work inside a platform frame.** The service worker that makes the public
+  site work offline will usually not register inside an embedded frame. The course still works; it
+  just will not be available offline there.

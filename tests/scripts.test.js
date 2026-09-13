@@ -490,3 +490,23 @@ test('validate-labs CLI does nothing without LAB_VALIDATE=1 and rejects unknown 
   const bogusLab = run(scriptPath, ['lab', 'bogus'], { env: { ...env, LAB_VALIDATE: '1' } });
   assert.equal(bogusLab.status, 2, bogusLab.stdout + bogusLab.stderr);
 });
+
+// Every export command in scripts/ must behave the same way at the command line, so a typo'd flag
+// fails loudly instead of silently producing default output. export-glossary once exited 0 here.
+test('every export CLI prints usage for --help and rejects an unknown flag', () => {
+  const scripts = [
+    'export-qti.mjs', 'export-common-cartridge.mjs', 'export-badge.mjs',
+    'export-quiz-bank.mjs', 'export-glossary.mjs'
+  ];
+  for (const name of scripts) {
+    const scriptPath = path.join(root, 'scripts', name);
+    // Assert rather than skip: a renamed or deleted script must fail this test, not silently
+    // shrink its coverage to nothing.
+    assert.ok(fs.existsSync(scriptPath), `${name} is missing; update this list if it was renamed`);
+    const help = run(scriptPath, ['--help']);
+    assert.equal(help.status, 0, `${name} --help should exit 0: ${help.stdout}${help.stderr}`);
+    assert.ok((help.stdout + help.stderr).trim().length > 0, `${name} --help should print usage`);
+    const bad = run(scriptPath, ['--definitely-not-a-flag']);
+    assert.equal(bad.status, 2, `${name} should exit 2 on an unknown flag, got ${bad.status}`);
+  }
+});

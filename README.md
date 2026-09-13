@@ -48,7 +48,7 @@ The project pins pnpm 11.22.0 through `packageManager`. `minimumReleaseAgeStrict
 - `lms-adapters.js` — opt-in SCORM and xAPI reporting, inert unless an LMS or self-hosted configuration enables it
 - `app.js` — persona-aware paths, one-lesson-per-route rendering, previous/next navigation, lesson-level search, exact-step progress, quizzes, diagrams, and calculators
 - `tests/` — dependency-free Node test suite
-- `scripts/` — dependency-free quiz-bank validator and exporters plus the shared course loader used by tests and skills
+- `scripts/` — dependency-free quiz-bank validator, the course, glossary, QTI 3.0, Common Cartridge, Open Badges and SCORM exporters, plus the shared course loader used by tests and skills
 - `AGENTS.md` and `CLAUDE.md` — shared project instructions for coding agents
 - `.claude/skills/` — reusable site-management, learner-audit, browser-validation, and custom-quiz workflows; `.agents/skills` points to the same directory in a normal checkout
 - `.github/workflows/pages.yml` — SHA-pinned, test-gated GitHub Pages packaging and deployment with a public-file allowlist
@@ -85,7 +85,7 @@ Use $create-ai-curriculum-quizzes to make a 12-question first-time-learner quiz 
 
 ## Offline use and optional LMS export
 
-Once opened over HTTP, the site registers a service worker that caches every course file, so lessons, quizzes, and progress keep working without a network connection; nothing outside the course is ever cached or requested. `#/print` renders the whole course, and `#/module/<id>/print` one module, as a printable handout with an answer key. `node scripts/build-scorm.mjs --out dist/scorm` packages the site as SCORM 1.2 and SCORM 2004 zips for a learning-management system. The optional `lms-adapters.js` reports aggregate module results only when an LMS exposes its SCORM API to the page, or when a self-hosted copy defines `window.LOCAL_AI_COURSE_CONFIG = { xapi: { endpoint, auth, actor } }`; the public site configures neither.
+Once opened over HTTP, the site registers a service worker that caches every course file, so lessons, quizzes, and progress keep working without a network connection; nothing outside the course is ever cached or requested. `#/print` renders the whole course, and `#/module/<id>/print` one module, as a printable handout with an answer key. `node scripts/build-scorm.mjs --out dist/scorm` packages the site as SCORM 1.2 and SCORM 2004 zips for a learning-management system, with one unit per module so a gradebook records a score per module. `pnpm qti:export` writes the question bank as QTI 3.0 for a platform to hold and mark itself, `pnpm cartridge:export` writes a Common Cartridge of the course structure, and `pnpm badge:export` writes an Open Badges achievement definition with an unsigned credential template. The optional `lms-adapters.js` reports module results and per-question interactions when an LMS exposes its SCORM API to the page, or when a self-hosted copy defines `window.LOCAL_AI_COURSE_CONFIG = { xapi: { endpoint, auth, actor } }`; it sends identifiers, types, responses and correctness, never question or option text, and the public site configures neither.
 
 ## Publishing
 

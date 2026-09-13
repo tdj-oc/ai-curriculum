@@ -45,6 +45,21 @@ export function renderGlossary(entries, format) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log('Usage: node scripts/export-glossary.mjs [--format markdown|json|csv] [--dedupe] [--out <file>]');
+    process.exit(0);
+  }
+  // Reject an unknown flag rather than silently ignoring it and printing the default output, which
+  // hides a typo. Every other export command in scripts/ exits 2 on a bad flag; this one matches now.
+  const takesValue = new Set(['--format', '--out']);
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (takesValue.has(arg)) { index += 1; continue; }
+    if (arg === '--dedupe') continue;
+    console.error(`Unknown argument: ${arg}`);
+    console.error('Usage: node scripts/export-glossary.mjs [--format markdown|json|csv] [--dedupe] [--out <file>]');
+    process.exit(2);
+  }
   const format = args.includes('--format') ? args[args.indexOf('--format') + 1] : 'markdown';
   const dedupe = args.includes('--dedupe');
   const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : '';

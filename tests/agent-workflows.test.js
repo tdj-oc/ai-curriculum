@@ -142,10 +142,18 @@ test('the SCORM packager lists every public file and writes a readable zip', asy
   const { loadCourse } = await import(pathToFileURL(path.join(root, 'scripts', 'lib', 'load-course.mjs')).href);
   const manifest = manifestFor(loadCourse(root), '2004');
   for (const name of publicFiles) assert.ok(manifest.includes(`href="${name}"`), `manifest must list ${name}`);
-  assert.match(manifest, /adlcp:scormType="sco" href="index.html"/);
+  // One SCO per module, each launching through its own generated launcher rather than index.html,
+  // so an LMS gradebook records a score per module instead of overwriting a single course-level one.
+  const course2004 = loadCourse(root);
+  const scos2004 = [...manifest.matchAll(/adlcp:scormType="sco" href="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(scos2004.length, course2004.modules.length, 'expected one SCO per module in the 2004 manifest');
+  assert.equal(new Set(scos2004).size, scos2004.length, 'every SCO needs a distinct launcher href');
+  assert.ok(!scos2004.includes('index.html'), 'a module SCO must not launch the shared entry point directly');
   const manifest12 = manifestFor(loadCourse(root), '1.2');
   for (const name of publicFiles) assert.ok(manifest12.includes(`href="${name}"`), `1.2 manifest must list ${name}`);
-  assert.match(manifest12, /adlcp:scormtype="sco" href="index.html"/);
+  const scos12 = [...manifest12.matchAll(/adlcp:scormtype="sco" href="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(scos12.length, course2004.modules.length, 'expected one SCO per module in the 1.2 manifest');
+  assert.equal(new Set(scos12).size, scos12.length, 'every SCO needs a distinct launcher href');
   const zip = zipStore([{ name: 'a.txt', data: Buffer.from('hello') }]);
   assert.equal(zip.readUInt32LE(0), 0x04034b50);
   assert.equal(zip.readUInt32LE(14), crc32(Buffer.from('hello')));

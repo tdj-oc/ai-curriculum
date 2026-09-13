@@ -214,6 +214,13 @@
     return quizLevels.filter(function (level) { return present[level]; });
   }
   function quizQuestionId(question, index) { return question && typeof question.id === 'string' && question.id ? question.id : String(index); }
+  // The learning-objective index a question maps to (question.source.objective, set by the quiz bank
+  // — see docs/QUIZ-POOL.md), or null when the question carries no such mapping (for example a fixture
+  // used only in tests). Used to carry objective coverage into per-question reporting events.
+  function quizQuestionObjective(question) {
+    var objective = question && question.source && question.source.objective;
+    return Number.isInteger(objective) && objective >= 0 ? objective : null;
+  }
   function quizAnswerKey(moduleId, questionId) { return moduleId + ':' + questionId; }
   function quizQuestionById(module, questionId) {
     if (!module || !Array.isArray(module.quiz)) return null;
@@ -360,6 +367,31 @@
       levels: typeof levels === 'string' ? levels : ''
     };
   }
+  // Per-question detail for one attempt: for each presented question, its stable id, module id,
+  // question type, whether it was answered, the learner's stored response value (never text — see
+  // isValidQuizValue: stored answers are only numbers, integer arrays, or small numeric objects, and
+  // an unanswered question reports response: null), whether it graded correct, and the objective index
+  // it maps to. This backs the 'quiz-interactions' learning event (emitted alongside the existing
+  // aggregate 'quiz-result' event by recordQuizResult) so an LMS or a Learning Record Store can report
+  // item-level results without ever seeing question or option text.
+  function quizInteractionsFor(module, answers, questions) {
+    var list = Array.isArray(questions) ? questions : (module && Array.isArray(module.quiz) ? module.quiz : []);
+    if (!module) return [];
+    return list.map(function (question, index) {
+      var id = quizQuestionId(question, index);
+      var chosen = answers && answers[quizAnswerKey(module.id, id)];
+      var grade = gradeQuizAnswer(question, chosen);
+      return {
+        id: id,
+        moduleId: module.id,
+        type: quizQuestionType(question),
+        answered: grade.answered,
+        response: grade.answered ? chosen : null,
+        correct: grade.correct,
+        objective: quizQuestionObjective(question)
+      };
+    });
+  }
   function pruneQuizAnswers(answers, moduleList) {
     var list = Array.isArray(moduleList) ? moduleList : modules;
     var output = {};
@@ -423,13 +455,19 @@
   function recordQuizResult(module) {
     var attempt = quizAttemptNumber(module.id);
     var levels = activeQuizLevels(module).join(',');
-    var record = quizRecordFor(module, state.answers, attempt, undefined, presentedQuizQuestions(module), levels);
+    var questions = presentedQuizQuestions(module);
+    var record = quizRecordFor(module, state.answers, attempt, undefined, questions, levels);
     state.attempts[module.id] = attempt;
     state.results[module.id] = record;
     var existingIndex = state.history.findIndex(function (entry) { return entry.moduleId === module.id && entry.attempt === attempt; });
     if (existingIndex >= 0) state.history[existingIndex] = record; else state.history.push(record);
     state.history = state.history.slice(-quizHistoryLimit);
     emitLearningEvent({ type: 'quiz-result', moduleId: module.id, moduleTitle: module.title, attempt: record.attempt, answered: record.answered, correct: record.correct, total: record.total, updatedAt: record.updatedAt, levels: record.levels });
+    // A richer, per-question event for LMS cmi.interactions / xAPI item-level reporting (see
+    // lms-adapters.js). Carries only stable ids, the graded response value, and the objective index —
+    // never question or option text — plus this attempt's levels so a consumer can tell a full-pool
+    // attempt from a lens-filtered one.
+    emitLearningEvent({ type: 'quiz-interactions', moduleId: module.id, moduleTitle: module.title, attempt: record.attempt, updatedAt: record.updatedAt, levels: record.levels, interactions: quizInteractionsFor(module, state.answers, questions) });
     return record;
   }
   function startNewQuizAttempt(module) {
@@ -465,11 +503,11 @@
   function moduleFullPass(module, results, history) {
     if (!module || !Array.isArray(module.quiz) || !module.quiz.length) return true;
     var fullPoolLevels = poolLevels(module).join(',');
-    var certifies = function (record) {
+    var hasFullPass = function (record) {
       return Boolean(record) && record.total > 0 && record.answered === record.total && (record.correct / record.total) >= 0.8 && record.levels === fullPoolLevels;
     };
-    if (certifies(results && results[module.id])) return true;
-    return (history || []).some(function (record) { return record && record.moduleId === module.id && certifies(record); });
+    if (hasFullPass(results && results[module.id])) return true;
+    return (history || []).some(function (record) { return record && record.moduleId === module.id && hasFullPass(record); });
   }
   function firstUnpassedModuleIndex(moduleList, results, history) {
     var list = Array.isArray(moduleList) ? moduleList : [];
@@ -2027,6 +2065,28 @@
     renderNavigation();
     resetRouteViewport($('#lessonTitle', content));
   }
+  // A block that scrolls sideways must be reachable from the keyboard, or a keyboard-only reader
+  // cannot see the end of a long command. Chromium focuses such a container on its own, but Firefox
+  // and WebKit do not, so the element needs an explicit tab stop. Only blocks that actually overflow
+  // get one, so short blocks do not add pointless stops to the tab order, and the flag is removed
+  // again when a resize makes a block fit. Named so a screen reader says what the stop is for.
+  function markScrollableBlocks(container) {
+    var scope = container || document;
+    if (!scope.querySelectorAll) return;
+    var blocks = scope.querySelectorAll('pre');
+    Array.prototype.forEach.call(blocks, function (block) {
+      var overflows = block.scrollWidth > block.clientWidth + 1;
+      if (overflows) {
+        block.setAttribute('tabindex', '0');
+        if (!block.getAttribute('aria-label')) block.setAttribute('aria-label', 'Scrollable code block');
+        block.setAttribute('role', 'group');
+      } else {
+        block.removeAttribute('tabindex');
+        block.removeAttribute('role');
+        if (block.getAttribute('aria-label') === 'Scrollable code block') block.removeAttribute('aria-label');
+      }
+    });
+  }
   function navigateFromHash() {
     var siteRoute = parseSiteRoute(location.hash);
     var route = parseCourseRoute(location.hash);
@@ -2053,6 +2113,7 @@
       }
     }
     closeSidebar();
+    markScrollableBlocks(document);
   }
   function replaceRoute(hash) {
     try { history.replaceState(null, '', location.pathname + location.search + hash); } catch (error) { /* Older browsers keep the original hash. */ }
@@ -2226,6 +2287,13 @@
 
   function bindEvents() {
     window.addEventListener('hashchange', navigateFromHash);
+    // A block that fits at one width can overflow at another, so the tab stops are recomputed when
+    // the viewport changes. Debounced, because resize fires continuously while a window is dragged.
+    var scrollableBlocksTimer = null;
+    window.addEventListener('resize', function () {
+      if (scrollableBlocksTimer) clearTimeout(scrollableBlocksTimer);
+      scrollableBlocksTimer = setTimeout(function () { markScrollableBlocks(document); }, 150);
+    });
     [$('#personaSelect'), $('#personaSelectSidebar')].forEach(function (select) {
       select.addEventListener('change', function () { choosePersona(this.value); });
     });
@@ -2454,6 +2522,7 @@
     platformShortcutLabels: platformShortcutLabels,
     quizResultFor: quizResultFor,
     quizRecordFor: quizRecordFor,
+    recordQuizResult: recordQuizResult,
     normalizeQuizRecord: normalizeQuizRecord,
     quizTypeNames: quizTypeNames,
     quizQuestionsFor: quizQuestionsFor,
@@ -2466,6 +2535,8 @@
     quizAnswerKey: quizAnswerKey,
     quizQuestionId: quizQuestionId,
     quizQuestionById: quizQuestionById,
+    quizQuestionObjective: quizQuestionObjective,
+    quizInteractionsFor: quizInteractionsFor,
     isValidQuizValue: isValidQuizValue,
     gradeQuizAnswer: gradeQuizAnswer,
     pruneQuizAnswers: pruneQuizAnswers,

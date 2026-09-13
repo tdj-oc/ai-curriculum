@@ -1,0 +1,109 @@
+{
+  "engine": "Chromium",
+  "version": "151.0.7922.34",
+  "passed": [
+    {
+      "section": "sanity:port-check:route-renders-not-gated",
+      "detail": "location.hash=#/module/local-setup/lesson/port-check"
+    },
+    {
+      "section": "check1:port-check:320px:overflowing-have-tabindex",
+      "detail": "5/5 overflowing blocks correctly marked (of 6 total pre blocks)"
+    },
+    {
+      "section": "check4:port-check:320px:fitting-have-no-tabindex",
+      "detail": "1/1 fitting blocks correctly bare (of 6 total pre blocks)"
+    },
+    {
+      "section": "check4:port-check:320px:no-page-horizontal-scroll",
+      "detail": "documentElement.scrollWidth=320 body.scrollWidth=320 innerWidth=320"
+    },
+    {
+      "section": "sanity:ollama-hosting-lab:route-renders-not-gated",
+      "detail": "location.hash=#/module/hosting-labs/lesson/ollama-hosting-lab"
+    },
+    {
+      "section": "check1:ollama-hosting-lab:320px:overflowing-have-tabindex",
+      "detail": "2/2 overflowing blocks correctly marked (of 4 total pre blocks)"
+    },
+    {
+      "section": "check4:ollama-hosting-lab:320px:fitting-have-no-tabindex",
+      "detail": "2/2 fitting blocks correctly bare (of 4 total pre blocks)"
+    },
+    {
+      "section": "check4:ollama-hosting-lab:320px:no-page-horizontal-scroll",
+      "detail": "documentElement.scrollWidth=320 body.scrollWidth=320 innerWidth=320"
+    },
+    {
+      "section": "check3:port-check:1600px:no-pointless-tab-stops",
+      "detail": "0 fitting blocks wrongly tagged; 1 of 6 still overflow at this width"
+    },
+    {
+      "section": "check3:ollama-hosting-lab:1600px:no-pointless-tab-stops",
+      "detail": "0 fitting blocks wrongly tagged; 0 of 4 still overflow at this width"
+    },
+    {
+      "section": "check3:resize:initial-320px-has-overflowing-blocks",
+      "detail": "5 overflowing blocks at 320px"
+    },
+    {
+      "section": "check3:resize:wide-attributes-cleared-after-debounce",
+      "detail": "0 blocks still tagged at 1600px after resize+debounce (of 6)"
+    },
+    {
+      "section": "check3:resize:320px-attributes-reinstated-after-debounce",
+      "detail": "5/5 overflowing blocks re-tagged after resize back to 320px (expected 5)"
+    },
+    {
+      "section": "check2:chromium:has-overflowing-target",
+      "detail": "first overflowing pre index=1"
+    },
+    {
+      "section": "check2:chromium:tab-reaches-overflowing-pre",
+      "detail": "reached=true after 2 Tab presses"
+    },
+    {
+      "section": "check2:chromium:focused-element-is-pre",
+      "detail": "activeElement is PRE"
+    },
+    {
+      "section": "check2:chromium:focus-visibly-indicated",
+      "detail": "outlineStyle=solid outlineWidth=2px outlineColor=rgb(185, 233, 120)"
+    },
+    {
+      "section": "check2:chromium:arrowright-scrolls-horizontally",
+      "detail": "scrollLeft before=0 after ArrowRight x3 (+300ms settle)=120"
+    },
+    {
+      "section": "check2:chromium:arrowleft-scrolls-back",
+      "detail": "scrollLeft after ArrowRight x3=120 after ArrowLeft (+300ms settle)=80"
+    },
+    {
+      "section": "check5:contrast:light:focus-outline-vs-background",
+      "detail": "ratio=5.96 outlineColor=rgb(67, 104, 31) bg=rgb(244, 246, 242) (WCAG 1.4.11 non-text contrast requires >=3:1)"
+    },
+    {
+      "section": "check5:contrast:dark:focus-outline-vs-background",
+      "detail": "ratio=14.41 outlineColor=rgb(185, 233, 120) bg=rgb(5, 7, 8) (WCAG 1.4.11 non-text contrast requires >=3:1)"
+    },
+    {
+      "section": "check6:sanity:lesson-renders",
+      "detail": "visible heading=Check ports before you start a lab, and move the lab if one is busy hash=#/module/local-setup/lesson/port-check"
+    }
+  ],
+  "failed": [],
+  "consoleErrors": [],
+  "nonOriginRequests": [],
+  "inventoryCounts": {
+    "port-check": {
+      "total": 6,
+      "overflowing": 5,
+      "fitting": 1
+    },
+    "ollama-hosting-lab": {
+      "total": 4,
+      "overflowing": 2,
+      "fitting": 2
+    }
+  }
+}

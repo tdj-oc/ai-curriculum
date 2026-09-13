@@ -4,6 +4,8 @@ const vm = require('node:vm');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+// Must match the XAPI_EXT namespace constant in lms-adapters.js.
+const XAPI_EXT = 'https://tdj-oc.github.io/ai-curriculum/xapi/';
 const source = fs.readFileSync(path.resolve(__dirname, '..', 'app.js'), 'utf8');
 const sandbox = { window: { LOCAL_AI_COURSE: { modules: [] } } };
 vm.runInNewContext(source, sandbox, { filename: 'app.js' });
@@ -608,6 +610,164 @@ test('LMS adapters do nothing without an LMS API or configuration, and report ag
   assert.ok(calls.every(([key, value]) => !/question|prompt/i.test(key + value)), 'only aggregate values reach the LMS');
 });
 
+function sampleInteractions() {
+  return [
+    { id: 'mc1', moduleId: 'kv', type: 'multiple-choice', answered: true, response: 2, correct: true, objective: 0 },
+    { id: 'ms1', moduleId: 'kv', type: 'multi-select', answered: true, response: [2, 0], correct: false, objective: 1 },
+    { id: 'num1', moduleId: 'kv', type: 'numeric', answered: true, response: { value: 10.5 }, correct: true, objective: 2 },
+    { id: 'ord1', moduleId: 'kv', type: 'ordering', answered: true, response: [2, 0, 1], correct: true, objective: 0 },
+    { id: 'match1', moduleId: 'kv', type: 'matching', answered: true, response: [1, 0], correct: false, objective: 1 },
+    { id: 'scen1', moduleId: 'kv', type: 'scenario', answered: true, response: { answer: 1, reason: 2 }, correct: true, objective: 2 },
+    { id: 'unanswered1', moduleId: 'kv', type: 'multiple-choice', answered: false, response: null, correct: false, objective: null }
+  ];
+}
+
+test('the SCORM 1.2 adapter maps quiz-interactions onto cmi.interactions.n.* with the 1.2 result vocabulary', () => {
+  const adapterSource = fs.readFileSync(path.resolve(__dirname, '..', 'lms-adapters.js'), 'utf8');
+  const calls = [];
+  const api = { LMSInitialize: () => 'true', LMSSetValue: (key, value) => { calls.push([key, value]); return 'true'; }, LMSCommit: () => 'true', LMSFinish: () => 'true' };
+  const win = { LOCAL_AI_COURSE_EVENTS: { subscribe: (fn) => (win.listener = fn) }, addEventListener() {}, location: { origin: 'https://example.test', pathname: '/course/' }, API: api };
+  win.parent = win;
+  vm.runInNewContext(adapterSource, { window: win, location: win.location, fetch: undefined, encodeURIComponent }, { filename: 'lms-adapters.js' });
+
+  win.listener({ type: 'quiz-interactions', moduleId: 'kv', moduleTitle: 'KV', attempt: 3, updatedAt: '2026-09-02T00:00:00.000Z', levels: 'core,stretch', interactions: sampleInteractions() });
+
+  const byKey = Object.fromEntries(calls);
+  assert.equal(calls.filter(([key]) => /^cmi\.interactions\.\d+\.id$/.test(key)).length, 7, 'one interaction record per presented question');
+  assert.equal(byKey['cmi.interactions.0.id'], 'mc1');
+  assert.equal(byKey['cmi.interactions.0.type'], 'choice');
+  assert.equal(byKey['cmi.interactions.0.student_response'], '2');
+  assert.equal(byKey['cmi.interactions.0.result'], 'correct');
+  assert.equal(byKey['cmi.interactions.1.type'], 'choice');
+  assert.equal(byKey['cmi.interactions.1.student_response'], '0,2', 'multi-select response is sorted, comma-joined indices');
+  assert.equal(byKey['cmi.interactions.1.result'], 'wrong', 'SCORM 1.2 uses "wrong", not "incorrect"');
+  assert.equal(byKey['cmi.interactions.2.type'], 'numeric');
+  assert.equal(byKey['cmi.interactions.2.student_response'], '10.5');
+  assert.equal(byKey['cmi.interactions.3.type'], 'sequencing');
+  assert.equal(byKey['cmi.interactions.3.student_response'], '2,0,1');
+  assert.equal(byKey['cmi.interactions.4.type'], 'matching');
+  assert.equal(byKey['cmi.interactions.4.student_response'], '0.1,1.0');
+  assert.equal(byKey['cmi.interactions.5.type'], 'performance', 'scenario (answer + reason) has no dedicated SCORM 1.2 type, so it is reported as performance');
+  assert.equal(byKey['cmi.interactions.5.student_response'], '1.2');
+  assert.equal(byKey['cmi.interactions.6.result'], 'neutral', 'an unanswered question is neither correct nor wrong');
+  assert.equal(byKey['cmi.interactions.6.student_response'], '');
+  assert.ok(byKey['cmi.interactions.0.objectives.0.id'].includes('core,stretch'), 'the objective id carries the levels in effect for this attempt');
+  assert.ok(calls.every(([key, value]) => !/question|prompt|scenario text|option/i.test(key + value)), 'no question or option text reaches the LMS');
+});
+
+test('the SCORM 2004 adapter maps quiz-interactions onto learner_response/result with the 2004 result vocabulary', () => {
+  const adapterSource = fs.readFileSync(path.resolve(__dirname, '..', 'lms-adapters.js'), 'utf8');
+  const calls = [];
+  const api = { Initialize: () => 'true', SetValue: (key, value) => { calls.push([key, value]); return 'true'; }, Commit: () => 'true', Terminate: () => 'true' };
+  const win = { LOCAL_AI_COURSE_EVENTS: { subscribe: (fn) => (win.listener = fn) }, addEventListener() {}, location: { origin: 'https://example.test', pathname: '/course/' }, API_1484_11: api };
+  win.parent = win;
+  vm.runInNewContext(adapterSource, { window: win, location: win.location, fetch: undefined, encodeURIComponent }, { filename: 'lms-adapters.js' });
+
+  win.listener({ type: 'quiz-interactions', moduleId: 'kv', moduleTitle: 'KV', attempt: 1, updatedAt: '2026-09-02T00:00:00.000Z', levels: 'core', interactions: sampleInteractions() });
+
+  const byKey = Object.fromEntries(calls);
+  assert.equal(byKey['cmi.interactions.0.learner_response'], '2');
+  assert.equal(byKey['cmi.interactions.0.result'], 'correct');
+  assert.equal(byKey['cmi.interactions.1.result'], 'incorrect', 'SCORM 2004 uses "incorrect", not "wrong"');
+  assert.equal(byKey['cmi.interactions.6.result'], 'neutral');
+  assert.equal(calls.filter(([key]) => key.endsWith('.student_response')).length, 0, 'SCORM 2004 never writes the 1.2-only field name');
+});
+
+test('the xAPI adapter sends one cmi.interaction statement per presented question, with a response, success, and levels extension, and keeps the aggregate statement working', () => {
+  const adapterSource = fs.readFileSync(path.resolve(__dirname, '..', 'lms-adapters.js'), 'utf8');
+  const sent = [];
+  function fakeFetch(url, options) { sent.push({ url, body: JSON.parse(options.body) }); return Promise.resolve({ ok: true }); }
+  const win = {
+    LOCAL_AI_COURSE_EVENTS: { subscribe: (fn) => (win.listener = fn) },
+    addEventListener() {},
+    location: { origin: 'https://example.test', pathname: '/course/' },
+    LOCAL_AI_COURSE_CONFIG: { xapi: { endpoint: 'https://lrs.example.test/xapi', actor: { mbox: 'mailto:learner@example.test' } } }
+  };
+  win.parent = win;
+  vm.runInNewContext(adapterSource, { window: win, location: win.location, fetch: fakeFetch, encodeURIComponent }, { filename: 'lms-adapters.js' });
+
+  win.listener({ type: 'quiz-result', moduleId: 'kv', moduleTitle: 'KV', attempt: 2, answered: 8, correct: 7, total: 8, updatedAt: '2026-09-02T00:00:00.000Z', levels: 'core,stretch' });
+  win.listener({ type: 'quiz-interactions', moduleId: 'kv', moduleTitle: 'KV', attempt: 2, updatedAt: '2026-09-02T00:00:00.000Z', levels: 'core,stretch', interactions: sampleInteractions() });
+
+  const aggregate = sent.find((statement) => statement.body.object.id.endsWith('#/module/kv'));
+  assert.ok(aggregate, 'the existing aggregate quiz-result statement must still be sent');
+  assert.equal(aggregate.body.verb.id, 'http://adlnet.gov/expapi/verbs/answered', 'the existing verb keeps working');
+  assert.equal(aggregate.body.result.extensions[XAPI_EXT + 'levels'], 'core,stretch');
+
+  const perQuestion = sent.filter((statement) => statement.body.object.id.includes('/interaction/'));
+  assert.equal(perQuestion.length, 7, 'one statement per presented question');
+  for (const statement of perQuestion) {
+    assert.equal(statement.body.object.definition.type, 'http://adlnet.gov/expapi/activities/cmi.interaction');
+  }
+  const mc = perQuestion.find((statement) => statement.body.object.id.includes('/interaction/mc1'));
+  assert.equal(mc.body.object.definition.interactionType, 'choice');
+  assert.equal(mc.body.result.response, '2');
+  assert.equal(mc.body.result.success, true);
+  assert.equal(mc.body.result.extensions[XAPI_EXT + 'objective'], 0);
+  assert.equal(mc.body.result.extensions[XAPI_EXT + 'levels'], 'core,stretch');
+
+  const wrong = perQuestion.find((statement) => statement.body.object.id.includes('/interaction/ms1'));
+  assert.equal(wrong.body.result.success, false);
+
+  const unanswered = perQuestion.find((statement) => statement.body.object.id.includes('/interaction/unanswered1'));
+  assert.equal(unanswered.body.result.completion, false);
+  assert.ok(!('success' in unanswered.body.result), 'an unanswered question reports no success judgement');
+
+  const raw = JSON.stringify(sent);
+  assert.doesNotMatch(raw, /question|prompt|scenario text|option/i, 'no question or option text reaches the record store');
+});
+
+test('recordQuizResult emits a quiz-interactions event alongside the unchanged aggregate quiz-result event, one entry per presented question, correct for each of the six question types, with objective and levels', () => {
+  const freshSandbox = { window: { LOCAL_AI_COURSE: { modules: [] } } };
+  vm.runInNewContext(source, freshSandbox, { filename: 'app.js' });
+  const internals = freshSandbox.window.LOCAL_AI_COURSE_INTERNALS;
+
+  const module = {
+    id: 'quiz-interactions-demo',
+    title: 'Quiz Interactions Demo',
+    quiz: [
+      { id: 'mc1', type: 'multiple-choice', level: 'core', options: ['A', 'B', 'C', 'D'], answer: 2, source: { objective: 0 } },
+      { id: 'ms1', type: 'multi-select', level: 'core', options: ['A', 'B', 'C', 'D'], answer: [0, 2], source: { objective: 1 } },
+      { id: 'num1', type: 'numeric', level: 'core', answer: { value: 10, tolerance: 1, unit: 'ms' }, source: { objective: 2 } },
+      { id: 'ord1', type: 'ordering', level: 'core', options: ['a', 'b', 'c'], answer: [2, 0, 1], source: { objective: 0 } },
+      { id: 'match1', type: 'matching', level: 'core', options: { left: ['L1', 'L2'], right: ['R1', 'R2', 'R3'] }, answer: [1, 0], source: { objective: 1 } },
+      { id: 'scen1', type: 'scenario', level: 'core', options: ['A', 'B'], answer: 1, reasons: ['r0', 'r1', 'r2'], reasonAnswer: 2, scenario: 'A learner pastes a private note into a chat session.', source: { objective: 2 } }
+    ]
+  };
+  internals.state.answers[internals.quizAnswerKey(module.id, 'mc1')] = 2;
+  internals.state.answers[internals.quizAnswerKey(module.id, 'ms1')] = [2, 0];
+  internals.state.answers[internals.quizAnswerKey(module.id, 'num1')] = { value: 10.5 };
+  internals.state.answers[internals.quizAnswerKey(module.id, 'ord1')] = [0, 1, 2]; // wrong order
+  internals.state.answers[internals.quizAnswerKey(module.id, 'match1')] = [0, 0]; // wrong: only one pair matches
+  // 'scen1' is left unanswered.
+
+  const events = [];
+  freshSandbox.window.LOCAL_AI_COURSE_EVENTS.subscribe((event) => events.push(event));
+  internals.recordQuizResult(module);
+
+  const aggregate = events.find((event) => event.type === 'quiz-result');
+  assert.ok(aggregate, 'the aggregate quiz-result event must still fire');
+  assert.equal(aggregate.total, 6);
+  assert.equal(aggregate.answered, 5);
+
+  const detail = events.find((event) => event.type === 'quiz-interactions');
+  assert.ok(detail, 'a quiz-interactions event must fire');
+  assert.equal(detail.moduleId, module.id);
+  assert.equal(detail.levels, 'core');
+  assert.equal(detail.interactions.length, module.quiz.length, 'one entry per presented question');
+
+  const byId = Object.fromEntries(detail.interactions.map((item) => [item.id, item]));
+  assert.equal(byId.mc1.type, 'multiple-choice'); assert.equal(byId.mc1.correct, true); assert.equal(byId.mc1.objective, 0);
+  assert.equal(byId.ms1.type, 'multi-select'); assert.equal(byId.ms1.correct, true); assert.equal(byId.ms1.objective, 1);
+  assert.equal(byId.num1.type, 'numeric'); assert.equal(byId.num1.correct, true); assert.equal(byId.num1.objective, 2);
+  assert.equal(byId.ord1.type, 'ordering'); assert.equal(byId.ord1.correct, false, 'the stored order does not match the answer key');
+  assert.equal(byId.match1.type, 'matching'); assert.equal(byId.match1.correct, false);
+  assert.equal(byId.scen1.type, 'scenario'); assert.equal(byId.scen1.answered, false); assert.equal(byId.scen1.correct, false); assert.equal(byId.scen1.response, null);
+
+  const raw = JSON.stringify(detail);
+  assert.doesNotMatch(raw, /pastes a private note|learner pastes/i, 'question and scenario text must never be reported');
+});
+
 test('poolLevels reports every level present in a module\'s pool, and moduleFullPass requires an attempt at that exact full-pool standard', () => {
   const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
   const module = {
@@ -740,4 +900,50 @@ test('the completion note counts a module passed in an earlier attempt, so full-
   const markup = courseCompletionMarkup(modules, results, history);
   assert.match(markup, /complete question set/, 'a pass recorded in history must still count toward completion');
   assert.doesNotMatch(markup, /Completion rule/, 'the earlier pass must not drop the learner back to the incomplete state');
+});
+// A multi-unit package gives each module its own data model, but the course is a single-page app, so
+// a learner can walk from the launched module into the next one without leaving this frame. The
+// adapter must ignore events for a module it was not launched for, or the next module's score lands
+// on the launched module's record and the per-module packaging is worthless.
+test('the SCORM adapter only writes results for the module its package unit was launched for', () => {
+  function driveScorm(hash) {
+    const source = fs.readFileSync(path.resolve(__dirname, '..', 'lms-adapters.js'), 'utf8');
+    const written = [];
+    let handler = null;
+    const api = {
+      LMSInitialize: () => 'true', LMSFinish: () => 'true', LMSCommit: () => 'true',
+      LMSSetValue: (key, value) => { written.push([key, value]); return 'true'; },
+      LMSGetValue: () => '', LMSGetLastError: () => '0'
+    };
+    const loc = { hash, origin: 'https://lms.example.org', pathname: '/pkg/', href: 'https://lms.example.org/pkg/' + hash };
+    const win = {
+      API: api, location: loc, addEventListener() {},
+      LOCAL_AI_COURSE_EVENTS: { subscribe: (fn) => { handler = fn; } }
+    };
+    const box = { window: win, location: loc, console, document: {}, fetch: () => Promise.resolve({}) };
+    box.globalThis = box;
+    vm.runInNewContext(source, box, { filename: 'lms-adapters.js' });
+    return { written, fire: (event) => handler(event) };
+  }
+
+  const scoped = driveScorm('#/module/kv/lesson/primer');
+  scoped.fire({ type: 'quiz-result', moduleId: 'kv', attempt: 1, answered: 2, correct: 2, total: 2, levels: 'core' });
+  assert.ok(scoped.written.some(([key]) => key.startsWith('cmi.core.score')), 'the launched module must be recorded');
+
+  const wrongModule = driveScorm('#/module/kv/lesson/primer');
+  wrongModule.fire({ type: 'quiz-result', moduleId: 'sampling', attempt: 1, answered: 2, correct: 2, total: 2, levels: 'core' });
+  assert.deepEqual(wrongModule.written, [], 'a different module navigated to in this frame must not overwrite this unit');
+
+  const wrongInteractions = driveScorm('#/module/kv/lesson/primer');
+  wrongInteractions.fire({
+    type: 'quiz-interactions', moduleId: 'sampling', attempt: 1, levels: 'core',
+    interactions: [{ id: 'q1', moduleId: 'sampling', type: 'multiple-choice', answered: true, response: 1, correct: true, objective: 0 }]
+  });
+  assert.deepEqual(wrongInteractions.written, [], 'interactions for another module must not be written either');
+
+  // A package launched at the course root has no module in the address, so nothing is filtered and a
+  // single-unit deployment keeps behaving exactly as it did before this scoping existed.
+  const unscoped = driveScorm('');
+  unscoped.fire({ type: 'quiz-result', moduleId: 'sampling', attempt: 1, answered: 2, correct: 2, total: 2, levels: 'core' });
+  assert.ok(unscoped.written.length > 0, 'a root launch must still record every module');
 });

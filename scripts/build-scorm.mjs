@@ -1,5 +1,13 @@
 #!/usr/bin/env node
 // Package the static course as SCORM 1.2 and SCORM 2004 (4th edition) zips without any dependency.
+//
+// Each module is packaged as its own SCO (shareable content object) with its own completion and score,
+// so an LMS gradebook can show per-module marks and a course score instead of every quiz overwriting one
+// SCO-level result. Because the course is a single-page app routed by URL fragment, each SCO's real entry
+// point is a small generated launcher HTML file that redirects into that module's canonical route
+// (#/module/<id>/lesson/primer); the shared course files (index.html, the stylesheet, app.js, the course
+// data files, the service worker, etc.) live in one separate 'asset' resource every SCO depends on, so
+// they are only listed once and are not duplicated per module.
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -10,10 +18,53 @@ export const publicFiles = ['index.html', 'styles.css', 'favicon.svg', 'manifest
 
 function xml(text) { return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
+// A deterministic, XML-NCName-safe, filesystem-safe token for a module id: every character outside
+// [A-Za-z0-9_.-] is escaped as _xHEX_, and a token that would not start with a letter or underscore
+// (for example one starting with a digit) gets a leading underscore. This keeps SCORM identifiers (which
+// must be usable as XML ID/NCName tokens) and generated filenames well-formed even when a module id
+// contains spaces, punctuation, or non-ASCII characters that need escaping.
+export function safeToken(id) {
+  let token = String(id).replace(/[^A-Za-z0-9_.-]/g, (ch) => '_x' + ch.charCodeAt(0).toString(16) + '_');
+  if (!/^[A-Za-z_]/.test(token)) token = '_' + token;
+  return token;
+}
+
+export function moduleItemId(module) { return 'item-' + safeToken(module.id); }
+export function moduleResourceId(module) { return 'res-module-' + safeToken(module.id); }
+export function launcherFileName(module) { return 'launch-' + safeToken(module.id) + '.html'; }
+export function moduleRoute(module) { return '#/module/' + encodeURIComponent(module.id) + '/lesson/primer'; }
+
+// A minimal launcher page: it is the file the LMS actually opens for a module's SCO. It carries no
+// course logic of its own — it only redirects into index.html at the module's canonical lesson route,
+// so the single-page app takes over from there exactly as it does on the public site. A <meta
+// http-equiv="refresh"> covers a learner or LMS preview pane with scripting disabled or delayed; the
+// inline script redirects immediately when scripting is available; the link is a manual fallback.
+export function launcherHtml(module) {
+  const route = moduleRoute(module);
+  const target = 'index.html' + route;
+  const title = xml(module.number + '. ' + module.title);
+  return `<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0; url=${xml(target)}"><title>${title}</title></head>
+<body>
+<script>location.replace(${JSON.stringify(target)});</script>
+<p>Opening &ldquo;${title}&rdquo;&hellip; If this page does not continue automatically, <a href="${xml(target)}">open the module</a>.</p>
+</body></html>
+`;
+}
+
 export function manifestFor(course, version) {
-  const files = publicFiles.map((name) => `      <file href="${name}"/>`).join('\n');
-  const items = course.modules.map((module) => `      <item identifier="item-${xml(module.id)}" identifierref="res-course" parameters="#/module/${encodeURIComponent(module.id)}/lesson/primer"><title>${xml(module.number + '. ' + module.title)}</title></item>`).join('\n');
-  if (version === '1.2') {
+  const is2004 = version !== '1.2';
+  const scormTypeAttr = is2004 ? 'adlcp:scormType' : 'adlcp:scormtype';
+  const sharedFiles = publicFiles.map((name) => `        <file href="${xml(name)}"/>`).join('\n');
+  const items = course.modules.map((module) => `      <item identifier="${moduleItemId(module)}" identifierref="${moduleResourceId(module)}"><title>${xml(module.number + '. ' + module.title)}</title></item>`).join('\n');
+  const moduleResources = course.modules.map((module) => {
+    const href = launcherFileName(module);
+    return `    <resource identifier="${moduleResourceId(module)}" type="webcontent" ${scormTypeAttr}="sco" href="${xml(href)}">
+      <file href="${xml(href)}"/>
+      <dependency identifierref="res-shared"/>
+    </resource>`;
+  }).join('\n');
+  if (!is2004) {
     return `<?xml version="1.0" encoding="UTF-8"?>
 <manifest identifier="ai-curriculum-scorm12" version="1.0" xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2" xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsproject.org/xsd/imscp_rootv1p1p2 imscp_rootv1p1p2.xsd http://www.imsglobal.org/xsd/imsmd_rootv1p2p1 imsmd_rootv1p2p1.xsd http://www.adlnet.org/xsd/adlcp_rootv1p2 adlcp_rootv1p2.xsd">
   <metadata><schema>ADL SCORM</schema><schemaversion>1.2</schemaversion></metadata>
@@ -23,9 +74,10 @@ ${items}
     </organization>
   </organizations>
   <resources>
-    <resource identifier="res-course" type="webcontent" adlcp:scormtype="sco" href="index.html">
-${files}
+    <resource identifier="res-shared" type="webcontent">
+${sharedFiles}
     </resource>
+${moduleResources}
   </resources>
 </manifest>
 `;
@@ -39,9 +91,10 @@ ${items}
     </organization>
   </organizations>
   <resources>
-    <resource identifier="res-course" type="webcontent" adlcp:scormType="sco" href="index.html">
-${files}
+    <resource identifier="res-shared" type="webcontent">
+${sharedFiles}
     </resource>
+${moduleResources}
   </resources>
 </manifest>
 `;
@@ -80,6 +133,7 @@ export function buildScormPackages(root, outDir) {
   for (const version of ['1.2', '2004']) {
     const entries = [{ name: 'imsmanifest.xml', data: Buffer.from(manifestFor(course, version), 'utf8') }];
     for (const name of publicFiles) entries.push({ name, data: fs.readFileSync(path.join(root, name)) });
+    for (const module of course.modules) entries.push({ name: launcherFileName(module), data: Buffer.from(launcherHtml(module), 'utf8') });
     const target = path.join(outDir, `ai-curriculum-scorm${version.replace('.', '')}.zip`);
     fs.writeFileSync(target, zipStore(entries));
     written.push(target);

@@ -1,0 +1,319 @@
+{
+  "engine": "Chromium",
+  "version": "151.0.7922.34",
+  "passed": [
+    {
+      "section": "meta:module-count",
+      "detail": "total modules=28"
+    },
+    {
+      "section": "state3-neither:desktop:note-present",
+      "detail": "course-completion-rule"
+    },
+    {
+      "section": "completion:state3-neither:desktop:no-page-overflow",
+      "detail": "scrollWidth=1280 innerWidth=1280"
+    },
+    {
+      "section": "completion:state3-neither:desktop:inline-elements-not-clipped",
+      "detail": "no .course-complete-note, .course-completion-rule, .history-clear extends past viewport (excluding <pre> contents)"
+    },
+    {
+      "section": "state3-neither:320px:note-present",
+      "detail": "course-completion-rule"
+    },
+    {
+      "section": "completion:state3-neither:320px:no-page-overflow",
+      "detail": "scrollWidth=320 innerWidth=320"
+    },
+    {
+      "section": "completion:state3-neither:320px:inline-elements-not-clipped",
+      "detail": "no .course-complete-note, .course-completion-rule, .history-clear extends past viewport (excluding <pre> contents)"
+    },
+    {
+      "section": "state3-neither:320px:tap-target-clear-history",
+      "detail": "height=44.0"
+    },
+    {
+      "section": "state3-neither:320px:tap-target-summary",
+      "detail": "height=176.6"
+    },
+    {
+      "section": "state1-full-course-pass:desktop:note-present",
+      "detail": "course-complete-note"
+    },
+    {
+      "section": "completion:state1-full-course-pass:desktop:no-page-overflow",
+      "detail": "scrollWidth=1280 innerWidth=1280"
+    },
+    {
+      "section": "completion:state1-full-course-pass:desktop:inline-elements-not-clipped",
+      "detail": "no .course-complete-note, .course-completion-rule, .history-clear extends past viewport (excluding <pre> contents)"
+    },
+    {
+      "section": "state1-full-course-pass:320px:note-present",
+      "detail": "course-complete-note"
+    },
+    {
+      "section": "completion:state1-full-course-pass:320px:no-page-overflow",
+      "detail": "scrollWidth=320 innerWidth=320"
+    },
+    {
+      "section": "completion:state1-full-course-pass:320px:inline-elements-not-clipped",
+      "detail": "no .course-complete-note, .course-completion-rule, .history-clear extends past viewport (excluding <pre> contents)"
+    },
+    {
+      "section": "state1-full-course-pass:320px:tap-target-clear-history",
+      "detail": "height=44.0"
+    },
+    {
+      "section": "state1-full-course-pass:320px:tap-target-summary",
+      "detail": "height=176.6"
+    },
+    {
+      "section": "state2-lens-partial-pass:desktop:note-present",
+      "detail": "course-complete-note"
+    },
+    {
+      "section": "completion:state2-lens-partial-pass:desktop:no-page-overflow",
+      "detail": "scrollWidth=1280 innerWidth=1280"
+    },
+    {
+      "section": "completion:state2-lens-partial-pass:desktop:inline-elements-not-clipped",
+      "detail": "no .course-complete-note, .course-completion-rule, .history-clear extends past viewport (excluding <pre> contents)"
+    },
+    {
+      "section": "state2-lens-partial-pass:320px:note-present",
+      "detail": "course-complete-note"
+    },
+    {
+      "section": "completion:state2-lens-partial-pass:320px:no-page-overflow",
+      "detail": "scrollWidth=320 innerWidth=320"
+    },
+    {
+      "section": "completion:state2-lens-partial-pass:320px:inline-elements-not-clipped",
+      "detail": "no .course-complete-note, .course-completion-rule, .history-clear extends past viewport (excluding <pre> contents)"
+    },
+    {
+      "section": "state2-lens-partial-pass:320px:tap-target-clear-history",
+      "detail": "height=44.0"
+    },
+    {
+      "section": "state2-lens-partial-pass:320px:tap-target-summary",
+      "detail": "height=176.6"
+    },
+    {
+      "section": "completion:state3:wording",
+      "detail": "\"Completion rule: pass every module’s knowledge check at 80% or better in one attempt, then mark the module complete. Passed: 0 of 28.\""
+    },
+    {
+      "section": "completion:state1:wording",
+      "detail": "\"Course complete: every knowledge check passed at 80% or better using the complete question set. Keep the evidence records from the practical modules as your proof of work.\""
+    },
+    {
+      "section": "completion:state2:wording",
+      "detail": "\"Course complete: every knowledge check passed at 80% or better. Some of those attempts used a learning lens that shows part of the question set. Retake those quizzes with no learning lens selected to record a full-course pass. 25 of 28 modules have a full-course pass.\""
+    },
+    {
+      "section": "completion:state2:count-correct",
+      "detail": "expected fragment \"25 of 28 modules have a full-course pass.\" in text: \"Course complete: every knowledge check passed at 80% or better. Some of those attempts used a learning lens that shows part of the question set. Retake those quizzes with no learning lens selected to record a full-course pass. 25 of 28 modules have a full-course pass.\""
+    },
+    {
+      "section": "keyboard:reach-course-history-summary",
+      "detail": "reached=true after 33 Tab presses"
+    },
+    {
+      "section": "keyboard:summary-focus-visible",
+      "detail": "{\"ok\":true,\"tag\":\"SUMMARY\"}"
+    },
+    {
+      "section": "keyboard:reach-clear-history-button",
+      "detail": "reached=true"
+    },
+    {
+      "section": "keyboard:clear-button-focus-visible",
+      "detail": "{\"ok\":true,\"tag\":\"BUTTON.btn.ghost.history-clear\"}"
+    },
+    {
+      "section": "reduced-motion:completion:text-available",
+      "detail": "\"Course complete: every knowledge check passed at 80% or better. Some of those attempts used a learning lens that shows part of the question set. Retake those quizzes with no learning lens selected to record a full-course pass. 25 of 28 modules have a full-course pass.\""
+    },
+    {
+      "section": "contrast:completion-note:light",
+      "detail": "{\"ratio\":4.8,\"fg\":\"rgb(94, 109, 106)\",\"bg\":\"rgb(238, 242, 238)\"}"
+    },
+    {
+      "section": "contrast:completion-note-strong:light",
+      "detail": "{\"ratio\":4.8,\"fg\":\"rgb(94, 109, 106)\",\"bg\":\"rgb(238, 242, 238)\"}"
+    },
+    {
+      "section": "contrast:completion-note:dark",
+      "detail": "{\"ratio\":7,\"fg\":\"rgb(156, 169, 170)\",\"bg\":\"rgb(21, 30, 32)\"}"
+    },
+    {
+      "section": "contrast:completion-note-strong:dark",
+      "detail": "{\"ratio\":7,\"fg\":\"rgb(156, 169, 170)\",\"bg\":\"rgb(21, 30, 32)\"}"
+    },
+    {
+      "section": "privacy:desktop:copy-present",
+      "detail": "found the LMS-adapter paragraph"
+    },
+    {
+      "section": "privacy:desktop:no-page-overflow",
+      "detail": "scrollWidth=1280 innerWidth=1280"
+    },
+    {
+      "section": "privacy:desktop:inline-elements-not-clipped",
+      "detail": "no .site-info-content code, .site-info-content a extends past viewport (excluding <pre> contents)"
+    },
+    {
+      "section": "privacy:320px:copy-present",
+      "detail": "found the LMS-adapter paragraph"
+    },
+    {
+      "section": "privacy:320px:no-page-overflow",
+      "detail": "scrollWidth=320 innerWidth=320"
+    },
+    {
+      "section": "privacy:320px:inline-elements-not-clipped",
+      "detail": "no .site-info-content code, .site-info-content a extends past viewport (excluding <pre> contents)"
+    },
+    {
+      "section": "keyboard:privacy:first-focus-visible",
+      "detail": "{\"ok\":true,\"tag\":\"A\"} first=A"
+    },
+    {
+      "section": "reduced-motion:privacy:text-available",
+      "detail": "present"
+    },
+    {
+      "section": "contrast:privacy-paragraph:light",
+      "detail": "{\"ratio\":9.78,\"fg\":\"rgb(52, 65, 63)\",\"bg\":\"rgb(244, 246, 242)\"}"
+    },
+    {
+      "section": "contrast:privacy-paragraph:dark",
+      "detail": "{\"ratio\":13.67,\"fg\":\"rgb(213, 217, 212)\",\"bg\":\"rgb(9, 13, 15)\"}"
+    },
+    {
+      "section": "port-check:desktop:not-gate-redirected",
+      "detail": "location.hash=#/module/local-setup/lesson/port-check"
+    },
+    {
+      "section": "port-check:desktop:route-renders",
+      "detail": "visible heading=Check ports before you start a lab, and move the lab if one is busy"
+    },
+    {
+      "section": "port-check:desktop:no-page-overflow",
+      "detail": "scrollWidth=1280 innerWidth=1280"
+    },
+    {
+      "section": "port-check:desktop:no-overflow-needed[0]",
+      "detail": "PRE fits without internal scroll"
+    },
+    {
+      "section": "port-check:desktop:no-overflow-needed[1]",
+      "detail": "PRE fits without internal scroll"
+    },
+    {
+      "section": "port-check:desktop:no-overflow-needed[2]",
+      "detail": "PRE fits without internal scroll"
+    },
+    {
+      "section": "port-check:desktop:scroll-contained[3]",
+      "detail": "PRE scrolls internally (overflowX=auto), rect.right=1112 vs innerWidth=1280"
+    },
+    {
+      "section": "port-check:desktop:no-overflow-needed[4]",
+      "detail": "PRE fits without internal scroll"
+    },
+    {
+      "section": "port-check:desktop:no-overflow-needed[5]",
+      "detail": "TABLE fits without internal scroll"
+    },
+    {
+      "section": "port-check:desktop:inline-elements-not-clipped",
+      "detail": "no code, a extends past viewport (excluding <pre> contents)"
+    },
+    {
+      "section": "port-check:320px:not-gate-redirected",
+      "detail": "location.hash=#/module/local-setup/lesson/port-check"
+    },
+    {
+      "section": "port-check:320px:route-renders",
+      "detail": "visible heading=Check ports before you start a lab, and move the lab if one is busy"
+    },
+    {
+      "section": "port-check:320px:no-page-overflow",
+      "detail": "scrollWidth=320 innerWidth=320"
+    },
+    {
+      "section": "port-check:320px:scroll-contained[0]",
+      "detail": "PRE scrolls internally (overflowX=auto), rect.right=305 vs innerWidth=320"
+    },
+    {
+      "section": "port-check:320px:scroll-contained[1]",
+      "detail": "PRE scrolls internally (overflowX=auto), rect.right=305 vs innerWidth=320"
+    },
+    {
+      "section": "port-check:320px:scroll-contained[2]",
+      "detail": "PRE scrolls internally (overflowX=auto), rect.right=305 vs innerWidth=320"
+    },
+    {
+      "section": "port-check:320px:scroll-contained[3]",
+      "detail": "PRE scrolls internally (overflowX=auto), rect.right=305 vs innerWidth=320"
+    },
+    {
+      "section": "port-check:320px:scroll-contained[4]",
+      "detail": "PRE scrolls internally (overflowX=auto), rect.right=305 vs innerWidth=320"
+    },
+    {
+      "section": "port-check:320px:no-overflow-needed[5]",
+      "detail": "TABLE fits without internal scroll"
+    },
+    {
+      "section": "port-check:320px:inline-elements-not-clipped",
+      "detail": "no code, a extends past viewport (excluding <pre> contents)"
+    },
+    {
+      "section": "keyboard:port-check:not-gate-redirected",
+      "detail": "location.hash=#/module/local-setup/lesson/port-check"
+    },
+    {
+      "section": "keyboard:port-check:reaches-controls",
+      "detail": "sawFocusableFocus=true"
+    },
+    {
+      "section": "keyboard:port-check:reaches-exercises-link",
+      "detail": "sawExternalLink=true"
+    },
+    {
+      "section": "keyboard:port-check:final-focus-visible",
+      "detail": "{\"ok\":true,\"tag\":\"A\"}"
+    },
+    {
+      "section": "reduced-motion:port-check:not-gate-redirected",
+      "detail": "location.hash=#/module/local-setup/lesson/port-check"
+    },
+    {
+      "section": "reduced-motion:port-check:no-diagram-present",
+      "detail": "hasDiagram=false (no animation to verify against reduced motion)"
+    },
+    {
+      "section": "reduced-motion:port-check:symptom-table-present",
+      "detail": "SymptomCheckResponse\"bind: address already in use\" when star"
+    }
+  ],
+  "failed": [],
+  "consoleErrors": [],
+  "nonOriginRequests": [],
+  "meta": {
+    "total": 28,
+    "quizModuleCount": 28,
+    "demotedIds": [
+      "mental-model",
+      "tensors",
+      "transformer"
+    ],
+    "expectedFullPass": 25
+  }
+}
