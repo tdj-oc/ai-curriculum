@@ -1,0 +1,117 @@
+# Workload and credit arithmetic
+
+This document gives an institution the arithmetic it needs to assign credit to the AI Curriculum course. It does not claim a credit value. **The institution determines credit, never the vendor.** The numbers below are inputs to that determination, derived directly from the shipped course data (28 modules, `course-data*.js`), not estimates made for this document. See [`MODULE-DESCRIPTOR.md`](MODULE-DESCRIPTOR.md) for how an institution might record its own credit decision, and [`SYLLABUS.md`](SYLLABUS.md) for a week-by-week schedule built on these figures.
+
+## Total guided study time
+
+**2,775 minutes, or 46 hours 15 minutes**, across 28 modules. This is the sum of the authored `duration` field on every module object, verified by loading the course data with the same loader the test suite uses (`scripts/lib/load-course.mjs`) and summing `module.duration`. It matches the figure in `README.md`.
+
+This total assumes a learner completes **one** hardware lane in the first-local-model practical (modules 18-21 share one lane; see `docs/QUIZ-POOL.md`'s neighbor lessons and the module table below). A learner who repeats modules 19-21 for a second or third lane adds time beyond this figure.
+
+"Guided study" here means time actually reading, calculating, and operating inside the course as authored. It does not include time an institution adds for graded assignments, discussion, office hours, or an oral defense; see "Reaching a full-module workload" below for how those are added on top.
+
+## Per-module duration
+
+| # | Module | Level | Duration |
+|---|---|---|---|
+| 1 | The local AI mental model | Foundation | 55 min |
+| 2 | Tensors, linear algebra, and numerical formats | Foundation | 65 min |
+| 3 | Transformer blocks, residuals, and normalization | Core | 70 min |
+| 4 | Tokenization, embeddings, positions, and RoPE | Core | 60 min |
+| 5 | Attention math, causal masking, GQA, and MQA | Core | 75 min |
+| 6 | The inference lifecycle: load, warm, prefill, decode | Core | 55 min |
+| 7 | KV cache sizing, paging, and context | Intermediate | 70 min |
+| 8 | Logits, sampling, and speculative decoding | Intermediate | 95 min |
+| 9 | Quantization formats: GGUF, GPTQ, AWQ, and EXL2 | Intermediate | 70 min |
+| 10 | CPU, GPU, NPU, bandwidth, and offload | Intermediate | 65 min |
+| 11 | Runtimes and model formats | Intermediate | 55 min |
+| 12 | APIs, routing, and reliable local endpoints | Advanced | 180 min |
+| 13 | Agents, tools, RAG, memory, and security | Advanced | 135 min |
+| 14 | Benchmarking, observability, sizing, and privacy | Advanced | 155 min |
+| 15 | Agent harnesses, interaction types, skills, commands, and MCP | Advanced | 110 min |
+| 16 | Context windows, recall, and memory | Advanced | 95 min |
+| 17 | Reasoning, thinking, and custom models | Advanced | 90 min |
+| 18 | Set up a bounded local machine | Applied | 70 min |
+| 19 | Choose and complete one hardware lane | Applied | 120 min |
+| 20 | Run and connect the model components | Applied | 100 min |
+| 21 | Build, verify, and stop your first local program | Applied | 80 min |
+| 22 | Artifacts, drivers, and troubleshooting | Applied | 140 min |
+| 23 | Evaluation that catches regressions | Applied | 145 min |
+| 24 | Architecture families beyond dense text decoders | Expert | 100 min |
+| 25 | How models learn: loss, gradients, and adaptation | Expert | 150 min |
+| 26 | RAG from ingestion to grounded answer | Expert | 135 min |
+| 27 | Performance engineering and profiling | Expert | 115 min |
+| 28 | Ship a bounded local AI service | Capstone | 120 min |
+
+**Total: 2,775 minutes (46h 15m).**
+
+## By level tier
+
+`module.level` is an authored field on every module (it also drives the badge shown in the interface). Grouping the same 2,775 minutes by tier shows where the guided-study time actually sits:
+
+| Level tier | Modules | Minutes | Share |
+|---|---|---|---|
+| Foundation | 1-2 (2 modules) | 120 | 4.3% |
+| Core | 3-6 (4 modules) | 260 | 9.4% |
+| Intermediate | 7-11 (5 modules) | 355 | 12.8% |
+| Advanced | 12-17 (6 modules) | 765 | 27.6% |
+| Applied | 18-23 (6 modules) | 655 | 23.6% |
+| Expert | 24-27 (4 modules) | 500 | 18.0% |
+| Capstone | 28 (1 module) | 120 | 4.3% |
+
+The **Applied + Capstone tiers together (655 + 120 = 775 minutes, 12h 55m, 28.0% of the course)** are where a learner installs software, downloads and verifies a real model file, runs it, and operates a small service end to end. Everything below Applied (modules 1-17, 2,000 minutes) is conceptual: reading, worked numeric examples, and in-page calculators, with no requirement to run anything on real hardware.
+
+## Activity-type breakdown (estimate, not a stopwatch measurement)
+
+The course data does not tag every paragraph with an activity type, so this breakdown is derived, not authored. It reuses the exact content-weighting formula the shipped interface already applies to itself: `stepWeight()` in `app.js` (used to show "About N min for this step" on every lesson page) assigns a weight to each section from its word count, code blocks, tables, diagrams, and embedded equations, and a separate weight to each module's knowledge check of `max(8, 1.5 × presented-question-count)`. We reproduced that formula in a script over all 28 modules to split each module's authored total into four categories, then summed across the course. Treat the category totals as a reasonable estimate grounded in the shipped code, not a measurement of real learner behavior.
+
+| Activity type | Minutes | Share | What it covers |
+|---|---|---|---|
+| Reading and explanation (including 28 term-first primers) | 1,170 | 42.2% | Prose sections with no code block, embedded equation, or in-page calculator |
+| Worked examples and command walkthroughs | 900 | 32.4% | Sections with a numeric worked example, a math notation walkthrough, or a shell/API command block |
+| Interactive calculators and checklists | 245 | 8.8% | Sections carrying an embedded interactive control panel (`section.lab` in the data; used across many modules, not only the hands-on hardware/hosting modules) |
+| Knowledge checks | 461 | 16.6% | The one knowledge check per module, using the app's own per-question time estimate |
+
+Two things to read carefully in this table:
+
+- **The hands-on hardware and hosting work (modules 18-23) mostly lands in "worked examples and command walkthroughs," not "interactive calculators."** Those modules are authored as ordered shell and API command sequences inside the lesson body (code blocks), which this methodology classifies the same way it classifies a math derivation with a worked number. The "interactive calculators" row is a distinct, smaller feature (in-page sliders and toggles) used across the whole course, including purely conceptual modules.
+- **Knowledge-check minutes (461 total) are not a simple sum of "1.5 minutes × 307 presented questions" (461 min).** They coincidentally come out equal here because we applied the app's `max(8, 1.5 × presented)` formula per module directly rather than rescaling it against each module's other content; see the script methodology note above for why a naive proportional rescaling produces an implausibly high quiz share.
+
+160 sections in total across the course break down as 28 primers (one per module, the mandatory term-first opening required by `AGENTS.md`) and 132 further lesson sections.
+
+## Converting to credit systems
+
+An institution applies its own credit-hour policy to notional study hours. The ratios below are the general policy figures, not this course's invention; converting 46h 15m through each gives the indicative range this course sits in under that system. **None of these numbers is a credit award.** Only the institution's own approval process assigns one.
+
+| System | Basis | Conversion of 46h 15m (2,775 min) |
+|---|---|---|
+| ECTS (European Credit Transfer System) | 25-30 notional hours per credit | 2,775 ÷ 1,800 (30h) = **1.54 ECTS**; 2,775 ÷ 1,500 (25h) = **1.85 ECTS** |
+| UK credit (SCQF/FHEQ convention) | 10 notional hours per credit | 2,775 ÷ 600 = **4.6 UK credits** |
+| US semester credit hour | approximately 45 hours per semester credit hour (34 CFR 600.2) | 2,775 ÷ 2,700 = **1.03 semester credit hours** |
+| Australia | no fixed hours-per-credit-point ratio nationally | no arithmetic conversion applies; the institution's own unit-of-study workload policy governs |
+
+At roughly 1.5-1.9 ECTS, 4.6 UK credits, or about one US semester credit hour, this course is sized as a **micro-credential or a component contributing to a larger module**, not a stand-alone module at any of these institutions. A typical stand-alone module is sized around 125-150 notional hours (5 ECTS) or 200 notional hours (20 UK credits); this course covers roughly a third of that at 5 ECTS and under a quarter of that at 20 UK credits.
+
+### The US correspondence-education trap
+
+Beyond the hours arithmetic, a self-paced online course that a US institution wants to count toward federal student aid eligibility must also clear a definitional bar unrelated to hours: **regular and substantive interaction (RSI)** with an instructor, under 34 CFR 600.2. Without RSI, a self-paced course is classified as *correspondence education*, not *distance education*, and correspondence education is treated unfavorably for Title IV aid purposes (among other consequences, a program that is more than 50% correspondence courses is not aid-eligible, and correspondence enrollment does not count toward a student's enrollment status). This course as shipped has no built-in instructor interaction: it is a static, offline-capable site with browser-local progress. Meeting RSI is entirely the adopting institution's responsibility to add; see [`INSTRUCTOR-GUIDE.md`](INSTRUCTOR-GUIDE.md)'s regular-and-substantive-interaction plan for a concrete weekly structure that does not depend on any change to the course code.
+
+## Reaching a full-module workload
+
+If an institution wants to award a standard full module's worth of credit (5 ECTS or 20 UK credits) using this course as the technical core, it must add assessed work on top of the 46h 15m of guided study; the guided study alone does not add up to enough hours. The gap:
+
+| Target | Full workload | Minus this course's 46h 15m (2,775 min = 46.25 h) | Additional hours to add |
+|---|---|---|---|
+| 5 ECTS at 25 h/credit | 125 h | 125 − 46.25 | **78.75 h** |
+| 5 ECTS at 30 h/credit | 150 h | 150 − 46.25 | **103.75 h** |
+| 20 UK credits at 10 h/credit | 200 h | 200 − 46.25 | **153.75 h** |
+
+Ways an institution could plausibly close that gap, all outside this repository's scope to provide:
+
+- **A graded practical project or portfolio** built on the module 28 capstone rubric (see `MODULE-DESCRIPTOR.md`'s assessment section), extended with an institution-set brief, additional test cases, or a second hardware lane repeated end to end (modules 19-21 completed again against a different lane; the README already notes the advertised duration assumes one lane only).
+- **Instructor-marked written work**: a design document, an incident post-mortem, or a benchmark report modeled on the evidence artifacts modules 14, 22, 23, and 28 already ask a learner to produce informally.
+- **Facilitated seminar or discussion hours**: scheduled synchronous sessions built on the discussion prompts in `INSTRUCTOR-GUIDE.md`, which also serve the RSI requirement above.
+- **Supervised or invigilated assessment**: because the built-in knowledge checks are open-book and the answer key is one print route or one learning-lens selection away from any learner (see `INSTRUCTOR-GUIDE.md`), a credit-bearing course needs a separate, supervised or orally-defended assessment component if it wants any high-stakes summative weight beyond the practical evidence artifacts.
+- **Independent extension reading or research**, sized and graded by the institution, using `course-data-resources.js`'s citations as a starting bibliography.
+
+None of this is prescriptive. The institution's own workload and assessment policy governs how these additions are sized and weighted; this section only shows the size of the gap and plausible categories of work that could close it.

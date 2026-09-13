@@ -1,0 +1,150 @@
+# Outcome map: crosswalks to external frameworks
+
+This document maps the AI Curriculum's 28 modules and 100 learning objectives to external reference frameworks a validation panel is likely to ask about. It is a crosswalk, not a certification: mapping to a framework does not mean an accrediting or standards body has reviewed or endorsed this course. Where the course does not evidence part of a framework, that gap is stated plainly rather than stretched, per the course's own teaching contract in `AGENTS.md`.
+
+See [`WORKLOAD.md`](WORKLOAD.md) for the notional-hours arithmetic behind this course, [`MODULE-DESCRIPTOR.md`](MODULE-DESCRIPTOR.md) for the formal module specification these outcomes feed, and [`docs/QUIZ-POOL.md`](QUIZ-POOL.md) for how the objective-to-quiz-question mapping already inside the course works.
+
+**Framework wording caveat:** knowledge area names, outcome text, and skill/role codes below were checked against publicly available summaries of each framework at the time of writing (September 2026). Frameworks are revised on their own schedules (CS2023 superseded CS2013 in 2024; ABET and SFIA revise annually; QAA statements are periodically restated). Confirm exact current wording, section numbers, and edition against each framework's own published document before submitting this map to a validation panel.
+
+## 1. Modules against CS2023 knowledge areas
+
+CS2023 (the ACM/IEEE-CS/AAAI *Computer Science Curricula 2023* report, released June 2024) defines 17 knowledge areas. This course is a specialized elective track, not a general computer science curriculum, so it concentrates heavily in a few areas (Artificial Intelligence; Mathematical and Statistical Foundations; Systems Fundamentals) and touches several others lightly or not at all.
+
+| # | Module | Primary CS2023 knowledge area(s) | Notes |
+|---|---|---|---|
+| 1 | The local AI mental model | Artificial Intelligence (AI) | Orientation; also touches Systems Fundamentals (SF) |
+| 2 | Tensors, linear algebra, and numerical formats | Mathematical and Statistical Foundations (MSF) | Numeric formats also touch Architecture and Organization (AR) |
+| 3 | Transformer blocks, residuals, and normalization | Artificial Intelligence (AI) | MSF for the underlying linear algebra |
+| 4 | Tokenization, embeddings, positions, and RoPE | Artificial Intelligence (AI) | MSF for the rotation math |
+| 5 | Attention math, causal masking, GQA, and MQA | Artificial Intelligence (AI) | MSF |
+| 6 | The inference lifecycle: load, warm, prefill, decode | Systems Fundamentals (SF) | AI for the phases being modeled |
+| 7 | KV cache sizing, paging, and context | Systems Fundamentals (SF) | AR for memory hierarchy reasoning |
+| 8 | Logits, sampling, and speculative decoding | Artificial Intelligence (AI) | MSF for probability; SF for the speculative-execution idea |
+| 9 | Quantization formats: GGUF, GPTQ, AWQ, and EXL2 | Architecture and Organization (AR) | AI for calibration methods |
+| 10 | CPU, GPU, NPU, bandwidth, and offload | Architecture and Organization (AR) | Parallel and Distributed Computing (PDC) for multi-GPU |
+| 11 | Runtimes and model formats | Systems Fundamentals (SF) | Software Engineering (SE) for compatibility practice |
+| 12 | APIs, routing, and reliable local endpoints | Networking and Communication (NC) | Software Engineering (SE) for API design and reliability |
+| 13 | Agents, tools, RAG, memory, and security | Artificial Intelligence (AI) | Security (SEC) for prompt-injection and authority-boundary content |
+| 14 | Benchmarking, observability, sizing, and privacy | Systems Fundamentals (SF) | Security (SEC) for privacy-preserving telemetry |
+| 15 | Agent harnesses, interaction types, skills, commands, and MCP | Artificial Intelligence (AI) | Security (SEC) for trust-boundary content |
+| 16 | Context windows, recall, and memory | Artificial Intelligence (AI) | SF for the resource-budgeting framing |
+| 17 | Reasoning, thinking, and custom models | Artificial Intelligence (AI) | |
+| 18 | Set up a bounded local machine | Systems Fundamentals (SF) | Security (SEC) for the safety-gate content |
+| 19 | Choose and complete one hardware lane | Architecture and Organization (AR) | PDC for the two-GPU lane |
+| 20 | Run and connect the model components | Systems Fundamentals (SF) | Software Engineering (SE) for containerized services |
+| 21 | Build, verify, and stop your first local program | Software Engineering (SE) | AI for the harness content |
+| 22 | Artifacts, drivers, and troubleshooting | Systems Fundamentals (SF) | AR for device/driver diagnosis |
+| 23 | Evaluation that catches regressions | Software Engineering (SE) | AI for the evaluation targets |
+| 24 | Architecture families beyond dense text decoders | Artificial Intelligence (AI) | |
+| 25 | How models learn: loss, gradients, and adaptation | Artificial Intelligence (AI) | MSF for the calculus and optimization |
+| 26 | RAG from ingestion to grounded answer | Data Management (DM) | AI for retrieval and grounding |
+| 27 | Performance engineering and profiling | Architecture and Organization (AR) | SF for the roofline methodology |
+| 28 | Ship a bounded local AI service | Software Engineering (SE) | Security (SEC) for the deployment gates |
+
+**CS2023 knowledge areas this course does not evidence:** Graphics and Interactive Techniques (GIT), Human-Computer Interaction (HCI, beyond incidentally operating a web UI), Foundations of Programming Languages (FPL), Specialized Platform Development (SPD, no mobile/embedded/web-platform development), Operating Systems (OS, beyond the process/port troubleshooting in module 22), and Society, Ethics, and the Profession (SEP) only as embedded safety/privacy content, not as a dedicated ethics or professional-practice treatment. A panel mapping this course into a broader CS program should expect it to substitute for, at most, one or two AI-focused electives, not for core coverage across the full CS2023 area list.
+
+## 2. The 100 learning objectives against ABET student outcomes
+
+ABET's Computing Accreditation Commission (CAC) defines five student outcomes shared by all computing programs (SO1-SO5), plus additional outcomes required by each program's specific criteria. For a program using "artificial intelligence," "machine learning," or similar terms in its title, the additional required outcome is that graduates can apply AI theories, models, and techniques to design and implement AI-based solutions to complex problems; call it **SO-AI** here.
+
+- **SO1**: Analyze a complex computing problem and apply principles of computing and other relevant disciplines to identify solutions.
+- **SO2**: Design, implement, and evaluate a computing-based solution to meet a given set of computing requirements in the context of the program's discipline.
+- **SO3**: Communicate effectively in a variety of professional contexts.
+- **SO4**: Recognize professional responsibilities and make informed judgments in computing practice based on legal and ethical principles.
+- **SO5**: Function effectively as a member or leader of a team engaged in activities appropriate to the program's discipline.
+- **SO-AI**: Apply artificial intelligence theories, models, and techniques to design and implement AI-based solutions that solve complex problems.
+
+Each module's objectives, mapped to the outcome(s) they give a learner evidence toward:
+
+**1. The local AI mental model**: Separate parameters, runtime state, and user data (SO1). Estimate memory and latency before choosing hardware (SO1, SO2). Evaluate local, hosted, and hybrid deployment constraints (SO1, SO2).
+
+**2. Tensors, linear algebra, and numerical formats**: Derive matrix multiplication dimensions (SO1). Compare FP32, FP16, BF16, and integer formats (SO1, SO-AI). Connect arithmetic intensity to practical speed (SO1, SO2).
+
+**3. Transformer blocks, residuals, and normalization**: Trace pre-norm residual order (SO-AI). Explain RMSNorm and gated MLPs (SO-AI). Estimate layer compute from dimensions (SO1, SO-AI).
+
+**4. Tokenization, embeddings, positions, and RoPE**: Explain subword tokenization and token accounting (SO-AI). Relate embedding lookup to matrix rows (SO-AI). Derive the RoPE rotation and its limits (SO1, SO-AI).
+
+**5. Attention math, causal masking, GQA, and MQA**: Compute a small causal attention example (SO1, SO-AI). Explain scaling and masking (SO-AI). Calculate GQA/MQA KV reductions (SO1, SO2).
+
+**6. The inference lifecycle**: Distinguish cold-start and steady-state latency (SO1, SO2). Explain prefill/decode scheduling (SO-AI). Design a useful warmup measurement (SO2).
+
+**7. KV cache sizing, paging, and context**: Compute a full KV cache estimate (SO1, SO2). Explain paged attention (SO-AI). Evaluate context and quantization tradeoffs (SO1, SO2).
+
+**8. Logits, sampling, and speculative decoding**: Apply temperature, top-k, and top-p (SO-AI). Explain repetition penalties (SO-AI). Describe speculative verification (SO-AI). Constrain output with a schema or grammar and validate the result (SO2).
+
+**9. Quantization formats**: Distinguish quantization granularity and calibration (SO1, SO-AI). Compare common ecosystem formats (SO1, SO2). Plan quality validation (SO2, SO4).
+
+**10. CPU, GPU, NPU, bandwidth, and offload**: Separate capacity from throughput constraints (SO1). Reason about offload and multi-GPU placement (SO1, SO2). Use a roofline-style estimate (SO1).
+
+**11. Runtimes and model formats**: Select a runtime by workload shape (SO2). Separate container format from execution engine (SO1). Identify compatibility risks (SO2, SO4). Separate a runtime, model server, web UI, gateway, container, and Compose file (SO1, SO2).
+
+**12. APIs, routing, and reliable local endpoints**: Specify chat and completion request semantics (SO2). Use routing for capability and load (SO2). Set safe limits and failure behavior (SO2, SO4). Run one authenticated LiteLLM gateway across a local and a hosted route (SO2). Distinguish caching and session-state forms (SO1, SO2). Choose and verify a reasoning-effort level (SO1, SO2).
+
+**13. Agents, tools, RAG, memory, and security**: Contrast one-shot and agentic loops (SO-AI). Design retrieval and memory boundaries (SO2, SO4). Recognize direct and indirect prompt injection (SO4). Apply layered controls before a model proposal can cause an effect (SO2, SO4). Parse, validate, and answer a tool call in the OpenAI-compatible wire format (SO2).
+
+**14. Benchmarking, observability, sizing, and privacy**: Design representative benchmark matrices (SO2). Size concurrency from memory and latency budgets (SO1, SO2). Operate with privacy-preserving telemetry (SO4). Export and read metrics without recording prompt text (SO2, SO4). Compute local versus hosted cost per million tokens and break-even volume (SO1, SO2).
+
+**15. Agent harnesses, interaction types, skills, commands, and MCP**: Separate model hubs, model families, runtimes, providers, and harnesses (SO1). Compare Pi and Oh My Pi through their tool and isolation boundaries (SO2, SO4). Acquire a pinned Hugging Face model artifact and verify what was downloaded (SO2, SO4). Apply instruction scope, skill loading, command allowlists, and MCP trust boundaries (SO4).
+
+**16. Context windows, recall, and memory**: Budget system, history, tools, retrieval, and output tokens (SO1, SO2). Distinguish trained, configured, in-context, and application memory (SO-AI). Diagnose lost context and choose a management strategy (SO2). Explain and test RoPE scaling, sliding windows, and attention sinks (SO2, SO-AI).
+
+**17. Reasoning, thinking, and custom models**: Distinguish base, instruct, and reasoning models (SO-AI). Allocate and verify inference-time compute (SO2). Choose prompting, retrieval, adapters, or fine-tuning from evidence (SO1, SO2).
+
+**18. Set up a bounded local machine**: Choose a runtime and artifact deliberately (SO2). Verify a downloaded model file against its publisher revision and digest (SO4). Apply safe local defaults before shared or remote access (SO4).
+
+**19. Choose and complete one hardware lane**: Choose a model size for a GPU or Mac-mini lane (SO2). Read device memory and throughput evidence instead of trusting advertised capacity (SO1, SO2). Run one verified model on the selected lane with narrow device and network settings (SO2, SO4). Size a model for an on-device target and substitute a second model family (SO2).
+
+**20. Run and connect the model components**: Trace one chat request end to end (SO1). Start and inspect Ollama, llama.cpp, Open WebUI, and vLLM examples (SO2). Use streaming, stopping, unloading, and a local HTTP API safely (SO2, SO4).
+
+**21. Build, verify, and stop your first local program**: Connect a verified local model to Open WebUI and a coding harness without exposing an unauthenticated endpoint (SO2, SO4). Build and test a small program, recording reproducible evidence (SO2, SO3). Inspect, stop, and clean up a running stack without losing data (SO2).
+
+**22. Artifacts, drivers, and troubleshooting**: Create reproducible artifact provenance (SO2, SO4). Separate device, runtime, and model failures (SO1). Diagnose memory, tokenizer, process, and endpoint problems (SO1, SO2). Record and compare model licences before download and deployment (SO4).
+
+**23. Evaluation that catches regressions**: Choose metrics that match task contracts (SO2). Compare pre/post changes with uncertainty (SO1, SO2). Combine automated, judge, and human evidence (SO2, SO4). Declare and run a regression suite against a local endpoint with an evaluation tool (SO2).
+
+**24. Architecture families beyond dense text decoders**: Identify architecture-specific inputs and outputs (SO-AI). Reason about sparse experts and attention kernels (SO-AI). Select a model based on runtime/operator support (SO2).
+
+**25. How models learn: loss, gradients, and adaptation**: Compute cross-entropy from logits (SO1, SO-AI). Read gradient shapes and optimizer updates (SO1, SO-AI). Select an adaptation method and account for its inference artifact (SO2). Run a LoRA fine-tune on a small dataset and produce a verified adapter artifact (SO2, SO-AI).
+
+**26. RAG from ingestion to grounded answer**: Design robust ingestion and chunk identity (SO2). Compare dense, lexical, and hybrid retrieval (SO1, SO-AI). Assemble cited context across injection and freshness boundaries (SO2, SO4). Select a vector store from data location, index type, filtering, and tenancy needs (SO2).
+
+**27. Performance engineering and profiling**: Classify compute, bandwidth, and latency bottlenecks (SO1, SO2). Relate batching and parallelism to hardware topology (SO1, SO2). Design a reproducible profile and benchmark (SO2).
+
+**28. Ship a bounded local AI service**: Turn requirements into an auditable deployment (SO2, SO4). Operate an OpenAI-compatible local endpoint safely (SO2, SO4). Prove rollback, limits, metrics, and failure handling (SO2, SO4).
+
+**Where this course under-evidences or does not evidence an ABET outcome:**
+
+- **SO5 (teamwork/leadership) is not evidenced anywhere in this course.** It is authored and completed solo, self-paced, with no team exercise, peer review, or leadership component at any point across all 28 modules. An institution using this course inside an ABET-accredited program must supply SO5 evidence elsewhere in the program.
+- **SO3 (communication)** is weakly evidenced. The learner reads explanations and answers quiz questions, but produces very little of their own written or spoken communication until the capstone (module 28), whose acceptance rubric does require a written requirements document, a benchmark report, and a runbook entry. Outside the capstone, there is no assessed learner-authored communication artifact.
+- **SO4 (professional/ethical judgment)** is reasonably well evidenced through the security, privacy, licensing, and prompt-injection content threaded across modules 13, 14, 15, 18, 19, 20, 22, and 28, but it is evidenced through recognition and application exercises, not through a dedicated professional-ethics case study or a graded ethical-reasoning assignment.
+- The SO-AI mapping above assumes an institution accepts inference-time architecture, sampling, and adaptation content (modules 3-9, 17, 24, 25) as "AI theories, models, and techniques"; a panel reviewing a training-focused AI program may expect more model-training depth than this course provides (only module 25 covers gradient-based training directly, and only at a single LoRA fine-tune scale).
+
+## 3. QAA Computing benchmark themes
+
+The QAA (Quality Assurance Agency for Higher Education, UK) Subject Benchmark Statement for Computing (2022) frames what a UK computing graduate should know and be able to do around recurring themes rather than a single fixed list of knowledge areas. The mapping below groups this course's content against the general shape of those themes; confirm exact theme numbering and wording in the published 2022 statement before using this in a validation submission.
+
+| QAA theme (paraphrased) | Modules that evidence it | Depth |
+|---|---|---|
+| Computational thinking, algorithms, and formal/mathematical reasoning | 2, 3, 4, 5, 7, 8, 25, 27 | Strong: derivations with worked numeric examples throughout |
+| Data, information, and knowledge management | 16, 26 | Moderate: ingestion, retrieval, and context-budget content; no database-design or data-modeling treatment |
+| Systems, architecture, and hardware | 6, 7, 9, 10, 19, 22, 27 | Strong: memory, bandwidth, and device-level reasoning is a course throughline |
+| Software development and engineering practice | 11, 12, 20, 21, 23, 28 | Moderate: emphasizes operating and evaluating existing components over designing new software architecture from scratch |
+| Security, privacy, and professional/ethical practice | 13, 14, 15, 18, 19, 20, 22, 28 | Strong: least-privilege, provenance, and injection-boundary content is embedded near the action it governs throughout |
+| Communication, teamworking, and professionalism | 28 (partially) | Weak: see the SO3/SO5 gaps above; this theme is the course's weakest area against QAA expectations |
+| User-facing design (interaction, usability) | none directly | Not evidenced: the course teaches operating an existing web UI (Open WebUI), not designing one |
+
+## 4. Practical modules against SFIA skills and NICE work roles
+
+This mapping is deliberately narrower: it covers only the modules with clear hands-on, operational content (18-23, 28), against SFIA (the Skills Framework for the Information Age, version 9) skill codes and NICE (the US NICE Workforce Framework for Cybersecurity, NIST SP 800-181) work roles. Confirm exact skill/role names and current levels against the live SFIA and NICE Framework directories, since both are revised on their own schedules.
+
+| Module | SFIA 9 skill(s) | NICE work role(s) |
+|---|---|---|
+| 18. Set up a bounded local machine | Programming/software development (PROG); Information security (SCTY) | Systems Security Analysis |
+| 19. Choose and complete one hardware lane | Programming/software development (PROG) | (no direct NICE match; this is infrastructure sizing, not a cybersecurity role) |
+| 20. Run and connect the model components | Programming/software development (PROG) | Secure Software Development (also listed by NICCS as "Secure Systems Development"; confirm current title) |
+| 21. Build, verify, and stop your first local program | Programming/software development (PROG); Testing (TEST) | Secure Software Development |
+| 22. Artifacts, drivers, and troubleshooting | Testing (TEST); Information security (SCTY) | Systems Security Analysis |
+| 23. Evaluation that catches regressions | Testing (TEST); Data science (DATS) | (no direct NICE match; this is quality evaluation, not a cybersecurity role) |
+| 28. Ship a bounded local AI service | Programming/software development (PROG); Information security (SCTY); Machine learning (MLNG) | Secure Software Development; Systems Security Analysis |
+
+This table intentionally does not claim SFIA responsibility *levels* (SFIA skills are rated 1-7 by autonomy, complexity, and influence). The course produces evidence of a learner performing bounded, guided tasks against a single-user, single-machine deployment; it does not produce evidence of the higher SFIA levels associated with leading a team, setting organizational policy, or operating at production multi-tenant scale. An employer or institution using this course as SFIA evidence should treat it as supporting entry-level (roughly level 2-3) practice in the skills listed, not as full attainment of any level.

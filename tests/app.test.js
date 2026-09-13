@@ -191,7 +191,7 @@ test('quiz result records count valid saved answers without storing question tex
 
   const record = { ...internals.quizRecordFor(module, answers, 3, '2026-08-30T12:00:00.000Z') };
   assert.deepEqual(record, {
-    moduleId: 'demo', attempt: 3, answered: 2, correct: 1, total: 3, updatedAt: '2026-08-30T12:00:00.000Z'
+    moduleId: 'demo', attempt: 3, answered: 2, correct: 1, total: 3, updatedAt: '2026-08-30T12:00:00.000Z', levels: ''
   });
   assert.equal('question' in record, false);
   assert.equal('options' in record, false);
@@ -304,7 +304,7 @@ test('stored quiz history rejects impossible or unknown result shapes', () => {
   const normalize = sandbox.window.LOCAL_AI_COURSE_INTERNALS.normalizeQuizRecord;
   const module = { id: 'demo', quiz: [{ id: 'a', options: ['A', 'B'], answer: 0 }, { id: 'b', options: ['A', 'B'], answer: 1 }] };
   assert.deepEqual({ ...normalize({ moduleId: 'wrong', attempt: 1, answered: 1, correct: 1, total: 99, updatedAt: '2026-08-30T12:00:00.000Z' }, module) }, {
-    moduleId: 'demo', attempt: 1, answered: 1, correct: 1, total: 2, updatedAt: '2026-08-30T12:00:00.000Z'
+    moduleId: 'demo', attempt: 1, answered: 1, correct: 1, total: 2, updatedAt: '2026-08-30T12:00:00.000Z', levels: ''
   });
   assert.equal(normalize({ attempt: 1, answered: 1, correct: 1, total: 1 }, module).total, 1, 'a smaller presented total is preserved');
   assert.equal(normalize({ attempt: 0, answered: 1, correct: 1 }, module), null);
@@ -606,4 +606,138 @@ test('LMS adapters do nothing without an LMS API or configuration, and report ag
   scorm.listeners[0]({ type: 'quiz-result', moduleId: 'kv', moduleTitle: 'KV', attempt: 1, answered: 8, correct: 7, total: 8, updatedAt: '2026-09-02T00:00:00.000Z' });
   assert.ok(calls.some(([key, value]) => key === 'cmi.core.score.raw' && value === '88'));
   assert.ok(calls.every(([key, value]) => !/question|prompt/i.test(key + value)), 'only aggregate values reach the LMS');
+});
+
+test('poolLevels reports every level present in a module\'s pool, and moduleFullPass requires an attempt at that exact full-pool standard', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const module = {
+    id: 'levels-demo',
+    quiz: [
+      { id: 'c1', level: 'core', options: ['A', 'B'], answer: 0 },
+      { id: 's1', level: 'stretch', options: ['A', 'B'], answer: 0 },
+      { id: 'e1', level: 'expert', options: ['A', 'B'], answer: 0 }
+    ]
+  };
+  assert.deepEqual([...internals.poolLevels(module)], ['core', 'stretch', 'expert']);
+
+  const fullPass = { moduleId: 'levels-demo', attempt: 1, answered: 100, correct: 80, total: 100, levels: 'core,stretch,expert' };
+  assert.equal(internals.modulePassed(module, { 'levels-demo': fullPass }, []), true, '80% passes gating');
+  assert.equal(internals.moduleFullPass(module, { 'levels-demo': fullPass }, []), true, 'a full-pool attempt at exactly 80% has a full-course pass');
+
+  const justBelow = { moduleId: 'levels-demo', attempt: 1, answered: 100, correct: 79, total: 100, levels: 'core,stretch,expert' };
+  assert.equal(internals.modulePassed(module, { 'levels-demo': justBelow }, []), false, '79% does not pass gating');
+  assert.equal(internals.moduleFullPass(module, { 'levels-demo': justBelow }, []), false, '79% has no full-course pass either');
+});
+
+test('a core-only lens attempt at 100% passes gating but has no full-course pass against the full question pool', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const module = {
+    id: 'core-lens-demo',
+    quiz: [
+      { id: 'c1', level: 'core', options: ['A', 'B'], answer: 0 },
+      { id: 's1', level: 'stretch', options: ['A', 'B'], answer: 0 },
+      { id: 'e1', level: 'expert', options: ['A', 'B'], answer: 0 }
+    ]
+  };
+  const coreOnlyAttempt = { moduleId: 'core-lens-demo', attempt: 1, answered: 3, correct: 3, total: 3, levels: 'core' };
+  assert.equal(internals.modulePassed(module, { 'core-lens-demo': coreOnlyAttempt }, []), true, '100% on the presented (core-only) questions passes gating');
+  assert.equal(internals.moduleFullPass(module, { 'core-lens-demo': coreOnlyAttempt }, []), false, 'a core-only attempt never earns a full-course pass');
+});
+
+test('a legacy quiz record saved before the levels field existed still passes gating but is never a full-course pass', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const module = { id: 'legacy-demo', quiz: [{ id: 'c1', level: 'core', options: ['A', 'B'], answer: 0 }] };
+  const legacyRecord = { moduleId: 'legacy-demo', attempt: 1, answered: 1, correct: 1, total: 1 }; // no `levels` at all
+  assert.equal(internals.modulePassed(module, { 'legacy-demo': legacyRecord }, []), true, 'a legacy 100% record still passes gating');
+  assert.equal(internals.moduleFullPass(module, { 'legacy-demo': legacyRecord }, []), false, 'unknown levels can never satisfy the full-pool standard');
+  assert.equal(internals.moduleFullPass(module, {}, [legacyRecord]), false, 'the same holds for a legacy record only found in history');
+});
+
+test('normalizeQuizRecord rejects a malformed levels value and stores an empty string instead of throwing or accepting it', () => {
+  const normalize = sandbox.window.LOCAL_AI_COURSE_INTERNALS.normalizeQuizRecord;
+  const module = { id: 'levels-validate', quiz: [{ id: 'a', options: ['A', 'B'], answer: 0 }, { id: 'b', options: ['A', 'B'], answer: 1 }] };
+  const base = { attempt: 1, answered: 2, correct: 2, total: 2 };
+  assert.equal(normalize({ ...base, levels: 'core' }, module).levels, 'core', 'a single known level is preserved');
+  assert.equal(normalize({ ...base, levels: '' }, module).levels, '', 'an explicit empty string stays empty (unknown)');
+  assert.equal(normalize({ ...base }, module).levels, '', 'a missing levels field becomes an empty string');
+  assert.equal(normalize({ ...base, levels: 'core,bogus' }, module).levels, '', 'an unknown level id is rejected');
+  assert.equal(normalize({ ...base, levels: 'core,core' }, module).levels, '', 'a duplicated level id is rejected');
+  assert.equal(normalize({ ...base, levels: 'stretch,core' }, module).levels, '', 'levels out of canonical order are rejected');
+  assert.equal(normalize({ ...base, levels: 123 }, module).levels, '', 'a non-string levels value is rejected');
+  assert.equal(normalize({ ...base, levels: ['core'] }, module).levels, '', 'an array is rejected, not silently joined');
+  assert.equal(normalize({ ...base, levels: null }, module).levels, '', 'null is rejected');
+});
+
+test('activeQuizLevels falls back to the full pool levels when the active lens would filter out every question, mirroring presentedQuizQuestions', () => {
+  const personaSandbox = { window: { LOCAL_AI_COURSE: { modules: [] }, AI_CURRICULUM_PERSONAS: { profiles: [{ id: 'expert-only-lens', selectable: true, quizLevels: ['expert'] }], aliases: {} } } };
+  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', 'app.js'), 'utf8'), personaSandbox, { filename: 'app.js' });
+  const internals = personaSandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  // This module's pool has no 'expert' question at all, so the expert-only lens's filter matches nothing.
+  const module = {
+    id: 'fallback-demo',
+    quiz: [
+      { id: 'c1', level: 'core', options: ['A', 'B'], answer: 0 },
+      { id: 's1', level: 'stretch', options: ['A', 'B'], answer: 0 }
+    ]
+  };
+  internals.state.personaId = 'expert-only-lens';
+  assert.deepEqual([...internals.activeQuizLevels(module)], ['core', 'stretch'], 'the filter matched nothing, so the whole pool was actually in effect');
+
+  internals.state.personaId = '';
+  assert.deepEqual([...internals.activeQuizLevels(module)], ['core', 'stretch'], 'no lens selected means the whole pool is in effect');
+});
+
+test('courseCompletionMarkup reports three distinct completion states: full-course pass, passed-only, and incomplete', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const moduleA = { id: 'a', quiz: [{ id: 'a1', level: 'core', options: ['A', 'B'], answer: 0 }] };
+  const moduleB = { id: 'b', quiz: [{ id: 'b1', level: 'core', options: ['A', 'B'], answer: 0 }] };
+  const list = [moduleA, moduleB];
+
+  const bothFullPass = {
+    a: { moduleId: 'a', attempt: 1, answered: 1, correct: 1, total: 1, levels: 'core' },
+    b: { moduleId: 'b', attempt: 1, answered: 1, correct: 1, total: 1, levels: 'core' }
+  };
+  const fullPassMarkup = internals.courseCompletionMarkup(list, bothFullPass, []);
+  assert.match(fullPassMarkup, /Course complete/);
+  assert.match(fullPassMarkup, /complete question set/, 'the full-course state says the complete question set was used');
+
+  const passedButNotCertified = {
+    a: { moduleId: 'a', attempt: 1, answered: 1, correct: 1, total: 1, levels: 'core' },
+    b: { moduleId: 'b', attempt: 1, answered: 1, correct: 1, total: 1 } // legacy, no levels: passes gating but earns no full-course pass
+  };
+  const passedMarkup = internals.courseCompletionMarkup(list, passedButNotCertified, []);
+  assert.match(passedMarkup, /Course complete/);
+  assert.match(passedMarkup, /learning lens that shows part of the question set/, 'the passed-only state explains the lens gap in plain language');
+  assert.match(passedMarkup, /1 of 2 modules have a full-course pass/, 'the passed-only state says how many modules have a full-course pass');
+
+  const incomplete = {
+    a: { moduleId: 'a', attempt: 1, answered: 1, correct: 1, total: 1, levels: 'core' }
+  };
+  const incompleteMarkup = internals.courseCompletionMarkup(list, incomplete, []);
+  assert.match(incompleteMarkup, /Completion rule:/, 'the incomplete state keeps the existing completion-rule copy unchanged');
+  assert.doesNotMatch(incompleteMarkup, /Course complete/);
+});
+
+test('moduleFullPass matches modulePassed\'s auto-pass for a module with an empty question pool', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const noQuiz = { id: 'empty-pool', quiz: [] };
+  assert.equal(internals.modulePassed(noQuiz, {}, []), true);
+  assert.equal(internals.moduleFullPass(noQuiz, {}, []), true, 'an empty pool must not diverge from modulePassed\'s existing auto-pass behaviour');
+  assert.equal(internals.modulePassed(noQuiz, {}, []), internals.moduleFullPass(noQuiz, {}, []), 'the two must agree for this case');
+});
+
+test('the completion note counts a module passed in an earlier attempt, so full-course passes never exceed passed', () => {
+  const { courseCompletionMarkup } = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const quiz = [{ id: 'q1', level: 'core' }, { id: 'q2', level: 'stretch' }];
+  const modules = [{ id: 'alpha', quiz }, { id: 'beta', quiz }];
+  // Both modules were passed on the full pool earlier. Alpha was then retaken and scored badly, which
+  // overwrites the current result but must not un-pass the module (gating never re-locks).
+  const results = {
+    alpha: { moduleId: 'alpha', attempt: 2, answered: 2, correct: 0, total: 2, levels: 'core,stretch', updatedAt: '' },
+    beta: { moduleId: 'beta', attempt: 1, answered: 2, correct: 2, total: 2, levels: 'core,stretch', updatedAt: '' }
+  };
+  const history = [{ moduleId: 'alpha', attempt: 1, answered: 2, correct: 2, total: 2, levels: 'core,stretch', updatedAt: '' }];
+  const markup = courseCompletionMarkup(modules, results, history);
+  assert.match(markup, /complete question set/, 'a pass recorded in history must still count toward completion');
+  assert.doesNotMatch(markup, /Completion rule/, 'the earlier pass must not drop the learner back to the incomplete state');
 });

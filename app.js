@@ -203,6 +203,16 @@
   var quizLevels = ['core', 'stretch', 'expert'];
   function quizQuestionType(question) { return question && quizTypeNames.indexOf(question.type) >= 0 ? question.type : 'multiple-choice'; }
   function quizQuestionLevel(question) { return question && quizLevels.indexOf(question.level) >= 0 ? question.level : 'core'; }
+  // The sorted, deduplicated set of quiz levels actually present in a module's question pool (in
+  // quizLevels order: core, then stretch, then expert), independent of any lens filter. Used both to
+  // record what "the complete question set" means for a module and, in moduleFullPass, as the
+  // standard a full-pool attempt must match.
+  function poolLevels(module) {
+    var pool = module && Array.isArray(module.quiz) ? module.quiz : [];
+    var present = {};
+    pool.forEach(function (question) { present[quizQuestionLevel(question)] = true; });
+    return quizLevels.filter(function (level) { return present[level]; });
+  }
   function quizQuestionId(question, index) { return question && typeof question.id === 'string' && question.id ? question.id : String(index); }
   function quizAnswerKey(moduleId, questionId) { return moduleId + ':' + questionId; }
   function quizQuestionById(module, questionId) {
@@ -290,6 +300,22 @@
     grade.credit = grade.correct ? 1 : 0;
     return grade;
   }
+  // A valid levels string is empty (meaning "unknown", e.g. a record saved before this field existed)
+  // or a comma-joined, deduplicated list of known level ids in quizLevels order. Anything else — an
+  // unknown id, a duplicate, or the ids out of order — is untrusted and becomes ''. '' is never treated
+  // as "the full pool"; moduleFullPass only matches an exact, known levels string.
+  function sanitizeQuizLevels(value) {
+    if (typeof value !== 'string' || value === '') return '';
+    var parts = value.split(',');
+    var seen = {};
+    for (var index = 0; index < parts.length; index += 1) {
+      var part = parts[index];
+      if (quizLevels.indexOf(part) < 0 || seen[part]) return '';
+      seen[part] = true;
+    }
+    var canonical = quizLevels.filter(function (level) { return seen[level]; }).join(',');
+    return canonical === value ? value : '';
+  }
   function normalizeQuizRecord(record, module) {
     if (!record || typeof record !== 'object' || Array.isArray(record) || !module || !Array.isArray(module.quiz)) return null;
     var attempt = Number(record.attempt);
@@ -304,7 +330,8 @@
     if (!Number.isInteger(attempt) || attempt < 1 || !Number.isInteger(answered) || !Number.isInteger(correct)) return null;
     if (answered < 0 || answered > total || correct < 0 || correct > answered) return null;
     var updatedAt = typeof record.updatedAt === 'string' && Number.isFinite(Date.parse(record.updatedAt)) ? record.updatedAt : '';
-    return { moduleId: module.id, attempt: attempt, answered: answered, correct: correct, total: total, updatedAt: updatedAt };
+    var levels = sanitizeQuizLevels(record.levels);
+    return { moduleId: module.id, attempt: attempt, answered: answered, correct: correct, total: total, updatedAt: updatedAt, levels: levels };
   }
   function quizResultFor(module, answers, questions) {
     var list = Array.isArray(questions) ? questions : (module && Array.isArray(module.quiz) ? module.quiz : []);
@@ -321,7 +348,7 @@
     result.correct = Math.min(result.answered, Math.round(credit));
     return result;
   }
-  function quizRecordFor(module, answers, attempt, updatedAt, questions) {
+  function quizRecordFor(module, answers, attempt, updatedAt, questions, levels) {
     var result = quizResultFor(module, answers, questions);
     return {
       moduleId: module.id,
@@ -329,7 +356,8 @@
       answered: result.answered,
       correct: result.correct,
       total: result.total,
-      updatedAt: updatedAt || new Date().toISOString()
+      updatedAt: updatedAt || new Date().toISOString(),
+      levels: typeof levels === 'string' ? levels : ''
     };
   }
   function pruneQuizAnswers(answers, moduleList) {
@@ -394,13 +422,14 @@
   }
   function recordQuizResult(module) {
     var attempt = quizAttemptNumber(module.id);
-    var record = quizRecordFor(module, state.answers, attempt, undefined, presentedQuizQuestions(module));
+    var levels = activeQuizLevels(module).join(',');
+    var record = quizRecordFor(module, state.answers, attempt, undefined, presentedQuizQuestions(module), levels);
     state.attempts[module.id] = attempt;
     state.results[module.id] = record;
     var existingIndex = state.history.findIndex(function (entry) { return entry.moduleId === module.id && entry.attempt === attempt; });
     if (existingIndex >= 0) state.history[existingIndex] = record; else state.history.push(record);
     state.history = state.history.slice(-quizHistoryLimit);
-    emitLearningEvent({ type: 'quiz-result', moduleId: module.id, moduleTitle: module.title, attempt: record.attempt, answered: record.answered, correct: record.correct, total: record.total, updatedAt: record.updatedAt });
+    emitLearningEvent({ type: 'quiz-result', moduleId: module.id, moduleTitle: module.title, attempt: record.attempt, answered: record.answered, correct: record.correct, total: record.total, updatedAt: record.updatedAt, levels: record.levels });
     return record;
   }
   function startNewQuizAttempt(module) {
@@ -427,6 +456,20 @@
     };
     if (passes(results && results[module.id])) return true;
     return (history || []).some(function (record) { return record && record.moduleId === module.id && passes(record); });
+  }
+  // A stricter standard than modulePassed: true only when some attempt both passes the 80% rule and
+  // was taken against the module's complete question pool (every level poolLevels(module) contains),
+  // not a lens-filtered subset. A record saved before the levels field existed has levels === '' and
+  // can never match a non-empty pool standard, so legacy records never earn a full-course pass. modulePassed
+  // itself is untouched — gating stays lenient so a lens-filtered learner is never locked out.
+  function moduleFullPass(module, results, history) {
+    if (!module || !Array.isArray(module.quiz) || !module.quiz.length) return true;
+    var fullPoolLevels = poolLevels(module).join(',');
+    var certifies = function (record) {
+      return Boolean(record) && record.total > 0 && record.answered === record.total && (record.correct / record.total) >= 0.8 && record.levels === fullPoolLevels;
+    };
+    if (certifies(results && results[module.id])) return true;
+    return (history || []).some(function (record) { return record && record.moduleId === module.id && certifies(record); });
   }
   function firstUnpassedModuleIndex(moduleList, results, history) {
     var list = Array.isArray(moduleList) ? moduleList : [];
@@ -726,6 +769,28 @@
     updateProgress();
   }
 
+  // The course-overview completion note has three distinct truths to tell, not two: every module
+  // passed its knowledge check at 80% or better says nothing about whether that check covered the
+  // whole question pool or a learning lens's subset of it, so a learner who only ever saw a partial
+  // pool must not read the same "course complete" claim as one who covered every question.
+  function courseCompletionMarkup(moduleList, results, history) {
+    var list = Array.isArray(moduleList) ? moduleList : [];
+    var total = list.length;
+    // Count with modulePassed so this agrees with module gating and with the full-course count below,
+    // all three of which accept a pass recorded in an earlier attempt. Reading results alone would
+    // undercount a module that was passed and later retaken with a lower score, which could both
+    // hide the completion note and report more full-course passes than passed modules.
+    var passed = list.filter(function (module) { return modulePassed(module, results, history); }).length;
+    var allPassed = total > 0 && passed === total;
+    var fullPass = list.filter(function (module) { return moduleFullPass(module, results, history); }).length;
+    if (allPassed && fullPass === total) {
+      return '<p class="course-complete-note"><strong>Course complete:</strong> every knowledge check passed at 80% or better using the complete question set. Keep the evidence records from the practical modules as your proof of work.</p>';
+    }
+    if (allPassed) {
+      return '<p class="course-complete-note"><strong>Course complete:</strong> every knowledge check passed at 80% or better. Some of those attempts used a learning lens that shows part of the question set. Retake those quizzes with no learning lens selected to record a full-course pass. ' + fullPass + ' of ' + total + ' modules have a full-course pass.</p>';
+    }
+    return '<p class="course-completion-rule">Completion rule: pass every module’s knowledge check at 80% or better in one attempt, then mark the module complete. Passed: ' + passed + ' of ' + total + '.</p>';
+  }
   function renderCourseHistory() {
     var summary = $('#courseHistorySummary');
     var content = $('#courseHistoryContent');
@@ -734,10 +799,7 @@
     var completed = completedCount(modules);
     var hasCurrentAnswers = Object.keys(state.answers).length > 0;
     var hasHistory = completed > 0 || records.length > 0 || hasCurrentAnswers;
-    var passed = modules.filter(function (module) {
-      var record = state.results[module.id];
-      return record && record.total > 0 && record.answered === record.total && record.correct / record.total >= 0.8;
-    }).length;
+    var passed = modules.filter(function (module) { return modulePassed(module, state.results, state.history); }).length;
     summary.textContent = completed + ' module' + (completed === 1 ? '' : 's') + ' marked complete · ' + passed + ' of ' + modules.length + ' knowledge checks passed at 80% or better · ' + records.length + ' quiz attempt' + (records.length === 1 ? '' : 's');
     var storageCopy = state.storageAvailable ? 'Results are saved only in this browser. Clearing browser site data also removes them.' : 'Browser storage is unavailable, so results last only until this page is closed.';
     var list = records.length ? '<ol class="course-history-list">' + records.slice(0, 10).map(function (record) {
@@ -747,7 +809,7 @@
       var status = record.answered === record.total ? record.correct + ' of ' + record.total + ' correct' : record.answered + ' of ' + record.total + ' answered';
       return '<li><div><strong>' + escapeHtml(module.title) + '</strong><span>Attempt ' + record.attempt + ' · ' + status + '</span><time datetime="' + escapeHtml(record.updatedAt) + '">' + escapeHtml(formatHistoryTime(record.updatedAt)) + '</time></div><a href="' + stepRoute(module, quizStep) + '">Review or redo quiz</a></li>';
     }).join('') + '</ol>' : '<p class="course-history-empty">No quiz attempts yet. Answer a knowledge-check question and the result will appear here.</p>';
-    var completion = passed === modules.length && modules.length ? '<p class="course-complete-note"><strong>Course complete:</strong> every knowledge check passed at 80% or better. Keep the evidence records from the practical modules as your proof of work.</p>' : '<p class="course-completion-rule">Completion rule: pass every module’s knowledge check at 80% or better in one attempt, then mark the module complete. Passed: ' + passed + ' of ' + modules.length + '.</p>';
+    var completion = courseCompletionMarkup(modules, state.results, state.history);
     content.innerHTML = '<p>' + escapeHtml(storageCopy) + '</p>' + completion + list +
       '<button class="btn ghost history-clear" type="button" data-course-action="clear-history"' + (hasHistory ? '' : ' disabled') + '>Clear course history</button>' +
       '<p class="history-clear-note">This clears module progress, current answers, quiz results, attempt history, and the resume position. Your theme and learning lens stay.</p>';
@@ -1300,6 +1362,20 @@
     if (!profile || !Array.isArray(profile.quizLevels) || !profile.quizLevels.length) return all;
     var filtered = all.filter(function (question) { return profile.quizLevels.indexOf(quizQuestionLevel(question)) >= 0; });
     return filtered.length ? filtered : all;
+  }
+  // The quiz levels actually in effect for this module right now: the active lens's quizLevels
+  // filter, intersected with the levels this module's pool actually has (so a lens permitting a level
+  // the module has no questions for cannot inflate what was really tested), sorted in quizLevels
+  // order. When the active lens has no filter (or every level it permits is absent from this module's
+  // pool, mirroring quizQuestionsFor's and course.quizDraw's "no matches — show the whole pool"
+  // fallback), the full pool's levels are what was actually in effect, so that is what is returned.
+  function activeQuizLevels(module) {
+    var pool = poolLevels(module);
+    var profile = selectedProfile();
+    var requested = profile && Array.isArray(profile.quizLevels) && profile.quizLevels.length ? profile.quizLevels : null;
+    if (!requested) return pool;
+    var inEffect = pool.filter(function (level) { return requested.indexOf(level) >= 0; });
+    return inEffect.length ? inEffect : pool;
   }
   function presentedQuizQuestions(module) {
     var profile = selectedProfile();
@@ -2360,6 +2436,7 @@
     } catch (error) { /* Ignore registration failures. */ }
   }
   window.LOCAL_AI_COURSE_INTERNALS = {
+    state: state,
     calculateLabMetrics: calculateLabMetrics,
     formatBytes: formatBytes,
     renderDiagram: renderDiagram,
@@ -2404,6 +2481,10 @@
     securityCalloutItems: securityCalloutItems,
     securityCheatsheetMarkup: securityCheatsheetMarkup,
     modulePassed: modulePassed,
+    moduleFullPass: moduleFullPass,
+    poolLevels: poolLevels,
+    activeQuizLevels: activeQuizLevels,
+    courseCompletionMarkup: courseCompletionMarkup,
     firstUnpassedModuleIndex: firstUnpassedModuleIndex,
     moduleCard: moduleCard,
     moduleCardCache: moduleCardCache

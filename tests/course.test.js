@@ -7,6 +7,22 @@ const assert = require('node:assert/strict');
 
 const root = path.resolve(__dirname, '..');
 
+function totalGuidedStudyMinutes(course) {
+  return course.modules.reduce((total, module) => total + Number(module.duration.match(/(\d+)\s*min/i)[1]), 0);
+}
+
+function guidedStudyLabel(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return remainder ? `${hours}h ${remainder}m` : `${hours}h`;
+}
+
+function guidedStudyIsoDuration(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return remainder ? `PT${hours}H${remainder}M` : `PT${hours}H`;
+}
+
 function loadCourse() {
   const sandbox = { window: {} };
   for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js']) {
@@ -39,7 +55,7 @@ test('the static shell exposes every interaction hook', () => {
 test('curriculum is broad, ordered, and structurally complete', () => {
   const course = loadCourse();
   assert.ok(course && Array.isArray(course.modules));
-  assert.ok(course.modules.length >= 25, 'expected the full 25-module learning path');
+  assert.ok(course.modules.length >= 28, 'expected the full 28-module learning path');
   const ids = new Set();
   course.modules.forEach((module, index) => {
     assert.equal(module.number, index + 1, `${module.id} number is out of order`);
@@ -55,13 +71,36 @@ test('curriculum is broad, ordered, and structurally complete', () => {
 
 test('the published guided-study estimate matches all module durations', () => {
   const course = loadCourse();
-  const minutes = course.modules.reduce((total, module) => total + Number(module.duration.match(/(\d+)\s*min/i)[1]), 0);
-  const hours = Math.floor(minutes / 60);
-  const remainder = minutes % 60;
-  const label = remainder ? `${hours}h ${remainder}m` : `${hours}h`;
+  const minutes = totalGuidedStudyMinutes(course);
+  const label = guidedStudyLabel(minutes);
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(minutes > 0);
   assert.match(html, new RegExp(`id="courseTime">${label}</strong><span id="courseTimeLabel">guided study time`), `index.html must advertise ${label}`);
+});
+
+test('the JSON-LD machine-readable workload agrees with the visible label and module durations', () => {
+  const course = loadCourse();
+  const minutes = totalGuidedStudyMinutes(course);
+  const label = guidedStudyLabel(minutes);
+  const isoWorkload = guidedStudyIsoDuration(minutes);
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+
+  const jsonLdMatch = html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/);
+  assert.ok(jsonLdMatch, 'index.html must contain an application/ld+json Course block');
+
+  let jsonLd;
+  assert.doesNotThrow(() => { jsonLd = JSON.parse(jsonLdMatch[1]); }, 'JSON-LD Course block must be valid, parseable JSON');
+
+  assert.equal(
+    jsonLd?.hasCourseInstance?.courseWorkload,
+    isoWorkload,
+    `JSON-LD courseWorkload must be ${isoWorkload} to match the ${minutes}-minute module total`
+  );
+  assert.match(
+    html,
+    new RegExp(`id="courseTime">${label}</strong><span id="courseTimeLabel">guided study time`),
+    `visible #courseTime label must also read ${label}`
+  );
 });
 
 test('every quiz question has a stable id, a valid answer shape, and an explanation', async () => {
