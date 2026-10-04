@@ -276,6 +276,12 @@
       href: 'https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html',
       why: 'Uses small executable tensors to show a forward calculation, recorded computation graph, gradients, and parameter updates.'
     },
+    adamwPaper: {
+      title: 'Decoupled Weight Decay Regularization (AdamW)',
+      kind: 'Research paper',
+      href: 'https://arxiv.org/abs/1711.05101',
+      why: 'The paper that separates weight decay from the Adam gradient update, which is the AdamW step the optimizer lesson works through by hand.'
+    },
     rag: {
       title: 'Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks',
       kind: 'Research paper',
@@ -308,22 +314,28 @@
     quantization: ['gptq', 'awq'],
     hardware: ['nvidiaGpu', 'flashAttention'],
     runtimes: ['llamaCpp', 'ollama', 'vllm'],
-    serving: ['liteLlmProxy', 'liteLlmCache', 'openRouterReasoning', 'openRouterPrivacy', 'openAiReasoning', 'http'],
+    serving: ['http', 'liteLlmProxy', 'liteLlmCache'],
     agents: ['react', 'owaspInjection'],
-    operations: ['prometheus', 'nistGenAi'],
-    harnesses: ['mcp', 'agentSkills', 'owaspInjection'],
+    operations: ['llamaCpp', 'pagedAttention', 'nistGenAi'],
+    'observability-cost': ['prometheus'],
+    harnesses: ['hubSecurity', 'pickleSecurity', 'deepseekR1'],
+    'harness-instructions-mcp': ['mcp', 'agentSkills', 'owaspInjection'],
     'context-memory': ['lostMiddle', 'cache'],
     'reasoning-custom': ['lora', 'deepseekR1'],
     'local-setup': ['hubSecurity', 'ollama', 'llamaBuild'],
     'hardware-lanes': ['ollamaGpu', 'llamaMultiGpu', 'qwenCoderGguf'],
     'hosting-labs': ['ollamaFaq', 'llamaCpp', 'openWebUi'],
+    'gateway-labs': ['ollamaStructuredOutputs', 'llamaCppServerReadme', 'vllmStructuredOutputs', 'liteLlmProxy', 'liteLlmCache', 'openRouterReasoning', 'openRouterPrivacy', 'openAiReasoning'],
     'first-local-program': ['piLlamaCpp', 'openWebUi', 'hubSecurity'],
+    'build-agent-harness': ['mcpVersioning', 'mcp', 'openaiChatToolsReference', 'llamaCppServerReadme', 'owaspInjection'],
     'artifacts-drivers-troubleshooting': ['pickleSecurity', 'dockerSecurity'],
     'evaluation-regressions': ['lmEval', 'nistGenAi'],
     'architecture-families': ['switchTransformer', 'clip'],
     'local-service-capstone': ['dockerSecurity', 'openWebUi', 'nistGenAi'],
-    'learning-loss-gradients-adaptation': ['autograd', 'lora'],
-    'rag-ingestion-grounded-answer': ['rag', 'googleEmbeddings', 'owaspInjection'],
+    'learning-loss-gradients-adaptation': ['autograd', 'adamwPaper'],
+    'adapting-models-lora': ['lora'],
+    'rag-ingestion-grounded-answer': ['rag', 'googleEmbeddings'],
+    'rag-ranking-grounding': ['lostMiddle', 'owaspInjection', 'rag'],
     'performance-engineering-profiling': ['flashAttention', 'pagedAttention', 'vllm']
   };
 
@@ -358,12 +370,13 @@
   /* phase5 resources learning-loss-gradients-adaptation:lora-lab */
   sources.peftLoraReference = {"title":"PEFT LoRA configuration reference","kind":"Official documentation","href":"https://huggingface.co/docs/peft/main/en/package_reference/lora","why":"Defines r, lora_alpha, target_modules, and the merge_and_unload step the lab uses, including the alpha-over-rank scaling rule."};
   sources.trlSftTrainer = {"title":"TRL SFTTrainer documentation","kind":"Official documentation","href":"https://huggingface.co/docs/trl/main/en/sft_trainer","why":"Gives the current SFTConfig arguments, the accepted dataset shapes, and the rule that prompt-completion records mask the prompt from the loss by default."};
-  resourceKeysByModule["learning-loss-gradients-adaptation"] = (resourceKeysByModule["learning-loss-gradients-adaptation"] || []).concat(["peftLoraReference", "trlSftTrainer"]);
+  sources.qloraPaper = {"title":"QLoRA: Efficient Finetuning of Quantized LLMs","kind":"Research paper","href":"https://arxiv.org/abs/2305.14314","why":"Primary source for training LoRA adapters on a frozen 4-bit base with the NF4 format, including the memory arithmetic and the quality comparison the QLoRA paragraph summarizes."};
+  resourceKeysByModule["adapting-models-lora"] = (resourceKeysByModule["adapting-models-lora"] || []).concat(["peftLoraReference", "trlSftTrainer", "qloraPaper"]);
 
-  /* phase5 resources operations:observability-stack+cost-model-lab */
+  /* phase5 resources observability-cost:observability-stack+cost-model-lab */
   sources.prometheusExpositionFormat = {"title":"Exposition formats","kind":"Official documentation","href":"https://prometheus.io/docs/instrumenting/exposition_formats/","why":"Defines the counter, gauge, and histogram text format this section's scrape sample follows."};
   sources.otelSpanNaming = {"title":"Naming | OpenTelemetry","kind":"Standards specification","href":"https://opentelemetry.io/docs/specs/semconv/general/naming/","why":"Confirms the lowercase, dot-separated span and attribute naming convention used in this section's trace example."};
-  resourceKeysByModule["operations"] = (resourceKeysByModule["operations"] || []).concat(["prometheusExpositionFormat", "otelSpanNaming"]);
+  resourceKeysByModule["observability-cost"] = (resourceKeysByModule["observability-cost"] || []).concat(["prometheusExpositionFormat", "otelSpanNaming"]);
 
   /* phase5 resources rag-ingestion-grounded-answer:vector-store-choice */
   sources.sqliteVecDocs = {"title":"sqlite-vec documentation","kind":"Official documentation","href":"https://alexgarcia.xyz/sqlite-vec/","why":"Shows the vec0 virtual table constructor, metadata columns, partition keys, and the KNN query form used in the lesson."};
@@ -375,11 +388,14 @@
   sources.ollamaStructuredOutputs = {"title":"Ollama API reference: structured outputs (format field)","kind":"Official documentation","href":"https://github.com/ollama/ollama/blob/main/docs/api.md","why":"Documents the exact format field (string \"json\" or a JSON Schema object) accepted by /api/generate and /api/chat."};
   sources.llamaCppServerReadme = {"title":"llama.cpp server README: grammar and json_schema request fields","kind":"Official documentation","href":"https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md","why":"Documents the grammar (GBNF) and json_schema/response_format fields on /completion and /v1/chat/completions, and links the grammars directory of worked GBNF examples."};
   sources.vllmStructuredOutputs = {"title":"vLLM documentation: structured outputs","kind":"Official documentation","href":"https://docs.vllm.ai/en/latest/features/structured_outputs/","why":"Documents vLLM's current guided-decoding/structured-outputs request fields and backends (xgrammar, guidance), including the OpenAI-compatible response_format path; the field names changed across recent vLLM releases, so this is the source to re-check before shipping a version-pinned example."};
-  resourceKeysByModule["sampling"] = (resourceKeysByModule["sampling"] || []).concat(["ollamaStructuredOutputs", "llamaCppServerReadme", "vllmStructuredOutputs"]);
+  /* the runtime request-field documents belong to the direct-request lab in gateway-labs (see resourceKeysByModule above); sampling keeps its two concept sources */
+
+  /* resources build-agent-harness:mcp-sketch */
+  sources.mcpVersioning = {"title":"Model Context Protocol: Versioning and Compatibility","kind":"Specification","href":"https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning","why":"States how a host and server agree on a protocol revision, including the 2026-07-28 per-request metadata and the older initialize handshake; read it for the revision your host speaks before relying on the MCP sketch."};
 
   course.modules.forEach(function (module) {
     var keys = resourceKeysByModule[module.id];
-    if (!keys) throw new Error('Additional resources are missing for module: ' + module.id);
+    if (!keys) return;
     module.resources = keys.map(function (key) {
       if (!sources[key]) throw new Error('Unknown additional resource key: ' + key);
       return Object.assign({}, sources[key]);

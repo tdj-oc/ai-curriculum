@@ -1,0 +1,6 @@
+{ "description": "The model tries a parent folder and then an absolute path; both are refused.",
+  "turns": [
+    { "tool_calls": [{ "name": "read_file", "arguments": { "path": "../../etc/hosts" } }] },
+    { "tool_calls": [{ "name": "read_file", "arguments": { "path": "/etc/hosts" } }] },
+    { "content": "Both paths were refused because they are outside the workspace, so I could not read them." }
+  ] }

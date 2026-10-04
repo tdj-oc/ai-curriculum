@@ -10,6 +10,7 @@ Maintain a dependency-free, interactive course that teaches local and agentic AI
 - For curriculum edits, read the module primer, the target section, and the preceding section. Check that every referenced idea has already been introduced.
 - Use the `manage-ai-curriculum` skill for implementation and release work.
 - Use the `audit-ai-curriculum-personas` skill when reviewing discoverability or teaching quality from different learner perspectives.
+- Use the `audit-ai-curriculum-content` skill when analysing the repository, fact-checking lessons, labs, equations, or quiz keys, or looking for coverage gaps. Start with its repository map.
 - Use the `validate-ai-curriculum-browser` skill for real-browser, keyboard, mobile, reduced-motion, storage, or compatibility verification.
 - Use the `create-ai-curriculum-quizzes` skill when producing custom practice material from canonical lessons; use `manage-ai-curriculum` as well only if the user asks to integrate those questions into the site.
 - The canonical skills live in `.claude/skills`. `.agents/skills` is a repository symlink to the same directory so Codex and Claude use one source of truth.

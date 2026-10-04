@@ -241,7 +241,7 @@ test('the next-module control is gated behind the quiz pass rule with an accessi
   assert.match(html, /id="nextModuleNote" role="status" hidden/);
   assert.match(app, /Pass this module's knowledge check \(80% or better\) to unlock the next module\./);
   assert.match(app, /var crossingModule = Boolean\(next && next\.module\.id !== module\.id\);/);
-  assert.match(app, /var blockedByQuiz = crossingModule && !modulePassed\(module, state\.results, state\.history\);/);
+  assert.match(app, /var blockedByQuiz = crossingModule && !moduleUnlocked\(module, state\.results, state\.history\);/);
   assert.match(app, /nextButton\.disabled = !next \|\| blockedByQuiz;/);
   assert.match(app, /Module passed\. The next module is now unlocked\./);
 });
@@ -308,6 +308,23 @@ test('the course overview offers an informational readiness checklist and a lens
   assert.match(css, /\.readiness-list label \{/);
 });
 
+test('the service worker precaches with cache: reload so a new cache never keeps a stale HTTP-cached file', () => {
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  assert.match(sw, /new Request\(name, \{ cache: 'reload' \}\)/);
+  assert.doesNotMatch(sw, /cache\.addAll\(PRECACHE\)/, 'addAll on bare URLs would reuse the HTTP cache');
+});
+
+test('smooth scrolling honours reduced motion, the palette keeps Enter for its input, and the bottom quiz step keeps focus', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.doesNotMatch(app, /behavior: 'smooth'/, 'every smooth scroll must go through the reduced-motion check');
+  assert.equal((app.match(/prefersReducedMotion\(\) \? 'auto' : 'smooth'/g) || []).length, 2);
+  assert.match(app, /event\.key === 'Enter'\) \{\s*if \(event\.target && event\.target\.id === 'paletteInput'\) \{ event\.preventDefault\(\); results\[state\.paletteIndex\]\.click\(\); \}\s*return;\s*\}\s*event\.preventDefault\(\);/, 'Enter is handled, and default-prevented, only in the palette input');
+  const step = app.slice(app.indexOf('function goToQuizStep'), app.indexOf('function focusQuizResultPanel'));
+  assert.match(step, /document\.activeElement/);
+  assert.match(step, /\$\('legend', fieldsets\[bounded\]\)/);
+  assert.match(app, /<legend tabindex="-1">/, 'the legend must be focusable programmatically');
+});
+
 test('stylesheet remains structurally balanced', () => {
   assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length);
 });
@@ -331,4 +348,18 @@ test('app.js never queries an empty selector, which throws and aborts every rout
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   assert.doesNotMatch(app, /\[\s*''\s*\]|\[\s*""\s*\]/, 'an empty selector list is a leftover that breaks rendering');
   assert.doesNotMatch(app, /\$\(\s*''\s*\)|querySelector\(\s*''\s*\)/, 'querySelector with an empty string throws a SyntaxError');
+});
+
+test('inherited passes unlock gating but are labelled as an untaken knowledge check', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /Unlocked by earlier progress — knowledge check not yet taken/);
+  assert.match(app, /unlocked by earlier progress — knowledge check not yet taken/, 'the course history summary names them separately from passed checks');
+  assert.match(app, /if \(!moduleUnlocked\(list\[index\], results, history\)\) return index;/);
+});
+
+test('the quiz result panel takes its status sentence from one place on first render and on update', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const renderer = app.slice(app.indexOf('function renderQuizResultPanel'), app.indexOf('function quizResultPanelState'));
+  assert.match(renderer, /quizResultPanelState\(module\)\.status/, 'first render must use the shared status, including the inherited-unlock wording');
+  assert.doesNotMatch(renderer, /No answers saved for this attempt yet/, 'the plain wording must not be duplicated in the first render');
 });

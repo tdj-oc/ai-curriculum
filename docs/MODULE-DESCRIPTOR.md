@@ -8,9 +8,9 @@ A formal specification for the course in the shape a university validation panel
 |---|---|
 | Title | AI Curriculum: local and agentic AI from first principles to production operation |
 | Module code | **[Institution to complete]** |
-| Level | **[Institution to complete]**: content spans introductory conceptual material (modules 1-11) through applied hands-on practice (18-23, 28) and specialist depth (12-17, 24-27); see `OUTCOME-MAP.md` for outcome-level detail an institution can use to place this at its own level (e.g., FHEQ level 5-6, or a mixed placement split across two levels) |
+| Level | **[Institution to complete]**: content spans introductory conceptual material (modules 1-11) through applied hands-on practice (20-27, 34) and specialist depth (12-19, 28-33); see `OUTCOME-MAP.md` for outcome-level detail an institution can use to place this at its own level (e.g., FHEQ level 5-6, or a mixed placement split across two levels) |
 | Credit value | **[Institution to complete]**: do not adopt a credit value from this repository; see `WORKLOAD.md` for the notional-hours arithmetic the institution's own credit policy should apply |
-| Notional hours | 46 hours 15 minutes of guided study as shipped (assumes one hardware lane), plus **[Institution to complete: hours added for assessed coursework, discussion, and instructor interaction]** |
+| Notional hours | 56 hours 45 minutes of guided study as shipped (assumes one hardware lane), plus **[Institution to complete: hours added for assessed coursework, discussion, and instructor interaction]** |
 | Delivery mode | Self-paced, offline-capable, browser-based; no server, account, or network dependency once loaded |
 | Version | Course package version 0.2.0 (see `CHANGELOG.md`); this descriptor should be re-checked against the current `README.md` totals whenever the course is updated |
 
@@ -24,7 +24,7 @@ To give a learner a working, first-principles understanding of how a local large
 
 ## Intended learning outcomes
 
-The course carries 100 module-level learning objectives (see `OUTCOME-MAP.md` for the complete list mapped to ABET student outcomes). At course level, a learner who completes the course should be able to:
+The course carries 121 module-level learning objectives (see `OUTCOME-MAP.md` for the complete list mapped to ABET student outcomes). At course level, a learner who completes the course should be able to:
 
 1. Explain, in plain language and with worked numeric examples, how a transformer-based local model processes a prompt and generates tokens, including tokenization, attention, the KV cache, and sampling.
 2. Estimate a model's memory footprint, throughput, and hardware fit before committing to a deployment, and explain the tradeoffs of quantization formats and hardware choices.
@@ -44,10 +44,10 @@ Grouped by the course's own level tiers (see `WORKLOAD.md` for minutes per tier)
 - **Foundation (1-2):** the local AI mental model; tensors, linear algebra, and numerical formats.
 - **Core (3-6):** transformer blocks and normalization; tokenization, embeddings, and RoPE; attention math and masking; the inference lifecycle.
 - **Intermediate (7-11):** KV cache sizing and paging; sampling and speculative decoding; quantization formats; hardware (CPU/GPU/NPU/offload); runtimes and model formats.
-- **Advanced (12-17):** APIs and routing; agents, tools, RAG, memory, and security; benchmarking, observability, and privacy; agent harnesses, skills, commands, and MCP; context windows and memory; reasoning and custom models.
-- **Applied (18-23):** setting up a bounded local machine; choosing and completing one hardware lane (single NVIDIA GPU, dual 24 GB NVIDIA GPUs, or an Apple-silicon Mac mini); running and connecting Ollama, llama.cpp, Open WebUI, and vLLM; building, verifying, and stopping a first local program; artifacts, drivers, and troubleshooting; evaluation that catches regressions.
-- **Expert (24-27):** architecture families beyond dense text decoders; how models learn (loss, gradients, adaptation, LoRA); RAG from ingestion to grounded answer; performance engineering and profiling.
-- **Capstone (28):** shipping a bounded local AI service, combining requirements, licensing, provenance, serving, RAG/tool boundaries, evaluation, and rollback.
+- **Advanced (12-19):** APIs and routing; agents, tools, RAG, memory, and security; benchmarking and sizing; metrics, traces, alerts, and cost; what a harness is; instruction files, skills, commands, and MCP; context windows and memory; reasoning and custom models.
+- **Applied (20-27):** setting up a bounded local machine; choosing a model size and completing one hardware lane (single NVIDIA GPU, dual 24 GB NVIDIA GPUs, an Apple-silicon Mac mini, or a CPU-only or small-GPU machine); running and connecting Ollama, llama.cpp, Open WebUI, and vLLM; gateway labs (routing, caching, reasoning levels, and sessions); building, verifying, and stopping a first local program; building a small agent harness from scratch (checked tool loop, approval policy, audit log, stop conditions, scripted-model tests, injection drill); artifacts, drivers, and troubleshooting; evaluation that catches regressions.
+- **Expert (28-33):** architecture families beyond dense text decoders; how models learn (loss, gradients, optimizers); adapting models (post-training, LoRA, and a verified adapter); retrieval part 1 (ingestion, embeddings, and stores) and part 2 (ranking, grounding, and metrics); performance engineering and profiling.
+- **Capstone (34):** shipping a bounded local AI service, combining requirements, licensing, provenance, serving, RAG/tool boundaries, evaluation, and rollback.
 
 ## Teaching and learning methods
 
@@ -55,26 +55,26 @@ Grouped by the course's own level tiers (see `WORKLOAD.md` for minutes per tier)
 - Worked numeric examples for every formal equation: a spoken reading, a symbol key, a shape/unit check, and a calculated example (per `AGENTS.md`'s teaching contract), stored in `course-data-math-notes.js`.
 - Animated and static flow diagrams tracing concrete input, transformation, output, and interpretation data for every diagrammed operation (`course-data-flow-examples.js`), with a manual step-through mode under reduced motion.
 - In-page interactive calculators for numeric exploration (memory sizing, context budgets, benchmark accounting) alongside the reading.
-- Hands-on hardware and hosting labs (modules 18-23) with real shell, Docker, and API commands run by the learner on their own machine.
-- A capstone module (28) integrating requirements, security, evaluation, and operations into one scored deliverable.
+- Hands-on hardware and hosting labs (modules 20-27) with real shell, Docker, and API commands run by the learner on their own machine.
+- A capstone module (34) integrating requirements, security, evaluation, and operations into one scored deliverable.
 - A knowledge check at the end of every module, drawing a stratified, objective-covering subset from a larger question pool (see `docs/QUIZ-POOL.md`).
 
 ## Assessment methods and weighting
 
-**The knowledge checks built into this course are open-book and, in effect, open-key.** Every question in a module's pool is visible, together with its correct answer, through `#/module/<id>/print` or the whole-course `#/print` route, and the `instructor-editor` learning lens (selectable by any learner, not access-controlled) shows the answer key inline during a normal online attempt. The per-attempt question draw is deterministic from the module ID and attempt number, not randomized per learner: every learner's first attempt at a given module draws the same question subset. Treat the knowledge checks as **formative, low-stakes practice**, not as a suitable basis for high-stakes summative grading, unless the institution adds its own invigilation.
+**The knowledge checks built into this course are open-book and, in effect, open-key.** Every question in a module's pool is visible, together with its correct answer, through `#/module/<id>/print` or the whole-course `#/print` route, and the `instructor-editor` learning lens (selectable by any learner, not access-controlled) shows the answer key inline during a normal online attempt. The per-attempt draw is seeded by the module ID, the attempt number, and a random value stored in the learner's browser, so different browsers draw different subsets; it is per browser, not per identity, and clearing course history draws afresh. Treat the knowledge checks as **formative, low-stakes practice**, not as a suitable basis for high-stakes summative grading, unless the institution adds its own invigilation.
 
 The recommended weighting below reflects that constraint. An institution may adopt a different scheme, but should not assign a large share of the final grade to the built-in knowledge checks without adding proctoring, a randomized-per-learner question bank of its own, or an oral component.
 
 | Component | Weight | Basis |
 |---|---|---|
-| Practical evidence submissions (modules 18-23: setup, hardware lane, hosting labs, first program, troubleshooting log, evaluation suite) | 45% | Learner-produced artifacts: command transcripts, benchmark output, evaluation results, troubleshooting record |
-| Capstone acceptance rubric (module 28) | 35% | The course's own 100-point, seven-deliverable rubric (requirements document, pinned artifact manifest, baseline benchmark, bounded RAG/tool transcript, acceptance gates and failure-injection record, tested rollback, redacted metrics and runbook); a pass requires 80 points or more with no deliverable scored zero |
+| Practical evidence submissions (modules 20-27: setup, hardware lane, hosting labs, gateway labs, first program, agent harness and its trace evaluation, troubleshooting log, evaluation suite) | 45% | Learner-produced artifacts: command transcripts, benchmark output, evaluation results, troubleshooting record |
+| Capstone acceptance rubric (module 34) | 35% | The course's own 100-point, seven-deliverable rubric (requirements document, pinned artifact manifest, baseline benchmark, bounded RAG/tool transcript, acceptance gates and failure-injection record, tested rollback, redacted metrics and runbook); a pass requires 80 points or more with no deliverable scored zero |
 | Instructor-verified defense (a short walkthrough of the learner's own capstone artifacts) | 10% | Institution-added; the course's own rubric explicitly calls itself "self-assessed evidence for a portfolio, not a certification," so an instructor check that the learner can explain their own artifacts is what turns it into credit-bearing evidence |
 | Knowledge checks (formative) | 10% or pass/completion-only | Completion and good-faith engagement, not question-by-question grading at scale, given the open-key structure above |
 
 ## Outcome-to-assessment mapping matrix
 
-| Intended learning outcome (course-level, numbered per above) | Practical evidence (18-23) | Capstone rubric (28) | Instructor defense | Knowledge checks |
+| Intended learning outcome (course-level, numbered per above) | Practical evidence (20-27) | Capstone rubric (34) | Instructor defense | Knowledge checks |
 |---|---|---|---|---|
 | 1. Explain the inference mechanism | | | | ✓ |
 | 2. Estimate memory/throughput/hardware fit | ✓ | ✓ | | ✓ |

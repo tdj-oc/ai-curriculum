@@ -21,7 +21,9 @@ import { findRepositoryRoot } from './lib/load-course.mjs';
 // ---------------------------------------------------------------------------
 export const PROJECT = 'ai-curriculum-lab';
 export const LAB_PREFIX = 'ai-curriculum-lab-';
-export const LLAMA_IMAGE = 'ghcr.io/ggml-org/llama.cpp:server-cuda';
+// Pinned by digest to the image the compose overlays name (build b10920, CUDA 12.8.1); keep the
+// three in step. `docker pull` accepts the tag@digest form and verifies the digest.
+export const LLAMA_IMAGE = 'ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:6ac921528d613deb0fd142c654735e594a446a1c37a069eeab08d8fd974d4bec';
 export const MODEL = {
   repo: 'Qwen/Qwen2.5-Coder-7B-Instruct-GGUF',
   commit: '13fb94bfda8c8cf22497dc57b78f391a9acb426a',
@@ -494,7 +496,7 @@ function composeArgs(ctx, files, rest) {
 // Deterministic long prompt for the tensor-split measurement matrix: repeated
 // neutral sentences, no learner data, reproducible byte-for-byte.
 // ---------------------------------------------------------------------------
-export function buildMeasurementPrompt(approxTokens = 1500) {
+export function buildMeasurementPrompt(approxTokens = 1500, nonce = '') {
   const sentence = 'The library moved its reading room to the east wing before the winter term began. ';
   // ~0.75 words per token is a rough English average; there is no tokenizer
   // here, so this is a target length, not a token-exact guarantee (recorded
@@ -502,7 +504,87 @@ export function buildMeasurementPrompt(approxTokens = 1500) {
   const approxWords = Math.round(approxTokens * 0.75);
   const words = sentence.trim().split(' ');
   const repeats = Math.ceil(approxWords / words.length);
-  return sentence.repeat(repeats).trim();
+  const body = sentence.repeat(repeats).trim();
+  // The nonce goes FIRST. llama.cpp reuses the longest common prefix of a
+  // previous request's tokens when it can, so a value at the end would leave
+  // the whole body cacheable; a unique leading value makes every request's
+  // prefix differ from the first token. The body stays identical so cells
+  // remain comparable, and prompt_n only moves by the nonce's few tokens.
+  return nonce ? `Measurement run ${nonce}. ${body}` : body;
+}
+
+// Pure summary of the timed /completion responses for one measurement cell.
+// Records both phases (prefill = the prompt tokens, decode = the generated
+// tokens) because prefill dominates wall time at long context, and checks
+// that no run was served from the prompt cache:
+//   1. field-agnostic: with a unique leading nonce every run must evaluate the
+//      whole prompt, so prompt_n must stay within 5% of the largest run's
+//      prompt_n; a cache hit collapses it to roughly the nonce's length;
+//   2. when the server reports timings.cache_n (reused prompt tokens), it must
+//      be 0.
+// The top-level tokens_cached is recorded but not asserted on: in current
+// builds it is the KV-cache size at the end of the request, not a reuse count.
+// A cell is `unverifiable` rather than silently passing when neither check has
+// the fields it needs. Medians are the middle element of the sorted valid runs.
+export function summarizeMeasurementRuns(responses) {
+  const number = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+  const runs = (Array.isArray(responses) ? responses : []).map((response) => {
+    const timings = response && typeof response.timings === 'object' && response.timings ? response.timings : {};
+    const promptN = number(timings.prompt_n);
+    const promptMs = number(timings.prompt_ms);
+    const predictedN = number(timings.predicted_n);
+    const predictedMs = number(timings.predicted_ms);
+    const prefill = number(timings.prompt_per_second) ?? (promptN !== null && promptMs ? promptN / (promptMs / 1000) : null);
+    const decode = number(timings.predicted_per_second) ?? (predictedN !== null && predictedMs ? predictedN / (predictedMs / 1000) : null);
+    return {
+      promptN,
+      promptMs,
+      prefillTokensPerSecond: prefill,
+      predictedN,
+      predictedMs,
+      decodeTokensPerSecond: decode,
+      cacheN: number(timings.cache_n),
+      tokensCached: number(response && response.tokens_cached),
+      truncated: Boolean(response && response.truncated)
+    };
+  });
+  const median = (values) => {
+    const valid = values.filter((value) => value !== null).sort((a, b) => a - b);
+    return valid.length ? valid[Math.floor(valid.length / 2)] : null;
+  };
+  const promptCounts = runs.map((run) => run.promptN).filter((value) => value !== null);
+  const largestPrompt = promptCounts.length ? Math.max(...promptCounts) : null;
+  const checks = [];
+  runs.forEach((run, index) => {
+    if (run.promptN !== null && largestPrompt !== null) {
+      const ratio = run.promptN / largestPrompt;
+      run.promptCheck = ratio >= 0.95 ? 'pass' : 'fail';
+      if (run.promptCheck === 'fail') checks.push(`run ${index}: prompt_n ${run.promptN} is below 95% of the largest run's ${largestPrompt}, which looks like a prompt-cache hit`);
+    } else {
+      run.promptCheck = 'unverifiable';
+    }
+    if (run.cacheN !== null) {
+      run.cacheNCheck = run.cacheN === 0 ? 'pass' : 'fail';
+      if (run.cacheNCheck === 'fail') checks.push(`run ${index}: timings.cache_n is ${run.cacheN}, expected 0 with cache_prompt:false`);
+    } else {
+      run.cacheNCheck = 'unverifiable';
+    }
+  });
+  const anyFail = runs.some((run) => run.promptCheck === 'fail' || run.cacheNCheck === 'fail');
+  const anyPass = runs.some((run) => run.promptCheck === 'pass' || run.cacheNCheck === 'pass');
+  const cacheCheck = anyFail ? 'fail' : anyPass ? 'pass' : 'unverifiable';
+  const decodeTokensPerSecondMedian = median(runs.map((run) => run.decodeTokensPerSecond));
+  const prefillTokensPerSecondMedian = median(runs.map((run) => run.prefillTokensPerSecond));
+  return {
+    runs,
+    decodeTokensPerSecondMedian,
+    prefillTokensPerSecondMedian,
+    promptNMedian: median(runs.map((run) => run.promptN)),
+    predictedNMedian: median(runs.map((run) => run.predictedN)),
+    cacheCheck,
+    cacheCheckDetails: checks,
+    ok: decodeTokensPerSecondMedian !== null && prefillTokensPerSecondMedian !== null && cacheCheck !== 'fail'
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -567,7 +649,8 @@ async function llamaLab(ctx, name, overlayFile) {
   const files = [path.join(ctx.repoRoot, 'exercises', 'compose.yaml'), path.join(ctx.repoRoot, 'exercises', overlayFile), composeOverlay];
   const up = runCapture(ctx, name, 'compose-up', 'docker', composeArgs(ctx, files, ['up', '-d', '--wait']), { env: extraEnv, timeout: 20 * 60 * 1000 });
   const port = env.LLAMA_PORT || '8080';
-  const healthPath = overlayFile.includes('2gpu') ? 'slots' : 'health';
+  // /health answers 503 while the model is still loading and 200 once it is ready, in the one-GPU and two-GPU overlays alike.
+  const healthPath = 'health';
   const health = up.status === 0 ? await waitForHealth(`http://127.0.0.1:${port}/${healthPath}`) : { ok: false };
   const computeApps = runCapture(ctx, name, 'compute-apps', 'nvidia-smi', ['--query-compute-apps=pid,process_name,used_memory,gpu_uuid', '--format=csv,noheader']);
   let chat = null;
@@ -592,8 +675,10 @@ async function labLlama1Gpu(ctx) {
 }
 
 // Runs one measurement cell: set TENSOR_SPLIT/order, recreate the container,
-// one warm-up request (discarded), then three timed runs; median tokens/s
-// comes from the server's own `timings` field, not our clock.
+// one warm-up request (discarded), then three timed runs. Every request carries
+// its own leading nonce so none can be served from the prompt cache, and the
+// medians (prefill and decode) come from the server's own `timings` field,
+// not our clock. See summarizeMeasurementRuns for the cache assertion.
 async function measureSplit(ctx, port, tensorSplit, gpuA, gpuB, reversed) {
   const files = [path.join(ctx.repoRoot, 'exercises', 'compose.yaml'), path.join(ctx.repoRoot, 'exercises', 'compose.llama-2gpu.yaml'), writeGeneratedOverlay(ctx)];
   const env = {
@@ -606,22 +691,21 @@ async function measureSplit(ctx, port, tensorSplit, gpuA, gpuB, reversed) {
   const label = `split-${tensorSplit.replace(',', '-')}${reversed ? '-rev' : ''}`;
   const up = runCapture(ctx, 'llama-2gpu', `${label}-up`, 'docker', composeArgs(ctx, files, ['up', '-d', '--wait']), { env, timeout: 20 * 60 * 1000 });
   if (up.status !== 0) return { tensorSplit, reversed, ok: false };
-  const prompt = buildMeasurementPrompt(1500);
-  const body = { prompt, n_predict: 256, temperature: 0, seed: 42, cache_prompt: false };
-  const request = async () => {
+  const request = async (nonce) => {
+    const body = { prompt: buildMeasurementPrompt(1500, nonce), n_predict: 256, temperature: 0, seed: 42, cache_prompt: false };
     const response = await fetchWithTimeout(`http://127.0.0.1:${port}/completion`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 120000);
     return response.json();
   };
-  await request(); // warm-up, discarded
-  const runs = [];
+  const nonce = (name) => `${label}-${name}-${crypto.randomUUID()}`;
+  await request(nonce('warmup')); // warm-up, discarded
+  const responses = [];
   for (let i = 0; i < 3; i++) {
-    const result = await request();
+    const result = await request(nonce(`run-${i}`));
     writeCapture(ctx, 'llama-2gpu', `${label}-run-${i}`, result);
-    runs.push(result?.timings?.predicted_per_second ?? null);
+    responses.push(result);
   }
-  const valid = runs.filter((value) => typeof value === 'number').sort((a, b) => a - b);
-  const median = valid.length ? valid[Math.floor(valid.length / 2)] : null;
-  return { tensorSplit, reversed, ok: median !== null, tokensPerSecondMedian: median, promptN: null, runs };
+  const summary = summarizeMeasurementRuns(responses);
+  return { tensorSplit, reversed, ...summary };
 }
 
 async function labLlama2Gpu(ctx) {

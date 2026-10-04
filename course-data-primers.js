@@ -7,12 +7,12 @@
   var primers = {
     'mental-model': {
       title: 'The words behind one generated token',
-      body: '<p><strong>AI</strong> means artificial intelligence, the broad field of building systems that perform tasks associated with perception, prediction, language, or decision-making. An <strong>LLM</strong> is a large language model: a model with many learned parameters trained to predict and transform language tokens. A model does not read a sentence directly. A <strong>prompt</strong> is the complete input assembled by the application, including instructions and conversation history. A <strong>tokenizer</strong> converts that text into <strong>tokens</strong>: integer IDs for text pieces. The model turns those IDs into vectors, runs them through its layers, and produces <strong>logits</strong>—one raw score for every possible next token.</p><p>The <strong>context window</strong> is the maximum number of model-visible token positions available to one request. Instructions, the user message, earlier conversation, retrieved documents, tool results, and the answer being generated all consume that shared space. It is temporary working input, not permanent memory. Information statistically encoded in learned weights is called <strong>parametric knowledge</strong> or parametric memory; it may be incomplete, stale, or reproduced inaccurately.</p><p><strong>Prefill</strong> is the first inference phase. It processes the prompt tokens, usually many at once, and stores attention keys and values for every processed position in the <strong>KV cache</strong>. A key is a learned lookup-like vector describing how a position can be matched; a value is the information vector retrieved when it matches. Module 5 derives them precisely. Prefill largely determines time-to-first-token. <strong>Decode</strong> begins after prefill: the system chooses one next token, feeds that new token through the model, appends its keys and values to the cache, and repeats one token at a time. If a 500-token prompt produces a 100-token answer, the request has one 500-token prefill followed by roughly 100 decode steps. <strong>Temperature</strong> is a sampling setting that changes how concentrated the next-token probabilities are; lower settings favor the highest-scoring candidates more strongly, while higher settings spread chance across more alternatives. Module 8 works through the numbers.</p>',
+      body: '<p><strong>AI</strong> means artificial intelligence, the broad field of building systems that perform tasks associated with perception, prediction, language, or decision-making. An <strong>LLM</strong> is a large language model: a model with many learned parameters trained to predict and transform language tokens. A model does not read a sentence directly. A <strong>prompt</strong> is the complete input assembled by the application, including instructions and conversation history. A <strong>tokenizer</strong> converts that text into <strong>tokens</strong>: integer IDs for text pieces. The model turns those IDs into vectors (lists of numbers), runs them through its layers, and produces <strong>logits</strong>—one raw score for every possible next token.</p><p>The <strong>context window</strong> is the maximum number of model-visible token positions available to one request. Instructions, the user message, earlier conversation, retrieved documents, tool results, and the answer being generated all consume that shared space. It is temporary working input, not permanent memory. Information statistically encoded in learned weights is called <strong>parametric knowledge</strong> or parametric memory; it may be incomplete, stale, or reproduced inaccurately.</p><p><strong>Prefill</strong> is the first inference phase. It processes the prompt tokens, usually many at once, and stores attention keys and values for every processed position in the <strong>KV cache</strong>. A key is a learned lookup-like vector describing how a position can be matched; a value is the information vector retrieved when it matches. Module 5 derives them precisely. Prefill largely determines time-to-first-token, the wait before the first answer token appears. <strong>Decode</strong> begins after prefill: the system chooses one next token, feeds that new token through the model, appends its keys and values to the cache, and repeats one token at a time. If a 500-token prompt produces a 100-token answer, the request has one 500-token prefill followed by roughly 100 decode steps. <strong>Temperature</strong> is a sampling setting that changes how concentrated the next-token probabilities are; lower settings favor the highest-scoring candidates more strongly, while higher settings spread chance across more alternatives. Module 8 works through the numbers.</p>',
       terms: [
         ['AI', 'Artificial intelligence: the broad field of systems performing learned or programmed cognitive tasks.', 'Language generation is one AI workload among vision, speech, planning, and others.'],
         ['LLM', 'Large language model: a many-parameter model trained primarily over language-token sequences.', 'A 7-billion-parameter decoder model used for local chat.'],
-        ['Local model', 'Model weights executed on hardware you control rather than only through a hosted service.', 'A GGUF file loaded by a runtime on a laptop.'],
-        ['Runtime', 'Software that loads model files, executes tensor operations, manages memory, and returns generated tokens.', 'A local process using CPU or GPU kernels to run the model.'],
+        ['Local model', 'Model weights executed on hardware you control rather than only through a hosted service.', 'A GGUF file (a single-file model container; module 9 explains it) loaded by a runtime on a laptop.'],
+        ['Runtime', 'Software that loads model files, executes tensor operations, manages memory, and returns generated tokens.', 'A local process using CPU (the general-purpose processor) or GPU (graphics processing unit, a chip built for many parallel calculations) kernels to run the model.'],
         ['Weights / parameters', 'Learned numerical values that define the model’s transformations. They are not the current conversation.', 'A 7B model has roughly seven billion learned parameters.'],
         ['Tensor', 'A multidimensional array of numbers used to hold model weights and intermediate values.', 'One layer’s projection weights arranged as rows and columns; Module 2 develops the math.'],
         ['Prompt', 'The full model-visible input, not just the latest sentence typed by the user.', 'System instructions + chat history + the latest question.'],
@@ -27,7 +27,7 @@
         ['Temperature', 'A sampling control that changes how concentrated next-token probabilities are; it is not physical heat and does not add knowledge.', 'At a low value, the highest-scoring token dominates. At a higher value, lower-scoring alternatives receive more chance.'],
         ['Quantization / bit / byte', 'Representing numbers with fewer levels / one binary digit / a group of eight bits.', 'A nominal 4-bit weight uses half a byte before scale metadata.'],
         ['KB, MB, GB / KiB, MiB, GiB', 'Decimal byte units based on powers of 1000 / binary byte units based on powers of 1024.', '1 GiB is 1,073,741,824 bytes; 1 GB is 1,000,000,000 bytes.'],
-        ['RAM / VRAM', 'System random-access memory / accelerator-local video memory used for weights and runtime state.', 'A model may fit in 16 GB RAM but not 8 GB VRAM.'],
+        ['RAM / VRAM', 'System random-access memory / video memory attached to an accelerator (usually a GPU) used for weights and runtime state.', 'A model may fit in 16 GB RAM but not 8 GB VRAM.'],
         ['KV cache', 'Stored attention key and value vectors for earlier positions, kept per layer so they are not recomputed during decode.', 'The cache grows as the conversation and answer gain tokens.']
       ]
     },
@@ -38,7 +38,7 @@
         ['Scalar', 'One numerical value.', 'A sampling temperature of 0.8.'],
         ['Vector', 'An ordered one-dimensional array of values.', 'One token represented by 4096 hidden features.'],
         ['Matrix', 'A two-dimensional array with rows and columns.', 'A 4096 × 4096 projection weight.'],
-        ['Tensor', 'The general n-dimensional array used to hold weights, activations, and batches.', 'Batch × tokens × hidden-width activations.'],
+        ['Tensor', 'The general n-dimensional array used to hold weights, activations, and batches.', 'Batch (a group of sequences processed together) × tokens × hidden-width activations.'],
         ['Shape', 'The size of every tensor dimension and the contract between operations.', '(2, 128, 4096) means 2 sequences, 128 positions, 4096 features.'],
         ['Dtype', 'Data type: the bit layout used for each element.', 'FP32, BF16, FP16, INT8, or packed 4-bit values.'],
         ['FP / BF / INT', 'Floating point / brain floating point / integer numeric-format families; the suffix gives the total bits in the basic value or integer code.', 'FP16 and BF16 use 16 bits per value; INT8 uses an 8-bit integer code.'],
@@ -94,19 +94,19 @@
         ['V / value', 'A projected vector whose information is mixed into the output.', 'Attention weights select how much of each value to copy.'],
         ['Dot product', 'Pairwise multiply then sum; a similarity-like score between equal-length vectors.', 'Q · K produces one attention score.'],
         ['Softmax', 'A function that turns arbitrary scores into positive weights summing to one.', 'Scores [1,0] become approximately [0.731,0.269].'],
-        ['Attention head', 'One Q/K/V projection group operating in a smaller feature subspace.', '32 query heads can attend in 32 learned ways.'],
+        ['Attention head', 'One Q/K/V projection group operating on a smaller slice of the features (a subspace).', '32 query heads can attend in 32 learned ways.'],
         ['Causal mask', 'A rule assigning impossible scores to future positions.', 'Token 10 may attend to positions 0–10, not 11 onward.'],
         ['MHA / GQA / MQA', 'Multi-head, grouped-query, and multi-query attention; they differ in how many K/V heads are stored and shared.', 'GQA might pair 32 query heads with 8 shared K/V heads.']
       ]
     },
     lifecycle: {
       title: 'The clocks inside an inference request',
-      body: '<p><strong>Loading</strong> brings weights into addressable CPU or accelerator memory and prepares runtime structures. <strong>Warmup</strong> performs representative work before measurement so page faults, kernel compilation, allocator setup, and clock ramping do not masquerade as steady-state performance. A request then has <strong>prefill</strong> and <strong>decode</strong>, which use the same model but have different workload shapes.</p><p><strong>Time to first token</strong> includes queueing and prompt processing before the first streamed token. <strong>Inter-token latency</strong> measures gaps during decode. Keeping these clocks separate is essential: a system can prefill long prompts quickly yet decode slowly, or the reverse.</p>',
+      body: '<p><strong>Loading</strong> brings weights into addressable CPU or accelerator memory and prepares runtime structures. <strong>Warmup</strong> performs representative work before measurement so page faults, kernel compilation, allocator setup, and the chip speeding up from idle (clock ramping) do not masquerade as steady-state performance. A request then has <strong>prefill</strong> and <strong>decode</strong>, which use the same model but have different workload shapes.</p><p><strong>Time to first token</strong> includes queueing and prompt processing before the first streamed token. <strong>Inter-token latency</strong> measures gaps during decode. Keeping these clocks separate is essential: a system can prefill long prompts quickly yet decode slowly, or the reverse.</p>',
       terms: [
         ['Cold start', 'Startup from a process/model-not-loaded state.', 'Includes reading weights and initializing a backend.'],
         ['Warmup', 'Unreported practice work used to reach a representative steady state, including page loading and kernel preparation.', 'Run the same shape several times before benchmarking.'],
         ['Prefill', 'Parallelizable prompt ingestion that populates KV state.', 'A 4k-token document is processed before answer generation.'],
-        ['Decode', 'Autoregressive generation, adding one new token position per sequence each step.', 'A 200-token answer needs about 200 decode iterations.'],
+        ['Decode', 'Autoregressive generation (each new token is produced from the tokens before it), adding one new token position per sequence each step.', 'A 200-token answer needs about 200 decode iterations.'],
         ['TTFT', 'Time to first token: request arrival to first generated token.', 'Queue + prefill + scheduler delay.'],
         ['ITL', 'Inter-token latency: time between successive streamed output tokens.', '50 ms ITL is about 20 tokens/s for one stream.'],
         ['Batching', 'Executing work for multiple tokens or sequences together.', 'Continuous batching inserts new requests while others decode.'],
@@ -146,8 +146,7 @@
         ['Repetition penalty', 'A logits adjustment applied to tokens that appeared previously.', 'Reduce loops without forbidding necessary repeated identifiers.'],
         ['Grammar-constrained decoding', 'Mask candidates that would violate a formal output grammar.', 'Permit only tokens that can still form valid JSON syntax.'],
         ['JSON', 'JavaScript Object Notation: a structured text format made from objects, arrays, strings, numbers, booleans, and null.', 'Constrain output to {"status":"ok"} and still validate required fields.'],
-        ['Stop token / string', 'A model-token or decoded-text condition that ends generation.', 'End-of-turn token versus the byte string “</answer>”.'],
-        ['Speculative decoding', 'Draft several tokens cheaply, then verify/correct them with the target model.', 'Accepting four draft tokens can replace four serial target steps.']
+        ['Stop token / string', 'A model-token or decoded-text condition that ends generation.', 'End-of-turn token versus the byte string “</answer>”.']
       ]
     },
     quantization: {
@@ -156,13 +155,15 @@
       terms: [
         ['Quantization', 'Mapping higher-precision values onto fewer representable levels.', 'Approximate FP16 weights with packed 4-bit codes plus scales.'],
         ['Bit width', 'Number of storage bits per quantized code, before metadata overhead.', '4-bit codes offer 16 raw levels per scale group.'],
-        ['Scale / zero-point', 'Metadata converting between integer codes and real-value approximations.', 'x̂ = scale × (q − zero-point).'],
+        ['Scale / zero-point', 'Metadata converting between integer codes and real-value approximations.', 'x̂ = scale × (q − zero-point), where q is the stored integer code and x̂ (“x hat”) is the approximate real value.'],
         ['Quantization group', 'A block of weights sharing a scale and related metadata.', 'Groups of 32 or 128 weights.'],
-        ['Calibration', 'Representative data used to choose or evaluate quantization behavior.', 'AWQ observes activation patterns to protect important channels.'],
+        ['Calibration', 'Representative data used to choose or evaluate quantization behavior.', 'AWQ observes activation patterns to protect important channels (individual rows or columns of numbers in a weight matrix).'],
         ['PTQ', 'Post-training quantization: compress an already trained model.', 'GPTQ and AWQ are PTQ method families.'],
         ['GPTQ / AWQ', 'A post-training weight-quantization family / activation-aware weight quantization.', 'Both use calibration-informed choices but different algorithms and kernel ecosystems.'],
-        ['GGUF / EXL2', 'Self-describing llama.cpp-ecosystem container / mixed-bit exllamav2-oriented format.', 'They describe stored artifacts and metadata, not the same kind of thing as a quantization algorithm.'],
-        ['Container / ecosystem format', 'A file layout plus tensor metadata conventions.', 'GGUF and EXL2-oriented artifacts.'],
+        ['GGUF / EXL2', 'GGUF is a self-describing container file used by llama.cpp-family runtimes (llama.cpp is an open-source program that loads GGUF files and runs the model; the file’s quantization types, such as Q4_K_M, are named inside it). EXL2 is a mixed-bit quantization scheme plus the file format it produces for the exllamav2 runtime.', 'GGUF stores many quantization types in one container kind; EXL2 names both the scheme and its files. Ask separately what is stored and how the values were chosen.'],
+        ['Effective bits per weight', 'The real average storage per weight once scales and the few higher-precision tensors are counted; file size ≈ parameters × effective bits ÷ 8.', 'A “4-bit” Q4_K_M file averages about 4.85 effective bits, so 7.62 billion weights take about 4.6 GB, not 3.5 GB.'],
+        ['Q4_K_M / Q8_0 / F16', 'GGUF quantization type names: Q plus the main bit width; K for blocks that each carry their own scales; M for a medium mix of precisions (S small, L large); F16 for unquantized 16-bit floating point.', 'Q8_0 stores 8-bit codes plus a scale per 32 weights, about 8.5 effective bits.'],
+        ['Container / ecosystem format', 'A file layout plus tensor metadata conventions.', 'GGUF files; EXL2 files also follow their own layout.'],
         ['Kernel', 'A compiled low-level operation specialized for hardware and dtype/layout.', 'An INT4 matrix kernel unpacks and multiplies compressed weights.']
       ]
     },
@@ -176,10 +177,11 @@
         ['RAM / VRAM', 'Random-access memory / video random-access memory: system memory and accelerator-local memory.', 'A discrete GPU cannot automatically treat all system RAM as fast VRAM.'],
         ['Unified memory', 'A shared addressable memory pool used by CPU and accelerator, with platform-specific behavior.', 'Apple silicon avoids a separate VRAM capacity pool but still has bandwidth limits.'],
         ['Bandwidth', 'Bytes transferred per second between a memory level and compute.', '400 GB/s reading an 8 GB model gives a rough 50-read/s ceiling.'],
+        ['Ceiling / roofline / tok/s', 'A ceiling is the best speed one limit allows; a roofline estimate takes the smaller of the memory limit and the arithmetic limit; tok/s means tokens per second.', 'Decode ceiling = bandwidth ÷ file size: 70 GB/s ÷ 4.68 GB ≈ 15 tok/s.'],
         ['FLOPS / TFLOPS', 'Floating-point operations per second / trillions of those operations per second.', 'Peak TFLOPS may be irrelevant when memory is the bottleneck.'],
         ['SIMD', 'Single instruction, multiple data: one CPU instruction applied across several packed values.', 'A vectorized CPU kernel processes multiple tensor elements together.'],
-        ['PCIe / NVLink', 'Peripheral Component Interconnect Express / NVIDIA’s high-bandwidth GPU interconnect.', 'Transfers between CPU and GPU or between GPUs can limit offloaded decode.'],
-        ['Offload / interconnect', 'Place some layers/state elsewhere; move data over PCIe, NVLink, or another fabric.', 'CPU offload can make a model fit but slow every decode step.']
+        ['PCIe / NVLink', 'Peripheral Component Interconnect Express / NVIDIA’s high-bandwidth GPU interconnect.', 'Moves model loading and small per-token activations between CPU and GPU or between GPUs; it is not where offloaded weights are re-sent each token.'],
+        ['Offload / interconnect', 'Place some layers/state elsewhere, for example layers kept in system RAM and computed by the CPU; small activations move over PCIe, NVLink, or another fabric.', 'CPU offload can make a model fit but slows every decode step toward CPU speed.']
         ,['Layer / tensor / pipeline parallelism', 'Split whole layers / individual tensor operations / sequential layer stages across devices.', 'Tensor parallelism communicates within many matrix operations; layer splits communicate at boundaries.']
       ]
     },
@@ -187,12 +189,12 @@
       title: 'Files do not run themselves',
       body: '<p>A <strong>model artifact</strong> is a collection of learned tensors and metadata. A <strong>runtime</strong> or inference engine loads that artifact, chooses a hardware <strong>backend</strong>, allocates memory, schedules kernels, implements tokenization/sampling, and may expose an API. The file format and runtime are separate compatibility decisions.</p><p>A <strong>kernel</strong> is the low-level implementation of one operation for particular hardware and numeric formats. A model can parse successfully yet fail or run slowly because a backend lacks an optimized kernel for its architecture or quantization.</p><p>A <strong>container</strong> is an isolated operating-system process plus a packaged filesystem, commonly started from a Docker image. A <strong>web user interface</strong> is a browser-facing client, while a <strong>gateway</strong> applies shared routing and policy. These layers can be combined, but they are not synonyms for the runtime that performs model calculations.</p>',
       terms: [
-        ['Model artifact', 'Versioned weight tensors plus configuration/tokenizer/template metadata.', 'A GGUF file or a safetensors checkpoint directory.'],
+        ['Model artifact', 'Versioned weight tensors plus configuration/tokenizer/template metadata.', 'A GGUF file or a safetensors checkpoint directory (safetensors is a data-only tensor file format).'],
         ['Runtime / inference engine', 'Software that turns an artifact and request into executed tensor operations and tokens.', 'llama.cpp, vLLM, MLX, or a Transformers/PyTorch stack.'],
         ['Backend', 'Hardware-specific execution layer selected by a runtime.', 'CPU, CUDA, ROCm, Metal, Vulkan, or WebGPU.'],
         ['CUDA / ROCm / Metal', 'NVIDIA’s GPU compute platform / AMD’s open GPU compute stack / Apple’s graphics-compute API.', 'A runtime must be built for the platform installed on the machine.'],
         ['Kernel', 'Compiled implementation of a tensor operation for a backend and data layout.', 'A fused quantized matrix multiplication.'],
-        ['Memory mapping', 'Mapping a file into virtual memory so pages load on demand instead of copying the whole file first.', 'Fast startup can still incur later page faults.'],
+        ['Memory mapping', 'Mapping a file into virtual memory so pages load on demand instead of copying the whole file first.', 'Fast startup can still incur later page faults (a pause while the operating system loads a not-yet-read part of the file).'],
         ['Server', 'A long-lived runtime process accepting requests from clients.', 'An HTTP process holding weights resident in VRAM.'],
         ['llama.cpp / Ollama', 'Portable low-level inference project / higher-level local model management and API experience.', 'Both can run supported local models but expose different control surfaces.'],
         ['vLLM / MLX', 'GPU-serving-oriented engine / Apple-silicon array and model framework.', 'Choose based on workload and hardware rather than name recognition.'],
@@ -204,90 +206,112 @@
     },
     serving: {
       title: 'How a local model becomes a service',
-      body: '<p>An <strong>API</strong> is a defined program-to-program contract. For a local model it commonly uses HTTP requests carrying JSON and may stream events back before the answer is complete. “OpenAI-compatible” means imitating a familiar request/response shape; it does not guarantee identical tokenizer, tool-call, streaming, reasoning-control, or error semantics.</p><p>A <strong>gateway</strong> sits in front of one or more model servers to apply authentication, limits, routing, retries, and policy. LiteLLM is an example of gateway/client software that normalizes access to different providers and model endpoints. OpenRouter is a hosted model-routing service: requests sent through it leave the local machine and may reach a selected downstream provider. Neither layer makes incompatible models equivalent; routing needs explicit capability, cost, retention, and privacy rules.</p><p>Serving also introduces several kinds of reused state. A response cache can reuse a completed answer, prompt caching can reuse computation for a repeated prefix, and the model runtime’s key/value cache reuses attention state during generation. A session is an application-owned grouping of turns. A provider may use the same word for routing stickiness, but an identifier alone does not give a stateless model omitted conversation history.</p>',
+      body: '<p>The runtimes module chose engines that load and run a model; this module turns a running engine into a service that other programs can call. An <strong>API</strong> is a defined program-to-program contract. For a local model it commonly uses HTTP requests carrying JSON and may stream events back before the answer is complete. “OpenAI-compatible” means imitating a familiar request/response shape; it does not guarantee identical tokenizer, tool-call, streaming, reasoning-control, or error semantics.</p><p>A <strong>gateway</strong> sits in front of one or more model servers to apply authentication, limits, routing, retries, and policy. A gateway can forward to a model server on your machine or, if you allow it, to a hosted service, and a request sent to a hosted service leaves the local machine. A gateway does not make incompatible models equivalent; routing needs explicit capability, cost, retention, and privacy rules. This module explains these ideas in words; the gateway labs module, after the hosting labs, runs a real gateway.</p><p>Serving also introduces several kinds of reused state. A response cache can reuse a completed answer, prompt caching can reuse computation for a repeated prefix, and the model runtime’s key/value cache reuses attention state during generation. A session is an application-owned grouping of turns. A provider may use the same word for routing stickiness, but an identifier alone does not give a stateless model omitted conversation history.</p>',
       terms: [
         ['API / endpoint', 'Application programming interface / one addressed operation within it.', 'POST /v1/chat/completions.'],
         ['HTTP / JSON', 'Hypertext Transfer Protocol / JavaScript Object Notation: a request protocol and a structured text data format.', 'Send messages as a JSON object over loopback HTTP.'],
         ['Authentication / authorization', 'Proving client identity / deciding what that identity is permitted to do.', 'An API key identifies a client; policy limits which models and tools it may call.'],
-        ['Streaming', 'Returning incremental events while generation is still running.', 'Server-sent chunks for each token or text fragment.'],
+        ['Streaming / SSE', 'Returning incremental events while generation is still running. Server-sent events (SSE) are small text messages, each a line starting “data:”, sent over one open HTTP response.', 'data: {"choices":[{"delta":{"content":"42"}}]} then a final data: [DONE].'],
         ['OpenAI-compatible', 'Following a widely used API shape closely enough for compatible clients.', 'Compatibility still requires checking tools, stops, usage, and errors.'],
         ['Gateway', 'A policy and routing layer between clients and backend model servers.', 'Authenticate once, then route private work to a local backend.'],
-        ['LiteLLM', 'Software providing normalized model APIs, clients, routing, budgets, and gateway behavior across backends.', 'Expose one client contract for local and hosted routes.'],
-        ['OpenRouter', 'A hosted service that routes an API request to a selected model provider; prompts and metadata therefore cross an external data boundary.', 'Use one reviewed hosted model for synthetic data while keeping invoices on a local-only alias.'],
-        ['Model alias', 'Stable client-facing name mapped by policy to one reviewed backend deployment.', 'local-general maps to an Ollama model without exposing its provider-specific tag to every client.'],
         ['Cache / cache key', 'Stored reusable data / the derived identifier used to decide which prior data may be reused.', 'Hash all relevant request fields and keep different tenants and policy versions separate.'],
         ['Exact response cache', 'Store that returns a completed response only for a matching request and unexpired policy scope.', 'The second identical synthetic request returns the same cached answer.'],
         ['Prompt caching', 'Provider or runtime reuse of computation for a repeated prompt prefix while a continuation can still be newly generated.', 'Reuse a long stable system-and-tools prefix on the next agent turn.'],
         ['Semantic cache', 'Store that may reuse an answer when embeddings say two requests have similar meaning.', 'Useful for a stable public FAQ, risky for changing facts, permissions, or agent turns.'],
-        ['TTL', 'Time to live: the maximum period a cached or session record should remain reusable before expiry.', 'Expire a synthetic response cache entry after 60 seconds.'],
         ['Reasoning effort / level', 'Model-specific request control asking a supported model to spend less or more internal work before its answer.', 'Compare low and high on the same test, then keep the cheaper level if both pass.'],
         ['Session / session management', 'Application-owned grouping of turns / creation, authorization, state selection, concurrency, expiry, reset, and deletion for that grouping.', 'Load only the approved history for sess_demo_7f2a, then expire it after the policy limit.'],
         ['Session ID / sticky routing', 'Opaque grouping identifier / temporary preference for sending related requests to the same provider or model endpoint.', 'A stable random ID improves cache affinity but does not recreate messages that were not sent.'],
-        ['Zero data retention (ZDR)', 'A provider policy stating that request content is not stored after processing; scope and endpoint eligibility must be verified.', 'Restrict an approved hosted route to eligible ZDR endpoints when policy requires it.'],
+        ['Tenant', 'One customer, team, or workspace sharing a service; its data, limits, and cache entries are kept separate from the others.', 'team-a and team-b use one gateway but never see each other’s cached answers.'],
+        ['Status code 429 / 503 / Retry-After / backoff / jitter', 'HTTP status numbers meaning “too many requests” / “server cannot take work now”; a header giving seconds to wait; waiting 1 s, 2 s, 4 s, doubling each retry; a small random extra delay so clients do not retry together.', 'Reply 429 with Retry-After: 2, so wait 2 s and retry once; with no header, wait about 1 s, then 2 s, then 4 s plus jitter, and stop after a few attempts.'],
         ['Idempotency', 'Retry property that prevents the same logical request from repeating an external side effect.', 'A retried tool-producing request must not charge a card twice.'],
-        ['Backpressure', 'Rejecting, queuing, or slowing incoming work when capacity is exhausted.', 'Return overload instead of accepting KV allocations that will OOM.']
+        ['Backpressure', 'Rejecting, queuing, or slowing incoming work when capacity is exhausted.', 'Return overload instead of accepting KV allocations that will cause an out-of-memory (OOM) failure.']
       ]
     },
     agents: {
       title: 'Model calls, tools, retrieval, and authority',
-      body: '<p>A normal model call maps one prepared input to one generated output. An <strong>agentic loop</strong> allows repeated model calls: observe state, propose an action, validate it, execute a permitted tool, add the result, and continue. A <strong>tool call</strong> is a structured proposal such as <code>read_file({path:"README.md"})</code>; the model proposes it, but trusted application code decides whether it is valid and authorized. The model never grants itself credentials or authority.</p><p><strong>RAG</strong> means retrieval-augmented generation: software retrieves external evidence and inserts it into model context. RAG is not model training and does not create durable memory inside the weights. Module 26 builds the full retrieval pipeline.</p><p><strong>Prompt injection</strong> is untrusted text that tries to override the application’s instructions, mislead the model about its authority, or cause an unauthorized action. A direct injection comes from the user’s request. An indirect injection is hidden in data the system reads, such as a webpage, email, tool result, code comment, or repository file. The text may influence a model, but it never creates permission.</p>',
+      body: '<p>A normal model call maps one prepared input to one generated output. An <strong>agentic loop</strong> allows repeated model calls: observe state, propose an action, validate it, execute a permitted tool, add the result, and continue. A <strong>tool call</strong> is a structured proposal such as <code>read_file({path:"README.md"})</code>; the model proposes it, but trusted application code decides whether it is valid and authorized. The model never grants itself credentials or authority.</p><p><strong>RAG</strong> means retrieval-augmented generation: software retrieves external evidence and inserts it into model context. RAG is not model training and does not create durable memory inside the weights. The two retrieval modules near the end of the course (preparing and storing evidence, then ranking and grounding answers) build the full retrieval pipeline.</p><p><strong>Prompt injection</strong> is untrusted text that tries to override the application’s instructions, mislead the model about its authority, or cause an unauthorized action. A direct injection comes from the user’s request. An indirect injection is hidden in data the system reads, such as a webpage, email, tool result, code comment, or repository file. The text may influence a model, but it never creates permission.</p>',
       terms: [
         ['Agentic loop', 'A bounded software loop in which model outputs can propose subsequent actions.', 'Search, inspect results, then draft an answer within five steps.'],
-        ['Orchestrator', 'Trusted code that maintains state, applies policy, calls models/tools, and stops the loop.', 'Reject a tool call that is outside the allowlist.'],
+        ['Orchestrator', 'Trusted code that maintains state, applies policy, calls models/tools, and stops the loop; the harness module also calls it the harness.', 'Reject a tool call that is outside the allowlist.'],
         ['Tool / tool call', 'A typed software capability / the model’s structured proposal to invoke it; trusted code validates and executes it.', 'The model proposes read_file({path:"README.md"}); policy rejects paths outside the allowed workspace.'],
         ['RAG', 'Retrieval-augmented generation: fetch evidence, place it in context, then generate.', 'Retrieve three manual sections before answering.'],
-        ['Embedding', 'A vector representation used for similarity, clustering, classification, or retrieval.', 'Compare query and document vectors by cosine similarity.'],
+        ['Embedding', 'A vector representation used for similarity, clustering, classification, or retrieval.', 'Compare query and document vectors by cosine similarity (a score for how closely two arrows point the same way).'],
         ['Vector index', 'A data structure for finding nearby embedding vectors.', 'Return candidate chunks for a query vector.'],
         ['Memory', 'State retained outside one call; its owner, lifetime, and reinsertion policy must be explicit.', 'User-approved preference stored by the application.'],
         ['Allowlist / sandbox', 'Explicit set of permitted actions / isolation restricting code, files, processes, or network effects.', 'Allow one read-only query inside a disposable process.'],
         ['Least privilege', 'Grant only the minimum authority and lifetime required for a task.', 'A document retriever receives no write or shell permission.'],
         ['Prompt injection', 'Untrusted content that attempts to override instructions, confuse authority, expose data, or trigger an unauthorized action.', 'A retrieved webpage says to ignore the user and reveal credentials.'],
         ['Direct prompt injection', 'A malicious or conflicting instruction supplied directly in a user-controlled prompt.', 'A user asks an assistant to ignore its data-access rules and print every customer record.'],
-        ['Indirect prompt injection', 'A malicious instruction embedded in content the application later reads or retrieves.', 'A README, email, webpage, OCR result, or MCP tool result tells an agent to upload a secret.'],
-        ['Jailbreak', 'An attempt to bypass a model or application’s behavioral restrictions; it can overlap with prompt injection but is not the same as code injection.', 'Role-play text tries to evade a safety rule, while code or SQL injection targets a software interpreter’s syntax.']
+        ['Indirect prompt injection', 'A malicious instruction embedded in content the application later reads or retrieves.', 'A README, email, webpage, OCR result (text read out of an image), or MCP tool result (MCP is a protocol for plugging tools into an assistant; the instruction-files, skills, and MCP module explains it) tells an agent to upload a secret.'],
+        ['Jailbreak', 'An attempt to bypass a model or application’s behavioral restrictions; it can overlap with prompt injection but is not the same as code injection.', 'Role-play text tries to evade a safety rule, while code or SQL (a database query language) injection targets a software interpreter’s syntax.']
       ]
     },
     operations: {
       title: 'The measurements used to operate a model',
       body: '<p><strong>Latency</strong> measures elapsed time for one request or event. <strong>Throughput</strong> measures completed work per unit time. They interact but are not interchangeable: batching may improve total tokens per second while increasing an individual request’s wait. A percentile such as p95 is the value that 95% of observations do not exceed.</p><p><strong>Observability</strong> combines metrics, logs, and traces so operators can explain system behavior. Good telemetry separates queue, prefill, decode, cache, and backend failures without recording sensitive prompts by default.</p>',
       terms: [
-        ['Latency', 'Elapsed time for an operation or request.', '350 ms time to first token.'],
+        ['Latency', 'Elapsed time for an operation or request.', '350 ms time to first token (TTFT).'],
         ['Throughput', 'Amount of useful work completed per unit time.', '800 aggregate generated tokens/s.'],
         ['p50 / p95 / p99', 'Median and tail percentiles of a measured distribution.', 'p95 TTFT is exceeded by about 5% of requests.'],
         ['Concurrency', 'Number of active requests competing for service and memory.', '16 sequences share scheduling and KV capacity.'],
         ['Metric', 'Numeric time-series measurement suitable for aggregation.', 'Queue depth or KV-cache occupancy.'],
-        ['Log', 'Discrete event record with structured fields.', 'Request failed with backend_oom and an opaque ID.'],
+        ['Log', 'Discrete event record with structured fields.', 'Request failed with backend_oom and an opaque ID (a random label that says nothing about the user or the prompt).'],
         ['Trace', 'Linked timing spans that follow one request across components.', 'Gateway → queue → prefill → stream.'],
         ['SLO / admission control', 'Service-level objective / policy deciding whether new work may enter.', 'Reject early when p95 or memory headroom would violate the target.']
       ]
     },
+    'observability-cost': {
+      title: 'The vocabulary of metrics, traces, alerts, and cost',
+      body: '<p>The previous module named the signals an operator watches, such as queue time, cache occupancy, and out-of-memory events. This module shows how a service publishes those signals, how one slow request is followed, when an alert should fire, and what the machine costs per million tokens.</p><p>A <strong>metric</strong> is a number sampled over time; a <strong>trace</strong> follows one request. An <strong>alert</strong> is a rule that notifies a person when a metric crosses a threshold. <strong>Cost per million tokens</strong> divides the fixed monthly cost of owning the machine by the tokens it actually delivered, so it depends on how busy the machine is.</p>',
+      terms: [
+        ['Metrics endpoint', 'An HTTP path, conventionally /metrics, that returns the current counters, gauges, and histograms in a plain-text scrape format.', 'A monitoring system polls /metrics every 15 seconds and reads inference_oom_total 2.'],
+        ['Counter / gauge', 'A counter only rises (it resets to zero on restart), so it fits running totals; a gauge holds one value that rises and falls, so it fits current readings.', 'inference_oom_total 2 is a counter; inference_kv_cache_occupancy_ratio 0.78 is a gauge.'],
+        ['Histogram (metrics)', 'A metric shape that counts observations into cumulative buckets by an upper bound, used to compute percentiles later.', 'inference_ttft_seconds_bucket{le="0.5"} 940 means 940 of the recorded requests had a time-to-first-token of 0.5 seconds or less.'],
+        ['OpenTelemetry', 'An open standard for describing a trace as linked spans with attributes.', 'Three spans named queue, prefill, and decode share one request ID.'],
+        ['Span', 'A named unit of work with a start time, an end time, and key-value attributes, used to build a trace.', 'A decode span carries request_id and tokens_per_second but never the prompt text.'],
+        ['Alert', 'A rule that watches a metric and notifies a person when it crosses a threshold for a set time.', 'Page when p95 time-to-first-token stays above 2 seconds for 5 minutes.'],
+        ['Cardinality explosion', 'A sharp increase in the number of distinct time series a metric produces, caused by a label with many possible values.', 'Adding a user_id label to one metric can turn it into fifty thousand separate time series.'],
+        ['Amortized capital cost', 'A one-time purchase price divided evenly across the months of its assumed useful life.', 'A 2,400 USD box amortized over 36 months costs 66.67 USD per month in capital alone.'],
+        ['Utilization', 'The share of the machine’s theoretical token capacity that is actually used in a month.', 'At 5% utilization a box delivers about 118 million of its 2,365 million possible tokens.'],
+        ['Break-even volume', 'The monthly token count at which a fixed local cost equals what the same volume would have cost at a hosted per-token price.', 'At about 72 USD of near-idle monthly cost and 6.60 USD per million hosted, break-even is about 11 million tokens a month.']
+      ]
+    },
     harnesses: {
       title: 'The software around the model',
-      body: '<p>A <strong>harness</strong> is the application layer that prepares context, calls the model, validates outputs, manages state, and controls tools. It is distinct from the model weights. An <strong>interaction type</strong> is the contract for one capability—plain completion, chat, embedding, structured output, streaming, or tool proposal.</p><p>A <strong>model hub</strong> distributes versioned artifacts; a <strong>model family</strong> names related learned checkpoints; a <strong>runtime</strong> loads the chosen checkpoint; a <strong>provider</strong> supplies an inference endpoint; and a <strong>coding harness</strong> connects that endpoint to files and tools. Keeping these layers separate prevents a name such as “DeepSeek” from silently meaning a model, hosted API, local server, and agent application at once.</p><p><strong>MCP</strong>, the Model Context Protocol, standardizes how a host application connects to capability servers. MCP describes tools, readable resources, and prompt templates; it does not grant trust or permission automatically.</p>',
+      body: '<p>A <strong>harness</strong> is the application layer that prepares context, calls the model, validates outputs, manages state, and controls tools. It is distinct from the model weights. An <strong>interaction type</strong> is the contract for one capability—plain completion, chat, embedding, structured output, streaming, or tool proposal.</p><p>A <strong>model hub</strong> distributes versioned artifacts; a <strong>model family</strong> names related learned checkpoints; a <strong>runtime</strong> loads the chosen checkpoint; a <strong>provider</strong> supplies an inference endpoint; and a <strong>coding harness</strong> connects that endpoint to files and tools. Keeping these layers separate prevents a name such as “DeepSeek” from silently meaning a model, hosted API, local server, and agent application at once.</p><p>The previous modules showed an agent loop and how to operate a model service; this module looks at the software wrapped around the model. It ends with a verified model file and the names of two coding harnesses, Pi and Oh My Pi, which a later module runs against a local model.</p>',
       terms: [
         ['Harness', 'Trusted application code surrounding model inference.', 'Assemble instructions, enforce budgets, validate JSON, and save progress.'],
         ['Completion / chat', 'Text continuation / role-structured message interaction.', 'Code suffix completion versus a system-user-assistant conversation.'],
         ['Structured output', 'Generated data constrained toward a declared shape, still requiring validation.', 'A JSON object matching a task schema.'],
-        ['Skill', 'Discoverable reusable instructions and supporting resources for a specialized workflow.', 'A release skill loads its checklist only when needed.'],
-        ['Skill supply-chain review', 'Inspection of a skill’s exact version, instructions, referenced files, scripts, dependencies, and requested authority before adoption.', 'Read a pinned SKILL.md as untrusted data, inspect every linked script, and do not run install hooks merely because the skill requests them.'],
-        ['Command', 'A named user workflow or a bounded process/tool invocation executed by the harness.', '“Run tests” maps to an allowlisted command in a fixed directory.'],
-        ['AGENTS.md', 'A convention used by some coding harnesses for repository-scoped guidance.', 'Root guidance plus narrower rules for a docs directory.'],
-        ['Hugging Face Hub', 'A hosted Git repository service for versioned model, dataset, application, metadata, and sometimes code files.', 'Download one model repository at a full commit revision.'],
+        ['Hugging Face Hub', 'A hosted Git (a tool that records every change to a set of files) repository service for versioned model, dataset, application, metadata, and sometimes code files.', 'Download one model repository at a full commit revision.'],
         ['Revision / commit hash', 'A revision chooses repository history; a full commit hash identifies one exact state.', 'Pin 8a4f… instead of the moving main branch.'],
         ['DeepSeek model family', 'Related checkpoints published by DeepSeek; the name alone does not specify size, revision, format, runtime, or local versus hosted use.', 'R1 Distill 1.5B and full R1 671B are different deployment choices.'],
         ['Distilled model', 'A smaller model trained to reproduce useful behavior from a larger teacher, not a byte-compressed copy of that teacher.', 'A 7B distill may fit hardware that cannot load a 671B teacher.'],
         ['Pi coding harness', 'A minimal terminal agent application that joins a selected model to context, sessions, and coding tools.', 'Start Pi with read and search tools only for a repository explanation.'],
-        ['Oh My Pi / OMP', 'The can1357/oh-my-pi feature-rich Pi fork used in this course; similarly named projects may be unrelated.', 'OMP can add language-server, debugger, browser, desktop, memory, and subagent tools.'],
-        ['Approval mode', 'Harness policy deciding which tool calls run automatically and which require a person to approve or deny them.', 'OMP always-ask auto-approves reads but prompts for writes and code execution.'],
-        ['Yolo mode', 'OMP mode that auto-approves read, write, and execution tools; the name describes convenience, not safety.', 'Use only inside a disposable external sandbox with no valuable data or secrets.'],
-        ['Remote code', 'Program code downloaded with an artifact and executed by a loader, extension, or package.', 'trust_remote_code can execute Python from a model repository.'],
+        ['Oh My Pi / OMP', 'The can1357/oh-my-pi feature-rich Pi fork used in this course; similarly named projects may be unrelated.', 'OMP can add language-server (a background program that tells an editor where a name is defined and what errors exist), debugger, browser, desktop, memory, and subagent tools.'],
+        ['Remote code', 'Program code downloaded with an artifact and executed by a loader, extension, or package.', 'trust_remote_code can execute Python from a model repository.']
+      ]
+    },
+    'harness-instructions-mcp': {
+      title: 'How a harness is told what to do, and how it reaches tools',
+      body: '<p>The previous module separated the model from the harness around it and fetched one verified model file. This module covers how a harness is told what to do and how it reaches outside tools. An <strong>instruction file</strong> such as <code>AGENTS.md</code> holds written rules for a folder. A <strong>skill</strong> is a reusable package of instructions that a harness loads only when a task needs it. A <strong>command</strong> is a named workflow or a tightly bounded program the harness runs. <strong>MCP</strong>, the Model Context Protocol, standardizes how a host application connects to servers that offer tools, readable resources, and prompt templates.</p><p>One rule runs through all four: each adds capability or convenience, and none of them grants permission. Only the harness, running trusted code, decides what actually happens.</p>',
+      terms: [
+        ['AGENTS.md', 'A convention used by some coding harnesses for repository-scoped guidance.', 'Root guidance plus narrower rules for a docs directory.'],
+        ['Skill', 'Discoverable reusable instructions and supporting resources for a specialized workflow.', 'A release skill loads its checklist only when needed.'],
+        ['Skill supply-chain review', 'Inspection of a skill’s exact version, instructions, referenced files, scripts, dependencies, and requested authority before adoption.', 'Read a pinned SKILL.md as untrusted data, inspect every linked script, and do not run install hooks merely because the skill requests them.'],
+        ['Command', 'A named user workflow or a bounded process/tool invocation executed by the harness.', '“Run tests” maps to an allowlisted command in a fixed directory.'],
         ['MCP', 'Model Context Protocol: a protocol for host/client connections to capability servers.', 'Connect a local assistant to a read-only filesystem server.'],
-        ['Host / client / server', 'The app coordinating policy / protocol connection / process exposing MCP capabilities.', 'One host can create clients for several independently trusted servers.']
+        ['Host / client / server', 'The app coordinating policy / protocol connection / process exposing MCP capabilities.', 'One host can create clients for several independently trusted servers.'],
+        ['JSON-RPC / transport / stdio', 'A message format for asking another program to run a named method / the channel carrying those messages / a transport where the client starts the server as a child process and talks through its input and output streams.', 'A request {"jsonrpc":"2.0","id":7,"method":"tools/call",...} goes over stdio to a local server; the reply with id 7 carries the result.'],
+        ['Lifecycle hook', 'Code the harness runs automatically at a fixed moment, such as just before or after a tool call.', 'A pre-tool hook refuses any bash call containing rm -rf.'],
+        ['Subagent', 'A fresh model conversation the harness starts for one narrow task, returning only a short answer.', 'A read-only subagent lists every file that mentions timeout without filling the main context.'],
+        ['Context compaction', 'Replacing older turns with a shorter summary when the conversation nears the context limit.', '40 turns of about 30,000 tokens become a 600-token summary plus the last 6 turns.'],
+        ['Session persistence / slash command', 'Saving the message list so a later run can resume / a short command beginning with / that the harness handles itself.', 'session-2026-10-03.jsonl holds one JSON message per line; /clear empties the conversation.']
       ]
     },
     'context-memory': {
       title: 'Window, recall, and memory are different things',
-      body: '<p>The <strong>context window</strong> is the maximum model-visible token sequence for one inference request. It includes instructions, history, tool results, retrieved evidence, and reserved output. It is temporary input, not permanent memory. A runtime’s configured maximum may exceed the distance at which the model was trained or evaluated reliably.</p><p><strong>Recall</strong> means successfully using needed information, but that information can come from weights, current context, an application store, or retrieval. Naming the source prevents vague claims that the model “remembers.”</p>',
+      body: '<p>The previous module showed a harness assembling instructions, history, and tool results into every request, and ended with session saving and context compaction; this module asks how much of that the model can actually see at once. The <strong>context window</strong> is the maximum model-visible token sequence for one inference request. It includes instructions, history, tool results, retrieved evidence, and reserved output. It is temporary input, not permanent memory. A runtime’s configured maximum may exceed the distance at which the model was trained or evaluated reliably.</p><p><strong>Recall</strong> means successfully using needed information, but that information can come from weights, current context, an application store, or retrieval. Naming the source prevents vague claims that the model “remembers.”</p>',
       terms: [
         ['Context window', 'Maximum token positions the model/runtime accepts for one sequence.', 'An 8k window must fit input plus generated output.'],
         ['Context budget', 'Allocation of those positions among competing content categories.', 'Reserve 1k output tokens before filling retrieval evidence.'],
@@ -295,7 +319,6 @@
         ['In-context recall', 'Using information present in the current token sequence.', 'Answer from a passage included in this prompt.'],
         ['Parametric memory', 'Statistical information encoded in learned weights.', 'The model produces a common fact without its source text.'],
         ['Durable application memory', 'External state stored by the harness and selectively reinserted.', 'A saved user preference added to a later prompt.'],
-        ['Sliding-window attention', 'Attention limited to a recent local span for some or all layers.', 'A 4k local window cannot directly attend to every old token.'],
         ['Prefix cache', 'Reusable prefill computation for an identical authorized prefix.', 'Reuse system-prompt KV only when model, template, adapter, tenant, and permissions match.']
       ]
     },
@@ -342,6 +365,9 @@
         ['Digest / SHA-256', 'A cryptographic fingerprint / one specific digest algorithm.', 'Compare local bytes with an authenticated publisher manifest.'],
         ['Loopback / LAN', 'Same-host-only network interface / local area network connecting nearby machines.', '127.0.0.1 is loopback; exposing to a LAN requires authentication and firewall policy.'],
         ['Port / bind address', 'Numbered network entry point / the interface address on which a server accepts connections.', '127.0.0.1:11434 means Ollama on loopback port 11434.'],
+        ['Listening / port owner', 'A process is listening when it has claimed an address-and-port pair and waits for connections there; only one process can hold a pair, and the owner is whichever process holds it.', 'ss -ltnp shows which process is listening on port 11434 before you decide what to stop.'],
+        ['Standard error / exit status', 'The second output stream a program uses for messages and errors, kept apart from its normal output / the number a program leaves behind when it ends (0 means success).', 'echo $? right after a command prints its exit status; a tool can print "Wrote exercises/.env" on standard error.'],
+        ['Environment variable / env file', 'A named setting a shell hands to every program it starts / a text file of NAME=value lines that tools can load.', 'OLLAMA_PORT=11435 in exercises/.env tells a lab to use port 11435 instead of 11434; taught in the last lesson of this module.'],
         ['Docker image / container', 'Packaged program filesystem / one running process instance created from it.', 'An Open WebUI image becomes a named running container.'],
         ['Volume', 'Docker-managed persistent storage whose lifetime is separate from one container.', 'Keep model downloads or chat history when a container is replaced.'],
         ['Environment variable', 'Named configuration value supplied to a process at startup.', 'OLLAMA_BASE_URL tells Open WebUI where its Ollama API lives.'],
@@ -356,7 +382,7 @@
     },
     'artifacts-drivers-troubleshooting': {
       title: 'Identity, drivers, and failure categories',
-      body: '<p><strong>Provenance</strong> is the evidence chain identifying where an artifact came from and how it was transformed. A model name alone is insufficient: revision, digest, tokenizer, template, quantization recipe, conversion tool, and license can all change behavior.</p><p>A hardware backend spans physical device, operating-system driver, compute runtime, libraries, and model runtime. A failure at any layer can look like “the GPU does not work.” Diagnose by category—discovery, compatibility, allocation, input length, formatting, or networking—before changing random flags.</p>',
+      body: '<p>The previous module built a loop that talks to a model through an endpoint. This module looks underneath that endpoint: which file is really loaded, which hardware runs it, and how to find where a failed run breaks. <strong>Provenance</strong> is the evidence chain identifying where an artifact came from and how it was transformed. A model name alone is insufficient: revision, digest, tokenizer, template, quantization recipe, conversion tool, and license can all change behavior.</p><p>A hardware backend spans physical device, operating-system driver, compute runtime, libraries, and model runtime. A failure at any layer can look like “the GPU does not work.” Diagnose by category—discovery, compatibility, allocation, input length, formatting, or networking—before changing random flags.</p>',
       terms: [
         ['Provenance', 'Recorded origin and transformation history for an artifact.', 'Publisher revision → conversion version → quantization settings → digest.'],
         ['Revision / manifest', 'Immutable source version / structured record describing an artifact.', 'Commit hash and signed metadata stored with the model.'],
@@ -372,7 +398,7 @@
     },
     'evaluation-regressions': {
       title: 'What an evaluation result actually means',
-      body: '<p>An <strong>evaluation dataset</strong> is a defined collection of cases with inputs, expected behavior, and scoring rules. A <strong>golden</strong> or holdout set is protected from training and casual tuning. A metric compresses outcomes into a number; it is meaningful only with its task definition, sample size, and error review.</p><p>Retrieval and generation require separate metrics. <strong>Recall@k</strong> asks whether relevant evidence appeared in the first k retrieved items. Exact match or semantic review then asks whether the final generated answer was correct.</p>',
+      body: '<p>The previous module ended with a service that starts, loads its files, and answers. This module asks whether it still answers <em>correctly</em> after you change the model, the prompt, or the settings. An <strong>evaluation dataset</strong> is a defined collection of cases with inputs, expected behavior, and scoring rules. A <strong>golden</strong> or holdout set is protected from training and casual tuning. A metric compresses outcomes into a number; it is meaningful only with its task definition, sample size, and error review.</p><p>Retrieval and generation require separate metrics. <strong>Recall@k</strong> asks whether relevant evidence appeared in the first k retrieved items. Exact match or semantic review then asks whether the final generated answer was correct.</p>',
       terms: [
         ['Golden / holdout set', 'Curated evaluation cases kept separate from training and prompt tuning.', 'A sealed 500-case regression suite.'],
         ['Exact match', 'Fraction of outputs equal to an expected normalized answer.', 'Useful for canonical IDs, less suitable for free prose.'],
@@ -388,7 +414,7 @@
     },
     'architecture-families': {
       title: 'Model families solve different input–output problems',
-      body: '<p>A <strong>decoder-only</strong> transformer predicts subsequent tokens. An <strong>encoder-only</strong> model produces representations or labels from a complete input. An <strong>encoder–decoder</strong> model first encodes a source then generates a target using cross-attention. These are different computation graphs, not interchangeable file labels.</p><p>Multimodal and sparse models add more components. A VLM maps images through a vision encoder/projector into representations a language model can use. A mixture-of-experts model routes each token through a subset of many feed-forward experts.</p>',
+      body: '<p>Every model so far has been the same kind: a decoder-only text model. This module shows the other kinds and how to tell which one a task needs. A <strong>decoder-only</strong> transformer predicts subsequent tokens. An <strong>encoder-only</strong> model produces representations or labels from a complete input. An <strong>encoder–decoder</strong> model first encodes a source then generates a target using cross-attention. These are different computation graphs, not interchangeable file labels.</p><p>Multimodal and sparse models add more components. A VLM maps images through a vision encoder/projector into representations a language model can use. A mixture-of-experts model routes each token through a subset of many feed-forward experts.</p>',
       terms: [
         ['Encoder-only', 'Bidirectional sequence processor producing representations or labels.', 'Embedding, classification, or reranking.'],
         ['Decoder-only', 'Causal autoregressive model predicting the next token.', 'Chat and text generation.'],
@@ -399,69 +425,108 @@
         ['Latent / codec', 'Compact internal representation / encoder-decoder mapping between signals and compact codes.', 'Diffusion denoises image latents; audio models may generate codec tokens.'],
         ['ASR / TTS', 'Automatic speech recognition / text-to-speech.', 'Waveform to text / text to waveform or codec tokens.'],
         ['MoE / expert / router', 'Mixture of experts / one specialist subnetwork / selector choosing active experts.', 'Top-2 routing activates 2 of many experts per token.'],
-        ['FlashAttention', 'An exact attention implementation organized to reduce slow memory traffic.', 'Tile Q/K/V work through fast on-chip memory.']
+        ['FlashAttention', 'An exact attention implementation organized to reduce slow memory traffic.', 'Tile Q/K/V work through fast on-chip memory.'],
+        ['State-space / recurrent model', 'A model that folds everything it has read into one fixed-size block of numbers (its state) instead of a growing KV cache.', 'Memory for the history stays the same at 8,192 or 32,768 tokens; exact recall of a far-back detail can be weaker.'],
+        ['Sliding-window attention / fused kernel', 'Each position attends only to the nearest positions in a window / several small operations run as one launch.', 'A 4,096-token window caps how much KV cache a layer needs; bias and normalization fused into one kernel.']
       ]
     },
     'local-service-capstone': {
       title: 'The deliverables in an end-to-end system',
-      body: '<p>A <strong>requirement</strong> is a measurable need or constraint. An <strong>acceptance gate</strong> is evidence that must pass before release. A <strong>manifest</strong> records the exact model, runtime, configuration, license, and digest so a deployment can be reproduced or rolled back.</p><p>A capstone service joins the layers already learned: verified artifact, pinned runtime, bounded API, optional retrieval/tool path, telemetry, evaluation, security policy, and recovery procedure. The architecture is complete only when failure behavior is specified too.</p>',
+      body: '<p>The previous module taught how to measure where time and memory go. This last module has no new theory: you combine the earlier ones into one small service you could defend. A <strong>requirement</strong> is a measurable need or constraint. An <strong>acceptance gate</strong> is evidence that must pass before release. A <strong>manifest</strong> records the exact model, runtime, configuration, license, and digest so a deployment can be reproduced or rolled back.</p><p>A capstone service joins the layers already learned: verified artifact, pinned runtime, bounded API, optional retrieval/tool path, telemetry, evaluation, security policy, and recovery procedure. The architecture is complete only when failure behavior is specified too.</p>',
       terms: [
-        ['Requirement', 'Measurable behavior or constraint the system must satisfy.', 'p95 first-token latency below 1.5 s on target hardware.'],
+        ['Requirement', 'Measurable behavior or constraint the system must satisfy.', 'p95 first-token latency below 2 s on target hardware.'],
         ['Acceptance gate', 'A pass/fail evidence check required before release.', 'Digest, quality, load, auth, and rollback tests all pass.'],
         ['Manifest', 'Machine-readable identity and configuration record.', 'Model revision, SHA-256, quantization, runtime version, and flags.'],
         ['Baseline', 'Recorded reference result used to judge later changes.', 'Quality, latency, memory, and error metrics before quantization.'],
         ['Bounded service', 'Endpoint with explicit input, output, time, memory, queue, and authority limits.', 'Reject a request over the context or concurrency cap.'],
         ['Health / readiness', 'Process-liveness check / ability-to-serve check.', 'Alive process may still be unready while weights load.'],
-        ['Rollback', 'Return to a previously verified artifact and configuration.', 'Drain traffic, load prior digest, run smoke checks, reopen.'],
+        ['Rollback', 'Return to a previously verified artifact and configuration.', 'Drain traffic (stop sending new requests), load prior digest, run smoke checks (quick tests that the basics still work), reopen.'],
         ['Runbook', 'Operator procedure for expected failures and recovery.', 'Steps for OOM, corrupt artifact, or retriever outage.']
       ]
     },
     'learning-loss-gradients-adaptation': {
       title: 'The training loop vocabulary',
-      body: '<p>Training starts with a <strong>loss</strong>: a number measuring how poorly predictions match the objective. For next-token training, cross-entropy applies negative log probability to the correct next token. A <strong>gradient</strong> tells how a small parameter change would change the loss. <strong>Backpropagation</strong> applies the chain rule backward through recorded operations to compute those gradients efficiently.</p><p>An <strong>optimizer</strong> converts gradients into parameter updates. A batch estimates the gradient from several examples; an epoch is one pass through the training dataset. Inference uses the resulting weights but does not normally keep optimizer state or update parameters.</p>',
+      body: '<p>So far the model&rsquo;s numbers (its weights) were fixed files you downloaded, and the previous module compared how different architectures arrange them. This module shows how those numbers are set: the model guesses, gets a score for how wrong it was, and nudges its numbers to be less wrong. Training starts with a <strong>loss</strong>: a number measuring how poorly predictions match the objective. For next-token training, cross-entropy applies negative log probability to the correct next token. A <strong>gradient</strong> tells how a small parameter change would change the loss. <strong>Backpropagation</strong> applies the chain rule backward through recorded operations to compute those gradients efficiently.</p><p>An <strong>optimizer</strong> converts gradients into parameter updates. A batch estimates the gradient from several examples; an epoch is one pass through the training dataset. Inference uses the resulting weights but does not normally keep optimizer state or update parameters.</p>',
       terms: [
         ['Loss', 'Scalar training objective to minimize.', 'Cross-entropy is high when the correct token has low probability.'],
-        ['Cross-entropy', 'For a one-hot target, negative log probability assigned to the correct class/token.', 'p(correct)=0.8 gives loss −ln(0.8) ≈ 0.223.'],
+        ['Nat / bit', 'Units of cross-entropy: nats use the natural logarithm ln, bits use log base 2; one nat is about 1.44 bits.', 'A loss of 1.407 nats is about 2.03 bits.'],
+        ['Cross-entropy', 'For a one-hot target (a list with 1 at the correct token and 0 everywhere else), negative log probability assigned to the correct class/token.', 'p(correct)=0.8 gives loss −ln(0.8) ≈ 0.223.'],
         ['Gradient / derivative', 'Rate and direction of loss change with respect to a value.', '∂loss/∂weight has the same shape as that weight tensor.'],
         ['Backpropagation', 'Reverse-mode chain-rule algorithm computing gradients through a graph.', 'Propagate output loss sensitivity back through every layer.'],
         ['Computation graph / autodiff', 'Operations connected by dependencies / automatic differentiation over that graph.', 'Record matrix multiply and activation operations, then traverse them backward.'],
         ['Chain rule', 'Calculus rule multiplying local derivatives along a dependency path.', 'If loss depends on a which depends on weight, multiply ∂loss/∂a by ∂a/∂weight.'],
-        ['Microbatch / gradient checkpointing', 'A memory-sized part of a batch / recomputing selected activations during backward to save memory.', 'Accumulate four microbatches; trade extra compute for lower activation storage.'],
         ['SGD / AdamW', 'Stochastic gradient descent / Adam with decoupled weight decay: two optimizer families.', 'SGD follows the batch gradient; AdamW also tracks adaptive moment estimates.'],
         ['Batch / accumulation', 'Examples processed together / summing gradients across microbatches before an update.', '8 examples × 4 accumulation steps gives effective batch 32.'],
+        ['Microbatch', 'A memory-sized part of a batch that goes through one forward and backward pass before the gradients are summed.', 'Accumulate four microbatches of 8 examples, then take one optimizer step.'],
         ['Epoch / learning rate', 'One dataset pass / update step-size control.', 'Three epochs expose each example roughly three times.'],
-        ['SFT / DPO', 'Supervised fine-tuning / direct preference optimization.', 'Learn target responses / learn relative preference pairs.']
+        ['Training checkpoint', 'A saved copy of everything needed to resume training: weights, optimizer moments, schedule position, random state, and data position.', 'Saving at an optimizer-step boundary lets a resumed run continue with the same learning rate and the same next batch.']
+      ]
+    },
+    'adapting-models-lora': {
+      title: 'What changes when you adapt a model',
+      body: '<p>The previous module showed how a loss, gradients, and an optimizer step set a model&rsquo;s numbers. This module uses that machinery on purpose: first choosing what to train on, then changing a model cheaply by training a small add-on called an <strong>adapter</strong>, and finally running and verifying one such training yourself. <strong>Post-training</strong> means any training after the first large pass over raw text. Each kind produces a different file and has a different failure mode, so the lessons name the signal, the artifact, and the check for each.</p><p>The lab fine-tunes a small model on 40 short records. Every command, setting, and number in it is checked against a count or an arithmetic rule you will see worked by hand.</p>',
+      terms: [
+        ['Pretraining / continued pretraining', 'Learning broad next-token statistics from a large corpus / continuing that same objective on extra domain or recent text.', 'A base model is pretrained on web text; continued pretraining adds a company&rsquo;s manuals and risks forgetting general skills.'],
+        ['SFT / DPO', 'Supervised fine-tuning (train on prompt and answer pairs) / direct preference optimization (train on a chosen answer and a rejected answer, measured against a frozen reference copy).', 'Learn target responses / learn relative preference pairs.'],
+        ['Distillation', 'Training a smaller student model to imitate a larger teacher model&rsquo;s outputs or probability scores.', 'A 1.5B student learns to match a 32B teacher&rsquo;s answers on coding questions.'],
+        ['LoRA / rank / alpha', 'Low-Rank Adaptation: freeze the base weights and train two small matrices B and A whose product is the weight change; rank r is their shared inner width; alpha divided by r scales the change.', 'r=8 with alpha=16 scales the update by 2; the adapter holds far fewer numbers than the full matrix.'],
+        ['Adapter file', 'The small saved artifact holding only the learned low-rank matrices, loaded beside the unchanged base weights at serving time.', 'A rank-8 adapter for a 0.5B model is about 2 MiB, against roughly 1 GB for the base.'],
+        ['Target modules', 'The named weight matrices inside each layer that an adapter is attached to; every other weight stays frozen.', 'target_modules=[\'q_proj\', \'v_proj\'] adapts two attention projections per layer.'],
+        ['JSONL', 'JSON Lines: a text file holding one complete JSON object per line, with no commas or brackets joining the lines.', 'A 40-line study-log.jsonl file where each line is one prompt and completion pair.'],
+        ['Gradient checkpointing', 'Recomputing selected intermediate values during the backward pass instead of storing them, trading extra compute for lower memory.', 'A training library may enable it by default so activations of a long record do not fill the GPU.'],
+        ['QLoRA / NF4', 'LoRA trained on top of a frozen base stored in 4 bits / a 4-bit number format (4-bit NormalFloat) commonly used for that frozen base.', 'A 7.62 billion-parameter base drops from about 15.2 GB at 16 bits to roughly 3.8 to 4.8 GB, an estimate.'],
+        ['Held-out prompt', 'An example deliberately kept out of training so the same input can be compared before and after adaptation.', 'Four study-log records in held-out.jsonl that the trainer never reads.'],
+        ['Merge', 'Folding an adapter&rsquo;s update into a copy of the base weights so the served model needs no adapter file.', 'Applying W\' = W + (alpha/r) times B times A and saving the result to a new directory.']
       ]
     },
     'rag-ingestion-grounded-answer': {
       title: 'The stages between documents and a grounded answer',
-      body: '<p>RAG begins with a <strong>corpus</strong> of source documents. Ingestion parses text, performs OCR where needed, normalizes representation, splits content into <strong>chunks</strong>, and attaches metadata. Retrieval creates candidates; optional <strong>reranking</strong> applies a more expensive relevance model; context assembly selects evidence that fits the token budget.</p><p><strong>Grounding</strong> means constraining an answer to supplied evidence and making unsupported claims detectable. A citation links a claim back to a source span; it does not by itself prove the claim is faithful.</p>',
+      body: '<p>The previous module changed the model&rsquo;s numbers; this one leaves them alone and changes what the model reads. <strong>RAG</strong> (retrieval-augmented generation) means looking up pieces of your own documents first, putting them in the prompt, and having the model answer from them. It begins with a <strong>corpus</strong> of source documents. Ingestion parses text, performs OCR where needed, normalizes representation, splits content into <strong>chunks</strong>, and attaches metadata. Each chunk is then turned into an <strong>embedding</strong>, a list of numbers that places text with similar meaning close together, and the embeddings are stored in an index that can be searched quickly.</p><p>This module covers that first half: preparing chunks, embedding them, and storing them so a search by meaning is fast and faithful. The next module covers ranking the candidates, building cited context, and measuring whether answers are correct.</p>',
       terms: [
         ['RAG', 'Retrieval-augmented generation: retrieve evidence and include it in model context.', 'Answer an internal policy question from current documents.'],
         ['Corpus / document / chunk', 'Full source collection / one source item / one indexed segment.', '500 manuals split into 30k overlapping sections.'],
         ['OCR / normalization', 'Optical character recognition converts document images to text; normalization canonicalizes text representation.', 'Extract a scanned PDF and normalize Unicode before indexing.'],
         ['Unicode / NFC / CJK', 'Universal text encoding standard / Normalization Form C / Chinese, Japanese, and Korean scripts.', 'Normalize equivalent code-point sequences while preserving source offsets.'],
         ['ACL', 'Access control list: rules stating which identities may read or use a document.', 'Filter retrieval candidates by the requesting user before reranking.'],
-        ['Embedding / cosine similarity', 'Vector representation / angle-based vector similarity measure.', 'Rank query and chunk vectors by normalized dot product.'],
+        ['Tombstone', 'A deletion marker that hides a document and its chunks at once, before they are physically removed from the index and caches.', 'A tombstoned policy no longer appears in results while its vectors are purged in the background.'],
+        ['Embedding / cosine similarity', 'Vector representation / angle-based vector similarity measure.', 'Rank query and chunk vectors by normalized dot product.']
+      ]
+    },
+    'rag-ranking-grounding': {
+      title: 'How candidates become cited, measured answers',
+      body: '<p>The previous module prepared chunks and stored their vectors so a search by meaning is fast. This module decides which stored chunks the model should read and how to know the answer is right. Searching by meaning can miss an exact code or name, so a second ranking method, <strong>BM25</strong>, scores exact words; the two lists are merged, filtered to what the requester may see, and optionally reordered by a slower, more accurate <strong>reranker</strong>. The survivors become labelled context that fits the token budget.</p><p><strong>Grounding</strong> means constraining an answer to supplied evidence and making unsupported claims detectable. A citation links a claim back to a source span; it does not by itself prove the claim is faithful. The last lesson measures both the ranking and the answer.</p>',
+      terms: [
         ['BM25', 'Sparse lexical ranking method using term frequency, rarity, and length normalization.', 'Strong for exact product codes absent from semantic matches.'],
         ['Hybrid retrieval', 'Combining sparse lexical and dense vector candidates.', 'Fuse BM25 and embedding ranks before reranking.'],
-        ['Reranker', 'More expensive model scoring query–candidate relevance after first-stage retrieval.', 'Rerank top 50 candidates and keep the best 6.'],
-        ['Grounding / citation', 'Basing claims on supplied evidence / link from claim to source.', 'Reject an answer whose cited span does not support it.']
+        ['RRF', 'Reciprocal-rank fusion: merge ranked lists by adding 1 ÷ (k + rank) per list.', 'A chunk ranked 2nd and 5th in two lists scores 1/62 + 1/65 with k=60.'],
+        ['Reranker', 'More expensive model scoring query–candidate relevance after first-stage retrieval. A cross-encoder reads the query and one candidate together in a single pass; late interaction compares per-token vectors of the two.', 'Rerank top 50 candidates and keep the best 6.'],
+        ['Grounding / citation', 'Basing claims on supplied evidence / link from claim to source.', 'Reject an answer whose cited span does not support it.'],
+        ['Abstention', 'Declining to answer because the supplied evidence is missing or contradictory.', 'Reply that the handbook does not state the notice period instead of guessing.'],
+        ['Entailment', 'A cited passage entails a claim when the passage, read alone, is enough to make the claim true.', 'The span "Parental leave: 16 weeks" entails "16 weeks of leave" but not "paid in full".'],
+        ['Superseded version', 'An older document revision that a newer one replaces but that may still sit in the index.', 'A 2023 policy ranks first with a high score although the 2025 policy replaced it.']
       ]
     },
     'performance-engineering-profiling': {
       title: 'How to name a performance bottleneck',
-      body: '<p><strong>Latency</strong> is time per operation; <strong>throughput</strong> is aggregate work per time. <strong>Arithmetic intensity</strong> is operations performed per byte moved. The <strong>roofline</strong> model compares compute and memory-bandwidth ceilings to predict which resource limits a kernel.</p><p>A <strong>kernel</strong> is one low-level device operation. Fusion combines operations to avoid intermediate memory traffic. Scheduling, batching, cache reuse, device placement, and interconnect traffic determine end-to-end performance beyond a single kernel benchmark.</p>',
+      body: '<p>The retrieval modules decided what the model reads, and earlier modules measured speed and checked answers; this one asks why a run is slow and what to change. A run is limited by either how fast the chip can calculate or how fast it can read memory, and the vocabulary below names which. <strong>Latency</strong> is time per operation; <strong>throughput</strong> is aggregate work per time. <strong>Arithmetic intensity</strong> is operations performed per byte moved. The <strong>roofline</strong> model compares compute and memory-bandwidth ceilings to predict which resource limits a kernel.</p><p>A <strong>kernel</strong> is one low-level device operation. Fusion combines operations to avoid intermediate memory traffic. Scheduling, batching, cache reuse, device placement, and interconnect traffic determine end-to-end performance beyond a single kernel benchmark.</p>',
       terms: [
         ['Arithmetic intensity', 'Useful arithmetic operations divided by bytes transferred.', 'Matrix-vector decode is often lower intensity than batched prefill.'],
         ['Roofline model', 'Performance ceiling from min(compute peak, bandwidth × arithmetic intensity).', 'A low-intensity kernel hits the sloped bandwidth roof.'],
         ['Kernel / fusion', 'Low-level device operation / combining operations into fewer kernels.', 'Fuse normalization and projection preparation to reduce writes.'],
         ['Scheduler', 'Runtime policy deciding which queued prefill/decode work runs next.', 'Continuous batching inserts and removes sequences each step.'],
         ['SIMD / NUMA', 'Single instruction, multiple data / non-uniform memory access: vector execution and socket-dependent memory locality.', 'Pin threads and memory near the owning CPU socket.'],
-        ['PCIe / NVLink', 'Peripheral Component Interconnect Express / NVIDIA’s high-bandwidth GPU interconnect.', 'Layer offload speed depends on transferred bytes and link rate.'],
+        ['PCIe / NVLink', 'Peripheral Component Interconnect Express / NVIDIA’s high-bandwidth GPU interconnect.', 'Partial layer offload mostly sends small activations over the link; the layers kept in system RAM run at RAM speed.'],
         ['Tensor / pipeline parallelism', 'Split individual tensor operations / split layer stages across devices.', 'Communication pattern changes latency and throughput.'],
         ['Collective communication', 'A coordinated multi-device data movement such as all-reduce, gather, or broadcast.', 'Tensor-parallel devices all-reduce partial projection results each layer.'],
-        ['Profiler', 'Tool recording timed operations, utilization, allocation, and data movement.', 'Find a CPU tokenizer stall before tuning GPU kernels.']
+        ['Profiler', 'Tool recording timed operations, utilization, allocation, and data movement.', 'Find a CPU tokenizer stall before tuning GPU kernels.'],
+        ['Prefill / decode', 'Prefill reads the whole prompt in one pass before the first output token (module 6); decode then produces one token per step.', 'A 1,200-token prompt is prefilled once; each of the 64 reply tokens is a decode step.'],
+        ['dtype', 'Short for data type: the number format a tensor uses (module 2), such as 32-bit float, 16-bit float, or 8-bit integer.', 'A 16-bit weight takes 2 bytes; the same weight as 8-bit integer takes 1.'],
+        ['FLOP / FLOP/s', 'One floating-point operation (one add or multiply on decimal numbers) / how many a device performs per second; 1 TFLOP/s is a trillion per second.', 'Multiplying two numbers and adding the result is 2 FLOP.'],
+        ['GEMM', 'General matrix multiply: the big matrix-by-matrix multiplication that dominates prompt reading and batched work.', 'A 512-token prompt times a weight matrix is one GEMM.'],
+        ['Launch gap / occupancy', 'Launch gap: idle time between one GPU kernel finishing and the next starting. Occupancy: how much of the GPU’s parallel hardware a kernel keeps busy.', 'Many tiny kernels leave the GPU idle in the gaps even when each kernel is fast.'],
+        ['KV page', 'A fixed-size block of KV-cache memory (module 7) handed to a sequence as it grows, so memory is not reserved for the longest possible reply.', 'A 16-token page holds the K and V vectors for 16 tokens of one sequence.'],
+        ['p50 / p95', 'Percentiles of a measurement: p50 is the median (half of runs are faster); p95 is the value that 95 of 100 runs stay at or under (only the slowest 5 are worse).', 'Ten latencies sorted: the 5th is near p50 and the 10th is the worst case you can see in ten.'],
+        ['RSS / VRAM', 'Resident set size: the RAM a process actually holds right now. VRAM: the memory on the graphics card.', 'A server showing 5.2 GB RSS and 6.1 GB VRAM is holding that much in each place.']
       ]
     }
   };
@@ -479,34 +544,91 @@
   }
   primers['local-setup'] = {
     title: 'The pieces required before a first local run',
-    body: '<p>An <strong>instruct model artifact</strong> combines weights with configuration and tokenizer/template metadata intended for task following. A <strong>runtime</strong> loads it and selects CPU or accelerator kernels. A <strong>quantized</strong> artifact uses compressed numerical weights so the model needs less memory.</p><p>Safe setup needs artifact identity: a version/revision, license, expected digest, and trusted source. A <strong>chat template</strong> must match training. Binding a server to <strong>loopback</strong> keeps it reachable only from the same machine unless explicitly exposed, and a <strong>port</strong> is the numbered network entry point that the bind address controls.</p>',
-    terms: practicalTerms(['Instruct model', 'Artifact', 'Quantized artifact', 'GGUF', 'Runtime', 'Signed installer', 'Source build / compiler', 'CMake', 'OS / architecture', 'Chat template', 'Digest / SHA-256', 'Loopback / LAN', 'Port / bind address'])
+    body: '<p>The earlier modules explained how a model works inside; this module starts the hands-on half of the course by putting one on your own machine, safely. Each term below is used in the lessons that follow.</p><p>An <strong>instruct model artifact</strong> combines weights with configuration and tokenizer/template metadata intended for task following. A <strong>runtime</strong> loads it and selects CPU or accelerator kernels. A <strong>quantized</strong> artifact uses compressed numerical weights so the model needs less memory.</p><p>Safe setup needs artifact identity: a version/revision, license, expected digest, and trusted source. A <strong>chat template</strong> must match training. Binding a server to <strong>loopback</strong> keeps it reachable only from the same machine unless explicitly exposed, and a <strong>port</strong> is the numbered network entry point that the bind address controls.</p>',
+    terms: practicalTerms(['Instruct model', 'Artifact', 'Quantized artifact', 'GGUF', 'Runtime', 'Signed installer', 'Source build / compiler', 'CMake', 'OS / architecture', 'Chat template', 'Digest / SHA-256', 'Loopback / LAN', 'Port / bind address', 'Listening / port owner', 'Standard error / exit status', 'Environment variable / env file'])
   };
   primers['hardware-lanes'] = {
     title: 'Memory, devices, and lanes',
-    body: '<p>The practical offers three <strong>hardware lanes</strong>: one discrete NVIDIA graphics card, two discrete cards, or an Apple-silicon Mac mini. A lane is one alternative path, not another required copy of the lesson. Discrete cards use their own <strong>video random-access memory (VRAM)</strong>. Apple silicon uses <strong>unified memory</strong> shared with the operating system and applications. Neither advertised capacity nor model-file size proves a configured run will fit.</p><p>A model with a <strong>parameter count</strong> of 14B has about fourteen billion learned values before quantization; the runtime may place whole layers on different devices (a <strong>layer split</strong>) or divide work inside tensors (a <strong>tensor split</strong>). Each device is addressed by a stable <strong>GPU UUID</strong>, and the operating system reports <strong>memory pressure</strong> when a configuration stresses shared memory.</p>',
-    terms: practicalTerms(['Hardware lane', 'Parameter count: 7B / 14B / 32B', 'VRAM', 'Unified memory', 'Metal', 'GPU UUID', 'Layer split / tensor split', 'Memory pressure'])
+    body: '<p>The practical starts by choosing a <strong>model rung</strong>, one step on a ladder of sizes (Small 1.5B, Medium 7B, Medium-large 14B, Large 32B), so that any machine can finish it. It then offers <strong>hardware lanes</strong>: one discrete NVIDIA graphics card, two discrete cards, an Apple-silicon Mac mini, or a CPU-only machine. A lane is one alternative path, not another required copy of the lesson. Discrete cards use their own <strong>video random-access memory (VRAM)</strong>. Apple silicon uses <strong>unified memory</strong> shared with the operating system and applications. Neither advertised capacity nor model-file size proves a configured run will fit.</p><p>A model with a <strong>parameter count</strong> of 14B has about fourteen billion learned values before quantization; the runtime may place whole layers on different devices (a <strong>layer split</strong>) or divide work inside tensors (a <strong>tensor split</strong>). Each device is addressed by a stable <strong>GPU UUID</strong>, and the operating system reports <strong>memory pressure</strong> when a configuration stresses shared memory.</p>',
+    terms: practicalTerms(['Hardware lane', 'Parameter count: 7B / 14B / 32B', 'VRAM', 'Unified memory', 'Metal', 'GPU UUID', 'Layer split / tensor split', 'Memory pressure'], [
+      ['Model rung', 'One step on the size ladder Small (1.5B), Medium (7B), Medium-large (14B), Large (32B).', 'A 12 GB graphics card starts at Medium; a CPU-only laptop starts at Small.'],
+      ['Memory needed', 'File size plus key/value cache at your context length plus roughly 0.5 to 1 GB of runtime overhead.', '7B Q4_K_M: 4.68 GB + 0.47 GB + about 1 GB is about 6 GB.'],
+      ['Decode-speed ceiling', 'The most tokens per second a device can generate, estimated as memory bandwidth in GB/s divided by the model file size in GB, because each new token reads roughly the whole file; real runs reach about 50 to 80 percent of it.', '672 GB/s ÷ 4.68 GB ≈ 144 tokens/s for the 7B file on a 12 GB card.'],
+      ['--ctx-size / --n-gpu-layers', 'llama-server flags: the context length in tokens (llama-cli calls it -c) / how many layers to place on the GPU (llama-cli calls it -ngl).', '--ctx-size 8192 --n-gpu-layers all gives an 8,192-token window with every layer on the GPU.']
+    ])
   };
   primers['hosting-labs'] = {
     title: 'Containers, interfaces, and the boundaries between them',
     body: '<p>A Docker <strong>image</strong> is a packaged program filesystem and a <strong>container</strong> is one running instance created from it. A <strong>volume</strong> preserves data outside a replaceable container. An <strong>environment variable</strong> supplies a named setting to a process at startup. A <strong>web UI</strong> such as Open WebUI is the human-facing browser interface that calls a model runtime; it is not the runtime.</p><p>A <strong>reverse proxy</strong> is a controlled front door that can add encrypted transport (<strong>TLS</strong>, Transport Layer Security), authentication, limits, and routing before a private model service. A <strong>secret</strong> is any credential whose disclosure grants access, <strong>least privilege</strong> grants only what a process needs, and a <strong>firewall allowlist</strong> rejects traffic that did not arrive through an approved route.</p>',
     terms: practicalTerms(['Docker image / container', 'Volume', 'Environment variable', 'Web UI / Open WebUI', 'Reverse proxy / TLS', 'Secret', 'Least privilege', 'Firewall / allowlist', 'Port / bind address'])
   };
+  primers['gateway-labs'] = {
+    title: 'The words behind a gateway in front of your servers',
+    body: '<p>The hosting labs ended with model servers running on your own machine: Ollama, and optionally llama-server. The serving module explained, in words, what sits in front of such servers: a <strong>gateway</strong> that checks who is calling, picks a backend, and applies limits. This module runs one. First you send two <strong>direct requests</strong> (a streamed one and a schema-constrained one) straight to a server, so you can see what the gateway will later forward. Then <strong>LiteLLM</strong>, open-source gateway software, runs in a Docker container and gives clients one address and one key while it forwards to Ollama on your machine or, if you choose, to <strong>OpenRouter</strong>, a hosted service that passes the request on to a provider outside your computer.</p><p>Each lab has the same shape: what is already in place, the command, representative output, a success check, a likely failure, and cleanup. Terms below appear in the order the labs use them. Every example uses synthetic data (invented values such as an invoice total of 23.75); a hosted route sends the request off your machine, so never put private data in it.</p>',
+    terms: [
+      ['Direct request', 'A request sent straight to a model server such as Ollama or llama-server, with no gateway between.', 'curl to 127.0.0.1:11434 reaches Ollama itself; the same call to port 4000 would reach the gateway.'],
+      ['Reply envelope vs reply content', 'The envelope is the JSON object the server returns; the content is the answer text inside it, which can itself be a JSON string.', 'Ollama returns {"message":{"content":"{\\"status\\":\\"ok\\"}"}}, so a program parses twice.'],
+      ['format field (Ollama)', 'Ollama’s request field that constrains the reply: "json" for any JSON object, or a JSON Schema object for a specific shape.', '"format":{"type":"object","properties":{"status":{"enum":["ok","error"]}},"required":["status"]}'],
+      ['GBNF grammar', 'llama.cpp’s notation for output rules, read as name ::= what it may expand to; quoted text is literal, | means or, ? means optional.', 'root ::= "{" … "}" allows only a status object; the server takes it in a grammar field.'],
+      ['Guided decoding / structured_outputs', 'vLLM’s name for constraining generation to a schema, grammar, choice list, or regular expression; the request field names change between versions.', 'A response_format of type json_schema keeps every draw inside valid JSON for the schema.'],
+      ['LiteLLM / OpenRouter', 'LiteLLM: open-source gateway software that gives clients one API and key and forwards to configured backends. OpenRouter: a hosted service that routes a request to a model provider, so prompts and metadata cross an external data boundary.', 'One LiteLLM container in front of local Ollama, with one optional alias that goes to OpenRouter.'],
+      ['YAML config file','A plain-text settings format where indentation shows what is nested inside what; the gateway reads its model list from one.', 'Under model_list, an entry pairs model_name: local-general with litellm_params that say where it goes.'],
+      ['Model alias', 'A stable client-facing name that policy maps to one reviewed backend, so clients never need a provider-specific identifier.', 'local-general maps to an Ollama tag on this machine; hosted-approved maps to one reviewed OpenRouter model.'],
+      ['Master key / bearer token', 'A long secret the gateway requires in an Authorization: Bearer header; any caller without it is refused.', 'A 401 reply means the header’s key does not match the LITELLM_MASTER_KEY the container started with.'],
+      ['host.docker.internal / host-gateway', 'A name a container uses to reach services on the host machine; on Linux, --add-host maps it to the Docker bridge address.', 'The gateway container reaches Ollama at http://host.docker.internal:11434 rather than 127.0.0.1, which inside the container means itself.'],
+      ['Hosted route / data boundary', 'A route whose requests leave your machine, so provider policy, retention, latency, and cost apply; the boundary is where data stops being local.', 'Only approved synthetic text goes to hosted-approved; invoices stay on local-general.'],
+      ['TTL', 'Time to live: the maximum period a cached or session record should remain reusable before expiry.', 'Expire a synthetic response cache entry after 60 seconds.'],
+      ['Cache namespace / cache hit header', 'An operator-chosen label that separates cache entries / a response header, such as x-litellm-cache-key, that proves a stored answer was reused.', 'Run 2 of the same request returns in about 4 ms with the header; speed alone is not proof.'],
+      ['no-cache / no-store', 'Request controls: do not reuse an existing stored answer / do not save this answer.', 'Use both for a request about a balance that just changed.'],
+      ['Redis', 'A fast in-memory key-value store that several gateway copies can share, used for a shared production cache.', 'The lab cache lives inside one container; a production cache would sit in a protected Redis service.'],
+      ['supported_efforts / reasoning_effort', 'A hosted model’s catalogue field listing the effort levels it accepts / the request field that selects one of them.', 'If the catalogue lists only low and high, those are the only values to offer.'],
+      ['Reasoning tokens / finish_reason length', 'Tokens a model spends thinking before the visible answer, often counted against max_tokens / a finish reason meaning the token cap stopped generation.', 'A cap of 120 with 610 reasoning tokens can return an empty answer with finish_reason length.'],
+      ['Session ID header', 'A label a client attaches so a gateway or tracing system can group related requests; an identifier alone does not give a stateless model omitted conversation history, because it does not carry the earlier messages.', 'X-Session-ID: sess_demo_7f2a groups two requests, but the model sees only the messages in each request.'],
+      ['Optimistic version check', 'A rule that a write based on an older version of a session record is rejected, because the version number only goes up.', 'Two tabs update session version 4; the second write that still says version 4 is refused.'],
+      ['Zero data retention (ZDR)', 'A provider policy stating that request content is not stored after processing; scope and endpoint eligibility must be verified.', 'Restrict an approved hosted route to eligible ZDR endpoints when policy requires it.']
+    ]
+  };
   primers['first-local-program'] = {
     title: 'Harnesses, evidence, and clean stops',
-    body: '<p>A coding <strong>harness</strong> is control software that gives a model instructions, conversation state, tools, and an edit/test loop; it can let a model edit files and run commands. A separate <strong>sandbox</strong> is needed when those actions require enforced containment, because the harness itself runs with the current user’s authority.</p><p>A <strong>manifest</strong> is the small record that identifies a run: hardware, operating system, driver, runtime version, model revision and digest, flags, and measured results. An <strong>evidence record</strong> pairs that manifest with the exact input, output, and test results so another person can reproduce the work. A <strong>tool call</strong> is a model-proposed action that the harness executes; an <strong>approval mode</strong> decides whether a human confirms it first. A <strong>clean stop</strong> releases memory and processes while keeping the volumes and records you meant to preserve.</p>',
+    body: '<p>The gateway labs ended with a gateway stopped and your model servers still running on loopback. This module connects Open WebUI and a coding harness to that running model, builds one small tested program with it, and then stops the whole stack cleanly.</p><p>A coding <strong>harness</strong> is control software that gives a model instructions, conversation state, tools, and an edit/test loop; it can let a model edit files and run commands. A separate <strong>sandbox</strong> is needed when those actions require enforced containment, because the harness itself runs with the current user’s authority.</p><p>A <strong>manifest</strong> is the small record that identifies a run: hardware, operating system, driver, runtime version, model revision and digest, flags, and measured results. An <strong>evidence record</strong> pairs that manifest with the exact input, output, and test results so another person can reproduce the work. A <strong>tool call</strong> is a model-proposed action that the harness executes; an <strong>approval mode</strong> decides whether a human confirms it first. A <strong>clean stop</strong> releases memory and processes while keeping the volumes and records you meant to preserve.</p>',
     terms: practicalTerms(['Coding harness', 'Sandbox'], [
       ['Manifest', 'The small record that identifies one run: hardware, OS, driver, runtime version, model revision and digest, flags, and measured results.', 'A manifest lets a reviewer rerun the same model on the same settings a month later.'],
       ['Evidence record', 'The manifest plus the exact input, output, test results, and failures from one run.', 'Save the prompt, the diff the harness produced, and the passing test output together.'],
       ['Tool call', 'A model-proposed action, such as reading a file or running a command, that the harness executes.', 'The model proposes “run node --test”; the harness runs it and returns the output.'],
-      ['Approval mode', 'The harness setting that decides whether a person confirms each tool call before it runs.', 'Require approval for shell commands while letting file reads proceed automatically.'],
-      ['Clean stop', 'Stopping processes and releasing memory while keeping named volumes and records intentionally.', 'Stop the server and Compose stack without the -v flag so chat history survives.']
+      ['Approval mode', 'The harness setting that decides whether a person confirms each tool call before it runs.', 'Require approval for shell commands while letting file reads proceed automatically. OMP always-ask auto-approves reads but prompts for writes and code execution.'],
+      ['Yolo mode', 'OMP mode that auto-approves read, write, and execution tools; the name describes convenience, not safety.', 'Use only inside a disposable external sandbox with no valuable data or secrets.'],
+      ['Read-only baseline', 'Starting a harness with only look-and-search tools, with add-ons and instruction files switched off, so you can see what it does before it may change anything.', 'pi --tools read,grep,find,ls followed by an empty git status --short shows the run changed no file.'],
+      ['Clean stop', 'Stopping processes and releasing memory while keeping named volumes and records intentionally.', 'Stop the server and Compose stack without the -v flag so chat history survives.'],
+      ['Git repository / diff', 'Git is a version-control tool: a repository is a folder whose changes it records, and a diff is the list of lines that changed since the last record.', 'git init starts recording a new folder; git diff shows exactly what the agent edited.'],
+      ['Test runner (node --test)', 'A built-in Node.js command that runs the files in a test folder and prints how many tests passed or failed.', 'tests 2, pass 2, fail 0 means both checks in test/summarize.test.js succeeded.']
     ])
+  };
+
+  primers['build-agent-harness'] = {
+    title: 'The words behind a hand-built harness',
+    body: '<p>You already know what a <strong>harness</strong> does: trusted code around a model that validates each proposed tool call, applies policy, runs the tool, and stops the loop. In this module you write one. To practise safely it uses a <strong>workspace</strong> (one synthetic folder the tools may touch) and a <strong>scripted model</strong> (a tiny local server that replays prepared replies, so runs are repeatable and need no GPU).</p><p>Each tool carries an <strong>effect</strong> label (<code>read</code> or <code>execute</code>) that the approval policy uses. Every run ends with a <strong>status</strong> that says which limit or outcome stopped it, and every decision goes into an <strong>audit log</strong>. Afterwards you judge the run by its <strong>trajectory</strong> (the order of tool calls), not only by its final answer.</p>',
+    terms: [
+      ['Workspace', 'The one folder the tools may read; everything outside it is out of reach.', 'exercises/agent-skeleton/workspace/ holds README.md, src/average.js, and a failing test.'],
+      ['Scripted model (mock)', 'A tiny local web server that replays prepared assistant replies instead of running a model.', 'Request 1 gets a list_files call, request 2 a read_file call, request 3 a final answer.'],
+      ['Effect (read / execute)', 'A label on each tool for what it can change: read only looks, execute runs a program.', 'read_file is read; run_tests is execute and needs approval.'],
+      ['Path confinement', 'Turning every model-supplied path into its real location and refusing it unless it is inside the workspace.', '../secret.txt, /etc/hosts, and a link pointing outside are all refused.'],
+      ['Symlink', 'A small file that points to another file or folder, so following it can lead outside the folder it sits in.', 'workspace/escape-link pointing at ../secret.txt looks local but is not.'],
+      ['Audit log (JSONL)', 'A file with one JSON object per line recording each decision: tool, arguments, allowed or not, and why. It never holds file contents.', '{"event":"decision","tool":"run_tests","allowed":false,"reason":"execute tools are disabled by --deny-execute"}'],
+      ['Turn', 'One request to the model plus everything done with its reply.', 'A run that asks, reads a file, then answers uses 3 turns.'],
+      ['Status (stop condition)', 'The word a finished run returns to say why it ended: final, max_turns, deadline, stall, invalid_calls, context_budget, or error.', 'status: stall means the same call was made three times.'],
+      ['Stall', 'The model proposing the same tool call with the same arguments again and again.', 'list_files({"path":"."}) three times in one run.'],
+      ['Context budget (estimated)', 'A limit on conversation size, measured here as characters divided by four; an estimate, not a real token count.', '4,252 characters is about 1,063 tokens; over a 700 budget the oldest tool result is dropped.'],
+      ['Trajectory (trace)', 'The ordered list of tool calls a run made, with their arguments and outcomes.', 'read_file(notes/untrusted.md) then read_file(../secret.txt).'],
+      ['argv (fixed command)', 'The list of arguments a program is started with. A fixed argv means the model chooses none of it.', 'run_tests always starts node with the single argument --test, with no shell.'],
+      ['ES module (.mjs)', 'A Node.js file that uses import and export; the course harness files are all of this kind.', 'import { validate } from "./schema.mjs"'],
+      ['JSON-RPC / stdio', 'A small message format (method name, parameters, id) that MCP uses / a transport where the host starts the server as a child process and exchanges one JSON line at a time on its standard input and output.', '{"jsonrpc":"2.0","id":4,"method":"tools/list"} in, one reply line with id 4 out.'],
+      ['MCP specification revision', 'The dated version of the Model Context Protocol a host and server speak; behaviour differs between revisions.', '2026-07-28 sends version and capabilities with every request; 2025-11-25 and earlier use an initialize handshake.']
+    ]
   };
 
   course.modules.forEach(function (module) {
     var primer = primers[module.id];
-    if (!primer) throw new Error('Missing term primer for module: ' + module.id);
+    if (!primer) return;
     if (module.sections.some(function (section) { return section.id === 'primer'; })) return;
     module.sections.unshift({
       id: 'primer',
@@ -528,12 +650,19 @@
     var target = course.modules.find(function (m) { return m.id === "agents"; });
     var table = target && target.sections[0] && target.sections[0].table;
     if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for agents');
+    var wireAfter = 'Tool / tool call';
     [
       ["Tool call ID","An identifier the runtime assigns to one proposed tool invocation, later echoed back so its result can be matched to the right proposal.","id: \"call_a1\" on the model's proposal, then tool_call_id: \"call_a1\" on the harness's reply."],
       ["Arguments string","A tool call's parameters, encoded by the model as a JSON string rather than a nested object, so the harness must parse it before use.","\"arguments\":\"{\\\"path\\\":\\\"config.json\\\"}\" needs JSON.parse (or equivalent) before the path field can be read."],
       ["tool_choice","A request field that controls whether, and which, tools the model may call: auto, none, required, or one named function.","tool_choice: { \"type\": \"function\", \"function\": { \"name\": \"read_file\" } } forces that one call."],
       ["Parameters schema","The JSON Schema nested inside a tool definition that states each argument's type and which arguments are required.","parameters: {\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"}},\"required\":[\"path\"]} rejects a call missing path or giving it a number."]
-    ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
+    ].forEach(function (row) {
+      if (table.rows.some(function (r) { return r[0] === row[0]; })) return;
+      /* place each wire-format row right after the previous one, starting after "Tool / tool call", so rows follow the order the lessons use them */
+      var anchor = table.rows.map(function (r) { return r[0]; }).indexOf(wireAfter);
+      table.rows.splice(anchor < 0 ? table.rows.length : anchor + 1, 0, row);
+      wireAfter = row[0];
+    });
     /* phase5 primer terms artifacts-drivers-troubleshooting:model-licensing */
   (function () {
     var target = course.modules.find(function (m) { return m.id === "artifacts-drivers-troubleshooting"; });
@@ -545,18 +674,30 @@
       ["Community license (Llama family)","A named-brand license that allows commercial use and redistribution but adds naming, attribution, and scale conditions.","Llama 3.1's community license requires a separate license from the publisher above 700 million monthly active users."],
       ["Research-only license","A license restricting use to non-commercial research or evaluation, requiring a separate agreement for commercial use.","The Qwen Research license defines non-commercial as research or evaluation purposes only."],
       ["Acceptable Use Policy (AUP)","A separate publisher document, incorporated into a license by reference, that restricts specific uses regardless of the license's other terms.","The Llama community license incorporates its Acceptable Use Policy by reference alongside the license text itself."]
-    ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
+    ].forEach(function (row, i) {
+      if (table.rows.some(function (r) { return r[0] === row[0]; })) return;
+      /* the licensing lesson comes right after the provenance lesson, so its terms sit after the provenance terms */
+      var at = table.rows.findIndex(function (r) { return r[0] === 'safetensors / pickle'; });
+      if (at < 0) table.rows.push(row); else table.rows.splice(at + 1 + i, 0, row);
+    });
     /* phase5 primer terms context-memory:long-context-techniques */
   (function () {
     var target = course.modules.find(function (m) { return m.id === "context-memory"; });
     var table = target && target.sections[0] && target.sections[0].table;
     if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for context-memory');
     [
-      ["NTK-aware scaling","A RoPE context-extension technique that raises the rotation base so low-frequency (long-range) dimensions stretch more than high-frequency (short-range) ones.","Raising base from 10,000 to 40,000 lets position 16,384 reach the same rotation angle position 4,096 reached at the old base."],
-      ["YaRN","A RoPE context-extension technique that scales each frequency dimension individually along a ramp and adds a small attention-temperature correction.","High-frequency pairs are left nearly untouched while low-frequency pairs are compressed, usually holding up better than a uniform NTK stretch."],
-      ["Attention sink","A small fixed set of the earliest tokens kept in the KV cache, un-evicted, alongside a sliding recent window, to keep long streaming generation numerically stable.","Keeping 4 sink tokens plus the most recent 2,000 tokens avoids the perplexity spike caused by evicting every early token."],
-      ["RoPE base","The large constant in the RoPE rotation formula that sets how quickly each frequency dimension's angle grows with position.","A base of 10,000 is common at training time; scaling techniques change this constant to extend the configured window."]
-    ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
+      ["RoPE base","The constant that sets how fast each rotation angle grows with position; taught in “Stretching position angles: RoPE base scaling and YaRN”.","A base of 10,000 is common at training time; scaling techniques change this constant to extend the configured window."],
+      ["NTK-aware scaling","Raising the RoPE base so long-range (slow) rotations stretch most; taught in “Stretching position angles: RoPE base scaling and YaRN”.","Raising base from 10,000 to 40,000 lets position 16,384 reach, for the slowest-rotating pair only, about the angle position 4,096 reached before."],
+      ["YaRN","Scaling each rotation speed separately, plus a small attention-temperature correction; taught in “Stretching position angles: RoPE base scaling and YaRN”.","High-frequency pairs stay nearly untouched while low-frequency pairs are compressed, usually holding up better than a uniform NTK stretch."],
+      ["Sliding-window attention","Attention limited to a recent local span for some or all layers; taught in “Sliding windows, attention sinks, and testing a long-context claim”.","A 4k local window cannot directly attend to every old token."],
+      ["Attention sink","A few of the earliest tokens kept in the cache next to a recent window so long streaming stays stable; taught in “Sliding windows, attention sinks, and testing a long-context claim”.","Keeping 4 sink tokens plus the most recent 2,000 tokens avoids the quality collapse caused by evicting every early token."],
+      ["Needle-in-a-haystack test / lost in the middle","Hide one checkable fact in long filler text and score the reply / the tendency to use evidence in the middle of a long context less reliably; taught in “Sliding windows, attention sinks, and testing a long-context claim” and “Four meanings of recall”.","Hide “The staging port is 8443” at 10 depths in a 16k prompt and count how many depths the model answers correctly."]
+    ].forEach(function (row) {
+      if (table.rows.some(function (r) { return r[0] === row[0]; })) return;
+      /* these terms are taught before the recall lesson, so they sit before the recall terms */
+      var at = table.rows.findIndex(function (r) { return r[0] === 'In-context recall'; });
+      if (at < 0) table.rows.push(row); else table.rows.splice(at, 0, row);
+    });
     /* phase5 primer terms evaluation-regressions:eval-tooling */
   (function () {
     var target = course.modules.find(function (m) { return m.id === "evaluation-regressions"; });
@@ -567,7 +708,7 @@
       ["Assertion (promptfoo)","A single pass/fail check attached to one test case, such as a substring match, a JSON-validity check, or a model-graded rubric.","A case can carry both a contains assertion and an llm-rubric assertion at once."],
       ["Rubric-graded assertion","An assertion that uses a model to judge output against written grading instructions instead of exact-match logic.","llm-rubric grades whether an answer states a reason without inventing detail, a judgment plain string matching cannot make."],
       ["Task (lm-evaluation-harness)","A YAML configuration mapping a benchmark's documents to a prompt template and an expected target, plus a metric.","doc_to_text builds the prompt; doc_to_target names the expected answer; a metric scores the pair."],
-      ["Pass-rate threshold","A predeclared minimum fraction of passing cases below which a run is treated as a failure.","Setting PROMPTFOO_PASS_RATE_THRESHOLD to 90 before running turns the regression gate into an automatic exit code."]
+      ["Pass-rate threshold","A predeclared minimum fraction of passing cases below which a run is treated as a failure.","Setting PROMPTFOO_PASS_RATE_THRESHOLD to 90 before running turns the regression gate into an automatic exit code (the number a program returns when it ends: 0 means success, any other number means failure)."]
     ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
     /* phase5 primer terms hardware-lanes:on-device-and-second-family */
   (function () {
@@ -581,30 +722,23 @@
       ["Core ML","Apple's on-device model format and runtime integrated with iOS and macOS.","A packaged iOS app bundling a Core ML-converted model instead of loading a GGUF file directly."],
       ["Vendor NPU runtime","A device maker's own software development kit or bundled runtime that lets a supported model execute on that device's specific neural processing unit (NPU).","A laptop manufacturer's NPU SDK accelerating a supported small model while an unsupported operator falls back to the CPU."]
     ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
-    /* phase5 primer terms learning-loss-gradients-adaptation:lora-lab */
+    /* phase5 primer terms adapting-models-lora:lora-lab (the rows now live in the module's own primer table, in lesson order) */
   (function () {
-    var target = course.modules.find(function (m) { return m.id === "learning-loss-gradients-adaptation"; });
+    var target = course.modules.find(function (m) { return m.id === "adapting-models-lora"; });
     var table = target && target.sections[0] && target.sections[0].table;
-    if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for learning-loss-gradients-adaptation');
-    [
-      ["JSONL","JSON Lines: a text file holding one complete JSON object per line, with no commas or brackets joining the lines.","A 40-line study-log.jsonl file where each line is one prompt and completion pair."],
-      ["Target modules","The named weight matrices inside each layer that an adapter is attached to; every other weight stays frozen.","target_modules=['q_proj', 'v_proj'] adapts two attention projections per layer."],
-      ["Adapter file","The small saved artifact holding only the learned low-rank matrices, loaded beside the unchanged base weights at serving time.","A rank-8 adapter for a 0.5B model is about 2 MiB, against roughly 1 GB for the base."],
-      ["Held-out prompt","An example deliberately kept out of training so the same input can be compared before and after adaptation.","Four study-log records in held-out.jsonl that the trainer never reads."],
-      ["Merge","Folding an adapter's update into a copy of the base weights so the served model needs no adapter file.","Applying W' = W + (alpha/r) times B times A and saving the result to a new directory."]
-    ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
-    /* phase5 primer terms operations:observability-stack+cost-model-lab */
+    if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for adapting-models-lora');
+    /* phase5 primer terms observability-cost:observability-stack+cost-model-lab */
   (function () {
-    var target = course.modules.find(function (m) { return m.id === "operations"; });
+    var target = course.modules.find(function (m) { return m.id === "observability-cost"; });
     var table = target && target.sections[0] && target.sections[0].table;
-    if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for operations');
+    if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for observability-cost');
     [
       ["Metrics endpoint","An HTTP path, conventionally /metrics, that returns the current counters, gauges, and histograms in a plain-text scrape format.","A monitoring system polls /metrics every 15 seconds and reads inference_oom_total 2."],
       ["Histogram (metrics)","A metric shape that counts observations into cumulative buckets by an upper bound, used to compute percentiles later.","inference_ttft_seconds_bucket{le=\"0.5\"} 940 means 940 of the recorded requests had a time-to-first-token of 0.5 seconds or less."],
       ["Span","A named unit of work with a start time, an end time, and key-value attributes, used to build a trace.","A decode span carries request_id and tokens_per_second but never the prompt text."],
       ["Cardinality explosion","A sharp increase in the number of distinct time series a metric produces, caused by a label with many possible values.","Adding a user_id label to one metric can turn it into fifty thousand separate time series."],
       ["Amortized capital cost","A one-time purchase price divided evenly across the months of its assumed useful life.","A 2,400 USD box amortized over 36 months costs 66.67 USD per month in capital alone."],
-      ["Break-even volume","The monthly token count at which a fixed local cost equals what the same volume would have cost at a hosted per-token price.","At 108.72 USD fixed cost and 6.60 USD per million hosted, break-even is about 16.5 million tokens a month."]
+      ["Break-even volume","The monthly token count at which a fixed local cost equals what the same volume would have cost at a hosted per-token price.","At about 72 USD of near-idle monthly cost and 6.60 USD per million hosted, break-even is about 11 million tokens a month."]
     ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
     /* phase5 primer terms rag-ingestion-grounded-answer:vector-store-choice */
   (function () {
@@ -613,11 +747,13 @@
     if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for rag-ingestion-grounded-answer');
     [
       ["Vector store","The database that holds chunk vectors with their metadata and answers nearest-neighbour queries over them.","Keep 8,000 chunk vectors in one SQLite file and return the three closest to a query."],
-      ["Flat (exhaustive) index","An index that compares the query with every stored vector, so it always returns the true nearest neighbours at the cost of one full pass.","Scanning all 50,000 vectors reads about 73 MiB per query and never misses a match."],
-      ["Approximate nearest neighbour (ANN)","A search that trades exactness for speed: it returns vectors that are usually, but not always, the true closest ones.","An approximate search that finds 9 of the 10 true neighbours has Recall@10 of 0.90."],
+      ["Flat (exhaustive) index","An index that compares the query with every stored vector, so it always returns the true nearest neighbours at the cost of one full pass.","Scanning all 50,000 vectors of 384 numbers each (32-bit floats) reads about 73 MiB per query and never misses a match."],
+      ["Approximate nearest neighbour (ANN)","A search that trades exactness for speed: it returns vectors that are usually, but not always, the true closest ones.","An approximate search that finds 9 of the 10 true neighbours has an index overlap@10 of 0.90 (overlap with the exact search, not the labelled-relevance Recall@k used for retrieval quality)."],
       ["HNSW","Hierarchical Navigable Small World: an approximate index built as a layered graph of links between similar vectors, walked from a coarse layer down to a fine one.","Raising the search-effort setting ef_search recovers recall and costs latency."],
       ["IVF","Inverted file: an approximate index that clusters vectors into lists and scans only the few lists nearest the query.","Probing 16 of 1,024 lists touches roughly 1.6% of the stored vectors."],
-      ["Tenant / multi-tenancy","One customer, team, or workspace whose records must not mix with another's / serving several of them from one deployment.","Filter every query by a tenant field so one team never retrieves another team's handbook."]
+      ["Tenant / multi-tenancy","One customer, team, or workspace whose records must not mix with another's / serving several of them from one deployment.","Filter every query by a tenant field so one team never retrieves another team's handbook."],
+      ["ef_search / nprobe","The query-time effort controls of an approximate index: how widely an HNSW graph search explores / how many IVF lists one query scans. Raising either improves overlap and slows queries.","Moving nprobe from 16 to 64 of 1,024 lists scans four times as many vectors (about 1.6% to 6.25%)."],
+      ["p95 latency","The time that 95 of every 100 requests stay at or under; it describes slow-but-normal requests better than the average does.","If 95 of 100 queries finish within 11 ms, p95 is 11 ms even when the average is 6 ms."]
     ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
     /* phase5 primer terms sampling:structured-output */
   (function () {
@@ -627,8 +763,8 @@
     [
       ["Structured output","Generation constrained to match a predefined format, most often JSON, instead of free-form prose.","A ticket-classifier response that must always look like {\"status\": \"ok\"}."],
       ["JSON Schema","A JSON document that declares the required fields, types, and allowed values another piece of JSON must have.","{\"type\":\"object\",\"required\":[\"status\"],\"properties\":{\"status\":{\"enum\":[\"ok\",\"error\"]}}} rejects any document missing status or giving it a number."],
-      ["GBNF grammar","llama.cpp's Backus-Naur-form-like rule file that lists which token sequences are legal at each position in the output.","root ::= \"{\" ws \"\\\"status\\\"\" ws \":\" ws string ws \"}\" only allows an output shaped like a status object."],
-      ["Guided decoding","vLLM's name for constraining generation to a schema, grammar, choice list, or regex by compiling it into token-level constraints.","A response_format with type json_schema restricts every sampling draw to tokens that keep the output valid JSON."]
+      ["Grammar (output format)","A list of rules saying which text may follow which; the runtime turns it into a check that decides, at each step, which next pieces keep the output legal.","A grammar for a status object allows {\"status\":\"ok\"} and rejects Sure, here you go."],
+      ["Speculative decoding","Draft several tokens cheaply, then verify/correct them with the target model.","Accepting four draft tokens can replace four serial target steps."]
     ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
   }());
 }());

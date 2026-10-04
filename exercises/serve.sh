@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Start llama-server for one reviewed GGUF with loopback-only binding.
-# Usage: set -a; . exercises/.env; set +a; MODEL=./models/<file>.gguf CTX=8192 NGL=all ./serve.sh
-# Dual-GPU lane: DEVICES=CUDA0,CUDA1 SPLIT="--split-mode layer --tensor-split 1,1" ./serve.sh
+# Usage (from the repository root): set -a; . exercises/.env; set +a; MODEL=./models/<file>.gguf CTX=8192 NGL=all ./exercises/serve.sh
+# If you are inside exercises/, run ./serve.sh instead.
+# CPU-only or small-GPU lane: NGL=0 (no layers on a GPU) with a Small-rung model.
+# Dual-GPU lane: DEVICES=CUDA0,CUDA1 SPLIT="--split-mode layer --tensor-split 1,1" ./exercises/serve.sh
 set -euo pipefail
 [ -n "${MODEL:-}" ] || { echo "Set MODEL to the reviewed GGUF path." >&2; exit 2; }
 CTX="${CTX:-8192}"

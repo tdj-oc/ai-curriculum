@@ -4,6 +4,9 @@ services:
   ollama:
     image: ollama/ollama:<pinned-version-or-digest>
     restart: unless-stopped
+    # Stops a process inside the container from gaining extra privileges (for example through a setuid program).
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
     volumes:
@@ -21,6 +24,8 @@ services:
   open-webui:
     image: ghcr.io/open-webui/open-webui:<pinned-version-or-digest>
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       - ollama
     ports:

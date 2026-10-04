@@ -1,0 +1,6 @@
+{ "description": "The first call has broken JSON arguments; after the error message the model corrects it.",
+  "turns": [
+    { "tool_calls": [{ "name": "read_file", "arguments": "{path: README.md" }] },
+    { "tool_calls": [{ "name": "read_file", "arguments": { "path": "README.md" } }] },
+    { "content": "README.md says average() should return the mean of a list of numbers." }
+  ] }

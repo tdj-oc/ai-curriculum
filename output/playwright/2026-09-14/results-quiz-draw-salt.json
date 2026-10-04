@@ -1,0 +1,57 @@
+{
+ "a1": [
+  "resource-kinds-in-one-request",
+  "mental-model-concurrent-kv-total",
+  "raw-weight-memory-20b-5bit",
+  "mental-model-three-way-deployment-measure",
+  "slow-first-token-phase-focus",
+  "peak-memory-margin-growth",
+  "mental-model-helpdesk-session-scenario",
+  "clinic-summary-deployment-choice"
+ ],
+ "saltA1": "4f1c316d7bf19bb7",
+ "a1Reload": [
+  "resource-kinds-in-one-request",
+  "mental-model-concurrent-kv-total",
+  "raw-weight-memory-20b-5bit",
+  "mental-model-three-way-deployment-measure",
+  "slow-first-token-phase-focus",
+  "peak-memory-margin-growth",
+  "mental-model-helpdesk-session-scenario",
+  "clinic-summary-deployment-choice"
+ ],
+ "saltA1Reload": "4f1c316d7bf19bb7",
+ "reloadReproduces": true,
+ "answerKept": false,
+ "a2": [
+  "raw-weight-memory-20b-5bit",
+  "resource-kinds-in-one-request",
+  "mental-model-concurrent-kv-total",
+  "deployment-triangle-trade-pairs",
+  "peak-memory-margin-growth",
+  "mental-model-code-review-hybrid-routing",
+  "total-request-time-from-ttft",
+  "mental-model-helpdesk-session-scenario"
+ ],
+ "newAttemptDiffers": true,
+ "saltStableAcrossAttempts": true,
+ "horizontalOverflow320": false,
+ "saltAfterClear": "35d7ad3bf8d94723",
+ "saltAfterClearRedraw": "35d7ad3bf8d94723",
+ "clearRemakesSalt": false,
+ "themeKeptAfterClear": true,
+ "b1": [
+  "resource-kinds-in-one-request",
+  "raw-weight-memory-20b-5bit",
+  "pasted-note-storage-location",
+  "deployment-triangle-trade-pairs",
+  "slow-first-token-phase-focus",
+  "total-request-time-from-ttft",
+  "mental-model-helpdesk-session-scenario",
+  "clinic-summary-deployment-choice"
+ ],
+ "saltB1": "8411f188b56dda63",
+ "saltsDiffer": true,
+ "firstAttemptsDiffer": true,
+ "sameCount": true
+}

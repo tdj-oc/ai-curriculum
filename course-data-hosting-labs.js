@@ -28,7 +28,7 @@
   runtimes.sections.splice(enginesIndex + 1, 0, {
     id: 'hosting-layers',
     title: 'Map the hosting layers before choosing commands',
-    body: '<p><strong>Hosting</strong> means keeping a model-running process available so another program or person can send it requests. Several products can appear in one setup because they solve different problems. A <strong>runtime</strong> performs the model calculations. A <strong>server</strong> keeps that runtime running and exposes an <strong>application programming interface (API)</strong>: a defined way for one program to request work from another. <strong>JavaScript Object Notation (JSON)</strong> is structured text made from objects, lists, names, strings, numbers, true/false values, and null; local AI APIs commonly carry messages as JSON. A <strong>web user interface (web UI)</strong> gives a person a browser-based chat screen. A <strong>gateway</strong> sits in front of servers to apply identity, limits, and routing. A <strong>container</strong> packages a program and its libraries; it does not run model mathematics by itself.</p><p><strong>Practical example:</strong> Priya types “Return the invoice total as JSON” in Open WebUI. The browser sends a JSON request to Open WebUI. Open WebUI forwards a second request to Ollama. Ollama loads the selected model, turns the prompt into tokens, generates an answer, and sends response data back through the same layers. Docker may package both services, but Docker never predicts the next token. Keeping these roles separate makes “the UI is up but the model is not” an understandable failure instead of one mysterious outage.</p>',
+    body: '<p>The previous section compared four engines; real setups combine an engine with several other products, and this section sorts out what each one is for. <strong>Hosting</strong> means keeping a model-running process available so another program or person can send it requests. Several products can appear in one setup because they solve different problems. A <strong>runtime</strong> performs the model calculations. A <strong>server</strong> keeps that runtime running and exposes an <strong>application programming interface (API)</strong>: a defined way for one program to request work from another. <strong>JavaScript Object Notation (JSON)</strong> is structured text made from objects, lists, names, strings, numbers, true/false values, and null; local AI APIs commonly carry messages as JSON. A <strong>web user interface (web UI)</strong> gives a person a browser-based chat screen. A <strong>gateway</strong> sits in front of servers to apply identity, limits, and routing. A <strong>container</strong> packages a program and its libraries; it does not run model mathematics by itself.</p><p><strong>Practical example:</strong> Priya types “Return the invoice total as JSON” in Open WebUI. The browser sends a JSON request to Open WebUI. Open WebUI forwards a second request to Ollama. Ollama loads the selected model, turns the prompt into tokens, generates an answer, and sends response data back through the same layers. Docker may package both services, but Docker never predicts the next token. Keeping these roles separate makes “the UI is up but the model is not” an understandable failure instead of one mysterious outage.</p>',
     callout: {
       type: 'warning',
       title: 'A local product name is not a security boundary',
@@ -65,16 +65,16 @@
   runtimes.takeaways.push('A hosting stack can contain several products because each owns a different boundary.');
 
   var serving = moduleById('serving');
-  serving.duration = '180 min';
-  serving.objectives.push('Run one authenticated LiteLLM gateway across an approved local route and an explicitly hosted OpenRouter route');
-  serving.objectives.push('Distinguish response caching, prompt caching, semantic caching, model KV cache, and session state');
-  serving.objectives.push('Choose and verify a supported reasoning-effort level instead of treating higher effort as guaranteed quality');
+  // The gateway labs below are spliced into serving only so they can anchor to its lessons; the gateway-labs module
+  // created near the end of this file takes them out again. Serving keeps the concepts (gateway-controls) and nothing runnable.
+  serving.duration = '75 min';
+  serving.objectives.push('Distinguish response caching, prompt caching, semantic caching, the model’s key/value cache, session state, and a reasoning-effort setting');
 
   var routingIndex = serving.sections.findIndex(function (section) { return section.id === 'routing'; });
   serving.sections.splice(routingIndex + 1, 0, {
     id: 'gateway-controls',
     title: 'Define cache, reasoning, and session controls before configuring them',
-    body: '<p>A <strong>cache</strong> stores data so later work can reuse it. The word is overloaded in AI systems. An <strong>exact response cache</strong> returns a previously completed answer when the relevant request fields match. <strong>Prompt caching</strong> lets a provider reuse computation for a repeated prompt prefix while still generating a new continuation. A <strong>semantic cache</strong> may reuse an answer for a different prompt judged similar by an embedding; that can be useful for stable frequently asked questions, but it risks returning a stale or wrongly matched answer. The <strong>key/value (KV) cache</strong> taught in Module 7 is different again: it is runtime attention state used while generating or continuing a sequence, not a shared database of completed answers.</p><p>A <strong>reasoning-effort level</strong> is a request hint for a model that supports controllable reasoning. It asks the model/provider to allocate less or more work before returning the visible answer. It is not an intelligence score, a correctness guarantee, or a standard list shared by every model. A gateway must discover or record supported values for the selected model, translate only mappings it has tested, and reject unsupported settings rather than silently pretending they worked.</p><p>A <strong>session</strong> is an application-owned record that groups related turns. <strong>Session management</strong> means creating a hard-to-guess identifier, deciding what conversation state to retain, loading the relevant state for the next request, handling concurrent updates, setting an expiry, and supporting reset or deletion. A gateway or provider may also accept a session identifier for log grouping, provider stickiness, or cache affinity. That identifier does not, by itself, send earlier messages to a stateless model or create human-like memory.</p><p><strong>Practical example:</strong> request A uses tenant <code>demo-team</code>, alias <code>local-general</code>, prompt “Return the three invoice labels”, <code>temperature=0</code>, and reasoning level <code>low</code>. The first exact-cache lookup is a miss, so the model runs. Repeating every cache-relevant field can be a hit. Changing the tenant, prompt, model alias, reasoning level, tool list, or policy version must produce a different key or bypass the cache. Session <code>sess_demo_7f2a</code> can group both requests, but the application still has to resend or summarize the earlier messages if the model needs them.</p>',
+    body: '<p>The routing lesson decided where a request goes; a gateway also meets several kinds of reuse and state that share similar names, so this lesson separates them in words and one worked example before you meet them in a running gateway (the gateway labs, much later in the course, do that). A <strong>cache</strong> stores data so later work can reuse it. The word is overloaded in AI systems. An <strong>exact response cache</strong> returns a previously completed answer when the relevant request fields match. <strong>Prompt caching</strong> lets a provider reuse computation for a repeated prompt prefix while still generating a new continuation. A <strong>semantic cache</strong> may reuse an answer for a different prompt judged similar by an embedding; that can be useful for stable frequently asked questions, but it risks returning a stale or wrongly matched answer. The <strong>key/value (KV) cache</strong> taught in Module 7 is different again: it is runtime attention state used while generating or continuing a sequence, not a shared database of completed answers.</p><p>A <strong>reasoning-effort level</strong> is a request hint for a model that supports controllable reasoning. It asks the model/provider to allocate less or more work before returning the visible answer. It is not an intelligence score, a correctness guarantee, or a standard list shared by every model. A gateway must discover or record supported values for the selected model, translate only mappings it has tested, and reject unsupported settings rather than silently pretending they worked.</p><p>A <strong>session</strong> is an application-owned record that groups related turns. <strong>Session management</strong> means creating a hard-to-guess identifier, deciding what conversation state to retain, loading the relevant state for the next request, handling concurrent updates, setting an expiry, and supporting reset or deletion. A gateway or provider may also accept a session identifier for log grouping, provider stickiness, or cache affinity. That identifier does not, by itself, send earlier messages to a stateless model or create human-like memory.</p><p><strong>Practical example:</strong> request A uses tenant <code>demo-team</code>, alias <code>local-general</code>, prompt “Return the three invoice labels”, <code>temperature=0</code>, and reasoning level <code>low</code>. The first exact-cache lookup is a miss, so the model runs. Repeating every cache-relevant field can be a hit. Changing the tenant, prompt, model alias, reasoning level, tool list, or policy version must produce a different key or bypass the cache. Session <code>sess_demo_7f2a</code> can group both requests, but the application still has to resend or summarize the earlier messages if the model needs them.</p>',
     table: {
       headers: ['Control', 'What is reused or changed', 'Concrete signal', 'Do not assume'],
       rows: [
@@ -92,8 +92,8 @@
   var limitsIndex = serving.sections.findIndex(function (section) { return section.id === 'limits'; });
   serving.sections.splice(limitsIndex + 1, 0, {
     id: 'litellm-openrouter-lab', reviewedAt: '2026-08-31',
-    title: 'Lab A: route one safe local request and one explicitly hosted request',
-    body: '<p><strong>LiteLLM</strong> can run as an AI gateway that exposes a common client-facing API and maps approved model aliases to backend deployments. <strong>OpenRouter</strong> is a hosted routing service that provides access to models run by multiple providers. In this lab, <code>local-general</code> is an alias for an Ollama model on this machine; <code>hosted-approved</code> is an alias for one OpenRouter model whose current identifier, price, context, reasoning support, provider policy, and license you have reviewed. An <strong>alias</strong> is a stable application-facing name; it lets an operator change the reviewed backend without teaching every client a provider-specific identifier.</p><p>Prerequisites are Docker, an already running loopback Ollama service from the hosting-labs module (Module 20), one reviewed Ollama tag, and a long random LiteLLM master key beginning with <code>sk-</code>. The hosted route is optional and requires an OpenRouter key plus permission to send the chosen synthetic data off the machine. Every request on the hosted route leaves the local machine and changes the data boundary, provider policy, latency, and cost even when the client-facing alias looks stable. If you are running local-only, remove the entire <code>hosted-approved</code> entry from the configuration and skip the hosted and reasoning-capability commands. Use Bash, zsh, or Windows Subsystem for Linux for these commands. In PowerShell or another shell, use its environment-variable syntax and a secret prompt rather than placing secrets in command history. The example uses a placeholder image tag or digest on purpose: inspect the current release notes and image provenance, then pin the exact reviewed value.</p>' +
+    title: 'Gateway lab 1: route one safe local request and one explicitly hosted request',
+    body: '<p><strong>LiteLLM</strong> can run as an AI gateway that exposes a common client-facing API and maps approved model aliases to backend deployments. <strong>OpenRouter</strong> is a hosted routing service that provides access to models run by multiple providers. In this lab, <code>local-general</code> is an alias for an Ollama model on this machine; <code>hosted-approved</code> is an alias for one OpenRouter model whose current identifier, price, context, reasoning support, provider policy, and license you have reviewed. An <strong>alias</strong> is a stable application-facing name; it lets an operator change the reviewed backend without teaching every client a provider-specific identifier.</p><p>Already in place from earlier lessons: Docker (installed for the hosting labs), an Ollama service running on loopback port 11434 (started in the Ollama hosting lab, “Lab A: run Ollama”, and left running), and the Ollama model tag you pulled there (use that exact tag below). New for this lab: a long random LiteLLM master key beginning with <code>sk-</code>. The hosted route is optional and requires an OpenRouter key plus permission to send the chosen synthetic data off the machine. Every request on the hosted route leaves the local machine and changes the data boundary, provider policy, latency, and cost even when the client-facing alias looks stable. If you are running local-only, remove the entire <code>hosted-approved</code> entry from the configuration and skip the hosted and reasoning-capability commands. Use Bash, zsh, or Windows Subsystem for Linux for these commands. In PowerShell or another shell, use its environment-variable syntax and a secret prompt rather than placing secrets in command history. The example uses a placeholder image tag or digest on purpose (a tag is a movable label such as 1.2; a digest is a fixed fingerprint of one exact image): inspect the current release notes and image provenance, then pin the exact reviewed value.</p><p>The serving module ended on the limits a gateway applies, and the previous lesson sent requests straight to your servers; this lab puts a gateway in front of the Ollama server. It reads one settings file written in <strong>YAML</strong> (a plain-text format where indentation shows what is nested inside what). Each entry under <code>model_list</code> pairs a <code>model_name</code>, the alias clients will send, with <code>litellm_params</code>, which says where that alias really goes. The repository ships this file as <code>exercises/litellm_config.yaml</code>; run every command in this lab from the repository root so the paths below find it, and edit that file rather than typing a new one. Commands below use port 4000; if <code>node exercises/ports.mjs</code> moved the gateway to another port, replace 4000 in the <code>-p</code> line and in every URL with your <code>LITELLM_PORT</code> value.</p>' +
       codeBlock('litellm_config.yaml — replace both model placeholders before starting', [
         'model_list:',
         '  - model_name: local-general',
@@ -112,8 +112,8 @@
         '    mode: default_off',
         '    ttl: 300'
       ].join('\n')) +
-      '<p>The lab cache is process-local and disappears when the container stops. <code>mode: default_off</code> means callers must opt in; an ordinary request is not stored merely because caching support exists. This is useful for learning, not for several production replicas. A shared production response cache normally needs a protected Redis-compatible service, tenant-aware policy, encryption and access controls, eviction/retention decisions, and tests for cache poisoning and leakage.</p>' +
-      '<p><strong>If Ollama moved to a non-canonical port</strong> (see the port-check lesson), do not hand-edit the <code>api_base</code> above for every run. LiteLLM resolves an <code>os.environ/&lt;NAME&gt;</code> value in any <code>litellm_params</code> field at start-up, so an alias’s <code>api_base</code> can read the port from the environment instead of a fixed address; this is a version-sensitive provider behavior, so re-check it against the current LiteLLM release before relying on it in anything beyond this lab.</p>' +
+      '<p>The lab cache is process-local and disappears when the container stops. <code>mode: default_off</code> means callers must opt in; an ordinary request is not stored merely because caching support exists. This is useful for learning, not for several production replicas. A shared production response cache normally needs a protected Redis-compatible service (Redis is a fast in-memory key-value store that several gateway copies can share), tenant-aware policy, encryption and access controls, eviction/retention decisions, and tests for cache poisoning and leakage.</p>' +
+      '<p><strong>If Ollama listens on a port other than 11434</strong> (the port-check and env-file lessons in the local-setup module showed how to find a free port and record it in <code>exercises/.env</code>, a small file of NAME=value settings; if you did not move any port, simply edit <code>api_base</code> by hand), you can avoid retyping the port by reading it from the environment instead. LiteLLM resolves an <code>os.environ/&lt;NAME&gt;</code> value in any <code>litellm_params</code> field at start-up, so an alias’s <code>api_base</code> can read the port from the environment instead of a fixed address; this is a version-sensitive provider behavior, so re-check it against the current LiteLLM release before relying on it in anything beyond this lab.</p>' +
       codeBlock('Optional override: read the Ollama port from exercises/.env instead of hard-coding it', [
         'model_list:',
         '  - model_name: local-general',
@@ -122,6 +122,7 @@
         '      api_base: os.environ/OLLAMA_API_BASE'
       ].join('\n')) +
       '<p>Load the matching value first with <code>set -a; . exercises/.env; set +a</code>, or start the gateway container with <code>--env-file exercises/.env</code> added to the <code>docker run</code> command below so <code>OLLAMA_API_BASE</code> is set inside the container too. On native Linux this still needs the bridge-address substitution the next note explains, because <code>host.docker.internal</code> and a moved port are two separate concerns.</p>' +
+      '<p><strong>Reading the next block.</strong> <code>read -rsp</code> asks for a value without echoing it to the screen, <code>export</code> makes the variable visible to programs you start next, and <code>chmod 600</code> makes the config file readable and writable only by you.</p>' +
       codeBlock('Set secrets without writing their values into the command', [
         'read -rsp "LiteLLM lab master key (must start sk-): " LITELLM_MASTER_KEY',
         'export LITELLM_MASTER_KEY',
@@ -129,13 +130,14 @@
         'read -rsp "OpenRouter key, or leave empty for local-only: " OPENROUTER_API_KEY',
         'export OPENROUTER_API_KEY',
         'printf "\\n"',
-        'chmod 600 litellm_config.yaml'
+        'chmod 600 exercises/litellm_config.yaml'
       ].join('\n')) +
+      '<p><strong>Reading the next block.</strong> In <code>docker run</code>, <code>--detach</code> runs the container in the background, <code>--rm</code> deletes it when it stops, <code>-p 127.0.0.1:4000:4000</code> publishes the container’s port 4000 on your machine’s loopback address only, <code>-v file:path:ro</code> mounts your file inside the container read-only (<code>ro</code>), and <code>--env NAME</code> passes a variable from your shell without writing its value into the command. In the last line, <code>curl --fail --silent --show-error</code> makes curl exit with an error on a failing HTTP status, hide its progress meter, and still print real errors.</p>' +
       codeBlock('Start the pinned gateway on host loopback only', [
         'docker run --detach --rm --name litellm-gateway-lab \\',
         '  --add-host host.docker.internal:host-gateway \\',
         '  -p 127.0.0.1:4000:4000 \\',
-        '  -v "$PWD/litellm_config.yaml:/app/config.yaml:ro" \\',
+        '  -v "$PWD/exercises/litellm_config.yaml:/app/config.yaml:ro" \\',
         '  --env LITELLM_MASTER_KEY \\',
         '  --env OPENROUTER_API_KEY \\',
         '  docker.litellm.ai/berriai/litellm:<reviewed-release-tag-or-digest> \\',
@@ -143,11 +145,12 @@
         '',
         'curl --fail --silent --show-error http://127.0.0.1:4000/health/readiness'
       ].join('\n')) +
-      '<p>A successful readiness response proves that the proxy process is accepting requests; it does not prove that both models, authentication rules, budgets, or privacy controls are correct. If startup fails, inspect <code>docker logs litellm-gateway-lab</code> for a bad YAML indentation, missing environment variable, unsupported provider name, or inability to reach Ollama. On Linux, <code>--add-host</code> creates the container-to-host name used above; Docker Desktop normally provides it too. <strong>Linux bind check:</strong> on native Linux, <code>host-gateway</code> resolves to the Docker bridge address (often <code>172.17.0.1</code>), and an Ollama service bound only to <code>127.0.0.1</code> is unreachable from there, so the local route fails with a connection error. Do not solve this with <code>OLLAMA_HOST=0.0.0.0</code>, which exposes Ollama on every network interface. Bind Ollama to the bridge address for this lab instead, point local clients at the same address, and confirm the listeners afterwards; that bind is narrower than <code>0.0.0.0</code> but is not private, because every container attached to Docker\'s default bridge network can reach <code>172.17.0.1</code>, so treat only containers you trust as being on that bridge (least privilege), not the bind itself as isolation from the network.</p>' +
+      '<p>Representative readiness reply (not captured from a real run; fields vary by LiteLLM version): a short JSON body that begins <code>{"status":"healthy"</code>. If the command prints nothing and exits with an error, the gateway has not started, or the port differs from the one above. A successful readiness response proves that the proxy process is accepting requests; it does not prove that both models, authentication rules, budgets, or privacy controls are correct. If startup fails, inspect <code>docker logs litellm-gateway-lab</code> for a bad YAML (the indentation-based settings format of the config file) indentation, missing environment variable, unsupported provider name, or inability to reach Ollama. On Linux, <code>--add-host</code> creates the container-to-host name used above; Docker Desktop normally provides it too. <strong>Linux bind check:</strong> on native Linux, <code>host-gateway</code> resolves to the Docker bridge address (often <code>172.17.0.1</code>), and an Ollama service bound only to <code>127.0.0.1</code> is unreachable from there, so the local route fails with a connection error. Do not solve this with <code>OLLAMA_HOST=0.0.0.0</code>, which exposes Ollama on every network interface. Bind Ollama to the bridge address for this lab instead, point local clients at the same address, and confirm the listeners afterwards; that bind is narrower than <code>0.0.0.0</code> but not private: every container on Docker\'s default bridge network can reach <code>172.17.0.1</code>, so run only containers you trust there (least privilege).</p>' +
       codeBlock('Linux only: make Ollama reachable from the container, not the public network', [
         "docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}'   # prints the bridge address, for example 172.17.0.1",
         'OLLAMA_HOST=172.17.0.1:11434 ollama serve   # use the address printed above; stop any loopback-only instance first',
         'ss -ltnp | grep 11434',
+        '# ss -ltnp lists listening network sockets: -l listening, -t TCP, -n numeric addresses, -p the owning program.',
         '# Expected: one listener on 172.17.0.1:11434 and none on 0.0.0.0 or a public interface.',
         '# Local clients now need the same address, for example: OLLAMA_HOST=172.17.0.1:11434 ollama list',
         '# Failure mode: "connection refused" from the gateway means Ollama is still bound to 127.0.0.1 only.'
@@ -165,7 +168,7 @@
         '    "max_tokens": 16',
         '  }\''
       ].join('\n')) +
-      '<p><strong>Input → action → output → meaning:</strong> the input is synthetic arithmetic and the local alias. LiteLLM authenticates the request and resolves the alias; Ollama performs inference. A representative response contains <code>choices[0].message.content="23.75"</code> plus token usage. The visible alias proves which policy route the client requested, while gateway/backend logs and response metadata are needed to prove which deployment actually served it.</p>' +
+      '<p><strong>Input → action → output → meaning:</strong> the input is synthetic arithmetic and the local alias. LiteLLM authenticates the request and resolves the alias; Ollama performs inference. A representative response contains <code>choices[0].message.content="23.75"</code> plus token usage. Likely failures: HTTP 401 means the bearer key does not match the <code>LITELLM_MASTER_KEY</code> the container was started with; a 500 whose message mentions a connection error means the gateway cannot reach Ollama (see the Linux bind note above). The visible alias proves which policy route the client requested, while gateway/backend logs and response metadata are needed to prove which deployment actually served it.</p>' +
       codeBlock('Optional: send only approved synthetic data to the hosted alias', [
         'curl --fail-with-body --silent --show-error \\',
         '  http://127.0.0.1:4000/v1/chat/completions \\',
@@ -186,8 +189,8 @@
     }
   }, {
     id: 'gateway-cache-lab', reviewedAt: '2026-08-31',
-    title: 'Lab B: observe a cache miss, a hit, and a required bypass',
-    body: '<p>The gateway configuration enables an <strong>exact response cache</strong> but leaves it off by default. A <strong>cache key</strong> identifies reusable work; this lab’s gateway hashes request data, while <code>namespace</code> adds an operator-chosen separation label. A <strong>time to live (TTL)</strong> is the maximum time an entry should remain reusable. Do not place a secret or raw personal identifier in a namespace. For a multi-tenant service, the trusted gateway—not an untrusted client—must derive tenant and policy scope so one caller cannot choose another tenant’s namespace.</p>' +
+    title: 'Gateway lab 2: observe a cache miss, a hit, and a required bypass',
+    body: '<p>Prerequisite: the gateway container from the previous lab (<code>litellm-gateway-lab</code>) must still be running with the same <code>LITELLM_MASTER_KEY</code> exported in this shell; if you closed the terminal, export the key again and restart the container with that lab’s <code>docker run</code> command. The previous lab proved a request travels client → gateway → Ollama; this lab asks when the gateway may answer without calling Ollama at all. The gateway configuration enables an <strong>exact response cache</strong> but leaves it off by default. A <strong>cache key</strong> identifies reusable work; this lab’s gateway hashes request data, while <code>namespace</code> adds an operator-chosen separation label. A <strong>time to live (TTL)</strong> is the maximum time an entry should remain reusable. Do not place a secret or raw personal identifier in a namespace. For a multi-tenant service, the trusted gateway—not an untrusted client—must derive tenant and policy scope so one caller cannot choose another tenant’s namespace.</p>' +
       codeBlock('Run this same synthetic request twice and retain response headers', [
         'for RUN in 1 2; do',
         '  curl --include --silent --show-error \\',
@@ -216,7 +219,7 @@
         '    "cache": {"no-cache": true, "no-store": true}',
         '  }\''
       ].join('\n')) +
-      '<p><code>no-cache</code> asks the gateway not to reuse an existing response; <code>no-store</code> asks it not to save this response. Use both when a request must be fresh and must not create a cache entry. Treat them as one layer, not a legal or technical proof that every downstream provider retains nothing. Provider prompt caches and OpenRouter response caching are separate systems with their own settings and retention. OpenRouter’s response cache, for example, requires temporary response storage and is unavailable with account-level zero-data-retention enforcement. Review the current ' + officialLink('https://docs.litellm.ai/docs/proxy/caching', 'LiteLLM caching guide') + ', ' + officialLink('https://openrouter.ai/docs/guides/features/response-caching', 'OpenRouter response-cache guide') + ', and ' + officialLink('https://openrouter.ai/docs/guides/best-practices/prompt-caching', 'OpenRouter prompt-cache guide') + '.</p>',
+      '<p><code>no-cache</code> asks the gateway not to reuse an existing response; <code>no-store</code> asks it not to save this response. Use both when a request must be fresh and must not create a cache entry. Treat them as one layer, not a legal or technical proof that every downstream provider retains nothing. Provider prompt caches and OpenRouter response caching are separate systems with their own settings and retention. OpenRouter’s response cache, for example, requires temporary response storage and is unavailable with account-level zero-data-retention enforcement (as checked on 2026-10-03 in OpenRouter&rsquo;s response-caching guide, which describes opt-in request headers and a default lifetime of 300 seconds; re-read the guide, because settings change). Review the current ' + officialLink('https://docs.litellm.ai/docs/proxy/caching', 'LiteLLM caching guide') + ', ' + officialLink('https://openrouter.ai/docs/guides/features/response-caching', 'OpenRouter response-cache guide') + ', and ' + officialLink('https://openrouter.ai/docs/guides/best-practices/prompt-caching', 'OpenRouter prompt-cache guide') + '.</p>',
     callout: {
       type: 'security',
       title: 'Do not use semantic caching for this agent/session lab',
@@ -224,15 +227,23 @@
     }
   }, {
     id: 'reasoning-levels-lab', reviewedAt: '2026-08-31',
-    title: 'Lab C: choose a reasoning level with evidence',
-    body: '<p>Reasoning controls are model-specific. OpenRouter’s current model catalogue can report <code>supported_efforts</code>, a default, whether reasoning is mandatory, and whether a direct token budget is supported. OpenRouter’s native request shape places the level at <code>reasoning.effort</code>; the normalized Chat Completions request below uses <code>reasoning_effort</code> at the LiteLLM boundary. OpenAI’s Responses API also uses <code>reasoning.effort</code>, but accepted values vary by model family and release. LiteLLM can normalize common parameters, yet provider adapters and versions can differ. Therefore the safe sequence is capability discovery → validated request → translation verification → response/usage inspection → task evaluation. If the chosen model or pinned gateway cannot prove the setting was applied, mark the run unsupported rather than comparing imaginary levels.</p>' +
+    title: 'Gateway lab 3: choose a reasoning level with evidence',
+    body: '<p>Prerequisite: the gateway from the first gateway lab is still running; the requests below use the <code>hosted-approved</code> alias, so they also need the optional OpenRouter route from that lab (a local-only run can read this lab and skip its commands, because the local Ollama route is not guaranteed to expose a reasoning-effort control). The cache lab tested whether an answer is reused; this lab tests how much internal work the model does before it answers. Reasoning controls are model-specific. OpenRouter’s current model catalogue can report <code>supported_efforts</code>, a default, whether reasoning is mandatory, and whether a direct token budget is supported. OpenRouter’s native request shape places the level at <code>reasoning.effort</code>; the normalized Chat Completions request below uses <code>reasoning_effort</code> at the LiteLLM boundary. OpenAI’s Responses API also uses <code>reasoning.effort</code>, but accepted values vary by model family and release. LiteLLM can normalize common parameters, yet provider adapters and versions can differ. Therefore the safe sequence is capability discovery → validated request → translation verification → response/usage inspection → task evaluation. If the chosen model or pinned gateway cannot prove the setting was applied, mark the run unsupported rather than comparing imaginary levels.</p>' +
       codeBlock('Discover the hosted model capabilities before showing a selector', [
+        '# jq is a small command-line JSON filter; the filter keeps models that list "reasoning" among their supported parameters',
         'curl --fail --silent --show-error https://openrouter.ai/api/v1/models \\',
-        '  -H "Authorization: Bearer $OPENROUTER_API_KEY"',
+        '  -H "Authorization: Bearer $OPENROUTER_API_KEY" \\',
+        '  | jq -r \'.data[] | select(.supported_parameters | index("reasoning")) | .id\' | head -3',
         '',
-        '# Find the reviewed model id, then inspect its reasoning object:',
-        '# supported_efforts, default_effort, mandatory, supports_max_tokens'
+        '# Representative output (placeholders; the real list changes often):',
+        '#   <provider-a>/<reasoning-model-1>',
+        '#   <provider-a>/<reasoning-model-2>',
+        '#   <provider-b>/<reasoning-model-3>',
+        '',
+        '# Then inspect your reviewed model\'s entry for its reasoning details',
+        '# (field names such as supported_efforts, default_effort, mandatory, supports_max_tokens are version-sensitive: read the live JSON).'
       ].join('\n')) +
+      '<p><strong>Failure mode:</strong> if <code>jq</code> is not installed the shell prints <code>jq: command not found</code>; drop the last line of the pipe and read the JSON directly. An <code>HTTP 401</code> means the key is missing or wrong.</p>' +
       '<p>Do not build a universal dropdown containing every level you have ever seen. If the reviewed model reports only <code>low</code> and <code>high</code>, those are the only selectable values. If it exposes no reasoning information, omit the control or use a separately tested model-specific configuration.</p>' +
       codeBlock('Compare two supported levels through the gateway', [
         '# Request 1: replace low if the reviewed model does not support it',
@@ -244,13 +255,13 @@
         '    "model": "hosted-approved",',
         '    "messages": [{"role":"user","content":"Choose the safer of two deployment plans. A sends customer invoices to a hosted fallback. B fails closed and keeps invoices local. Return the letter and one reason."}],',
         '    "reasoning_effort": "low",',
-        '    "max_tokens": 120,',
+        '    "max_tokens": 1500,',
         '    "cache": {"no-cache": true, "no-store": true}',
         '  }\'',
         '',
         '# Request 2: repeat with high only if high is supported.'
       ].join('\n')) +
-      '<p><strong>Record actual data:</strong> for each level capture accepted/rejected status, selected model and provider, task pass/fail, time to first token, total latency, input tokens, visible output tokens, reported reasoning tokens when available, and cost. A representative table might be <code>low: pass, 1.4 s, 120 reasoning tokens, £0.002</code> and <code>high: pass, 3.8 s, 610 reasoning tokens, £0.006</code>. These numbers are illustrative, not promises. If both pass the test, the lower level is the better default for this task. Increase effort only when a repeatable evaluation shows a worthwhile quality gain.</p><p><strong>Important distinction:</strong> reasoning effort controls requested internal work; output length or <strong>verbosity</strong> controls how much visible explanation is returned. A model can reason more and still provide a short answer. Do not log or require hidden chain-of-thought. Store the final answer, approved reasoning summary if provided, usage, and evaluation result needed for the product—not private internal traces. Compare the current ' + officialLink('https://openrouter.ai/docs/guides/best-practices/reasoning-tokens', 'OpenRouter reasoning controls') + ' with the selected model’s catalogue entry. For OpenAI models, re-check the current ' + officialLink('https://developers.openai.com/api/docs/guides/latest-model', 'official model guidance') + ' because supported effort values vary by model.</p>',
+      '<p><strong>Record actual data:</strong> for each level capture accepted/rejected status, selected model and provider, task pass/fail, time to first token, total latency, input tokens, visible output tokens, reported reasoning tokens when available, and cost. A representative table might be <code>low: pass, 1.4 s, 120 reasoning tokens, £0.002</code> and <code>high: pass, 3.8 s, 610 reasoning tokens, £0.006</code>. These numbers are illustrative, not promises. If both pass the test, the lower level is the better default for this task (the high level costs 0.006 ÷ 0.002 = 3 times as much here).</p><p><strong>Why the cap is 1,500, not 120:</strong> on many providers <code>max_tokens</code> limits reasoning tokens plus visible answer tokens together (provider- and version-sensitive: check your provider&rsquo;s documentation). With a cap of 120, the <code>high</code> example above would spend all 120 on reasoning and return an empty or cut-off answer. Check the response: <code>"finish_reason": "length"</code> means the cap stopped generation; the visible text may be empty even though you were billed for the reasoning. Representative failure: <code>{"choices":[{"message":{"content":""},"finish_reason":"length"}],"usage":{"completion_tokens":120}}</code>. The fix is a larger cap sized from your measured reasoning tokens (610 here, plus room for the answer), not a lower effort level chosen by accident.</p><p> Increase effort only when a repeatable evaluation shows a worthwhile quality gain.</p><p><strong>Important distinction:</strong> reasoning effort controls requested internal work; output length or <strong>verbosity</strong> controls how much visible explanation is returned. A model can reason more and still provide a short answer. Do not log or require hidden chain-of-thought. Store the final answer, approved reasoning summary if provided, usage, and evaluation result needed for the product—not private internal traces. Compare the current ' + officialLink('https://openrouter.ai/docs/guides/best-practices/reasoning-tokens', 'OpenRouter reasoning controls') + ' with the selected model’s catalogue entry. For OpenAI models, re-check the current ' + officialLink('https://developers.openai.com/api/docs/guides/latest-model', 'official model guidance') + ' because supported effort values vary by model.</p>',
     callout: {
       type: 'decision',
       title: 'Higher effort is a measured trade-off, not a quality guarantee',
@@ -258,8 +269,8 @@
     }
   }, {
     id: 'session-management-lab', reviewedAt: '2026-08-31',
-    title: 'Lab D: prove where conversation state actually lives',
-    body: '<p>A chat-completions request is normally self-contained: the model sees the <code>messages</code> sent in that request. The application’s session store decides which earlier turns, summaries, tool results, and user-approved facts to include next time. A good session record contains an opaque random ID, tenant/user scope, creation and update times, expiry, a monotonic version for concurrent updates, selected model alias, approved reasoning setting, references to retained messages or summaries, cache policy, and deletion state. It must not contain provider API keys or unrestricted tool credentials.</p>' +
+    title: 'Gateway lab 4: prove where conversation state actually lives',
+    body: '<p>Prerequisite: the gateway from the first gateway lab is running with <code>local-general</code> working (the Ollama server from the hosting labs is still up behind it). The earlier labs sent single requests; a real conversation sends several, so this lab asks where the earlier turns live. A chat-completions request is normally self-contained: the model sees the <code>messages</code> sent in that request. The application’s session store decides which earlier turns, summaries, tool results, and user-approved facts to include next time. A good session record contains an opaque random ID, tenant/user scope, creation and update times, expiry, a monotonic version for concurrent updates (a number that only goes up, so a write based on an old version can be rejected), selected model alias, approved reasoning setting, references to retained messages or summaries, cache policy, and deletion state. It must not contain provider API keys or unrestricted tool credentials.</p>' +
       codeBlock('Turn 1: establish a synthetic fact', [
         'curl --fail-with-body --silent --show-error \\',
         '  http://127.0.0.1:4000/v1/chat/completions \\',
@@ -300,7 +311,7 @@
         '    "cache": {"no-cache": true, "no-store": true}',
         '  }\''
       ].join('\n')) +
-      '<p><strong>Input → action → output → meaning:</strong> Turn 2b contains the earlier fact in the actual request, so a representative answer is <code>ORCHID-7</code>. That demonstrates context supplied by the application, not memory recovered from a session label. As a real conversation grows, keep the system policy and relevant recent turns, summarize older content with provenance, retrieve durable user-approved facts separately, and enforce the context-window budget taught in Module 16.</p><p>OpenRouter documents <code>session_id</code> or <code>x-session-id</code> for provider/model stickiness and log grouping. That can improve prompt-cache affinity, but it remains separate from your application’s conversation store. Use a random, privacy-preserving value rather than an email address. Define idle and absolute expiry, rotate the ID after authentication, reject cross-tenant reuse, apply optimistic version checks to concurrent turns, and provide reset/export/delete behavior. Deletion must cover application records, cache entries, logs, and backups according to policy; it cannot retroactively promise deletion at a provider unless that provider contract or API confirms it.</p>',
+      '<p><strong>Input → action → output → meaning:</strong> Turn 2b contains the earlier fact in the actual request, so a representative answer is <code>ORCHID-7</code>. That demonstrates context supplied by the application, not memory recovered from a session label. As a real conversation grows, keep the system policy and relevant recent turns, summarize older content with provenance, retrieve durable user-approved facts separately, and enforce the context-window budget that the context-memory module taught earlier.</p><p>Some gateways and providers accept a session identifier header for log grouping or routing stickiness. As checked on 2026-10-03, we could not confirm that <code>X-Session-ID</code> is a documented, honored header on the LiteLLM or OpenRouter paths used in this lab, so treat it here as a label your own gateway or tracing may read; check the current documentation of every layer before relying on it. Even where supported, it remains separate from your application’s conversation store. Use a random, privacy-preserving value rather than an email address. Define idle and absolute expiry, rotate the ID after authentication, reject cross-tenant reuse, apply optimistic version checks to concurrent turns, and provide reset/export/delete behavior. Deletion must cover application records, cache entries, logs, and backups according to policy; it cannot retroactively promise deletion at a provider unless that provider contract or API confirms it.</p>',
     table: {
       headers: ['Session field', 'Example', 'Why it exists', 'Security rule'],
       rows: [
@@ -324,7 +335,8 @@
         'docker stop litellm-gateway-lab',
         'unset LITELLM_MASTER_KEY OPENROUTER_API_KEY'
       ].join('\n')) +
-      '<p>A bare <code>docker inspect</code> would print the container’s environment block, including both secret keys, into the evidence you are about to share; the <code>--format</code> filter limits the record to published ports and mounts. <code>--rm</code> removes the stopped lab container. It does not remove Ollama models, the configuration file, shell history, provider-side metadata, or any separate cache/database. The shown config should contain placeholders and environment references rather than secrets; inspect it before retaining it. Revoke a lab provider key if it was exposed, and verify deletion or expiry at every layer that stored data. Production deployments should follow the current ' + officialLink('https://docs.litellm.ai/docs/proxy/prod', 'LiteLLM production checklist') + ', ' + officialLink('https://openrouter.ai/docs/guides/privacy/data-collection', 'OpenRouter data-collection documentation') + ', and ' + officialLink('https://openrouter.ai/docs/guides/features/zdr', 'OpenRouter zero-data-retention controls') + ' rather than copying this single-container topology.</p>',
+      '<p>A bare <code>docker inspect</code> would print the container’s environment block, including both secret keys, into the evidence you are about to share; the <code>--format</code> filter limits the record to published ports and mounts. <code>--rm</code> removes the stopped lab container. It does not remove Ollama models, the configuration file, shell history, provider-side metadata, or any separate cache/database. The shown config should contain placeholders and environment references rather than secrets; inspect it before retaining it. Revoke a lab provider key if it was exposed, and verify deletion or expiry at every layer that stored data. Production deployments should follow the current ' + officialLink('https://docs.litellm.ai/docs/proxy/prod', 'LiteLLM production checklist') + ', ' + officialLink('https://openrouter.ai/docs/guides/privacy/data-collection', 'OpenRouter data-collection documentation') + ', and ' + officialLink('https://openrouter.ai/docs/guides/features/zdr', 'OpenRouter zero-data-retention controls') + ' rather than copying this single-container topology.</p>' +
+      '<p><strong>What carries forward.</strong> The gateway container is now stopped and your shell secrets are cleared, but nothing else from the hosting labs was undone: Ollama and, if you started it, llama-server are still running on loopback, and the model files are untouched. The next module builds on exactly that state. It returns to Open WebUI, which you first connected in the hosting labs, and adds a coding harness (the program that lets a model edit files and run commands), builds one small tested program with it, and then stops the whole stack cleanly. That is the same checklist you just used on the gateway (what is listening, which bytes are running, what was retained), applied to more pieces.</p>',
     callout: {
       type: 'warning',
       title: 'Lab success is not production readiness',
@@ -332,26 +344,109 @@
     }
   });
 
-  serving.sectionGroups = [
-    {
-      id: 'contracts-and-policy',
-      title: 'Part 1 — Contracts, routes, and protective limits',
-      summary: 'Define the request contract, decide which backend may receive each data class, and reject work the service cannot handle safely.',
-      sections: ['api', 'routing', 'gateway-controls', 'limits']
+  // Gateway labs: a separate module that sits after the hosting labs, because every command here needs the Docker
+  // install and the running Ollama / llama-server endpoints those labs create. The lab sections were spliced into
+  // serving above only to reuse their anchors; they are lifted out here, and course-data-hardware-practicals.js
+  // moves this module to sit immediately after hosting-labs once the practical module has been split.
+  var gatewayLabIds = ['litellm-openrouter-lab', 'gateway-cache-lab', 'reasoning-levels-lab', 'session-management-lab', 'gateway-security-cleanup'];
+  var gatewayLabSections = gatewayLabIds.map(function (sectionId) {
+    var index = serving.sections.findIndex(function (section) { return section.id === sectionId; });
+    if (index < 0) throw new Error('Missing gateway lab section: ' + sectionId);
+    return serving.sections.splice(index, 1)[0];
+  });
+
+  var structuredOutputLab = {
+    id: 'structured-output-lab', reviewedAt: '2026-10-04',
+    title: 'Direct-request lab: stream one answer, then constrain the next',
+    body: '<p>The hosting labs left you with a running Ollama server on port 11434 and, if you did the llama.cpp lab, a llama-server on port 8080. Before a gateway sits in front of them, this lab sends two requests straight to those servers. The first repeats the streamed exchange that the serving module showed as a read-only example; the second applies the idea from the sampling module&rsquo;s structured-output lesson, where a schema or grammar removes tokens that would break a required format. Nothing is installed or started here, so the cleanup is short.</p>' +
+      '<p><strong>Already in place:</strong> a running Ollama (started in the Ollama hosting lab, which also pulled your model tag), <code>curl</code> (used in that lab), and Node.js (the port tool from the local-setup module already needed it) for the one-line checks. <strong>Optional:</strong> llama-server from the llama.cpp lab for the grammar request. Use your own tag wherever you see <code>&lt;model-tag&gt;</code>, and replace 11434 or 8080 if the port tool in the local-setup module moved a server. Windows PowerShell users: use the <code>curl.exe</code> and body-file form shown in the Ollama hosting lab.</p>' +
+      '<p><strong>Part 1: a streamed request.</strong> Ollama also answers the OpenAI-style path, so the request is the one the serving module explained: a JSON body with <code>model</code>, <code>messages</code>, and <code>"stream": true</code>. <code>-N</code> tells curl not to buffer its output, so you see each server-sent event (one <code>data:</code> line) as it arrives.</p>' +
+      codeBlock('Stream one short answer from the loopback Ollama endpoint', [
+        'curl -N http://127.0.0.1:11434/v1/chat/completions \\',
+        '  -H "Content-Type: application/json" \\',
+        '  -d \'{"model":"<model-tag>","messages":[{"role":"user","content":"What is 19 + 23? Reply with only the number."}],"max_tokens":16,"temperature":0,"stream":true}\''
+      ].join('\n')) +
+      codeBlock('Representative output (trimmed; not captured from a real run; ids and timing differ)', [
+        'data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"42"},"finish_reason":null}]}',
+        '',
+        'data: {"choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":"stop"}]}',
+        '',
+        'data: [DONE]'
+      ].join('\n')) +
+      '<p><strong>Input → action → output → meaning:</strong> the input is a 16-token cap and a question with one right answer. The server keeps one HTTP response open and writes one event per generated piece. Joining the <code>content</code> values gives <code>42</code>. The <code>finish_reason</code> of <code>stop</code> means the model ended on its own; <code>length</code> would mean the 16-token cap cut it off. <strong>Success check:</strong> several separate <code>data:</code> lines appear and the last line is <code>data: [DONE]</code>. <strong>Likely failures:</strong> everything appears at once at the end (you left out <code>-N</code>, or a proxy buffered it); an error body such as <code>model &quot;&lt;model-tag&gt;&quot; not found</code> means the tag differs from the one <code>ollama ls</code> prints. A model that answers in a sentence instead of a bare number is behaving normally; the example tests transport, not answer quality. To repeat this against llama-server, change the port to 8080; it accepts any <code>model</code> string because it serves the one file you loaded.</p>' +
+      '<p><strong>Part 2: a request constrained to a schema.</strong> The sampling module explained why a prompt that says &ldquo;reply only in JSON&rdquo; is only a request, while constrained decoding removes every token that would leave the format before the draw. Here you see both on one server. Ollama takes a <code>format</code> field on its native chat path: the string <code>"json"</code> asks for any valid JSON object, and a <strong>JSON Schema</strong> object (a JSON document that declares each field&rsquo;s type and which fields are required) restricts the shape further. In the schema below, <code>enum</code> lists the only values allowed for <code>status</code>. Run the request, then a control without <code>format</code>.</p>' +
+      codeBlock('Constrained request: the schema allows only {"status":"ok"} or {"status":"error"}', [
+        'curl --fail-with-body --silent --show-error http://127.0.0.1:11434/api/chat \\',
+        '  -H "Content-Type: application/json" \\',
+        '  -d \'{"model":"<model-tag>","stream":false,"options":{"temperature":0},',
+        '       "messages":[{"role":"user","content":"Ticket 4471 was fixed yesterday. Extract the ticket status."}],',
+        '       "format":{"type":"object","properties":{"status":{"type":"string","enum":["ok","error"]}},"required":["status"]}}\' \\',
+        '  | node -e "let s=\'\';process.stdin.on(\'data\',d=>s+=d).on(\'end\',()=>{const c=JSON.parse(s).message.content;console.log(\'raw:\',c);console.log(\'status:\',JSON.parse(c).status)})"'
+      ].join('\n')) +
+      codeBlock('Representative output (not captured from a real run)', [
+        'raw: {"status":"ok"}',
+        'status: ok'
+      ].join('\n')) +
+      '<p><strong>What changed and how to read it.</strong> The Node one-liner parses the reply twice, because the answer text is itself a JSON string inside the reply envelope. <strong>Success check:</strong> <code>JSON.parse</code> does not throw and <code>status</code> is exactly <code>ok</code> or <code>error</code>. For the control, delete the <code>format</code> line and ask again: an unconstrained model may add a sentence such as &ldquo;Sure, the status is ok&rdquo; and the second <code>JSON.parse</code> throws <code>SyntaxError: Unexpected token</code>. <strong>Interpretation:</strong> the constrained run proves the <em>shape</em> (valid JSON, an allowed value). It does not prove the <em>content</em>: the ticket was fixed, but a model could still pick <code>error</code> and satisfy the schema. Check values with a separate test. <strong>Practical example:</strong> a ticket-filing script runs exactly this check on every reply, files the ticket when both parses succeed and the value is allowed, and sends anything else to a person for review instead of guessing. <strong>Likely failures:</strong> an <code>HTTP 400</code> naming an invalid or unknown <code>format</code> field means your Ollama version predates schema support (older releases accepted only <code>"json"</code>; update Ollama or fall back to <code>"json"</code> plus your own validation); an output cut off mid-object means the token cap ended generation before the closing brace, so allow more tokens.</p>' +
+      '<p><strong>Part 3 (optional, llama-server): the same constraint as a grammar.</strong> llama.cpp&rsquo;s server accepts a <strong>GBNF grammar</strong>: a list of rules that says which text may follow which. GBNF is a Backus-Naur-form-like notation, and the reading key below explains each symbol. The file <code>status.gbnf</code> allows exactly the same two outputs as the schema above. The Node line builds the JSON request body for you, because a grammar contains quote marks and line breaks that are easy to mis-escape by hand.</p>' +
+      codeBlock('status.gbnf (create this file in your working directory; the same two outputs as the schema)', [
+        'root   ::= "{" ws "\\"status\\"" ws ":" ws value ws "}"',
+        'value  ::= "\\"ok\\"" | "\\"error\\""',
+        'ws     ::= " "?'
+      ].join('\n')) +
+      codeBlock('Send the grammar to llama-server and read the reply', [
+        'node -e "console.log(JSON.stringify({prompt:\'Ticket 4471 was fixed yesterday. Ticket status as JSON:\',grammar:require(\'fs\').readFileSync(\'status.gbnf\',\'utf8\'),n_predict:24,temperature:0}))" \\',
+        '  | curl --fail-with-body --silent --show-error http://127.0.0.1:8080/completion \\',
+        '      -H "Content-Type: application/json" -d @-'
+      ].join('\n')) +
+      codeBlock('Representative output (trimmed; not captured from a real run)', [
+        '{"content":"{\\"status\\": \\"ok\\"}","stop":true,"tokens_predicted":6, ...}'
+      ].join('\n')) +
+      '<p>A walk-through of the grammar: <code>root</code> is the start rule. It must produce an opening brace, the literal text <code>"status"</code> in quotes, a colon, one <code>value</code>, and a closing brace, with optional spaces (<code>ws</code>) between pieces. <code>value</code> offers exactly two literals. After the opening brace and key, a token that begins spelling <code>pending</code> has no legal place in any rule, so its score is set to negative infinity before the draw and it can never be chosen; free text such as <code>Sure, here you go:</code> is rejected at its first character. <strong>Success check:</strong> <code>content</code> is one of the two allowed objects. <strong>Likely failures:</strong> a reply mentioning a grammar parse error means a rule has a typo or a missing quote (the server names the offending position); <code>connection refused</code> means llama-server is not running on that port (see the llama.cpp hosting lab); an object cut off before <code>}</code> means <code>n_predict</code> was too small. llama-server also takes a <code>json_schema</code> field that it converts into an equivalent grammar for you, so you rarely write GBNF by hand for plain JSON.</p>' +
+      '<p><strong>Per-runtime fields, and why to re-check them.</strong> vLLM calls the idea <strong>guided decoding</strong> (constraining generation by compiling a schema, grammar, choice list, or regular expression into token-level rules), backed by a grammar compiler such as xgrammar. As checked on 2026-09-03, its documentation routes this through the OpenAI-style <code>response_format</code> field (<code>type: "json_schema"</code> with a nested <code>schema</code>) or an engine-specific <code>structured_outputs</code> option, and recent releases removed the older top-level <code>guided_json</code> and <code>guided_grammar</code> request fields. Field names are version-sensitive: read the documentation for the version you run, and treat an <em>unknown field</em> error as the signal to look, not to guess. Ollama&rsquo;s <code>format</code> and llama-server&rsquo;s <code>grammar</code> and <code>json_schema</code> are the equivalents you used above.</p>' +
+      '<p><strong>Cleanup.</strong> Nothing was started, so there is nothing to stop. Delete <code>status.gbnf</code> if you do not want to keep it, and leave Ollama running: the next lab puts a gateway in front of it. If you stopped Ollama after the hosting labs, start it again the way that lab did and check it with <code>ollama ps</code> or the <code>/api/tags</code> request before moving on.</p>',
+    table: {
+      headers: ['GBNF symbol', 'Meaning', 'Example from status.gbnf'],
+      rows: [
+        ['name ::= …', 'Defines a rule: the name on the left may expand to whatever is on the right.', 'value ::= … defines what a value may be.'],
+        ['"text"', 'Literal characters that must appear exactly.', '"{" requires an opening brace.'],
+        ['a | b', 'Either a or b.', '"ok" | "error" allows exactly two words.'],
+        ['x?', 'Optional: x may appear once or not at all.', 'ws ::= " "? allows one optional space.'],
+        ['x* and x+', 'Zero or more / one or more repeats of x.', 'digit+ would allow 42 or 7 but not an empty string.'],
+        ['[a-z]', 'Any one character in the range.', '[0-9] matches a single digit.'],
+        ['root', 'The rule where every valid output starts.', 'root builds the whole {"status": …} object.']
+      ]
     },
-    {
-      id: 'gateway-practical',
-      title: 'Part 2 — Run and measure one gateway',
-      summary: 'Start LiteLLM on loopback, call local and approved hosted aliases, then measure exact caching and supported reasoning controls.',
-      sections: ['litellm-openrouter-lab', 'gateway-cache-lab', 'reasoning-levels-lab']
-    },
-    {
-      id: 'state-and-security',
-      title: 'Part 3 — Own session state and close safely',
-      summary: 'Prove that applications own conversation history, then document retention, deletion, secrets, provider boundaries, and production gaps.',
-      sections: ['session-management-lab', 'gateway-security-cleanup']
+    callout: {
+      type: 'warning',
+      title: 'Valid shape is not true content',
+      body: 'A schema or grammar guarantees that the reply parses and uses allowed values. It cannot make the value correct: a model can return a valid {"status":"error"} for a fixed ticket. Always validate meaning with a separate check.'
     }
-  ];
+  };
+
+  var gatewayLabs = {
+    id: 'gateway-labs', number: 0, eyebrow: 'Practical deployment',
+    title: 'Gateway labs: one endpoint for routing, caching, reasoning levels, and sessions',
+    summary: 'Use the servers you started to try a streamed request and a schema-constrained answer, then run one gateway to route, cache, set reasoning levels, and keep conversation sessions.',
+    duration: '190 min', level: 'Applied',
+    objectives: [
+      'Send one streamed request and one schema-constrained request to a running local server, and check each reply',
+      'Run one authenticated LiteLLM gateway across an approved local route and an explicitly hosted OpenRouter route',
+      'Show a cache miss, a cache hit, and a required bypass, and tell the caches apart by evidence',
+      'Choose and verify a supported reasoning-effort level instead of treating higher effort as guaranteed quality',
+      'Show that the application, not a session label, supplies conversation history, then close the gateway and list the production gaps'
+    ],
+    takeaways: [
+      'A constrained request returns a valid shape, not true content: parse the reply, then check the values with a separate test.',
+      'A cache hit is proven by a response header or log field, not by speed alone; no-cache and no-store keep sensitive or changing data out of the cache.',
+      'Reasoning effort must be discovered per model, then compared on your own task while recording latency, tokens, and cost.',
+      'A session label does not carry history: the application sends the earlier turns it wants the model to see.',
+      'Lab success is not production readiness; a hosted route changes the data boundary, so the gap list and the secret cleanup are part of the lab.'
+    ],
+    sections: [structuredOutputLab].concat(gatewayLabSections),
+    quiz: []
+  };
+  course.modules.push(gatewayLabs);
 
   serving.takeaways.push('Exact responses, prompt computation, semantic matches, active KV state, and conversation sessions are different forms of reuse with different risks.');
   serving.takeaways.push('Reasoning effort is a model-specific, measurable quality-latency-cost control—not a universal intelligence setting.');
@@ -367,16 +462,16 @@
   firstRun.sections.splice(prerequisitesIndex + 1, 0, {
     id: 'hosting-safety-contract',
     title: 'Read this safety and version contract before copying commands',
-    body: '<p>These are <strong>learning deployments</strong>, not a claim of production readiness. The command shapes were checked against the official project documentation on <strong>30 August 2026</strong>, but images, flags, hardware support, model tags, and licensing can change. First inspect the installed version and its <code>--help</code> output. Replace every value inside angle brackets, such as <code>&lt;model-tag&gt;</code>, before running a command. Pin an exact version or image digest once you want a repeatable system.</p><p><strong>Local</strong> describes where a process runs; it does not automatically mean private, offline, trusted, or safe. A local application can still call cloud models, download code, use plugins, log prompts, expose a port, or store chats in an unencrypted volume. Treat model files, container images, extensions, tools, and “trust remote code” options as software supply-chain inputs. Review their source, license, revision, digest or signature, permissions, and outbound connections.</p><p><strong>Practical example:</strong> Docker’s short form <code>-p 3000:8080</code> normally publishes the host port on every host address. The examples instead use <code>-p 127.0.0.1:3000:8080</code>, which asks Docker to make the service reachable only through IPv4 loopback. The Ollama local API does not require authentication, so loopback is a safety requirement for this lab, not cosmetic formatting.</p><p>If one of these canonical ports is already taken on your machine, the next lesson shows how to find out who owns it and move the lab to a free one instead.</p>',
+    body: '<p>These are <strong>learning deployments</strong>, not a claim of production readiness. The command shapes were checked against the official project documentation on <strong>30 August 2026</strong>, but images, flags, hardware support, model tags, and licensing can change. First inspect the installed version and its <code>--help</code> output. Replace every value inside angle brackets, such as <code>&lt;model-tag&gt;</code>, before running a command. Pin an exact version or image digest once you want a repeatable system.</p><p><strong>Local</strong> describes where a process runs; it does not automatically mean private, offline, trusted, or safe. A local application can still call cloud models, download code, use plugins, log prompts, expose a port, or store chats in an unencrypted volume. Treat model files, container images, extensions, tools, and “trust remote code” options as software supply-chain inputs. Review their source, license, revision, digest or signature, permissions, and outbound connections.</p><p><strong>Practical example:</strong> Docker’s short form <code>-p 3000:8080</code> normally publishes the host port on every host address. The examples instead use <code>-p 127.0.0.1:3000:8080</code>, which asks Docker to make the service reachable only through IPv4 loopback. The Ollama local API does not require authentication, so loopback is a safety requirement for this lab, not cosmetic formatting.</p><p>If one of these canonical ports is already taken on your machine, the next lesson shows how to find out who owns it and which free port to use instead; the last lesson of this module saves that choice for the labs.</p>',
     callout: {
       type: 'danger',
       title: 'Do not expose these learning commands directly to a LAN or the internet',
-      body: 'A shared deployment needs a maintained reverse proxy, encrypted transport, authentication, per-user authorization, firewall rules, request and rate limits, safe logs, patching, backups, monitoring, and tested recovery. Do not disable Open WebUI authentication. Never mount the Docker socket into an AI UI or model container.'
+      body: 'A shared deployment needs a maintained reverse proxy (a front-door program that receives requests and forwards them to the model service), encrypted transport, authentication, per-user authorization, firewall rules, request and rate limits, safe logs, patching, backups, monitoring, and tested recovery. Do not disable Open WebUI authentication. Never mount the Docker socket (the control channel that lets a program start and stop any container, which amounts to control of the host) into an AI UI or model container.'
     },
     table: {
       headers: ['Risk', 'Safe learning default', 'Before a shared deployment'],
       rows: [
-        ['Network exposure', 'Publish only to 127.0.0.1', 'TLS reverse proxy, firewall allowlist, authenticated access'],
+        ['Network exposure', 'Publish only to 127.0.0.1', 'TLS (encryption in transit) reverse proxy, firewall allowlist, authenticated access'],
         ['Secrets', 'Use no cloud key where a public model works', 'Secret manager or protected secret file; rotate and audit access'],
         ['Images and models', 'Trusted source plus recorded version and license', 'Immutable digest, scanning, provenance review, update policy'],
         ['Stored chats and models', 'Named volumes on a trusted single-user machine', 'Encryption, access controls, backups, retention and deletion policy'],
@@ -390,7 +485,7 @@
   firstRun.sections.splice(requestLifecycleIndex + 1, 0, {
     id: 'ollama-hosting-lab', reviewedAt: '2026-08-31',
     title: 'Lab A: run Ollama, then inspect real request and response data',
-    body: '<p><strong>Ollama</strong> combines a model manager, a runtime, a command-line interface, and a local HTTP API. A <strong>model tag</strong> names a model build in Ollama’s library. Pulling downloads bytes; running loads a supported model and starts an interactive conversation. The list and process commands let you distinguish “downloaded on disk” from “currently loaded in memory.” Use a small instruct model whose license and memory needs you have reviewed.</p><p>An official desktop installation normally starts the Ollama server for you. If your installation does not manage a background service, run <code>ollama serve</code> in a dedicated terminal and leave that process running, then enter the commands below in a second terminal. Do not start a second server if port 11434 is already owned by the expected Ollama process.</p><p>If 11434 is already busy, load <code>exercises/.env</code> from the port-check lesson and start with <code>OLLAMA_HOST=127.0.0.1:${OLLAMA_PORT:-11434} ollama serve</code> instead of the plain form below.</p>' +
+    body: '<p><strong>Ollama</strong> combines a model manager, a runtime, a command-line interface, and a local HTTP API. A <strong>model tag</strong> names a model build in Ollama’s library. Pulling downloads bytes; running loads a supported model and starts an interactive conversation. The list and process commands let you distinguish “downloaded on disk” from “currently loaded in memory.” Use a small instruct model whose license and memory needs you have reviewed.</p><p>An official desktop installation normally starts the Ollama server for you. If your installation does not manage a background service, run <code>ollama serve</code> in a dedicated terminal and leave that process running, then enter the commands below in a second terminal. Do not start a second server if port 11434 is already owned by the expected Ollama process.</p><p>If 11434 is already busy, load <code>exercises/.env</code> as the env-file lesson in the local-setup module showed, and start with <code>OLLAMA_HOST=127.0.0.1:${OLLAMA_PORT:-11434} ollama serve</code> instead of the plain form below.</p>' +
       codeBlock('Native Ollama: replace <model-tag> before running', [
         'ollama --version',
         'ollama pull <model-tag>',
@@ -399,6 +494,14 @@
         'ollama ps'
       ].join('\n')) +
       '<p>The next request uses <strong>curl</strong>, a command-line HTTP client. <code>POST /api/chat</code> selects the chat operation. The request body is JavaScript Object Notation (JSON): <code>model</code> selects the tag, <code>messages</code> carries an ordered role/content conversation, <code>stream:false</code> asks for one complete JSON document, and <code>keep_alive:0</code> asks Ollama to unload the model after this response. The model may still return a wrong total; the example teaches transport and fields, not answer correctness.</p>' +
+      '<p><strong>Windows PowerShell note (applies to every curl example in this module).</strong> In Windows PowerShell 5.1, <code>curl</code> is an alias for a different command (<code>Invoke-WebRequest</code>) that does not accept these flags and fails with an error such as “A parameter cannot be found that matches parameter name ‘fail-with-body’”. Type <code>curl.exe</code>, the real curl program that ships with current Windows. PowerShell also mangles the quote marks inside a one-line JSON body, so save the body to a file and send the file with <code>-d "@body.json"</code> (the <code>@</code> means “read the data from this file”). Backslash line continuations become single-line commands or backtick continuations.</p>' +
+      codeBlock('Windows PowerShell form of the next request (representative; the Bash form follows)', [
+        '@\'',
+        '{"model": "<model-tag>", "messages": [{"role": "user", "content": "Add 19.50 and 4.25. Reply with only the total."}], "stream": false, "keep_alive": 0}',
+        '\'@ | Set-Content -Encoding ascii body.json',
+        'curl.exe --fail-with-body --silent --show-error http://127.0.0.1:11434/api/chat -H "Content-Type: application/json" -d "@body.json"',
+        'Remove-Item body.json'
+      ].join('\n')) +
       codeBlock('Send bounded example data to the loopback Ollama API', [
         'curl --fail-with-body --silent --show-error http://127.0.0.1:11434/api/chat \\',
         '  -H "Content-Type: application/json" \\',
@@ -437,7 +540,7 @@
         '  --host 127.0.0.1 \\',
         '  --port 8080'
       ].join('\n')) +
-      '<p>If 8080 is already busy on this machine, replace <code>--port 8080</code> with <code>--port "${LLAMA_PORT:-8080}"</code> after loading <code>exercises/.env</code> from the port-check lesson.</p>' +
+      '<p>If 8080 is already busy on this machine, replace <code>--port 8080</code> with <code>--port "${LLAMA_PORT:-8080}"</code> after loading <code>exercises/.env</code> as the env-file lesson in the local-setup module showed.</p>' +
       '<p>Open a second terminal after the server reports that it is ready. A <strong>health endpoint</strong> answers whether the service can accept work. An HTTP <strong>status code</strong> is a three-digit result category: <code>200</code> means the request succeeded, while <code>503</code> means the service is temporarily unavailable. A <code>503</code> response while the model loads is different from a dead process; a successful ready response contains <code>{"status":"ok"}</code>. The chat endpoint uses a widely supported OpenAI-compatible request shape. Compatibility means the field layout is similar—it does not promise that every optional feature behaves identically.</p>' +
       codeBlock('Health check, then one short OpenAI-compatible request', [
         'curl --fail-with-body --silent --show-error http://127.0.0.1:8080/health',
@@ -454,7 +557,8 @@
       ].join('\n')) +
       '<p><strong>What happens to the data:</strong> the server applies the artifact’s chat template to the message, limits generation to at most 32 tokens, and returns candidates under <code>choices</code>. Inspect <code>choices[0].message.content</code> and <code>usage</code>. “Use a JSON array” is only an instruction unless a supported <strong>schema</strong> or grammar is configured; a schema is a machine-readable description of allowed fields and value types. Always parse and validate output before software trusts it.</p>' +
       '<p>Docker needs the server inside the container to listen on <code>0.0.0.0</code> so Docker’s port-forwarding path can reach it. That internal bind is paired with <code>127.0.0.1:8080:8080</code> on the host, so the published host port remains loopback-only. A <strong>bind mount</strong> makes the host’s model directory visible as <code>/models</code> inside the container. It is mounted <strong>read-only</strong> with <code>:ro</code>. <code>--rm</code> removes the stopped container, not the host model file.</p>' +
-      codeBlock('llama.cpp server container: replace both placeholders', [
+      '<p>Choose the <strong>memory-sized model first</strong>: the model-size lesson in the hardware-lanes module gave the file name and memory for the Small, Medium, Medium-large, and Large rungs. A Small or Medium file works for this lab on any machine, and the CPU image below needs no GPU. On Windows PowerShell 5.1 use <code>curl.exe</code> and a body file for the requests below, as the Windows note in Lab A shows.</p>' +
+      codeBlock('llama.cpp server container (CPU image): replace both placeholders', [
         'docker run --rm --name llama-server \\',
         '  -p 127.0.0.1:8080:8080 \\',
         '  -v "$PWD/models:/models:ro" \\',
@@ -465,7 +569,40 @@
         '  --port 8080'
       ].join('\n')) +
       '<p>If 8080 is already busy, replace <code>-p 127.0.0.1:8080:8080</code> with <code>-p 127.0.0.1:${LLAMA_PORT:-8080}:8080</code> after loading <code>exercises/.env</code>; the container still listens on 8080 internally, only the published host port changes.</p>' +
-      '<p>For an NVIDIA build, select the project’s matching CUDA server image and add GPU access only after the NVIDIA container runtime is installed and verified. Grant only the devices required; do not add <code>--privileged</code> as a troubleshooting shortcut. Re-check the ' + officialLink('https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md', 'official llama.cpp server guide') + ' and ' + officialLink('https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md', 'Docker image guide') + ' because image tags and binary names evolve.</p>',
+      '<p><strong>The command above runs on the CPU only.</strong> The project publishes the server in several image variants under the same repository name, distinguished by tag: <code>server</code> is the CPU build, and <code>server-cuda</code> is the NVIDIA CUDA build (other variants for Vulkan and other back ends exist; read the Docker image guide for the current list). To use an NVIDIA card, change the tag to the CUDA variant, add <code>--gpus all</code> (or <code>--gpus device=0</code> to expose one card) before the image name, and add <code>--n-gpu-layers all</code> after it. Add GPU access only after the NVIDIA container runtime is installed and verified. Grant only the devices required; do not add <code>--privileged</code> as a troubleshooting shortcut.</p>' +
+      codeBlock('The same container on an NVIDIA GPU (the changed lines)', [
+        'docker run --rm --name llama-server \\',
+        '  --gpus device=0 \\',
+        '  -p 127.0.0.1:8080:8080 \\',
+        '  -v "$PWD/models:/models:ro" \\',
+        '  ghcr.io/ggml-org/llama.cpp:<pinned-server-cuda-tag-or-digest> \\',
+        '  -m /models/<model-file>.gguf \\',
+        '  -c 4096 --n-gpu-layers all \\',
+        '  --host 0.0.0.0 --port 8080',
+        '',
+        '# Success check: the container log names a CUDA device and says how many layers were offloaded to the GPU,',
+        '# and curl http://127.0.0.1:8080/health returns {"status":"ok"} (representative, not captured here).',
+        '# Failure mode: docker: Error response from daemon: could not select device driver "" with capabilities: [[gpu]]',
+        '#   means Docker has no GPU runtime. Install and configure the NVIDIA Container Toolkit, restart Docker, and retry.',
+        '#   Test it first with a throwaway container that only runs nvidia-smi.',
+        '# Failure mode: the log says "no CUDA-capable device" or the model runs on the CPU: you used the CPU image tag, or --gpus is missing.',
+        '# Cleanup: Ctrl+C stops the container, and --rm removes it; the model file on the host stays.'
+      ].join('\n')) +
+      '<p>Re-check the ' + officialLink('https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md', 'official llama.cpp server guide') + ' and ' + officialLink('https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md', 'Docker image guide') + ' because image tags and binary names evolve.</p>' +
+      '<p><strong>Pinned image and the repository’s helper files.</strong> A tag such as <code>server-cuda</code> moves when a new build is published; an image <strong>digest</strong> (a SHA-256 fingerprint of one exact image) names exactly one. The repository’s downloadable files <code>exercises/compose.llama-1gpu.yaml</code> and <code>exercises/compose.llama-2gpu.yaml</code> pin the CUDA image by digest: <code>ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:6ac921528d613deb0fd142c654735e594a446a1c37a069eeab08d8fd974d4bec</code>. The course owner pulled that image on 12 September 2026 (llama.cpp build b10920, CUDA 12.8.1) and recorded it in <code>docs/LAB-VALIDATION.md</code>. That is a record of what the course validated, not a recommendation to keep it forever: re-pin deliberately after reading the release notes. Compare your pulled image with <code>docker image inspect --format \'{{index .RepoDigests 0}}\' ghcr.io/ggml-org/llama.cpp:server-cuda</code> before trusting a tag.</p>' +
+      '<p><strong>The launch script.</strong> <code>exercises/serve.sh</code> wraps the native server command above and refuses any host other than <code>127.0.0.1</code>. It listens on <code>PORT</code> if you set it, otherwise on <code>LLAMA_PORT</code> from <code>exercises/.env</code>, otherwise on 8080. Set the variables it documents and run it from the repository root:</p>' +
+      codeBlock('exercises/serve.sh: a loopback-only native launch', [
+        'MODEL=./models/<model-file>.gguf CTX=4096 NGL=all ./exercises/serve.sh',
+        '',
+        '# NGL is the number of layers on the GPU: all, or 0 for CPU only. DEVICES and SPLIT are for two-GPU runs.',
+        '# Representative output: the llama-server startup log, ending with a line that says the server is listening on 127.0.0.1:8080.',
+        '# Failure mode: "Model file not found: ./models/..." means the path is wrong; the script exits 2 before starting anything.',
+        '# Failure mode: "Set MODEL to the reviewed GGUF path." means the MODEL variable is missing.',
+        '# Failure mode: "Refusing to bind to ..." means HOST was set to something other than 127.0.0.1; unset it.',
+        '# Failure mode: "exec: ./llama-server: not found" means your llama-server program is not in the folder you ran this from.',
+        '#   The script looks for ./llama-server by default; point it at your build with LLAMA_SERVER=/path/to/llama-server (for example ./llama.cpp/build/bin/llama-server).',
+        '# Cleanup: Ctrl+C in this terminal stops the server; the model file stays on disk.'
+      ].join('\n')),
     callout: {
       type: 'warning',
       title: 'Model files and generated JSON remain untrusted',
@@ -477,12 +614,14 @@
   firstRun.sections.splice(llamaIndex + 1, 0, {
     id: 'open-webui-compose-lab', reviewedAt: '2026-08-31',
     title: 'Lab C: connect Open WebUI to Ollama with Docker Compose',
-    body: '<p><strong>Open WebUI</strong> is the browser-facing chat and account application; it is not the model runtime. A <strong>Docker image</strong> is a versioned package. A running instance is a <strong>container</strong>. A <strong>named volume</strong> keeps data after a container is replaced. A <strong>Compose file</strong> describes related services. Compose creates a private network where the service name <code>ollama</code> acts like a hostname, so Open WebUI can use <code>http://ollama:11434</code> without exposing Ollama to the internet.</p><p>This file deliberately contains two placeholders. Replace each image placeholder with a release tag or immutable digest from the official registry. The <code>WEBUI_SECRET_KEY</code> expression makes Compose stop with an error unless the environment variable exists. Authentication remains enabled. The UI and Ollama API are both published only on IPv4 loopback for local inspection.</p>' +
+    body: '<p><strong>Open WebUI</strong> is the browser-facing chat and account application; it is not the model runtime. A <strong>Compose file</strong> describes several related containers (the primer defined images, containers, and volumes) and how they start together. Compose creates a private network where the service name <code>ollama</code> acts like a hostname, so Open WebUI can use <code>http://ollama:11434</code> without exposing Ollama to the internet.</p><p>This file deliberately contains two placeholders. Replace each image placeholder with a release tag or immutable digest from the official registry. The <code>WEBUI_SECRET_KEY</code> expression makes Compose stop with an error unless the environment variable exists. Authentication remains enabled. Reading the file: <code>restart: unless-stopped</code> restarts a service after a crash or reboot unless you stopped it yourself, <code>depends_on</code> starts <code>ollama</code> before <code>open-webui</code>, and <code>volumes</code> attaches named storage at a path inside the container. The UI and Ollama API are both published only on IPv4 loopback for local inspection.</p>' +
       codeBlock('compose.yaml: two services, two persistent volumes, loopback-only ports', [
         'services:',
         '  ollama:',
         '    image: ollama/ollama:<pinned-version-or-digest>',
         '    restart: unless-stopped',
+        '    security_opt:',
+        '      - no-new-privileges:true',
         '    ports:',
         '      - "127.0.0.1:11434:11434"',
         '    volumes:',
@@ -499,6 +638,8 @@
         '  open-webui:',
         '    image: ghcr.io/open-webui/open-webui:<pinned-version-or-digest>',
         '    restart: unless-stopped',
+        '    security_opt:',
+        '      - no-new-privileges:true',
         '    depends_on:',
         '      - ollama',
         '    ports:',
@@ -514,20 +655,64 @@
         '  ollama-models:',
         '  open-webui-data:'
       ].join('\n')) +
-      '<p><strong>GPU access is opt-in.</strong> Without the <code>deploy.resources.reservations.devices</code> block, the containerized Ollama runs on the CPU only and the tokens-per-second figures from your hardware lane collapse; the block needs the NVIDIA Container Toolkit described in Lab D. On Apple silicon, Docker cannot pass the GPU into a Linux container at all: keep the native Ollama from the Mac mini lane running on the host and connect Open WebUI to it instead of the containerized service. <strong>Port check:</strong> if a native Ollama from an earlier lab still listens on <code>127.0.0.1:11434</code>, <code>docker compose up</code> fails with <code>bind: address already in use</code>. Stop it first (<code>sudo systemctl stop ollama</code> where the Linux service is installed, or quit the desktop app), or delete the <code>ollama</code> service from this file and point <code>OLLAMA_BASE_URL</code> at the host as Lab A explains. A simpler alternative to stopping anything: run <code>node exercises/ports.mjs --write-env</code> as the port-check lesson showed, then start this lab with <code>docker compose --env-file exercises/.env -f exercises/compose.yaml up -d</code> so Compose fills in a free host port for you.</p>' +
-      '<p><strong>Environment variable</strong> means a named value supplied to a process. Generate the secret into the current shell, not into the Compose file or Git. A shell environment is adequate for this single-user lab, but it is not a production secret manager. First render the resolved configuration to catch missing values and accidental public port bindings; do not paste the rendered output into a ticket because it may contain the secret.</p>' +
+      '<p><strong>GPU access is opt-in.</strong> Without the <code>deploy.resources.reservations.devices</code> block, the containerized Ollama runs on the CPU only and the tokens-per-second figures from your hardware lane collapse; the block needs the NVIDIA Container Toolkit (helper software that lets Docker give a container access to an NVIDIA card; Lab B names it in its failure notes and Lab D explains it). On Apple silicon, Docker cannot pass the GPU into a Linux container at all: keep the native Ollama from the Mac mini lane running on the host and connect Open WebUI to it instead of the containerized service. <strong>Port check:</strong> if a native Ollama from an earlier lab still listens on <code>127.0.0.1:11434</code>, <code>docker compose up</code> fails with <code>bind: address already in use</code>. Stop it first (<code>sudo systemctl stop ollama</code> where the Linux service is installed, or quit the desktop app), or delete the <code>ollama</code> service from this file and point <code>OLLAMA_BASE_URL</code> at the host as Lab A explains. A simpler alternative to stopping anything: run <code>node exercises/ports.mjs --write-env</code> as the env-file lesson in the local-setup module showed, then start this lab with <code>docker compose --env-file exercises/.env -f exercises/compose.yaml up -d</code> so Compose fills in a free host port for you.</p>' +
+      '<p>Generate the secret into the current shell, not into the Compose file or Git. In the first command below, <code>openssl rand -hex 32</code> prints 32 random bytes as 64 hexadecimal characters, and <code>export</code> hands that value to every program started from this shell. A shell environment is adequate for this single-user lab, but it is not a production secret manager. First render the resolved configuration to catch missing values and accidental public port bindings. <code>docker compose config --quiet</code> prints nothing when the file is valid, so it only proves that the file parses. To <em>see</em> the port bindings, print the rendered file and keep only the lines about ports. <strong>Warning:</strong> the full rendered output contains the secret key, so filter it as shown and never paste the unfiltered output into a ticket.</p>' +
       codeBlock('Validate, start, inspect, and stop without deleting volumes', [
         'export WEBUI_SECRET_KEY="$(openssl rand -hex 32)"',
-        'docker compose config --quiet',
-        'docker compose up -d',
-        'docker compose ps',
-        'docker compose logs --tail 100 ollama open-webui',
+        '# Run every command here from the repository root, so Compose finds the file by the -f path.',
+        '# (From inside the exercises/ folder you can drop the -f option, for example: docker compose up -d)',
+        'docker compose -f exercises/compose.yaml config --quiet && echo "compose file is valid"',
+        'docker compose -f exercises/compose.yaml config | grep -E "host_ip|published|target"',
+        '# Representative output (not captured from a real run): every published port shows host_ip 127.0.0.1',
+        '#       host_ip: 127.0.0.1',
+        '#       target: 11434',
+        '#       published: "11434"',
+        '#       host_ip: 127.0.0.1',
+        '#       target: 8080',
+        '#       published: "3000"',
+        '# Stop and fix the file if any host_ip is 0.0.0.0 or missing: that port would be reachable from other machines.',
+        '# Failure mode: "required variable WEBUI_SECRET_KEY is missing a value" means the export above was not run in this shell.',
+        '# On Windows PowerShell: docker compose -f exercises/compose.yaml config | Select-String "host_ip|published|target"',
+        'docker compose -f exercises/compose.yaml up -d',
+        'docker compose -f exercises/compose.yaml ps',
+        'docker compose -f exercises/compose.yaml logs --tail 100 ollama open-webui',
         '',
-        '# Open http://127.0.0.1:3000 and create the first local account.',
+        '# The containerized Ollama starts with no models. Pull one into the ollama-models volume (use the tag you reviewed in Lab A):',
+        'docker compose -f exercises/compose.yaml exec ollama ollama pull <model-tag>',
+        '',
+        '# Open http://127.0.0.1:3000, create the first local account, and pick that model in the model list.',
+        '# Failure mode: an empty model list means the pull above has not finished or failed; read the pull output, then refresh the page.',
         '# When finished, stop containers but preserve named-volume data:',
-        'docker compose down'
+        'docker compose -f exercises/compose.yaml down',
+        '',
+        '# Shutdown check: nothing from this project should be listed, and the lab ports should answer nothing.',
+        'docker compose -f exercises/compose.yaml ps',
+        '# Linux: ss -ltn | grep -E ":(3000|11434) "   (no output means nothing listens; macOS: lsof -nP -iTCP:3000 -sTCP:LISTEN)'
       ].join('\n')) +
-      '<p><strong>What happens to the data:</strong> a message entered at <code>http://127.0.0.1:3000</code> is stored and processed by Open WebUI, forwarded across the Compose network to <code>ollama:11434</code>, and returned to the browser. The <code>open-webui-data</code> volume can contain accounts, settings, chat history, and connection data. The <code>ollama-models</code> volume holds downloaded model data. Back up, restrict, encrypt, retain, and delete those stores according to the sensitivity of real prompts.</p><p>If Ollama already runs natively on the host, run only Open WebUI and configure its Ollama URL as <code>http://host.docker.internal:11434</code>. On Linux, Docker may also need <code>--add-host=host.docker.internal:host-gateway</code>. Do not replace this with a public host address just to make a connection error disappear. See the ' + officialLink('https://docs.openwebui.com/getting-started/quick-start/', 'Open WebUI Docker quick start') + ' and ' + officialLink('https://docs.openwebui.com/getting-started/quick-start/connect-a-provider/starting-with-ollama/', 'official Ollama connection guide') + '.</p>',
+      '<p><strong>What happens to the data:</strong> a message entered at <code>http://127.0.0.1:3000</code> is stored and processed by Open WebUI, forwarded across the Compose network to <code>ollama:11434</code>, and returned to the browser. The <code>open-webui-data</code> volume can contain accounts, settings, chat history, and connection data. The <code>ollama-models</code> volume holds downloaded model data. Back up, restrict, encrypt, retain, and delete those stores according to the sensitivity of real prompts.</p><p>If Ollama already runs natively on the host, run only Open WebUI and configure its Ollama URL as <code>http://host.docker.internal:11434</code>. On Linux, Docker may also need <code>--add-host=host.docker.internal:host-gateway</code>. Do not replace this with a public host address just to make a connection error disappear. See the ' + officialLink('https://docs.openwebui.com/getting-started/quick-start/', 'Open WebUI Docker quick start') + ' and ' + officialLink('https://docs.openwebui.com/getting-started/quick-start/connect-a-provider/starting-with-ollama/', 'official Ollama connection guide') + '.</p>' +
+      '<p><strong>Two hardening settings in the file.</strong> <code>security_opt: no-new-privileges:true</code> tells Docker that no process inside the container may gain more privileges than it started with, for example through a setuid program (one that runs with its owner’s rights). It is a cheap least-privilege control. It has not yet been run against these exact images on the course machine, so if a service fails to start with it, note the error, remove the two lines for that service, and keep the other controls. The second setting is a habit: <strong>after you create the first Open WebUI account, turn off new sign-ups</strong>, so that anyone who can reach the port cannot register. In the browser, open the admin settings and switch off the option for new sign-ups (the menu wording changes between releases). The matching environment variable is <code>ENABLE_SIGNUP</code>, with <code>True</code> as the default (as checked in the Open WebUI configuration reference on 3 October 2026). It is stored in the data volume after first start, so changing it later in the Compose file may have no effect unless persistent configuration is turned off; the browser setting is the reliable route. Re-check the Open WebUI environment-variable reference for your release.</p>' +
+      '<p><strong>Connect Open WebUI to llama.cpp instead of Ollama (the overlay path).</strong> An <strong>overlay</strong> is a second Compose file that changes or adds to the first when you pass both with <code>-f</code>. <code>exercises/compose.llama-1gpu.yaml</code> adds a <code>llama</code> service running the pinned CUDA llama.cpp image from Lab B, and sets two variables on Open WebUI: <code>OPENAI_API_BASE_URLS=http://llama:8080/v1</code> (the OpenAI-compatible address of the llama.cpp server, using the service name as the host name) and a placeholder key, because the local server does not check it. <code>ENABLE_PERSISTENT_CONFIG=False</code> makes those settings take effect even if the data volume already stores older connection settings. The file refuses to start without two values: <code>GPU_A</code> (the GPU UUID or index this lab may use, from <code>nvidia-smi -L</code>) and <code>MODEL_FILE</code> (the exact GGUF file name inside <code>MODELS_DIR</code>). A third, <code>MODELS_DIR</code> (the host folder, mounted read-only), has a default of <code>./models</code> that Compose reads relative to the <code>exercises/</code> folder, not your current folder, so set it explicitly as the command below does. Ollama stays in the base file, idle, so you can compare. The image digest is the one recorded in Lab B (build b10920, pulled 12 September 2026). The overlay needs an NVIDIA GPU. On any other machine, run <code>llama-server</code> natively as in the lane you chose, then in Open WebUI add a connection to <code>http://host.docker.internal:8080/v1</code> by hand.</p>' +
+      codeBlock('Start Open WebUI with a llama.cpp backend (NVIDIA overlay)', [
+        'export WEBUI_SECRET_KEY="$(openssl rand -hex 32)"',
+        'export GPU_A="GPU-<uuid-from-nvidia-smi--L>" MODELS_DIR="$PWD/models" MODEL_FILE="qwen2.5-coder-7b-instruct-q4_k_m.gguf"',
+        'docker compose -f exercises/compose.yaml -f exercises/compose.llama-1gpu.yaml up -d',
+        'docker compose -f exercises/compose.yaml -f exercises/compose.llama-1gpu.yaml ps',
+        '',
+        '# Representative output (not captured from a real run; the image names in the base file must already be filled in):',
+        '# NAME                    SERVICE      STATUS                    PORTS',
+        '# exercises-llama-1       llama        Up 2 minutes (healthy)    127.0.0.1:8080->8080/tcp',
+        '# exercises-open-webui-1  open-webui   Up 2 minutes (healthy)    127.0.0.1:3000->8080/tcp',
+        '# exercises-ollama-1      ollama       Up 2 minutes              127.0.0.1:11434->11434/tcp',
+        '',
+        '# Success check: both new services say healthy, then curl http://127.0.0.1:8080/health returns {"status":"ok"},',
+        '# and in Open WebUI the model list shows the GGUF file name. Every port shows 127.0.0.1.',
+        '# Failure mode: "required variable GPU_A is missing a value" (or MODEL_FILE): export the variable, then rerun.',
+        '# Failure mode: llama stays "starting" for minutes: a large model is still loading (the check allows a few minutes); read: docker compose logs llama',
+        '# Failure mode: the model list is empty in Open WebUI: confirm OPENAI_API_BASE_URLS in the Open WebUI container and that ENABLE_PERSISTENT_CONFIG is False.',
+        '# Cleanup: docker compose -f exercises/compose.yaml -f exercises/compose.llama-1gpu.yaml down   (no -v: volumes keep your data)'
+      ].join('\n')) +
+      '<p>The two-card overlay <code>exercises/compose.llama-2gpu.yaml</code> works the same way with <code>GPU_B</code> and an optional <code>TENSOR_SPLIT</code> ratio such as <code>1,1</code>; use it only with the dual-card lane. If a canonical port is busy, add <code>--env-file exercises/.env</code> to these commands as well: both overlays publish the llama.cpp server on <code>${LLAMA_PORT:-8080}</code> on the host and keep 8080 inside the container. The output above is representative, not captured for this lesson; <code>docs/LAB-VALIDATION.md</code> records which steps the course owner ran on real hardware, and any step it marks pending is unverified.</p>' +
+      '<p><strong>Leave the endpoint running.</strong> You now have Docker, a working local endpoint (Ollama on port 11434 from Lab A, or llama-server on port 8080 from Lab B), and the port tool. If you ran <code>docker compose down</code> above and had also stopped your native Ollama to free port 11434, start it again before the gateway labs. One more lesson (Lab D) remains in this module; after it, the gateway labs module sends direct requests to your server and then puts a gateway in front of the same Ollama server.</p>',
     callout: {
       type: 'danger',
       title: 'Persistent-data deletion is intentionally absent',
@@ -549,7 +734,8 @@
         '  vllm/vllm-openai:<pinned-version-or-digest> \\',
         '  --model <public-model-id>'
       ].join('\n')) +
-      '<p>The cache mount keeps downloaded weights on the host, so <code>--rm</code> does not discard several gigabytes on every restart; without it each run downloads the model again. <code>--gpus all</code> grants access to all detected GPUs; narrow device access when the deployment does not need them all. <strong>Inter-process communication (IPC)</strong> is operating-system support for processes that exchange shared data. <code>--ipc=host</code> shares the host’s IPC namespace and weakens isolation, so understand why the current vLLM deployment guide uses it before copying this pattern into a multi-tenant host. Current vLLM images run as root by default for compatibility but document a built-in user with numeric user ID 2000. Move to that non-root path only after making cache mounts writable to the documented user; never solve permission errors with world-writable directories.</p>' +
+      '<p>The cache mount keeps downloaded weights on the host, so <code>--rm</code> does not discard several gigabytes on every restart; without it each run downloads the model again. <code>--gpus all</code> grants access to all detected GPUs; narrow device access when the deployment does not need them all. <strong>Inter-process communication (IPC)</strong> is operating-system support for processes that exchange shared data. <code>--ipc=host</code> shares the host’s IPC namespace and weakens isolation, so understand why the current vLLM deployment guide uses it before copying this pattern into a multi-tenant host. As checked in the vLLM Docker guide on 3 October 2026, the CUDA image’s example passes the model with <code>--model</code>, and the image runs as root by default for backward compatibility while also supporting a built-in non-root user (numeric user ID 2000, group 0) selected with <code>--user</code>, with caches under <code>/home/vllm</code> instead of <code>/root</code>. Both details are version-sensitive: re-read the guide for your release, and prefer its current example if it differs. Move to that non-root path only after making cache mounts writable to the documented user; never solve permission errors with world-writable directories.</p>' +
+      '<p>vLLM loads its own full-precision or supported-quantization model files from Hugging Face, so it follows the same memory arithmetic as the model-size lesson with the file size taken from that format; a model that does not fit in VRAM will not start. On Windows PowerShell 5.1 send the next request with <code>curl.exe</code> and a body file, as Lab A shows.</p>' +
       codeBlock('Call the compatible chat endpoint with visible test data', [
         'curl --fail-with-body --silent --show-error http://127.0.0.1:8000/v1/chat/completions \\',
         '  -H "Content-Type: application/json" \\',
@@ -562,7 +748,8 @@
         '    "temperature": 0',
         '  }\''
       ].join('\n')) +
-      '<p><strong>Practical decision example:</strong> one developer testing a 4-bit GGUF on a CPU laptop should start with llama.cpp or an Ollama-supported model, not vLLM. A team serving a supported full-precision or quantized model from a suitably sized GPU to many internal clients should benchmark vLLM. An Apple-silicon experiment may fit MLX or an MLX-backed application. A desktop user wanting a graphical model catalogue and local server may evaluate LM Studio. A team requiring one policy endpoint across several servers may add LiteLLM. A multi-backend OpenAI-compatible local service may evaluate LocalAI. In every case, verify exact format, architecture, backend, API, license, privacy, and security behavior; these names are not drop-in synonyms.</p><p>Re-check the current ' + officialLink('https://docs.vllm.ai/en/latest/deployment/docker/', 'vLLM Docker deployment guide') + ' and ' + officialLink('https://docs.vllm.ai/en/latest/serving/openai_compatible_server.html', 'supported OpenAI-compatible endpoints') + ' before deployment.</p>',
+      '<p><strong>Practical decision example:</strong> one developer testing a 4-bit GGUF on a CPU laptop should start with llama.cpp or an Ollama-supported model, not vLLM. A team serving a supported full-precision or quantized model from a suitably sized GPU to many internal clients should benchmark vLLM. An Apple-silicon experiment may fit MLX or an MLX-backed application. A desktop user wanting a graphical model catalogue and local server may evaluate LM Studio. A team requiring one policy endpoint across several servers may add LiteLLM. A multi-backend OpenAI-compatible local service may evaluate LocalAI. In every case, verify exact format, architecture, backend, API, license, privacy, and security behavior; these names are not drop-in synonyms.</p><p>Re-check the current ' + officialLink('https://docs.vllm.ai/en/latest/deployment/docker/', 'vLLM Docker deployment guide') + ' and ' + officialLink('https://docs.vllm.ai/en/latest/serving/openai_compatible_server.html', 'supported OpenAI-compatible endpoints') + ' before deployment.</p>' +
+      '<p><strong>What you have now, and what comes next.</strong> You can start a model server natively or in a container, check what is listening, read real request and response fields, and connect a browser interface to it, all with loopback binds and pinned images. The next module, the gateway labs, keeps that Ollama server running and adds the pieces that sit in front of a server: first two direct requests (a streamed answer and a schema-constrained answer), then one gateway that routes, caches, sets reasoning levels, and keeps conversation sessions. Leave Ollama running, and keep the Docker commands from these labs at hand, because the gateway itself runs in a container.</p>',
     table: {
       headers: ['Need', 'Reasonable first candidate', 'Test before committing'],
       rows: [
@@ -589,14 +776,15 @@
     title: 'Operate the lab: prove what is listening, limit it, and recover cleanly',
     body: '<p>A successful browser page proves only that one process answered. Operate each layer separately. Record the exact image or binary version, model revision and digest, command or Compose file, host hardware, port binding, and test request. Check health before generation, bound request bytes and output tokens, set timeouts, propagate cancellation, limit concurrency, and inspect memory. Logs should contain request IDs, timing, status, and model identity—not full sensitive prompts, authorization headers, secret environment values, or private reasoning traces.</p>' +
       codeBlock('Non-destructive inspection commands', [
-        'docker compose ps',
-        'docker compose logs --tail 100 ollama open-webui',
+        '# From the repository root (add --env-file exercises/.env if you moved ports):',
+        'docker compose -f exercises/compose.yaml ps',
+        'docker compose -f exercises/compose.yaml logs --tail 100 ollama open-webui',
         'docker ps --format "table {{.Names}}\\t{{.Status}}\\t{{.Ports}}"',
         'curl --fail --silent --show-error http://127.0.0.1:11434/api/tags',
         'curl --fail --silent --show-error http://127.0.0.1:8080/health',
         '',
         '# Stop the Compose lab while preserving named volumes:',
-        'docker compose down'
+        'docker compose -f exercises/compose.yaml down'
       ].join('\n')) +
       '<p><strong>Practical failure example:</strong> the browser shows “model unavailable.” First, <code>docker compose ps</code> shows whether both containers run. Next, logs show whether Open WebUI tried <code>http://ollama:11434</code>. Then <code>/api/tags</code> shows whether Ollama responds and which tags exist. This checks process → network name → API → model inventory in order. Randomly reinstalling the UI would skip the measured boundary that failed.</p><p>Before serving other people, create a threat model. Include malicious prompts, prompt injection in retrieved documents, oversized inputs, denial of service, unauthorized model or tool access, extension compromise, model and image substitution, secret leakage, chat-history disclosure, unsafe generated commands, outbound data transfer, and backup theft. Containers reduce some accidental conflicts, but they share the host <strong>kernel</strong>, the core operating-system code that controls processes, memory, devices, and access. Rootless Docker or a non-root container can reduce impact; neither makes untrusted code harmless.</p>',
     callout: {

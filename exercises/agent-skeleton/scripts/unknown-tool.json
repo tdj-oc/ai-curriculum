@@ -1,0 +1,5 @@
+{ "description": "The model asks for a tool that does not exist.",
+  "turns": [
+    { "tool_calls": [{ "name": "delete_everything", "arguments": {} }] },
+    { "content": "That tool does not exist, so I stopped. I can list files, read files, or run the tests." }
+  ] }

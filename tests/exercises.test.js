@@ -174,6 +174,20 @@ test('--write-env writes ports only, with no secret-looking lines', () => withTe
   }
 }));
 
+test('renderEnv never writes the busy canonical port for a service with no free port', async () => {
+  const { suggestPorts, renderEnv } = await loadPorts();
+  const { services } = await suggestPorts(['ollama', 'dev'], { range: 3, probe: async () => false, includeOwner: false });
+  assert.ok(services.every((service) => service.suggested === null));
+  const content = renderEnv(services);
+  assert.doesNotMatch(content, /^[A-Z_]+=\d+$/m, 'no port assignment is written for a stuck service');
+  assert.doesNotMatch(content, /^OLLAMA_API_BASE=/m);
+  assert.match(content, /^# OLLAMA_PORT not set: no free port/m);
+  const mixed = await suggestPorts(['ollama', 'dev'], { range: 3, probe: async (port) => !(port >= 11434 && port <= 11436), includeOwner: false });
+  const mixedContent = renderEnv(mixed.services);
+  assert.doesNotMatch(mixedContent, /^OLLAMA_PORT=/m);
+  assert.match(mixedContent, /^DEV_PORT=\d+$/m, 'a service that did find a port is still written');
+});
+
 test('an unknown --services entry exits 2', () => {
   const result = spawnSync(process.execPath, [modulePath, '--services', 'not-a-real-service'], {
     encoding: 'utf8',
@@ -260,4 +274,47 @@ test('lookupOwner returns the first tool that identifies an owner, in documented
   };
   const result = lookupOwner(11434, { spawn });
   assert.deepEqual(result, { source: 'docker', name: 'demo-ollama' });
+});
+
+test('run-eval --threshold sets the pass rate needed for exit code 0', async () => {
+  const http = require('node:http');
+  const { spawn } = require('node:child_process');
+  const script = path.join(root, 'exercises', 'eval-skeleton', 'run-eval.mjs');
+  // The fake model answers "alpha" every time, so only cases that expect "alpha" pass.
+  const server = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ choices: [{ message: { content: 'alpha' } }] }));
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'run-eval-threshold-'));
+  const cases = path.join(dir, 'cases.json');
+  const contains = (id, value) => ({ id, prompt: 'x', expect: { type: 'contains', value } });
+  fs.writeFileSync(cases, JSON.stringify([contains('a', 'alpha'), contains('b', 'alpha'), contains('c', 'alpha'), contains('d', 'beta')]));
+  const runWith = (extra) => new Promise((resolve) => {
+    const child = spawn(process.execPath, [script, '--endpoint', `http://127.0.0.1:${server.address().port}/v1/chat/completions`, '--cases', cases, ...extra]);
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => { stdout += chunk; });
+    child.stderr.on('data', (chunk) => { stderr += chunk; });
+    child.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+  try {
+    const strict = await runWith([]);
+    assert.equal(strict.status, 1, 'default threshold is 100 percent');
+    assert.match(strict.stdout, /3\/4 passed \(75\.0%\)/);
+    const relaxed = await runWith(['--threshold', '70']);
+    assert.equal(relaxed.status, 0, relaxed.stderr);
+    assert.match(relaxed.stdout, /gate: pass rate 75\.0% >= threshold 70%/);
+    const tight = await runWith(['--threshold', '90']);
+    assert.equal(tight.status, 1);
+    const bad = await runWith(['--threshold', 'lots']);
+    assert.equal(bad.status, 2);
+    assert.match(bad.stderr, /--threshold must be a number/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    await new Promise((resolve) => server.close(resolve));
+  }
 });

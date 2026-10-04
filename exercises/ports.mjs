@@ -309,8 +309,14 @@ export function renderEnv(services) {
     ''
   ];
   const env = buildEnv(services);
-  for (const service of services) lines.push(`${service.env}=${env[service.env]}`);
-  lines.push(`OLLAMA_API_BASE=${env.OLLAMA_API_BASE}`);
+  // A service with no free port is written as a comment: exporting its busy canonical port would
+  // point the lab at whatever already owns it.
+  for (const service of services) {
+    if (service.suggested === null) lines.push(`# ${service.env} not set: no free port in [${service.range[0]}-${service.range[1]}]`);
+    else lines.push(`${service.env}=${env[service.env]}`);
+  }
+  const ollamaStuck = services.some((service) => service.id === 'ollama' && service.suggested === null);
+  lines.push(ollamaStuck ? '# OLLAMA_API_BASE not set: no free Ollama port' : `OLLAMA_API_BASE=${env.OLLAMA_API_BASE}`);
   return `${lines.join('\n')}\n`;
 }
 

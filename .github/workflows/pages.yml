@@ -40,6 +40,14 @@ jobs:
           install -d _site/exercises/eval-skeleton
           install -m 0644 exercises/GUIDE.md exercises/serve.sh exercises/compose.yaml exercises/compose.llama-1gpu.yaml exercises/compose.llama-2gpu.yaml exercises/litellm_config.yaml exercises/ports.mjs _site/exercises/
           install -m 0644 exercises/eval-skeleton/cases.json exercises/eval-skeleton/run-eval.mjs _site/exercises/eval-skeleton/
+          # secret.txt holds only the fake marker FAKE-SECRET-MARKER-0000-not-a-real-credential used by the injection drill.
+          install -d _site/exercises/agent-skeleton/scripts _site/exercises/agent-skeleton/workspace/notes _site/exercises/agent-skeleton/workspace/src _site/exercises/agent-skeleton/workspace/test
+          install -m 0644 -t _site/exercises/agent-skeleton/ exercises/agent-skeleton/README.md exercises/agent-skeleton/agent.mjs exercises/agent-skeleton/eval-cases.json exercises/agent-skeleton/loop.mjs exercises/agent-skeleton/mcp-server.mjs exercises/agent-skeleton/mock-server.mjs exercises/agent-skeleton/policy.mjs exercises/agent-skeleton/schema.mjs exercises/agent-skeleton/secret.txt exercises/agent-skeleton/tools.mjs exercises/agent-skeleton/trace-eval.mjs
+          install -m 0644 -t _site/exercises/agent-skeleton/scripts/ exercises/agent-skeleton/scripts/happy-path.json exercises/agent-skeleton/scripts/injection.json exercises/agent-skeleton/scripts/malformed-arguments.json exercises/agent-skeleton/scripts/path-escape.json exercises/agent-skeleton/scripts/repeat-call.json exercises/agent-skeleton/scripts/run-tests.json exercises/agent-skeleton/scripts/unknown-tool.json
+          install -m 0644 -t _site/exercises/agent-skeleton/workspace/ exercises/agent-skeleton/workspace/README.md exercises/agent-skeleton/workspace/package.json
+          install -m 0644 -t _site/exercises/agent-skeleton/workspace/notes/ exercises/agent-skeleton/workspace/notes/untrusted.md
+          install -m 0644 -t _site/exercises/agent-skeleton/workspace/src/ exercises/agent-skeleton/workspace/src/average.js
+          install -m 0644 -t _site/exercises/agent-skeleton/workspace/test/ exercises/agent-skeleton/workspace/test/average.test.js
           test -f _site/index.html
           test -f _site/persona-data.js
           test -f _site/course-data-resources.js

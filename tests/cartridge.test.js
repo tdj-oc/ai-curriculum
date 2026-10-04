@@ -199,11 +199,11 @@ test('the Common Cartridge manifest is well-formed, declares the CC 1.3 namespac
   }
 });
 
-test('the Common Cartridge organization lists all 28 modules, in course order, each exactly once', async () => {
+test('the Common Cartridge organization lists all 34 modules, in course order, each exactly once', async () => {
   const { manifestXml } = await loadCartridgeModule();
   const { findRepositoryRoot, loadCourse } = await loadCourseLib();
   const course = loadCourse(findRepositoryRoot(root));
-  assert.equal(course.modules.length, 28, 'expected the real course to have 28 modules for this test to mean anything');
+  assert.equal(course.modules.length, 34, 'expected the real course to have 34 modules for this test to mean anything');
 
   const xml = manifestXml(course);
   assertWellFormedXml(xml, 'manifestXml() output');
@@ -278,11 +278,11 @@ test('the Achievement JSON parses and carries the required Open Badges 3.0 achie
   }
 
   // Real course facts, not marketing copy: module count and total duration must be computed from the
-  // live course data, matching this repository's documented totals (docs/WORKLOAD.md: 28 modules, 46h15m).
-  assert.equal(course.modules.length, 28);
-  assert.equal(totalGuidedMinutes(course), 2775);
-  assert.match(parsed.description, /28 modules/);
-  assert.match(parsed.description, /46h 15m/);
+  // live course data, matching this repository's documented totals (docs/WORKLOAD.md: 34 modules, 56h45m).
+  assert.equal(course.modules.length, 34);
+  assert.equal(totalGuidedMinutes(course), 3405);
+  assert.match(parsed.description, /34 modules/);
+  assert.match(parsed.description, /56h 45m/);
 });
 
 test('the credential template is explicitly marked unsigned, carries no fabricated proof/issuer/subject, and embeds the achievement', async () => {

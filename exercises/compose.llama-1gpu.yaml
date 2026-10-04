@@ -3,18 +3,27 @@
 # Ollama stays in the base file (idle, no VRAM) so you can compare both servers.
 # Pin the image to a reviewed tag or immutable digest before running this in
 # anything but a throwaway lab; the lesson that introduces this file records
-# the digest it validated against.
+# the digest it validated against (hosting-labs, "Lab B: serve one GGUF with
+# llama.cpp", records it: build b10920, CUDA 12.8.1, pulled 2026-09-12).
+# Memory: this overlay offloads every layer to one GPU, so the model file plus
+# its KV cache must fit in that card's VRAM; pick the model rung with the
+# hardware-lanes lesson "Choose your model size from your hardware".
 services:
   llama:
-    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    # Pinned by digest (build b10920, CUDA 12.8.1, pulled 2026-09-12). A tag such as
+    # server-cuda moves; the digest names exactly one image. Re-pin deliberately.
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:6ac921528d613deb0fd142c654735e594a446a1c37a069eeab08d8fd974d4bec
     restart: unless-stopped
     ports:
       - "127.0.0.1:${LLAMA_PORT:-8080}:8080"
     volumes:
       - ${MODELS_DIR:-./models}:/models:ro
     environment:
-      # On WSL2 this variable is what actually isolates the GPU; the
-      # `device_ids` field on the deploy block below is ignored there.
+      # This variable is what isolates the GPU: the deploy block below asks for
+      # `count: all`, so the container can see every card, and this variable
+      # narrows what the CUDA runtime will use. (Compose also offers a
+      # `device_ids` field; this file deliberately does not use it, because it
+      # is ignored on some setups such as WSL2.)
       CUDA_VISIBLE_DEVICES: ${GPU_A:?set GPU_A to the GPU UUID or index this lab may use}
     deploy:
       resources:

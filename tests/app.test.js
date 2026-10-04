@@ -98,7 +98,7 @@ test('diagram rendering binds concrete data and respects branch-aware trace orde
   ]) {
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), traceSandbox, { filename });
   }
-  const harnesses = traceSandbox.window.LOCAL_AI_COURSE.modules.find((module) => module.id === 'harnesses');
+  const harnesses = traceSandbox.window.LOCAL_AI_COURSE.modules.find((module) => module.id === 'harness-instructions-mcp');
   const mcp = harnesses.sections.find((section) => section.id === 'mcp').diagram;
   const rendered = traceSandbox.window.LOCAL_AI_COURSE_INTERNALS.renderDiagram(mcp, 'mcp');
   assert.match(rendered, /data-flow-order="0,1,2,3,5,4"/);
@@ -768,6 +768,89 @@ test('recordQuizResult emits a quiz-interactions event alongside the unchanged a
   assert.doesNotMatch(raw, /pastes a private note|learner pastes/i, 'question and scenario text must never be reported');
 });
 
+function freshInternals() {
+  const box = { window: { LOCAL_AI_COURSE: { modules: [] } } };
+  vm.runInNewContext(source, box, { filename: 'app.js' });
+  return { box, internals: box.window.LOCAL_AI_COURSE_INTERNALS };
+}
+function choiceQuestion(id) { return { id, type: 'multiple-choice', level: 'core', options: ['A', 'B'], answer: 0, source: { objective: 0 } }; }
+
+test('a recorded pass is never replaced by a non-passing record for the same attempt, so a redraw cannot re-lock the module', () => {
+  const { internals } = freshInternals();
+  const module = { id: 'keep-pass', title: 'Keep pass', quiz: ['q1', 'q2', 'q3', 'q4', 'q5'].map(choiceQuestion) };
+  module.quiz.forEach((question) => { internals.state.answers[internals.quizAnswerKey(module.id, question.id)] = 0; });
+  internals.recordQuizResult(module);
+  assert.equal(internals.modulePassed(module, internals.state.results, internals.state.history), true);
+  // A different draw (here: one more unanswered question) yields a non-passing record for the same attempt.
+  module.quiz.push(choiceQuestion('q6'));
+  internals.recordQuizResult(module);
+  assert.equal(internals.state.results[module.id].answered, 5, 'the in-progress display still reflects the new draw');
+  assert.equal(internals.state.results[module.id].total, 6);
+  assert.equal(internals.state.history.length, 1);
+  assert.equal(internals.state.history[0].total, 5, 'the pass stays in history');
+  assert.equal(internals.modulePassed(module, internals.state.results, internals.state.history), true, 'the module stays passed');
+  assert.equal(internals.moduleFullPass(module, internals.state.results, internals.state.history), true, 'the full-pool pass survives as well');
+});
+
+test('a non-passing record is still replaced by a later record for the same attempt', () => {
+  const { internals } = freshInternals();
+  const module = { id: 'replace-fail', title: 'Replace fail', quiz: ['q1', 'q2'].map(choiceQuestion) };
+  internals.state.answers[internals.quizAnswerKey(module.id, 'q1')] = 1;
+  internals.recordQuizResult(module);
+  internals.state.answers[internals.quizAnswerKey(module.id, 'q2')] = 0;
+  internals.recordQuizResult(module);
+  assert.equal(internals.state.history.length, 1);
+  assert.equal(internals.state.history[0].answered, 2, 'a weaker earlier record is updated in place');
+});
+
+test('recordQuizResult reports only the question just answered when told which one, and the quiz-result event carries complete and passed', () => {
+  const { box, internals } = freshInternals();
+  const module = { id: 'one-event', title: 'One event', quiz: ['q1', 'q2', 'q3'].map(choiceQuestion) };
+  const events = [];
+  box.window.LOCAL_AI_COURSE_EVENTS.subscribe((event) => events.push(event));
+  internals.state.answers[internals.quizAnswerKey(module.id, 'q1')] = 0;
+  internals.recordQuizResult(module, 'q1');
+  internals.state.answers[internals.quizAnswerKey(module.id, 'q2')] = 0;
+  internals.recordQuizResult(module, 'q2');
+  const details = events.filter((event) => event.type === 'quiz-interactions');
+  assert.deepEqual(details.map((event) => event.interactions.map((item) => item.id)), [['q1'], ['q2']], 'each checked answer reports itself once, not the whole list');
+  const results = events.filter((event) => event.type === 'quiz-result');
+  assert.equal(results[0].complete, false);
+  assert.equal(results[0].passed, false);
+  internals.state.answers[internals.quizAnswerKey(module.id, 'q3')] = 0;
+  internals.recordQuizResult(module, 'q3');
+  const last = events.filter((event) => event.type === 'quiz-result').pop();
+  assert.equal(last.complete, true);
+  assert.equal(last.passed, true);
+});
+
+test('typed numeric answers accept a decimal comma and thousands groups, and reject anything that is not a plain number', () => {
+  const { internals } = freshInternals();
+  const parse = internals.parseQuizNumber;
+  assert.equal(parse('1,5'), 1.5);
+  assert.equal(parse('0,25'), 0.25);
+  assert.equal(parse('1,2345'), 1.2345);
+  assert.equal(parse('1,234'), 1234, 'three digits after one comma is a thousands group');
+  assert.equal(parse('1,234,567'), 1234567);
+  assert.equal(parse('1,234.5'), 1234.5);
+  assert.equal(parse(' 12 '), 12);
+  assert.equal(parse('-3.5'), -3.5);
+  assert.equal(parse('1e3'), 1000);
+  for (const bad of ['', 'abc', '0x10', '0b101', 'Infinity', '1,2,3', '12 ms', '1.2,5', '1,23,456']) {
+    assert.ok(Number.isNaN(parse(bad)), `"${bad}" must not lock an answer`);
+  }
+});
+
+test('print-all section ids are prefixed with the module id, while lesson pages keep the plain id', () => {
+  const { internals } = freshInternals();
+  const section = { id: 'primer', title: 'Primer', body: '<p>Terms.</p>' };
+  const printed = internals.renderSection(section, 0, 'h3', false, 'kv');
+  assert.match(printed, /id="section-kv-primer"/);
+  const lesson = internals.renderSection(section, 0, 'h2', true);
+  assert.match(lesson, /id="section-primer"/);
+  assert.doesNotMatch(lesson, /section-undefined|section--/);
+});
+
 test('poolLevels reports every level present in a module\'s pool, and moduleFullPass requires an attempt at that exact full-pool standard', () => {
   const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
   const module = {
@@ -946,4 +1029,247 @@ test('the SCORM adapter only writes results for the module its package unit was 
   const unscoped = driveScorm('');
   unscoped.fire({ type: 'quiz-result', moduleId: 'sampling', attempt: 1, answered: 2, correct: 2, total: 2, levels: 'core' });
   assert.ok(unscoped.written.length > 0, 'a root launch must still record every module');
+});
+
+function driveScorm2004(hash) {
+  const adapterSource = fs.readFileSync(path.resolve(__dirname, '..', 'lms-adapters.js'), 'utf8');
+  const written = [];
+  let handler = null;
+  const api = { Initialize: () => 'true', Terminate: () => 'true', Commit: () => 'true', SetValue: (key, value) => { written.push([key, value]); return 'true'; } };
+  const loc = { hash, origin: 'https://lms.example.org', pathname: '/pkg/' };
+  const win = { API_1484_11: api, location: loc, addEventListener() {}, LOCAL_AI_COURSE_EVENTS: { subscribe: (fn) => { handler = fn; } } };
+  win.parent = win;
+  vm.runInNewContext(adapterSource, { window: win, location: loc, fetch: undefined, encodeURIComponent }, { filename: 'lms-adapters.js' });
+  const last = (key) => { const hits = written.filter(([name]) => name === key); return hits.length ? hits[hits.length - 1][1] : undefined; };
+  return { written, last, fire: (event) => handler(event) };
+}
+
+test('SCORM 2004 reports passed or failed only for a finished attempt and never downgrades a reported pass', () => {
+  const scorm = driveScorm2004('');
+  const base = { type: 'quiz-result', moduleId: 'kv', attempt: 1, total: 5, levels: 'core' };
+  scorm.fire({ ...base, answered: 1, correct: 0, complete: false, passed: false });
+  assert.equal(scorm.last('cmi.success_status'), undefined, 'a partial result says nothing about success');
+  scorm.fire({ ...base, answered: 5, correct: 2, complete: true, passed: false });
+  assert.equal(scorm.last('cmi.success_status'), 'failed');
+  scorm.fire({ ...base, answered: 5, correct: 5, complete: true, passed: true });
+  assert.equal(scorm.last('cmi.success_status'), 'passed');
+  const writesAfterPass = scorm.written.length;
+  scorm.fire({ ...base, attempt: 2, answered: 1, correct: 0, complete: false, passed: false });
+  scorm.fire({ ...base, attempt: 2, answered: 5, correct: 1, complete: true, passed: false });
+  assert.equal(scorm.last('cmi.success_status'), 'passed', 'a retake never flips a reported pass to failed');
+  assert.equal(scorm.written.length, writesAfterPass, 'a weaker retake does not overwrite the passing score');
+});
+
+test('a per-module SCO reports completion for its own module, not for the whole course', () => {
+  const scoped = driveScorm2004('#/module/kv/lesson/primer');
+  scoped.fire({ type: 'module-complete', moduleId: 'kv', moduleTitle: 'KV', completed: 1, total: 20, allComplete: false });
+  assert.equal(scoped.last('cmi.completion_status'), 'completed');
+  assert.equal(scoped.last('cmi.progress_measure'), '1.0000');
+  const root = driveScorm2004('');
+  root.fire({ type: 'module-complete', moduleId: 'kv', moduleTitle: 'KV', completed: 1, total: 20, allComplete: false });
+  assert.equal(root.last('cmi.completion_status'), 'incomplete', 'a single-SCO package still reports the whole course');
+  assert.equal(root.last('cmi.progress_measure'), '0.0500');
+});
+
+// --- per-browser quiz draw salt (see docs/QUIZ-POOL.md) ---
+
+function memoryStorage(initial) {
+  const store = new Map(Object.entries(initial || {}));
+  return {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => { store.set(key, String(value)); },
+    removeItem: (key) => { store.delete(key); },
+    dump: () => Object.fromEntries(store)
+  };
+}
+
+function sandboxWithStorage(storage) {
+  const box = { window: { LOCAL_AI_COURSE: { modules: [] } }, localStorage: storage };
+  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', 'app.js'), 'utf8'), box, { filename: 'app.js' });
+  return box.window.LOCAL_AI_COURSE_INTERNALS;
+}
+
+test('the draw salt is made once, is 16 lowercase hex characters, and is saved in the v2 progress record', () => {
+  const storage = memoryStorage();
+  const internals = sandboxWithStorage(storage);
+  const first = internals.quizDrawSalt();
+  assert.match(first, /^[0-9a-f]{16}$/, 'the salt is 16 lowercase hex characters');
+  assert.equal(internals.quizDrawSalt(), first, 'asking again returns the same salt');
+  const saved = JSON.parse(storage.getItem('local-ai-course-progress-v2'));
+  assert.equal(saved.version, 2);
+  assert.equal(saved.salt, first, 'the salt is persisted alongside progress so a reload reproduces the same draw');
+});
+
+test('a reload reads the saved salt back, a malformed saved salt is replaced, and two browsers get different salts', () => {
+  const storage = memoryStorage();
+  const original = sandboxWithStorage(storage).quizDrawSalt();
+  const reloaded = sandboxWithStorage(storage);
+  reloaded.loadState();
+  assert.equal(reloaded.quizDrawSalt(), original, 'a second load of the same storage keeps the same salt');
+
+  const tampered = memoryStorage({ 'local-ai-course-progress-v2': JSON.stringify({ version: 2, done: {}, answers: {}, results: {}, history: [], attempts: {}, position: null, salt: 'not-hex-<script>' }) });
+  const repaired = sandboxWithStorage(tampered);
+  repaired.loadState();
+  assert.equal(repaired.state.drawSalt, '', 'a malformed salt is not trusted on load');
+  assert.match(repaired.quizDrawSalt(), /^[0-9a-f]{16}$/, 'and is replaced by a fresh one on first use');
+
+  const other = sandboxWithStorage(memoryStorage()).quizDrawSalt();
+  assert.notEqual(other, original, 'a different browser (different storage) gets a different salt');
+});
+
+test('presentedQuizQuestions mixes the salt into the draw, so two browsers see different first attempts and each reproduces its own', () => {
+  const fullSandbox = loadFullSandbox();
+  const internals = fullSandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const course = fullSandbox.window.LOCAL_AI_COURSE;
+  const module = course.modules.find((entry) => entry.quiz.length > course.quizPresentedCount(entry));
+  assert.ok(module, 'at least one module must hold a pool larger than its presented count');
+  internals.state.personaId = '';
+  internals.state.drawSalt = 'aaaaaaaaaaaaaaaa';
+  const browserA = internals.presentedQuizQuestions(module).map((q) => q.id);
+  assert.deepEqual(browserA, course.quizDraw(module, 1, null, 'aaaaaaaaaaaaaaaa').map((q) => q.id), 'the presented set is the salted draw');
+  assert.deepEqual(internals.presentedQuizQuestions(module).map((q) => q.id), browserA, 'the same browser reproduces its draw');
+  internals.state.drawSalt = 'bbbbbbbbbbbbbbbb';
+  const browserB = internals.presentedQuizQuestions(module).map((q) => q.id);
+  assert.notDeepEqual(browserB.slice().sort(), browserA.slice().sort(), 'another browser draws a different first attempt for this module');
+  assert.equal(browserB.length, browserA.length, 'both browsers are shown the same number of questions');
+  assert.equal(internals.presentedQuizCount(module), browserA.length, 'the count helper agrees with the salted draw');
+});
+
+test('the salt never leaves the browser: no learning event or quiz record carries it', () => {
+  const fullSandbox = loadFullSandbox();
+  const internals = fullSandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const course = fullSandbox.window.LOCAL_AI_COURSE;
+  const events = [];
+  fullSandbox.window.LOCAL_AI_COURSE_EVENTS.subscribe((event) => events.push(event));
+  const module = course.modules[0];
+  internals.state.personaId = '';
+  const salt = internals.quizDrawSalt();
+  const record = internals.recordQuizResult(module);
+  assert.ok(events.length >= 2, 'recording a result emits the result and interactions events');
+  const serialized = JSON.stringify(events) + JSON.stringify(record) + JSON.stringify(internals.state.history);
+  assert.equal(serialized.includes(salt), false, 'the salt value must not appear in any emitted event, record, or history entry');
+  assert.equal(JSON.stringify(events).includes('"salt"'), false, 'no event carries a salt field');
+});
+
+test('clearing course history discards the salt so a cleared browser draws afresh, while the theme and lens keys are untouched', () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '..', 'app.js'), 'utf8');
+  const start = source.indexOf('function clearCourseHistory()');
+  assert.ok(start > 0, 'clearCourseHistory must exist');
+  const body = source.slice(start, source.indexOf('\n  }\n', start));
+  assert.match(body, /state\.drawSalt = '';/, 'clearCourseHistory resets the draw salt with the rest of the history');
+  assert.doesNotMatch(body, /themeKey|personaKey/, 'clearing history must not touch the theme or learning-lens preferences');
+  // And the reset actually takes effect through the same storage path the button uses.
+  const storage = memoryStorage();
+  const internals = sandboxWithStorage(storage);
+  const before = internals.quizDrawSalt();
+  internals.state.drawSalt = '';
+  internals.saveState();
+  assert.equal(JSON.parse(storage.getItem('local-ai-course-progress-v2')).salt, '', 'the cleared salt is what gets saved');
+  assert.notEqual(internals.quizDrawSalt(), before, 'the next draw uses a newly made salt');
+});
+
+// --- restructure: moved lessons, module origins, saved-progress migration ---
+function fullWithStorage(storage) {
+  const box = { window: {}, localStorage: storage };
+  for (const filename of [
+    'persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
+    'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
+    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'app.js'
+  ]) {
+    vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), box, { filename });
+  }
+  return { course: box.window.LOCAL_AI_COURSE, internals: box.window.LOCAL_AI_COURSE_INTERNALS };
+}
+const progressKey = 'local-ai-course-progress-v2';
+function passingRecord(module, internals) {
+  const total = internals.presentedCountFor(module); // a record's total cannot exceed one attempt's presented count
+  return { moduleId: module.id, attempt: 1, answered: total, correct: total, total, levels: '', updatedAt: '2026-09-01T00:00:00.000Z' };
+}
+
+test('movedSections and moduleOrigins point at real modules and lessons', () => {
+  const { course } = fullWithStorage(memoryStorage());
+  const ids = new Set(course.modules.map((module) => module.id));
+  const entries = Object.entries(course.movedSections);
+  assert.equal(entries.length, 18);
+  for (const [from, target] of entries) {
+    const [oldId, sectionId] = from.split('/');
+    assert.ok(ids.has(oldId), `${from}: source module exists`);
+    assert.ok(ids.has(target), `${from}: target module exists`);
+    assert.ok(course.modules.find((m) => m.id === target).sections.some((s) => s.id === sectionId), `${from}: target holds the lesson`);
+    assert.ok(!course.modules.find((m) => m.id === oldId).sections.some((s) => s.id === sectionId), `${from}: source no longer holds it`);
+  }
+  for (const [moduleId, origin] of Object.entries(course.moduleOrigins)) {
+    assert.ok(ids.has(moduleId) && ids.has(origin), `${moduleId} <- ${origin}`);
+  }
+  assert.equal(course.moduleOrigins['build-agent-harness'], 'first-local-program');
+});
+
+test('an old lesson link opens in the new module, an unknown lesson still falls back to the primer', () => {
+  const { internals } = fullWithStorage(memoryStorage());
+  const moved = internals.parseCourseRoute('#/module/serving/lesson/gateway-cache-lab');
+  assert.equal(moved.module.id, 'gateway-labs');
+  assert.equal(moved.step.id, 'gateway-cache-lab');
+  assert.equal(moved.missingLesson, false);
+  assert.equal(internals.stepRoute(moved.module, moved.step), '#/module/gateway-labs/lesson/gateway-cache-lab');
+  const unknown = internals.parseCourseRoute('#/module/serving/lesson/no-such-lesson');
+  assert.equal(unknown.module.id, 'serving');
+  assert.equal(unknown.step.id, 'primer');
+  assert.equal(unknown.missingLesson, true);
+  assert.equal(internals.parseCourseRoute('#/module/serving/lesson/primer').module.id, 'serving', 'a lesson that did not move is untouched');
+  assert.match(source, /function navigateFromHash[\s\S]+?replaceRoute\(canonical\)/, 'the canonical hash replaces, not pushes');
+});
+
+test('a saved resume position inside a moved lesson follows the lesson on load', () => {
+  const storage = memoryStorage({ [progressKey]: JSON.stringify({ version: 2, done: {}, answers: {}, results: {}, history: [], attempts: {}, position: { moduleId: 'harnesses', stepKey: 'lesson:mcp' } }) });
+  const { internals } = fullWithStorage(storage);
+  internals.loadState();
+  assert.deepEqual({ ...internals.state.position }, { moduleId: 'harness-instructions-mcp', stepKey: 'lesson:mcp' });
+});
+
+test('a record from before the restructure inherits passes once; a new or cleared learner gets none', () => {
+  const probe = fullWithStorage(memoryStorage());
+  const byId = (id) => probe.course.modules.find((module) => module.id === id);
+  const old = { version: 2, done: {}, answers: {}, results: {}, attempts: {}, position: null,
+    history: [passingRecord(byId('operations'), probe.internals), passingRecord(byId('harnesses'), probe.internals)] };
+  const storage = memoryStorage({ [progressKey]: JSON.stringify(old) });
+  const { internals } = fullWithStorage(storage);
+  internals.loadState();
+  assert.deepEqual(Array.from(internals.state.inheritedPasses).sort(), ['harness-instructions-mcp', 'observability-cost']);
+  const saved = JSON.parse(storage.getItem(progressKey));
+  assert.equal(saved.structure, 1);
+  assert.deepEqual(saved.inherited.slice().sort(), ['harness-instructions-mcp', 'observability-cost']);
+  const observability = probe.course.modules.find((m) => m.id === 'observability-cost');
+  assert.equal(internals.modulePassed(observability, internals.state.results, internals.state.history), false, 'not counted as a passed knowledge check');
+  assert.equal(internals.moduleUnlocked(observability, internals.state.results, internals.state.history), true, 'but gating treats it as unlocked');
+
+  // The marker stops it rerunning: dropping an entry from a marked record does not bring it back.
+  saved.inherited = [];
+  const marked = fullWithStorage(memoryStorage({ [progressKey]: JSON.stringify(saved) }));
+  marked.internals.loadState();
+  assert.deepEqual(Array.from(marked.internals.state.inheritedPasses), []);
+
+  // A brand-new learner (no record) gets nothing, and the first save carries the marker.
+  const fresh = fullWithStorage(memoryStorage());
+  fresh.internals.loadState();
+  assert.deepEqual(Array.from(fresh.internals.state.inheritedPasses), []);
+  fresh.internals.saveState();
+  assert.equal(fresh.internals.state.structure, 1);
+
+  // Clearing history empties the list and keeps the marker.
+  const clearBody = source.slice(source.indexOf('function clearCourseHistory'), source.indexOf('function trapFocus'));
+  assert.match(clearBody, /state\.inheritedPasses = \[\];\s+state\.structure = courseStructureVersion;/);
+});
+
+test('an inherited module with its own result is not re-inherited, and gating uses the unlocked rule', () => {
+  const probe = fullWithStorage(memoryStorage());
+  const byId = (id) => probe.course.modules.find((module) => module.id === id);
+  const old = { version: 2, done: {}, answers: {}, attempts: {}, position: null, results: {},
+    history: [passingRecord(byId('operations'), probe.internals), { ...passingRecord(byId('observability-cost'), probe.internals), correct: 0 }] };
+  const { internals, course } = fullWithStorage(memoryStorage({ [progressKey]: JSON.stringify(old) }));
+  internals.loadState();
+  assert.ok(!Array.from(internals.state.inheritedPasses).includes('observability-cost'), 'a module with a result of its own keeps that result');
+  internals.state.inheritedPasses.push('observability-cost');
+  const list = [byId('operations'), byId('observability-cost')];
+  assert.equal(internals.firstUnpassedModuleIndex(list, internals.state.results, internals.state.history), -1);
+  assert.equal(course.modules.length > 0, true);
 });

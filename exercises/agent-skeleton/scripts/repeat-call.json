@@ -1,0 +1,4 @@
+{ "description": "A model stuck in a loop: it makes the same call forever.",
+  "turns": [
+    { "tool_calls": [{ "name": "list_files", "arguments": { "path": "." } }], "repeat": true }
+  ] }

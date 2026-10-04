@@ -1,6 +1,6 @@
 # Outcome map: crosswalks to external frameworks
 
-This document maps the AI Curriculum's 28 modules and 100 learning objectives to external reference frameworks a validation panel is likely to ask about. It is a crosswalk, not a certification: mapping to a framework does not mean an accrediting or standards body has reviewed or endorsed this course. Where the course does not evidence part of a framework, that gap is stated plainly rather than stretched, per the course's own teaching contract in `AGENTS.md`.
+This document maps the AI Curriculum's 34 modules and 121 learning objectives to external reference frameworks a validation panel is likely to ask about. It is a crosswalk, not a certification: mapping to a framework does not mean an accrediting or standards body has reviewed or endorsed this course. Where the course does not evidence part of a framework, that gap is stated plainly rather than stretched, per the course's own teaching contract in `AGENTS.md`.
 
 See [`WORKLOAD.md`](WORKLOAD.md) for the notional-hours arithmetic behind this course, [`MODULE-DESCRIPTOR.md`](MODULE-DESCRIPTOR.md) for the formal module specification these outcomes feed, and [`docs/QUIZ-POOL.md`](QUIZ-POOL.md) for how the objective-to-quiz-question mapping already inside the course works.
 
@@ -25,25 +25,31 @@ CS2023 (the ACM/IEEE-CS/AAAI *Computer Science Curricula 2023* report, released 
 | 11 | Runtimes and model formats | Systems Fundamentals (SF) | Software Engineering (SE) for compatibility practice |
 | 12 | APIs, routing, and reliable local endpoints | Networking and Communication (NC) | Software Engineering (SE) for API design and reliability |
 | 13 | Agents, tools, RAG, memory, and security | Artificial Intelligence (AI) | Security (SEC) for prompt-injection and authority-boundary content |
-| 14 | Benchmarking, observability, sizing, and privacy | Systems Fundamentals (SF) | Security (SEC) for privacy-preserving telemetry |
-| 15 | Agent harnesses, interaction types, skills, commands, and MCP | Artificial Intelligence (AI) | Security (SEC) for trust-boundary content |
-| 16 | Context windows, recall, and memory | Artificial Intelligence (AI) | SF for the resource-budgeting framing |
-| 17 | Reasoning, thinking, and custom models | Artificial Intelligence (AI) | |
-| 18 | Set up a bounded local machine | Systems Fundamentals (SF) | Security (SEC) for the safety-gate content |
-| 19 | Choose and complete one hardware lane | Architecture and Organization (AR) | PDC for the two-GPU lane |
-| 20 | Run and connect the model components | Systems Fundamentals (SF) | Software Engineering (SE) for containerized services |
-| 21 | Build, verify, and stop your first local program | Software Engineering (SE) | AI for the harness content |
-| 22 | Artifacts, drivers, and troubleshooting | Systems Fundamentals (SF) | AR for device/driver diagnosis |
-| 23 | Evaluation that catches regressions | Software Engineering (SE) | AI for the evaluation targets |
-| 24 | Architecture families beyond dense text decoders | Artificial Intelligence (AI) | |
-| 25 | How models learn: loss, gradients, and adaptation | Artificial Intelligence (AI) | MSF for the calculus and optimization |
-| 26 | RAG from ingestion to grounded answer | Data Management (DM) | AI for retrieval and grounding |
-| 27 | Performance engineering and profiling | Architecture and Organization (AR) | SF for the roofline methodology |
-| 28 | Ship a bounded local AI service | Software Engineering (SE) | Security (SEC) for the deployment gates |
+| 14 | Benchmarking, sizing, and what to watch | Systems Fundamentals (SF) | Security (SEC) for keeping prompt text out of signals |
+| 15 | Metrics, traces, alerts, and the cost of a local box | Systems Fundamentals (SF) | Security (SEC) for privacy-preserving telemetry |
+| 16 | What a harness is, interaction types, and the model ecosystem | Artificial Intelligence (AI) | Security (SEC) for the authority-boundary content |
+| 17 | Instruction files, skills, commands, and MCP | Artificial Intelligence (AI) | Security (SEC) for trust-boundary content |
+| 18 | Context windows, recall, and memory | Artificial Intelligence (AI) | SF for the resource-budgeting framing |
+| 19 | Reasoning, thinking, and custom models | Artificial Intelligence (AI) | |
+| 20 | Set up a bounded local machine | Systems Fundamentals (SF) | Security (SEC) for the safety-gate content |
+| 21 | Choose and complete one hardware lane | Architecture and Organization (AR) | PDC for the two-GPU lane |
+| 22 | Run and connect the model components | Systems Fundamentals (SF) | Software Engineering (SE) for containerized services |
+| 23 | Gateway labs: one endpoint for routing, caching, reasoning levels, and sessions | Networking and Communication (NC) | Software Engineering (SE) for gateway contracts; Security (SEC) for cache isolation and key scope |
+| 24 | Build, verify, and stop your first local program | Software Engineering (SE) | AI for the harness content |
+| 25 | Build a small agent harness from scratch | Software Engineering (SE) | AI for the agent loop; Security (SEC) for the policy and injection-drill content |
+| 26 | Artifacts, drivers, and troubleshooting | Systems Fundamentals (SF) | AR for device/driver diagnosis |
+| 27 | Evaluation that catches regressions | Software Engineering (SE) | AI for the evaluation targets |
+| 28 | Architecture families beyond dense text decoders | Artificial Intelligence (AI) | |
+| 29 | How models learn: loss, gradients, and optimizers | Artificial Intelligence (AI) | MSF for the calculus and optimization |
+| 30 | Adapting models: post-training, LoRA, and a verified adapter | Artificial Intelligence (AI) | MSF for the low-rank algebra; SF for the training-memory budget |
+| 31 | Retrieval part 1: prepare, embed, and store evidence | Data Management (DM) | AI for embeddings |
+| 32 | Retrieval part 2: rank, ground, and measure answers | Data Management (DM) | AI for retrieval and grounding; Security (SEC) for untrusted retrieved text |
+| 33 | Performance engineering and profiling | Architecture and Organization (AR) | SF for the roofline methodology |
+| 34 | Ship a bounded local AI service | Software Engineering (SE) | Security (SEC) for the deployment gates |
 
-**CS2023 knowledge areas this course does not evidence:** Graphics and Interactive Techniques (GIT), Human-Computer Interaction (HCI, beyond incidentally operating a web UI), Foundations of Programming Languages (FPL), Specialized Platform Development (SPD, no mobile/embedded/web-platform development), Operating Systems (OS, beyond the process/port troubleshooting in module 22), and Society, Ethics, and the Profession (SEP) only as embedded safety/privacy content, not as a dedicated ethics or professional-practice treatment. A panel mapping this course into a broader CS program should expect it to substitute for, at most, one or two AI-focused electives, not for core coverage across the full CS2023 area list.
+**CS2023 knowledge areas this course does not evidence:** Graphics and Interactive Techniques (GIT), Human-Computer Interaction (HCI, beyond incidentally operating a web UI), Foundations of Programming Languages (FPL), Specialized Platform Development (SPD, no mobile/embedded/web-platform development), Operating Systems (OS, beyond the process/port troubleshooting in module 26), and Society, Ethics, and the Profession (SEP) only as embedded safety/privacy content, not as a dedicated ethics or professional-practice treatment. A panel mapping this course into a broader CS program should expect it to substitute for, at most, one or two AI-focused electives, not for core coverage across the full CS2023 area list.
 
-## 2. The 100 learning objectives against ABET student outcomes
+## 2. The 121 learning objectives against ABET student outcomes
 
 ABET's Computing Accreditation Commission (CAC) defines five student outcomes shared by all computing programs (SO1-SO5), plus additional outcomes required by each program's specific criteria. For a program using "artificial intelligence," "machine learning," or similar terms in its title, the additional required outcome is that graduates can apply AI theories, models, and techniques to design and implement AI-based solutions to complex problems; call it **SO-AI** here.
 
@@ -78,46 +84,58 @@ Each module's objectives, mapped to the outcome(s) they give a learner evidence 
 
 **11. Runtimes and model formats**: Select a runtime by workload shape (SO2). Separate container format from execution engine (SO1). Identify compatibility risks (SO2, SO4). Separate a runtime, model server, web UI, gateway, container, and Compose file (SO1, SO2).
 
-**12. APIs, routing, and reliable local endpoints**: Specify chat and completion request semantics (SO2). Use routing for capability and load (SO2). Set safe limits and failure behavior (SO2, SO4). Run one authenticated LiteLLM gateway across a local and a hosted route (SO2). Distinguish caching and session-state forms (SO1, SO2). Choose and verify a reasoning-effort level (SO1, SO2).
+**12. APIs, routing, and reliable local endpoints**: Specify chat and completion request semantics (SO2). Use routing for capability and load (SO2). Set safe limits and failure behavior (SO2, SO4). Distinguish response, prompt, and semantic caching, the key/value cache, session state, and a reasoning-effort setting (SO1, SO2).
 
 **13. Agents, tools, RAG, memory, and security**: Contrast one-shot and agentic loops (SO-AI). Design retrieval and memory boundaries (SO2, SO4). Recognize direct and indirect prompt injection (SO4). Apply layered controls before a model proposal can cause an effect (SO2, SO4). Parse, validate, and answer a tool call in the OpenAI-compatible wire format (SO2).
 
-**14. Benchmarking, observability, sizing, and privacy**: Design representative benchmark matrices (SO2). Size concurrency from memory and latency budgets (SO1, SO2). Operate with privacy-preserving telemetry (SO4). Export and read metrics without recording prompt text (SO2, SO4). Compute local versus hosted cost per million tokens and break-even volume (SO1, SO2).
+**14. Benchmarking, sizing, and what to watch**: Design representative benchmark matrices (SO2). Size concurrency from memory and latency budgets (SO1, SO2). Name the pressure signals an operator watches and keep prompt text out of them (SO2, SO4).
 
-**15. Agent harnesses, interaction types, skills, commands, and MCP**: Separate model hubs, model families, runtimes, providers, and harnesses (SO1). Compare Pi and Oh My Pi through their tool and isolation boundaries (SO2, SO4). Acquire a pinned Hugging Face model artifact and verify what was downloaded (SO2, SO4). Apply instruction scope, skill loading, command allowlists, and MCP trust boundaries (SO4).
+**15. Metrics, traces, alerts, and the cost of a local box**: Read counters, gauges, and histograms on a metrics endpoint and estimate a percentile from histogram buckets (SO1, SO2). Follow one request through queue, prefill, and decode spans using an opaque request ID (SO2). Write alert thresholds and keep metric labels bounded so telemetry never records prompts (SO2, SO4). Compute local versus hosted cost per million tokens and the break-even volume (SO1, SO2).
 
-**16. Context windows, recall, and memory**: Budget system, history, tools, retrieval, and output tokens (SO1, SO2). Distinguish trained, configured, in-context, and application memory (SO-AI). Diagnose lost context and choose a management strategy (SO2). Explain and test RoPE scaling, sliding windows, and attention sinks (SO2, SO-AI).
+**16. What a harness is, interaction types, and the model ecosystem**: Separate model hubs, model families, runtimes, providers, and harnesses, and say which jobs the model owns and which the harness owns (SO1). Choose an interaction type and name its main risk (SO2, SO4). Acquire a pinned Hugging Face model artifact and verify what was downloaded (SO2, SO4).
 
-**17. Reasoning, thinking, and custom models**: Distinguish base, instruct, and reasoning models (SO-AI). Allocate and verify inference-time compute (SO2). Choose prompting, retrieval, adapters, or fine-tuning from evidence (SO1, SO2).
+**17. Instruction files, skills, commands, and MCP**: Apply instruction scope: which file wins and why a file is never permission (SO4). Review a skill and a command before adopting them (SO2, SO4). Describe MCP hosts, clients, servers, tools, resources, and transports and the trust boundary at each (SO1, SO4). Recognise the other jobs a harness does, such as hooks, subagents, sessions, and compaction (SO1).
 
-**18. Set up a bounded local machine**: Choose a runtime and artifact deliberately (SO2). Verify a downloaded model file against its publisher revision and digest (SO4). Apply safe local defaults before shared or remote access (SO4).
+**18. Context windows, recall, and memory**: Budget system, history, tools, retrieval, and output tokens (SO1, SO2). Distinguish trained, configured, in-context, and application memory (SO-AI). Diagnose lost context and choose a management strategy (SO2). Explain how RoPE scaling, sliding windows, and attention sinks extend usable context and how to test the claim (SO2, SO-AI).
 
-**19. Choose and complete one hardware lane**: Choose a model size for a GPU or Mac-mini lane (SO2). Read device memory and throughput evidence instead of trusting advertised capacity (SO1, SO2). Run one verified model on the selected lane with narrow device and network settings (SO2, SO4). Size a model for an on-device target and substitute a second model family (SO2).
+**19. Reasoning, thinking, and custom models**: Distinguish base, instruct, and reasoning models (SO-AI). Allocate and verify inference-time compute (SO2). Choose prompting, retrieval, adapters, or fine-tuning from evidence (SO1, SO2).
 
-**20. Run and connect the model components**: Trace one chat request end to end (SO1). Start and inspect Ollama, llama.cpp, Open WebUI, and vLLM examples (SO2). Use streaming, stopping, unloading, and a local HTTP API safely (SO2, SO4).
+**20. Set up a bounded local machine**: Choose a runtime and artifact deliberately (SO2). Verify a downloaded model file against its publisher revision and digest (SO4). Apply safe local defaults before considering shared or remote access (SO4).
 
-**21. Build, verify, and stop your first local program**: Connect a verified local model to Open WebUI and a coding harness without exposing an unauthenticated endpoint (SO2, SO4). Build and test a small program, recording reproducible evidence (SO2, SO3). Inspect, stop, and clean up a running stack without losing data (SO2).
+**21. Choose and complete one hardware lane**: Choose a model size for a GPU, Mac-mini, or CPU-only lane (SO2). Read device memory and throughput evidence instead of trusting advertised capacity (SO1, SO2). Run one verified model on the selected lane with narrow device and network settings (SO2, SO4). Size a model for an on-device target and substitute a second model family (SO2).
 
-**22. Artifacts, drivers, and troubleshooting**: Create reproducible artifact provenance (SO2, SO4). Separate device, runtime, and model failures (SO1). Diagnose memory, tokenizer, process, and endpoint problems (SO1, SO2). Record and compare model licences before download and deployment (SO4).
+**22. Run and connect the model components**: Trace one chat request from prompt through template, prefill, decode, and streamed response (SO1). Start and inspect Ollama, llama.cpp, Open WebUI, and vLLM examples, including the llama.cpp overlay that connects Open WebUI to llama.cpp (SO2). Use streaming, stopping, unloading, and a local HTTP API safely (SO2, SO4).
 
-**23. Evaluation that catches regressions**: Choose metrics that match task contracts (SO2). Compare pre/post changes with uncertainty (SO1, SO2). Combine automated, judge, and human evidence (SO2, SO4). Declare and run a regression suite against a local endpoint with an evaluation tool (SO2).
+**23. Gateway labs: one endpoint for routing, caching, reasoning levels, and sessions**: Send one streamed request and one schema-constrained request to a running local server, and check each reply (SO2). Run one authenticated LiteLLM gateway across an approved local route and an explicitly hosted OpenRouter route (SO2, SO4). Show a cache miss, a cache hit, and a required bypass, and tell the caches apart by evidence (SO1, SO2). Choose and verify a supported reasoning-effort level instead of treating higher effort as guaranteed quality (SO1, SO2). Show that the application, not a session label, supplies conversation history, then close the gateway and list the production gaps (SO2, SO4).
 
-**24. Architecture families beyond dense text decoders**: Identify architecture-specific inputs and outputs (SO-AI). Reason about sparse experts and attention kernels (SO-AI). Select a model based on runtime/operator support (SO2).
+**24. Build, verify, and stop your first local program**: Connect one verified local model to Open WebUI and a coding harness without exposing an unauthenticated endpoint (SO2, SO4). Build and test a small program with local inference, then record enough evidence to reproduce the run (SO2, SO3). Inspect, stop, and clean up a running stack without losing data you meant to keep (SO2). Start a harness with read-only tools and confirm from an empty Git status that it changed nothing (SO2, SO4).
 
-**25. How models learn: loss, gradients, and adaptation**: Compute cross-entropy from logits (SO1, SO-AI). Read gradient shapes and optimizer updates (SO1, SO-AI). Select an adaptation method and account for its inference artifact (SO2). Run a LoRA fine-tune on a small dataset and produce a verified adapter artifact (SO2, SO-AI).
+**25. Build a small agent harness from scratch**: Write the harness loop: send messages and tool definitions, validate each proposed tool call, check policy, run the tool, and return the result to the model (SO2, SO-AI). Confine tools to one workspace and gate execution with an approval policy and an audit log that never records file contents (SO2, SO4). Stop a runaway or confused run with turn, time, repeat, invalid-call, and context-size limits that report why they fired (SO2, SO4). Test the harness with a scripted model, including an injection attempt, and score both the final answer and the tool-call sequence (SO2, SO4). Explain how the same read-only tools are offered through a Model Context Protocol server and which version details to re-check (SO1, SO2).
 
-**26. RAG from ingestion to grounded answer**: Design robust ingestion and chunk identity (SO2). Compare dense, lexical, and hybrid retrieval (SO1, SO-AI). Assemble cited context across injection and freshness boundaries (SO2, SO4). Select a vector store from data location, index type, filtering, and tenancy needs (SO2).
+**26. Artifacts, drivers, and troubleshooting**: Create reproducible artifact provenance (SO2, SO4). Separate device, runtime, and model failures (SO1). Diagnose memory, tokenizer, process, and endpoint problems (SO1, SO2). Record and compare model licences before download and deployment (SO4).
 
-**27. Performance engineering and profiling**: Classify compute, bandwidth, and latency bottlenecks (SO1, SO2). Relate batching and parallelism to hardware topology (SO1, SO2). Design a reproducible profile and benchmark (SO2).
+**27. Evaluation that catches regressions**: Choose metrics that match task contracts (SO2). Compare pre/post changes with uncertainty (SO1, SO2). Combine automated, judge, and human evidence (SO2, SO4). Declare and run a regression suite against a local endpoint with an evaluation tool (SO2).
 
-**28. Ship a bounded local AI service**: Turn requirements into an auditable deployment (SO2, SO4). Operate an OpenAI-compatible local endpoint safely (SO2, SO4). Prove rollback, limits, metrics, and failure handling (SO2, SO4).
+**28. Architecture families beyond dense text decoders**: Identify architecture-specific inputs and outputs (SO-AI). Reason about sparse experts and attention kernels (SO-AI). Select a model based on runtime/operator support (SO2).
+
+**29. How models learn: loss, gradients, and optimizers**: Compute cross-entropy from logits (SO1, SO-AI). Trace gradients backward through a computation graph and check their shapes (SO1, SO-AI). Work one AdamW update by hand and account for steps, schedules, and checkpoint state (SO1, SO-AI).
+
+**30. Adapting models: post-training, LoRA, and a verified adapter**: Match each training stage to the signal it learns from and the artifact it produces (SO-AI). Count a LoRA adapter's trainable parameters, read its alpha-over-rank scale, and list what serving needs besides the weights (SO1, SO-AI). Run a LoRA fine-tune on a small dataset and read the loss log (SO2, SO-AI). Estimate training memory for a full fine-tune, LoRA, and QLoRA (SO1, SO2). Merge the adapter into a copy and verify it against a held-out prompt (SO2, SO4).
+
+**31. Retrieval part 1: prepare, embed, and store evidence**: Design robust ingestion and chunk identity (SO2). Turn chunks into embeddings and score them with cosine similarity (SO1, SO-AI). Select a vector store from data location, index type, filtering, and tenancy needs (SO2). Tune an approximate index by measuring its overlap with an exact search against its latency (SO1, SO2).
+
+**32. Retrieval part 2: rank, ground, and measure answers**: Score chunks with BM25, fuse ranked lists with reciprocal-rank fusion, and apply filters and a reranker in the right order (SO1, SO-AI). Assemble deduplicated, labelled context within a token budget and treat retrieved text as untrusted data (SO2, SO4). Compute Recall@k, MRR, and nDCG, and check citations and freshness separately from retrieval (SO1, SO2).
+
+**33. Performance engineering and profiling**: Classify compute, bandwidth, and latency bottlenecks (SO1, SO2). Relate batching and parallelism to hardware topology (SO1, SO2). Design a reproducible profile and benchmark (SO2).
+
+**34. Ship a bounded local AI service**: Turn requirements into an auditable deployment (SO2, SO4). Operate an OpenAI-compatible local endpoint safely (SO2, SO4). Prove rollback, limits, metrics, and failure handling (SO2, SO4).
 
 **Where this course under-evidences or does not evidence an ABET outcome:**
 
-- **SO5 (teamwork/leadership) is not evidenced anywhere in this course.** It is authored and completed solo, self-paced, with no team exercise, peer review, or leadership component at any point across all 28 modules. An institution using this course inside an ABET-accredited program must supply SO5 evidence elsewhere in the program.
-- **SO3 (communication)** is weakly evidenced. The learner reads explanations and answers quiz questions, but produces very little of their own written or spoken communication until the capstone (module 28), whose acceptance rubric does require a written requirements document, a benchmark report, and a runbook entry. Outside the capstone, there is no assessed learner-authored communication artifact.
-- **SO4 (professional/ethical judgment)** is reasonably well evidenced through the security, privacy, licensing, and prompt-injection content threaded across modules 13, 14, 15, 18, 19, 20, 22, and 28, but it is evidenced through recognition and application exercises, not through a dedicated professional-ethics case study or a graded ethical-reasoning assignment.
-- The SO-AI mapping above assumes an institution accepts inference-time architecture, sampling, and adaptation content (modules 3-9, 17, 24, 25) as "AI theories, models, and techniques"; a panel reviewing a training-focused AI program may expect more model-training depth than this course provides (only module 25 covers gradient-based training directly, and only at a single LoRA fine-tune scale).
+- **SO5 (teamwork/leadership) is not evidenced anywhere in this course.** It is authored and completed solo, self-paced, with no team exercise, peer review, or leadership component at any point across all 34 modules. An institution using this course inside an ABET-accredited program must supply SO5 evidence elsewhere in the program.
+- **SO3 (communication)** is weakly evidenced. The learner reads explanations and answers quiz questions, but produces very little of their own written or spoken communication until the capstone (module 34), whose acceptance rubric does require a written requirements document, a benchmark report, and a runbook entry. Outside the capstone, there is no assessed learner-authored communication artifact.
+- **SO4 (professional/ethical judgment)** is reasonably well evidenced through the security, privacy, licensing, and prompt-injection content threaded across modules 13, 14, 15, 17, 20, 21, 22, 23, 25, 26, and 34, but it is evidenced through recognition and application exercises, not through a dedicated professional-ethics case study or a graded ethical-reasoning assignment.
+- The SO-AI mapping above assumes an institution accepts inference-time architecture, sampling, and adaptation content (modules 3-9, 19, 28, 29, 30) as "AI theories, models, and techniques"; a panel reviewing a training-focused AI program may expect more model-training depth than this course provides (only modules 29 and 30 cover gradient-based training directly, and only at a single LoRA fine-tune scale).
 
 ## 3. QAA Computing benchmark themes
 
@@ -125,26 +143,28 @@ The QAA (Quality Assurance Agency for Higher Education, UK) Subject Benchmark St
 
 | QAA theme (paraphrased) | Modules that evidence it | Depth |
 |---|---|---|
-| Computational thinking, algorithms, and formal/mathematical reasoning | 2, 3, 4, 5, 7, 8, 25, 27 | Strong: derivations with worked numeric examples throughout |
-| Data, information, and knowledge management | 16, 26 | Moderate: ingestion, retrieval, and context-budget content; no database-design or data-modeling treatment |
-| Systems, architecture, and hardware | 6, 7, 9, 10, 19, 22, 27 | Strong: memory, bandwidth, and device-level reasoning is a course throughline |
-| Software development and engineering practice | 11, 12, 20, 21, 23, 28 | Moderate: emphasizes operating and evaluating existing components over designing new software architecture from scratch |
-| Security, privacy, and professional/ethical practice | 13, 14, 15, 18, 19, 20, 22, 28 | Strong: least-privilege, provenance, and injection-boundary content is embedded near the action it governs throughout |
-| Communication, teamworking, and professionalism | 28 (partially) | Weak: see the SO3/SO5 gaps above; this theme is the course's weakest area against QAA expectations |
+| Computational thinking, algorithms, and formal/mathematical reasoning | 2, 3, 4, 5, 7, 8, 29, 30, 33 | Strong: derivations with worked numeric examples throughout |
+| Data, information, and knowledge management | 18, 31, 32 | Moderate: ingestion, retrieval, and context-budget content; no database-design or data-modeling treatment |
+| Systems, architecture, and hardware | 6, 7, 9, 10, 21, 26, 33 | Strong: memory, bandwidth, and device-level reasoning is a course throughline |
+| Software development and engineering practice | 11, 12, 22, 23, 24, 25, 27, 34 | Moderate: emphasizes operating and evaluating existing components over designing new software architecture from scratch |
+| Security, privacy, and professional/ethical practice | 13, 14, 15, 17, 20, 21, 22, 23, 25, 26, 34 | Strong: least-privilege, provenance, and injection-boundary content is embedded near the action it governs throughout |
+| Communication, teamworking, and professionalism | 34 (partially) | Weak: see the SO3/SO5 gaps above; this theme is the course's weakest area against QAA expectations |
 | User-facing design (interaction, usability) | none directly | Not evidenced: the course teaches operating an existing web UI (Open WebUI), not designing one |
 
 ## 4. Practical modules against SFIA skills and NICE work roles
 
-This mapping is deliberately narrower: it covers only the modules with clear hands-on, operational content (18-23, 28), against SFIA (the Skills Framework for the Information Age, version 9) skill codes and NICE (the US NICE Workforce Framework for Cybersecurity, NIST SP 800-181) work roles. Confirm exact skill/role names and current levels against the live SFIA and NICE Framework directories, since both are revised on their own schedules.
+This mapping is deliberately narrower: it covers only the modules with clear hands-on, operational content (20-27, 34), against SFIA (the Skills Framework for the Information Age, version 9) skill codes and NICE (the US NICE Workforce Framework for Cybersecurity, NIST SP 800-181) work roles. Confirm exact skill/role names and current levels against the live SFIA and NICE Framework directories, since both are revised on their own schedules.
 
 | Module | SFIA 9 skill(s) | NICE work role(s) |
 |---|---|---|
-| 18. Set up a bounded local machine | Programming/software development (PROG); Information security (SCTY) | Systems Security Analysis |
-| 19. Choose and complete one hardware lane | Programming/software development (PROG) | (no direct NICE match; this is infrastructure sizing, not a cybersecurity role) |
-| 20. Run and connect the model components | Programming/software development (PROG) | Secure Software Development (also listed by NICCS as "Secure Systems Development"; confirm current title) |
-| 21. Build, verify, and stop your first local program | Programming/software development (PROG); Testing (TEST) | Secure Software Development |
-| 22. Artifacts, drivers, and troubleshooting | Testing (TEST); Information security (SCTY) | Systems Security Analysis |
-| 23. Evaluation that catches regressions | Testing (TEST); Data science (DATS) | (no direct NICE match; this is quality evaluation, not a cybersecurity role) |
-| 28. Ship a bounded local AI service | Programming/software development (PROG); Information security (SCTY); Machine learning (MLNG) | Secure Software Development; Systems Security Analysis |
+| 20. Set up a bounded local machine | Programming/software development (PROG); Information security (SCTY) | Systems Security Analysis |
+| 21. Choose and complete one hardware lane | Programming/software development (PROG) | (no direct NICE match; this is infrastructure sizing, not a cybersecurity role) |
+| 22. Run and connect the model components | Programming/software development (PROG) | Secure Software Development (also listed by NICCS as "Secure Systems Development"; confirm current title) |
+| 23. Gateway labs: one endpoint for routing, caching, reasoning levels, and sessions | Programming/software development (PROG); Information security (SCTY) | Secure Software Development |
+| 24. Build, verify, and stop your first local program | Programming/software development (PROG); Testing (TEST) | Secure Software Development |
+| 25. Build a small agent harness from scratch | Programming/software development (PROG); Testing (TEST); Information security (SCTY) | Secure Software Development |
+| 26. Artifacts, drivers, and troubleshooting | Testing (TEST); Information security (SCTY) | Systems Security Analysis |
+| 27. Evaluation that catches regressions | Testing (TEST); Data science (DATS) | (no direct NICE match; this is quality evaluation, not a cybersecurity role) |
+| 34. Ship a bounded local AI service | Programming/software development (PROG); Information security (SCTY); Machine learning (MLNG) | Secure Software Development; Systems Security Analysis |
 
 This table intentionally does not claim SFIA responsibility *levels* (SFIA skills are rated 1-7 by autonomy, complexity, and influence). The course produces evidence of a learner performing bounded, guided tasks against a single-user, single-machine deployment; it does not produce evidence of the higher SFIA levels associated with leading a team, setting organizational policy, or operating at production multi-tenant scale. An employer or institution using this course as SFIA evidence should treat it as supporting entry-level (roughly level 2-3) practice in the skills listed, not as full attainment of any level.

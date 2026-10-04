@@ -4,13 +4,16 @@ Downloadable, parameterized versions of the lab commands used in the hosting and
 
 | File | Used by | Replace before use |
 |---|---|---|
-| `serve.sh` | llama.cpp labs in the hardware lanes, hosting labs, and first-program modules | `MODEL`, `CTX`, `NGL`, `DEVICES`, `PORT` environment variables |
+| `serve.sh` | llama.cpp labs in the hardware lanes, hosting labs, and first-program modules | `MODEL`, `CTX`, `NGL`, `DEVICES`, `SPLIT`, `PORT` (defaults to `LLAMA_PORT` from `exercises/.env`, then 8080), and `LLAMA_SERVER` (path to the `llama-server` binary when it is not in the current folder) environment variables |
 | `compose.yaml` | Open WebUI + Ollama Compose lab | both image tags or digests, `WEBUI_SECRET_KEY` in the shell |
 | `compose.llama-1gpu.yaml` | Single-GPU llama.cpp lane (overlay on `compose.yaml`) | the llama.cpp image tag or digest, `GPU_A`, `MODEL_FILE`, `MODELS_DIR` |
 | `compose.llama-2gpu.yaml` | Dual-GPU llama.cpp lane, layer split (overlay on `compose.yaml`) | the llama.cpp image tag or digest, `GPU_A`, `GPU_B`, `MODEL_FILE`, `MODELS_DIR`, `TENSOR_SPLIT` |
-| `litellm_config.yaml` | LiteLLM gateway lab | the Ollama model tag and, optionally, the hosted model id |
-| `eval-skeleton/` | Evaluation-that-catches-regressions module | the prompts and expected answers in `cases.json` |
+| `litellm_config.yaml` | LiteLLM gateway lab (gateway labs module, "Gateway lab 1") | the Ollama model tag and, optionally, the hosted model id |
+| `eval-skeleton/` | Evaluation-that-catches-regressions module | the prompts and expected answers in `cases.json`; run it as `node run-eval.mjs --threshold <percent>` to set the minimum pass rate (a percent from 0 to 100, default 100) that gives exit code 0, and decide the threshold before you see the score |
+| `agent-skeleton/` | Build-a-small-agent-harness module | the endpoint port (and, for a real model, the model name); everything else runs against the bundled mock server |
 | `ports.mjs` | Every lab above, when a canonical port is already busy | nothing to edit; run it and load the `.env` it writes |
+
+The llama.cpp image digest that both overlays pin (build b10920, CUDA 12.8.1, pulled 2026-09-12) is recorded in the hosting module, "Lab B: serve one GGUF with llama.cpp", and the overlays are taught in "Lab C". Run `serve.sh` from the repository root as `./exercises/serve.sh`; set `NGL=0` for a CPU-only run with a Small-rung model. To choose which model file to put in `MODEL` or `MODEL_FILE` for your memory, use "Choose your model size from your hardware" in the hardware module.
 
 These files are learning artifacts, not production deployments. Review the security contract in the hosting module before running any of them.
 

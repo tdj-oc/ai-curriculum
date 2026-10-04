@@ -39,7 +39,7 @@
   });
 
   attach('lifecycle', 'phases', {
-    scenario: 'One process loads a 4.1 GB model, warms it, then answers a four-token prompt with a three-token response.',
+    scenario: 'One process loads an illustrative 4.1 GB model, warms it, then answers a four-token prompt with a three-token response.',
     order: [0, 1, 2, 3],
     steps: [
       { input: 'artifact=local-7b-q4.gguf (4.1 GB)', action: 'Read metadata and weights, select kernels, and allocate persistent runtime buffers.', output: 'weights resident; startup=2.2 s; VRAM used=4.8 GB', note: 'This cost is normally paid once per process, not once per generated token.' },
@@ -56,7 +56,7 @@
       { input: 'Priya types: “Add invoice lines 19.50 and 4.25.”', action: 'The browser captures the text and submits it through the signed-in Open WebUI session.', output: 'UI event={conversation_id:“c17”, text:“Add invoice lines 19.50 and 4.25.”}', note: 'The browser is a client. It collects user input but does not load model weights or generate tokens.' },
       { input: 'user=priya; conversation=c17; selected model=local-small', action: 'Open WebUI checks the account and conversation settings, stores permitted history, and selects the configured provider.', output: 'provider=ollama-local; history_messages=1; account_allowed=true', note: 'The UI owns accounts and history; those records can remain in its persistent data volume.' },
       { input: 'provider=ollama-local; message text; stream=false', action: 'The provider connector constructs a typed JSON request and sends it to the private Ollama API address.', output: 'POST http://ollama:11434/api/chat {model:“local-small”,messages:[…]}', note: 'The API boundary is observable: route, status, size, and timing can be checked before inspecting model quality.' },
-      { input: 'model=local-small; prompt text=37 characters', action: 'Ollama applies the chat template, tokenizes the message, runs model calculations, and chooses output tokens.', output: 'message.content=“23.75”; prompt_eval_count=18; eval_count=4', note: 'The runtime owns model execution. Docker may contain this process, but Docker never chooses the answer token.' },
+      { input: 'model=local-small; prompt text=33 characters', action: 'Ollama applies the chat template, tokenizes the message, runs model calculations, and chooses output tokens.', output: 'message.content=“23.75”; prompt_eval_count=18; eval_count=4', note: 'The runtime owns model execution. Docker may contain this process, but Docker never chooses the answer token.' },
       { input: 'HTTP 200; content=“23.75”; input tokens=18; output tokens=4', action: 'Open WebUI associates the response with conversation c17 and the browser renders the returned content.', output: 'screen={conversation:“c17”, assistant_text:“23.75”, status:“complete”}', note: 'A displayed answer proves transport succeeded, not that arithmetic is correct; client validation remains necessary.' }
     ]
   });
@@ -65,10 +65,10 @@
     scenario: 'A private arithmetic request is admitted by a gateway and streamed from a local model server.',
     order: [0, 1, 2, 3],
     steps: [
-      { input: 'POST /v1/chat/completions {model:“local-7b”, prompt:“19+23?”, max_tokens:16}', action: 'The client sends a typed JSON request with an authentication token and request ID.', output: 'request_id=req_104; tenant=team-a', note: 'The request contract is data that can be logged and validated independently of the model.' },
+      { input: 'POST /v1/chat/completions {model:“local-7b”, messages:[{role:“user”, content:“19+23?”}], max_tokens:16}', action: 'The client sends a typed JSON request with an authentication token and request ID.', output: 'request_id=req_104; tenant=team-a', note: 'The request contract is data that can be logged and validated independently of the model.' },
       { input: 'tenant=team-a; max_tokens=16; queue_depth=3', action: 'Verify identity, confirm model access, apply the output limit, and check that capacity is available.', output: 'decision=allow; effective_max_tokens=16', note: 'An over-limit or unauthorized request would stop here.' },
       { input: 'privacy=local; capability=text; model=local-7b', action: 'Match policy and capability metadata to an eligible backend.', output: 'backend=http://127.0.0.1:8080; fallback=disabled', note: 'Routing is an application decision; the prompt is not sent to every backend.' },
-      { input: 'backend events for req_104', action: 'Forward incremental server-sent events and finish with measured usage.', output: 'delta:“42”; finish:“stop”; usage={in:9,out:1}', note: 'Streaming changes delivery timing, not the logical content of the answer.' }
+      { input: 'backend events for req_104; client asked for usage with stream_options={include_usage:true}', action: 'Forward incremental server-sent events (a stream of small text messages over one open HTTP response) and, because usage was requested, finish with a final usage message.', output: 'delta:“42”; finish:“stop”; usage={in:9,out:1}', note: 'Streaming changes delivery timing, not the logical content of the answer. A streamed response includes token usage only when asked; local servers vary, so check yours.' }
     ]
   });
 
@@ -110,12 +110,12 @@
     ]
   });
 
-  attach('harnesses', 'mcp', {
+  attach('harness-instructions-mcp', 'mcp', {
     scenario: 'A read-only MCP session answers “How many open incidents are allowed in the weekly summary?” from a policy resource and a database tool.',
     order: [0, 1, 2, 3, 5, 4],
     steps: [
       { input: 'question + consent={filesystem:read, database:aggregate}', action: 'The host applies user and organization policy before starting the MCP session.', output: 'session_scope={resources:[policy],tools:[count_incidents]}', note: 'Consent and policy are host decisions, not instructions hidden inside retrieved text.' },
-      { input: 'session scope + server manifests', action: 'The MCP client negotiates capabilities and sends typed resource/tool requests to the selected servers.', output: 'requests=[read policy://weekly, count_incidents(status:“open”)]', note: 'MCP is the protocol connecting the host to servers; it does not make servers automatically trustworthy.' },
+      { input: 'session scope + server manifests', action: 'The MCP client agrees on protocol version and capabilities with each server (in a one-time handshake in older revisions, or on every request in the 2026-07-28 revision) and sends typed JSON-RPC resource/tool requests to the selected servers.', output: 'requests=[read policy://weekly, count_incidents(status:“open”)]', note: 'MCP is the protocol connecting the host to servers; it does not make servers automatically trustworthy.' },
       { input: 'resource URI=policy://weekly', action: 'The read-only filesystem server resolves the permitted resource and returns versioned content.', output: 'policy={include_status:“open”, max_age_days:7, revision:12}', note: 'The server exposes a resource, not the whole filesystem.' },
       { input: 'tool args={status:“open”}', action: 'The database server binds the parameter to an allowlisted aggregate query.', output: 'result={count:7, as_of:“2026-08-30T10:00Z”}', note: 'A parameterized aggregate avoids giving the model raw SQL or database credentials.' },
       { input: 'question + safe observation', action: 'The model composes an answer from the returned data and identifies its time boundary.', output: 'answer=“7 open incidents, counted at 10:00 UTC under policy revision 12.”', note: 'The next proposal, if any, returns to the host for a new authorization decision.' },
@@ -140,11 +140,11 @@
     order: [0, 1, 2, 3, 4, 5],
     steps: [
       { input: '8,000 examples with source IDs and licenses', action: 'Deduplicate and split by customer so related tickets cannot leak across evaluation boundaries.', output: 'train=6,400; validation=800; sealed holdout=800', note: 'The sealed holdout is not used to choose training settings.' },
-      { input: 'base digest=3ad1…; train split; LoRA rank=16; epochs=3', action: 'Train only adapter parameters while monitoring validation loss and task metrics.', output: 'adapter=42 MB; holdout F1: 0.68 → 0.81', note: 'The improvement is measured against the unchanged base on the same holdout.' },
-      { input: 'base=3ad1…; adapter=helpdesk-r16-v4', action: 'Keep the adapter separate for rollback and record the exact base/adapter pairing.', output: 'manifest={base:3ad1…,adapter:91bf…,merged:false}', note: 'A separate adapter can be disabled without reconstructing the base artifact.' },
-      { input: 'base + adapter manifest + tokenizer/template', action: 'Convert the supported tensors and metadata into the target GGUF layout.', output: 'helpdesk-f16.gguf=13.8 GB; conversion tests=pass', note: 'Conversion is checked before compression so failures are easier to locate.' },
-      { input: 'validated F16 GGUF; target VRAM=8 GB', action: 'Quantize to Q4_K_M, then compare task outputs against the unquantized artifact.', output: 'helpdesk-q4.gguf=4.6 GB; holdout F1=0.80', note: 'The 0.01 F1 change is a measured compression trade-off, not assumed harmless.' },
-      { input: 'pinned Q4 artifact + regression thresholds', action: 'Serve the candidate, measure quality and latency, and promote only if every gate passes.', output: 'F1=0.80; p95=1.4 s; schema=99.4%; decision=ship', note: 'A failed gate routes back to data or an earlier artifact rather than overwriting the last good release.' }
+      { input: 'base digest=3ad1…; train split; LoRA rank=16; epochs=3', action: 'Train only adapter parameters while monitoring validation loss and task metrics.', output: 'adapter=42 MB (illustrative size); validation F1: 0.68 → 0.81', note: 'The improvement is measured against the unchanged base on the validation split, which is the split used to pick rank and epochs; the holdout stays unread.' },
+      { input: 'base=3ad1…; adapter=helpdesk-r16-v4', action: 'Merge the adapter into the base in full 16-bit precision, before any quantization, so the delta is not rounded twice; keep the adapter file as the rollback path and record the exact pairing.', output: 'merged checkpoint=15.2 GB (7.62 B × 2 bytes); manifest={base:3ad1…,adapter:91bf…,merged:true}', note: 'The separate adapter file can be re-merged or dropped without reconstructing the base artifact.' },
+      { input: 'merged checkpoint + tokenizer/template', action: 'Convert the merged tensors and metadata into the target GGUF layout at 16-bit (F16).', output: 'helpdesk-f16.gguf=15.2 GB; conversion tests=pass', note: 'Conversion is checked before compression so failures are easier to locate.' },
+      { input: 'validated F16 GGUF; target VRAM=8 GB', action: 'Quantize to Q4_K_M, then compare outputs against the F16 artifact on the validation split.', output: 'helpdesk-q4.gguf=4.7 GB; validation F1=0.80 (F16: 0.81)', note: 'The 0.01 F1 change is a measured compression trade-off, not assumed harmless.' },
+      { input: 'pinned Q4 artifact + regression thresholds; sealed holdout read once', action: 'Serve the candidate, read the sealed holdout one time, measure latency, and promote only if every gate passes.', output: 'holdout F1=0.79; p95=1.4 s; schema=99.4%; decision=ship', note: 'A failed gate routes back to data or an earlier artifact rather than overwriting the last good release.' }
     ]
   });
 
@@ -156,19 +156,19 @@
       { input: 'messages=[{role:“user”,content:“Return JSON: 19+23”}]', action: 'Render the model’s documented chat roles, separators, assistant prefix, and stop-token IDs.', output: 'prompt_tokens=18; stops=[2,32000]', note: 'A wrong template can degrade or prevent a response even when weights load correctly.' },
       { input: 'rendered prompt + context_limit=4096', action: 'Apply input, JSON grammar, and output bounds before starting inference.', output: 'request={max_output:32,temperature:0,grammar:“json”}', note: 'The bound reserves capacity and prevents an unending local generation.' },
       { input: 'bounded request', action: 'Stream decoded fragments while accepting cancellation and validating the completed JSON value.', output: 'fragments=[“{\"sum\"”,“:42}”]; parsed={sum:42}; output_tokens=6', note: 'The parser verifies structure after token generation.' },
-      { input: 'completed request; no queued work', action: 'Stop the process or unload the model and verify that accelerator memory is released.', output: 'VRAM: 5.1 GB → 0.7 GB; process exit=0', note: 'Unload is observable resource cleanup, not merely closing the user interface.' }
+      { input: 'completed request; no queued work', action: 'Stop the process or unload the model and verify that accelerator memory is released.', output: 'VRAM: 5.1 GB → 0.7 GB (illustrative); process exit=0', note: 'Unload is observable resource cleanup, not merely closing the user interface.' }
     ]
   });
 
   attach('artifacts-drivers-troubleshooting', 'devices', {
-    scenario: 'A 7.4 GB model initially runs out of memory at 16k context on a 12 GB GPU; measured checks isolate and fix the constraint.',
+    scenario: 'The 14B Q4_K_M model (an 8.99 GB file) initially runs out of memory at 16k context on a 12 GB GPU; measured checks isolate and fix the constraint.',
     order: [0, 1, 2, 3, 4],
     steps: [
       { input: 'command=local-server --model model.gguf; log file=/tmp/run.log', action: 'Start the exact command and capture process identity, exit code, stderr, and listening port.', output: 'pid=4812; exit=running; port=8080 listening', note: 'Because the process starts, move to device visibility instead of reinstalling the application.' },
       { input: 'pid=4812; requested backend=CUDA', action: 'Query the runtime and driver rather than assuming the GPU name proves availability.', output: 'device=RTX 4070 12 GB; driver=590.44; runtime sees CUDA device 0', note: 'The device path passes, so the next boundary is artifact compatibility.' },
-      { input: 'model.gguf sha256=2bc9…', action: 'Parse architecture, quantization, tensor shapes, and tokenizer metadata with the selected runtime.', output: 'architecture=supported; Q4; weights=7.4 GB; metadata=valid', note: 'A compatible artifact can still fail later when runtime memory is allocated.' },
-      { input: 'free VRAM=11.3 GB; context=16,384; concurrency=1', action: 'Add measured weights, KV cache, and buffers; after OOM, change only context and recalculate.', output: '16k requires 14.1 GB → OOM; 4k requires 10.0 GB → fits', note: 'The data identifies capacity, not the driver or tokenizer, as the cause.' },
-      { input: 'same artifact; context=4096; POST prompt=“Reply pong”', action: 'Send one minimal request and inspect status, streamed text, usage, and server logs.', output: 'HTTP 200; text=“pong”; decode=18.2 tok/s; errors=0', note: 'The successful request verifies the full path after the one-variable remediation.' }
+      { input: 'model.gguf sha256=2bc9…', action: 'Parse architecture, quantization, tensor shapes, and tokenizer metadata with the selected runtime.', output: 'architecture=supported; Q4_K_M; weights=8.99 GB; metadata=valid', note: 'A compatible artifact can still fail later when runtime memory is allocated.' },
+      { input: 'free VRAM=11.3 GB; context=16,384; concurrency=1', action: 'Add measured weights, KV cache, and buffers; after OOM, change only context and recalculate.', output: '16k: 8.99 weights + 3.22 KV + ~0.7 buffers = 12.9 GB → OOM; 4k: 8.99 + 0.81 + ~0.7 = 10.5 GB → fits', note: 'The data identifies capacity, not the driver or tokenizer, as the cause. KV cache here is 196,608 bytes per token, so 16,384 tokens hold 3.22 GB and 4,096 hold 0.81 GB.' },
+      { input: 'same artifact; context=4096; POST prompt=“Reply pong”', action: 'Send one minimal request and inspect status, streamed text, usage, and server logs.', output: 'HTTP 200; text=“pong”; decode=34.6 tok/s; errors=0', note: 'The successful request verifies the full path after the one-variable remediation.' }
     ]
   });
 
@@ -180,7 +180,7 @@
       { input: 'candidate outputs + deterministic graders', action: 'Measure schema validity, task match, retrieval recall, unsupported claims, and latency.', output: 'schema=198/200; task=172/200; recall@5=0.91; p95=1.48 s', note: 'Each metric names a distinct property; one aggregate score would hide failures.' },
       { input: 'blind A/B pairs + fixed rubric', action: 'An independent judge scores relevance and support without being told which system produced each answer.', output: 'candidate preference=61%; unsupported answers flagged=5', note: 'Judge output is evidence with its own error rate, not ground truth.' },
       { input: 'stratified sample=30; judge disagreements=4', action: 'Two calibrated reviewers inspect source support and adjudicate disagreements.', output: '3 candidate errors confirmed; 1 judge error; notes archived', note: 'Human review targets uncertainty instead of rereading all 200 cases.' },
-      { input: 'quality delta=+3.5 pp [1.2,5.8]; p95 latency=+8%; blockers=0', action: 'Compare effects and uncertainty with predeclared quality, safety, and latency thresholds.', output: 'decision=ship to 10% canary; rollback trigger=error rate >2%', note: 'The gate produces a bounded deployment decision, not a claim that the model is universally better.' }
+      { input: 'paired quality delta=+3.5 pp (21 prompts only the candidate got right, 14 only production got right) 95% interval [-2.3, +9.3]; p95 latency=+8%; blockers=0', action: 'Compare effects and uncertainty with predeclared thresholds: ship if the interval stays above -3 pp, latency rises under 10%, and no blocker exists.', output: 'decision=ship to 10% canary (no regression shown; improvement not shown); rollback trigger=error rate >2%', note: 'The interval includes zero, so the gate allows a bounded canary without claiming the model is better.' }
     ]
   });
 
@@ -202,10 +202,10 @@
     steps: [
       { input: 'user=alice; question=“What is the refund window?”; max_tokens=128', action: 'The client attaches identity, request limits, and a stable request ID.', output: 'request_id=req_900; bearer scope=policy:read', note: 'Identity travels with the request so later retrieval can enforce access.' },
       { input: 'client JSON', action: 'Normalize the OpenAI-compatible shape into the service’s internal request contract.', output: 'messages=1; stream=true; output_reserve=128', note: 'Compatibility at the API boundary does not imply identical backend behavior.' },
-      { input: 'identity + normalized request', action: 'Validate schema, cap context/output, and expose only the read-only retrieve_policy tool.', output: 'policy={allowed:true,tools:[retrieve_policy],deadline_ms:2500}', note: 'The policy result constrains both the runtime and retrieval branch.' },
+      { input: 'identity + normalized request', action: 'Validate schema, cap context/output, and expose only the read-only retrieve_policy tool.', output: 'policy={allowed:true,tools:[retrieve_policy],deadline_ms:6000}', note: 'The policy result constrains both the runtime and retrieval branch.' },
       { input: 'bounded request + S1; model digest=71ac…; template=v3', action: 'Render the retrieved evidence into the pinned model template and generate with deterministic sampling.', output: 'draft=“The refund window is 30 days [S1].”; output_tokens=11', note: 'The runtime consumes labelled evidence; the digest and template remain part of the release identity.' },
       { input: 'query=“refund window”; user=alice', action: 'Apply ACL filters, retrieve current chunks, and return labelled evidence within 500 tokens.', output: 'S1=policy#refunds-p3: “Requests within 30 days.” score=0.87', note: 'The source label is preserved for citation and later verification.' },
-      { input: 'draft + S1 + request trace', action: 'Record latency/usage, verify the citation and schema, and compare signals with alert thresholds.', output: 'answer=“30 days [S1]”; citation=pass; p95=1.2 s; alert=false', note: 'A failed verification or regression threshold can route the release back to the API rollback point.' }
+      { input: 'draft + S1 + request trace', action: 'Record latency/usage, verify the citation and schema, and compare signals with alert thresholds.', output: 'answer=“30 days [S1]”; citation=pass; p95 TTFT=1.5 s (target 2 s); completion=1.7 s (target 6 s); alert=false', note: 'A failed verification or regression threshold can route the release back to the API rollback point.' }
     ]
   });
 
@@ -227,20 +227,20 @@
     steps: [
       { input: 'handbook.pdf=184 KB; source_id=hb-12; ACL=employees', action: 'Hash the bytes, record provenance and authorization metadata, and create an ingestion revision.', output: 'revision=hb-12@sha256:4a91…; pages=2', note: 'The ACL attaches before text extraction so downstream records inherit it.' },
       { input: 'page images + embedded text', action: 'Parse layout and run OCR only on image regions, retaining page coordinates and confidence.', output: 'p2 text=“Parental leave: 16 weeks”; OCR confidence=0.98', note: 'Low-confidence spans can be flagged instead of silently treated as exact text.' },
-      { input: 'extracted Unicode text', action: 'Normalize equivalent characters while keeping a map back to original page offsets.', output: 'normalized chars=4,812; offset map preserved; warnings=0', note: 'Source offsets are required to produce verifiable citations later.' },
-      { input: '4,812 chars + headings + target≈300 tokens', action: 'Split on structural boundaries with controlled overlap and copy revision/ACL/page metadata.', output: 'chunks=7; chunk hb-12:c5=286 tokens; page=2; ACL=employees', note: 'Chunk identity includes the source revision so updates and deletions are traceable.' },
-      { input: '7 chunks; embedder revision=e5-base-v2', action: 'Create vectors, then atomically publish vectors and metadata under one index version.', output: '7×768-d vectors; index_version=idx-44; status=active', note: 'A vector preview is not useful here; dimension and model revision are the important data.' },
-      { input: 'query=“paid parental leave”; user ACL=employees', action: 'Filter authorized records, rank candidates, and return text with source coordinates.', output: 'top=hb-12:c5; score=0.84; citation={page:2,chars:912–939}', note: 'Deleting hb-12 would tombstone its seven chunks, purge vectors, and invalidate caches.' }
+      { input: 'extracted Unicode text', action: 'Normalize equivalent characters while keeping a map back to original page offsets.', output: 'normalized chars=8,160 over 2 pages; offset map preserved; warnings=0', note: 'Source offsets are required to produce verifiable citations later.' },
+      { input: '8,160 chars + headings + target≈300 tokens', action: 'Split on structural boundaries with controlled overlap and copy revision/ACL/page metadata.', output: 'chunks=7; chunk hb-12:c5=286 tokens (≈1,290 chars); page=2; ACL=employees', note: 'Chunk identity includes the source revision so updates and deletions are traceable. Check: 7×286 tokens minus six 32-token overlaps ≈ 1,810 tokens, about 8,160 chars at an estimated 4.5 characters per token.' },
+      { input: '7 chunks; embedder revision=e5-base-v2', action: 'Create vectors, then atomically publish vectors and metadata under one index version.', output: '7×768-d vectors; index_version=idx-44; status=active', note: 'A vector preview is not useful here; dimension and model revision are the important data. This model family expects the text “passage: ” before each chunk and “query: ” before each question; embedding without those prefixes is a preprocessing mismatch that quietly lowers ranking quality.' },
+      { input: 'query=“paid parental leave”; user ACL=employees', action: 'Filter authorized records, rank candidates, and return text with source coordinates.', output: 'top=hb-12:c5; score=0.84; citation={page:2,chars:912–936} (24 characters, end exclusive, counted in page 2’s normalized text)', note: 'Deleting hb-12 would tombstone its seven chunks, purge vectors, and invalidate caches.' }
     ]
   });
 
-  attach('rag-ingestion-grounded-answer', 'context-citations', {
+  attach('rag-ranking-grounding', 'context-citations', {
     scenario: 'A grounded answer is built for “How many weeks of paid parental leave are provided?”',
     order: [0, 1, 2, 3, 4],
     steps: [
       { input: 'question text + user identity=alice', action: 'Extract the information need without discarding authorization or temporal context.', output: 'query intent={topic:“parental leave”, measure:“weeks”}', note: 'This is query preparation, not yet an answer.' },
-      { input: 'query intent; ACL=employees; top_k=5', action: 'Retrieve and rerank only authorized current chunks.', output: 'S1=hb-12:c5 score=0.84 text=“Parental leave: 16 weeks.”', note: 'Lower-ranked conflicting or superseded versions would remain visible to the assembler.' },
-      { input: 'S1 + context budget=800 tokens', action: 'Deduplicate, add source labels and dates, and reserve room for instructions and output.', output: 'assembled evidence=94 tokens; output reserve=160; source label=S1', note: 'The model receives the exact labelled text rather than a bare similarity score.' },
+      { input: 'query intent; ACL=employees; top_k=5', action: 'Retrieve and rerank only authorized current chunks.', output: 'S1=hb-12:c5 score=0.84 (286-token chunk; it contains “Parental leave: 16 weeks” at page 2, chars 912–936)', note: 'Lower-ranked conflicting or superseded versions would remain visible to the assembler.' },
+      { input: 'S1 + context budget=800 tokens', action: 'Deduplicate, add source labels and dates, and reserve room for instructions and output.', output: 'assembled evidence=94 tokens (an extracted span of the 286-token chunk); output reserve=160; source label=S1', note: 'The model receives the exact labelled text rather than a bare similarity score. The evidence is the part of the chunk worth quoting (its heading and the leave paragraph), not the whole chunk; the cited 24-character sentence lies inside it.' },
       { input: 'question + labelled S1 + answer schema', action: 'Generate only supported claims, attach the label, and abstain if the evidence is insufficient.', output: 'draft=“Employees receive 16 weeks of paid parental leave [S1].”', note: 'Citation syntax alone does not prove that S1 supports the sentence.' },
       { input: 'draft + S1 + required citation schema', action: 'Check that the cited span entails the claim and that every material claim has a valid source.', output: 'schema=pass; entailment=pass; unsupported_claims=0; release=true', note: 'A failure returns evidence to retrieval/evaluation rather than quietly removing the citation.' }
     ]

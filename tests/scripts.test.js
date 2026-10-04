@@ -510,3 +510,83 @@ test('every export CLI prints usage for --help and rejects an unknown flag', () 
     assert.equal(bad.status, 2, `${name} should exit 2 on an unknown flag, got ${bad.status}`);
   }
 });
+
+// --- validate-labs.mjs measurement helpers (pure; the only coverage the gated script can get) ---
+
+async function loadValidateLabs() {
+  return import(pathToFileURL(path.join(root, 'scripts', 'validate-labs.mjs')).href);
+}
+
+function timedResponse(overrides) {
+  return {
+    tokens_cached: 1780,
+    truncated: false,
+    timings: { prompt_n: 1520, prompt_ms: 400, prompt_per_second: 3800, predicted_n: 256, predicted_ms: 2000, predicted_per_second: 128, cache_n: 0, ...(overrides || {}) }
+  };
+}
+
+test('buildMeasurementPrompt puts the nonce first and leaves the deterministic body untouched', async () => {
+  const { buildMeasurementPrompt } = await loadValidateLabs();
+  const body = buildMeasurementPrompt(1500);
+  assert.equal(buildMeasurementPrompt(1500), body, 'the nonce-free prompt is byte-for-byte reproducible');
+  const nonced = buildMeasurementPrompt(1500, 'split-7-4-run-0-abc');
+  assert.ok(nonced.startsWith('Measurement run split-7-4-run-0-abc. '), 'a request begins with its own nonce so its token prefix differs from every other request');
+  assert.equal(nonced.slice('Measurement run split-7-4-run-0-abc. '.length), body, 'the measured body after the nonce is identical across requests, so cells stay comparable');
+  assert.equal(buildMeasurementPrompt(1500, ''), body, 'an empty nonce means the plain body');
+});
+
+test('summarizeMeasurementRuns reports prefill and decode medians and passes when no run touched the cache', async () => {
+  const { summarizeMeasurementRuns } = await loadValidateLabs();
+  const summary = summarizeMeasurementRuns([
+    timedResponse({ predicted_per_second: 130, prompt_per_second: 3700 }),
+    timedResponse({ predicted_per_second: 120, prompt_per_second: 3900 }),
+    timedResponse({ predicted_per_second: 128, prompt_per_second: 3800, prompt_n: 1522 })
+  ]);
+  assert.equal(summary.runs.length, 3);
+  assert.equal(summary.decodeTokensPerSecondMedian, 128, 'decode median is the middle of the three sorted values');
+  assert.equal(summary.prefillTokensPerSecondMedian, 3800, 'prefill median comes from prompt_per_second');
+  assert.equal(summary.promptNMedian, 1520);
+  assert.equal(summary.predictedNMedian, 256);
+  assert.equal(summary.cacheCheck, 'pass');
+  assert.deepEqual(summary.cacheCheckDetails, []);
+  assert.equal(summary.ok, true);
+  assert.equal(summary.runs[0].tokensCached, 1780, 'tokens_cached is recorded for the report but not asserted on');
+});
+
+test('summarizeMeasurementRuns fails a cell when a run was served from the prompt cache, by prompt_n or by cache_n', async () => {
+  const { summarizeMeasurementRuns } = await loadValidateLabs();
+  // The prompt_n of a cached run collapses to roughly the nonce's tokens, even when cache_n is missing.
+  const collapsed = summarizeMeasurementRuns([timedResponse({ cache_n: undefined }), timedResponse({ cache_n: undefined, prompt_n: 14, prompt_ms: 8, prompt_per_second: 1750 }), timedResponse({ cache_n: undefined })]);
+  assert.equal(collapsed.cacheCheck, 'fail');
+  assert.equal(collapsed.ok, false, 'a cell with a cache hit is not a valid measurement');
+  assert.equal(collapsed.runs[1].promptCheck, 'fail');
+  assert.equal(collapsed.runs[1].cacheNCheck, 'unverifiable', 'cache_n absent means that check alone cannot decide');
+  assert.match(collapsed.cacheCheckDetails.join('\n'), /run 1: prompt_n 14 is below 95%/);
+  // The server's own reuse count, when present, is decisive on its own.
+  const reused = summarizeMeasurementRuns([timedResponse(), timedResponse({ cache_n: 1500 }), timedResponse()]);
+  assert.equal(reused.cacheCheck, 'fail');
+  assert.match(reused.cacheCheckDetails.join('\n'), /run 1: timings\.cache_n is 1500/);
+});
+
+test('summarizeMeasurementRuns never passes silently: missing fields are unverifiable, and throughput is derived from counts and durations when absent', async () => {
+  const { summarizeMeasurementRuns } = await loadValidateLabs();
+  const blind = summarizeMeasurementRuns([{ content: 'no timings at all' }, null, { timings: { predicted_per_second: 'fast' } }]);
+  assert.equal(blind.cacheCheck, 'unverifiable');
+  assert.equal(blind.decodeTokensPerSecondMedian, null);
+  assert.equal(blind.ok, false, 'no valid measurement means the cell is not ok');
+  const derived = summarizeMeasurementRuns([timedResponse({ prompt_per_second: undefined, predicted_per_second: undefined, prompt_n: 1000, prompt_ms: 500, predicted_n: 200, predicted_ms: 1000 })]);
+  assert.equal(derived.runs[0].prefillTokensPerSecond, 2000, 'prefill = prompt_n / prompt seconds');
+  assert.equal(derived.runs[0].decodeTokensPerSecond, 200, 'decode = predicted_n / predicted seconds');
+  assert.equal(derived.cacheCheck, 'pass', 'a single run with cache_n 0 and a full prompt_n passes');
+  assert.equal(summarizeMeasurementRuns([]).ok, false);
+});
+
+test('the llama.cpp server image is pinned by digest, identically, in both compose overlays and the lab validator', async () => {
+  const { LLAMA_IMAGE } = await loadValidateLabs();
+  assert.match(LLAMA_IMAGE, /^ghcr\.io\/ggml-org\/llama\.cpp:server-cuda@sha256:[0-9a-f]{64}$/, 'LLAMA_IMAGE names the tag and a full sha256 digest');
+  for (const overlay of ['compose.llama-1gpu.yaml', 'compose.llama-2gpu.yaml']) {
+    const text = fs.readFileSync(path.join(root, 'exercises', overlay), 'utf8');
+    const images = text.split('\n').filter((line) => /^\s*image:/.test(line)).map((line) => line.replace(/^\s*image:\s*/, '').trim());
+    assert.deepEqual(images, [LLAMA_IMAGE], `${overlay} must name exactly the pinned image the validator pulls`);
+  }
+});

@@ -6,7 +6,7 @@ Use the rows affected by the change. The support target is the current and previ
 
 | Surface | Desktop check | 320 px / mobile check | Keyboard and assistive check |
 |---|---|---|---|
-| Full course | Default shows all 25 modules and full explanations | No page-level horizontal overflow | Continue, search, sidebar, and lesson headings have useful focus |
+| Full course | Default shows all 34 modules and full explanations | No page-level horizontal overflow | Continue, search, sidebar, and lesson headings have useful focus |
 | Learning lens | Select a condensed and a guided lens; change between recommended and full paths | Selector, actions, recaps, and examples stack without clipping | Native select works; path change keeps canonical progress |
 | Lesson route | Next/previous crosses lesson, quiz, and module boundaries | Sticky navigation does not cover content | `Alt/Option+Shift+Arrow` works; ordinary browser history keys remain available |
 | Search | Known learner phrase opens the matching lesson | Results fit the viewport and remain dismissible | `Ctrl+K` on Windows/Linux or `Command+K` on Apple opens the palette; arrows, Enter, Escape, and Tab work |

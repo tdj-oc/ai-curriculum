@@ -2,7 +2,16 @@
    system: the SCORM adapter activates only when an LMS exposes the SCORM API object to this window, and the xAPI adapter
    only when a self-hosted index.html defines window.LOCAL_AI_COURSE_CONFIG.xapi. The public site configures neither, so
    no learning data leaves the browser. Statements carry module ids, aggregate scores, per-question ids/types/responses/
-   correctness/objective indices, attempt numbers, levels, and timestamps only — never question or option text. */
+   correctness/objective indices, attempt numbers, levels, and timestamps only — never question or option text.
+
+   Learning-event shapes the adapters consume (emitted by app.js):
+   - quiz-result: moduleId, attempt, answered, correct, total, complete (every presented question answered),
+     passed (the single 80% rule, decided in app.js), updatedAt, levels. A pass already reported is never downgraded.
+   - quiz-interactions: moduleId, attempt, levels, and an interactions array holding only the question just
+     answered, not the whole attempt, so each answer is reported once.
+   - module-complete: moduleId, completed, total.
+   A per-module SCO (one launched for a single module) reports that module's own completion and ignores
+   events for other modules; see inScope() below. */
 (function () {
   var events = window.LOCAL_AI_COURSE_EVENTS;
   if (!events || typeof events.subscribe !== 'function') return;
@@ -102,6 +111,7 @@
     function commit() { return is2004 ? call('Commit', ['']) : call('LMSCommit', ['']); }
     window.addEventListener('pagehide', function () { is2004 ? call('Terminate', ['']) : call('LMSFinish', ['']); });
     var interactionCount = 0;
+    var reportedPass = false;
     var scopeModuleId = launchedModuleId();
     // A course-level event (no module id) always applies to this SCO; a module-level event applies
     // only when it is the module this SCO was launched for.
@@ -112,9 +122,19 @@
         if (!inScope(event)) return;
         if (event.type === 'quiz-result' && event.total > 0) {
           var scaled = event.correct / event.total;
-          if (is2004) { set('cmi.score.raw', event.correct); set('cmi.score.max', event.total); set('cmi.score.min', 0); set('cmi.score.scaled', scaled.toFixed(4)); set('cmi.success_status', scaled >= 0.8 ? 'passed' : 'failed'); }
-          else { set('cmi.core.score.raw', Math.round(scaled * 100)); set('cmi.core.score.max', 100); set('cmi.core.score.min', 0); }
-          commit();
+          // app.js decides complete/passed (one 80% rule); the fallbacks serve an older event shape.
+          var complete = typeof event.complete === 'boolean' ? event.complete : event.answered === event.total;
+          var passed = typeof event.passed === 'boolean' ? event.passed : complete && scaled >= 0.8;
+          // A pass already reported is never downgraded by a later retake, and the score stays with it.
+          if (!(reportedPass && !passed)) {
+            if (is2004) {
+              set('cmi.score.raw', event.correct); set('cmi.score.max', event.total); set('cmi.score.min', 0); set('cmi.score.scaled', scaled.toFixed(4));
+              // Pass or fail only once every presented question is answered; a partial result says nothing yet.
+              if (complete) set('cmi.success_status', passed ? 'passed' : 'failed');
+            } else { set('cmi.core.score.raw', Math.round(scaled * 100)); set('cmi.core.score.max', 100); set('cmi.core.score.min', 0); }
+            if (passed) reportedPass = true;
+            commit();
+          }
         }
         if (event.type === 'quiz-interactions' && Array.isArray(event.interactions)) {
           event.interactions.forEach(function (item) {
@@ -136,8 +156,12 @@
           commit();
         }
         if (event.type === 'module-complete') {
-          if (is2004) { set('cmi.completion_status', event.allComplete ? 'completed' : 'incomplete'); set('cmi.progress_measure', (event.completed / event.total).toFixed(4)); }
-          else set('cmi.core.lesson_status', event.allComplete ? 'completed' : 'incomplete');
+          // A per-module SCO is complete when its own module is: inScope already confined this event to
+          // that module, so whole-course progress does not apply. A single-SCO package reports the course.
+          var unitComplete = scopeModuleId ? true : Boolean(event.allComplete);
+          var unitProgress = scopeModuleId ? 1 : event.completed / event.total;
+          if (is2004) { set('cmi.completion_status', unitComplete ? 'completed' : 'incomplete'); set('cmi.progress_measure', unitProgress.toFixed(4)); }
+          else set('cmi.core.lesson_status', unitComplete ? 'completed' : 'incomplete');
           commit();
         }
       }
@@ -163,8 +187,12 @@
           var extensions = {};
           extensions[XAPI_EXT + 'attempt'] = event.attempt;
           if (event.levels) extensions[XAPI_EXT + 'levels'] = event.levels;
+          var xapiComplete = typeof event.complete === 'boolean' ? event.complete : event.answered === event.total;
+          var xapiResult = { score: { raw: event.correct, max: event.total, min: 0, scaled: Number((event.correct / event.total).toFixed(4)) }, completion: xapiComplete, extensions: extensions };
+          // success is stated only for a finished attempt; a partial result is neither passed nor failed.
+          if (xapiComplete) xapiResult.success = typeof event.passed === 'boolean' ? event.passed : event.correct / event.total >= 0.8;
           send({ actor: config.actor, verb: { id: 'http://adlnet.gov/expapi/verbs/answered', display: { 'en': 'answered' } }, object: object,
-            result: { score: { raw: event.correct, max: event.total, min: 0, scaled: Number((event.correct / event.total).toFixed(4)) }, completion: event.answered === event.total, success: event.correct / event.total >= 0.8, extensions: extensions }, timestamp: event.updatedAt || new Date().toISOString() });
+            result: xapiResult, timestamp: event.updatedAt || new Date().toISOString() });
         }
         if (event.type === 'quiz-interactions' && Array.isArray(event.interactions)) {
           event.interactions.forEach(function (item) {

@@ -4,19 +4,25 @@
 # Ollama stays in the base file (idle, no VRAM) so you can compare both servers.
 # Pin the image to a reviewed tag or immutable digest before running this in
 # anything but a throwaway lab; the lesson that introduces this file records
-# the digest it validated against, and whether mixed GPU architectures worked
-# in one image.
+# the digest it validated against (hosting-labs, "Lab B: serve one GGUF with
+# llama.cpp", records it), and whether mixed GPU architectures worked in one image.
+# Two cards add CAPACITY (a bigger model or longer context), not speed.
 services:
   llama:
-    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    # Pinned by digest (build b10920, CUDA 12.8.1, pulled 2026-09-12). A tag such as
+    # server-cuda moves; the digest names exactly one image. Re-pin deliberately.
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:6ac921528d613deb0fd142c654735e594a446a1c37a069eeab08d8fd974d4bec
     restart: unless-stopped
     ports:
       - "127.0.0.1:${LLAMA_PORT:-8080}:8080"
     volumes:
       - ${MODELS_DIR:-./models}:/models:ro
     environment:
-      # On WSL2 this variable is what actually isolates the GPUs; the
-      # `device_ids` field on the deploy block below is ignored there.
+      # This variable is what isolates the GPUs: the deploy block below asks
+      # for `count: all`, so the container can see every card, and this
+      # variable narrows what the CUDA runtime will use. (Compose also offers a
+      # `device_ids` field; this file deliberately does not use it, because it
+      # is ignored on some setups such as WSL2.)
       # Put the faster/larger card first: it becomes CUDA0 and receives the
       # first share of --tensor-split below. (--main-gpu only decides where
       # intermediate results and the KV cache live in row split mode; in the
@@ -29,9 +35,10 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
-    # --tensor-split is proportional to free VRAM, not an even default: e.g.
-    # 7,4 for a 32 GB card paired with a 24 GB card. Measure with nvidia-smi
-    # before a real run. Optional KV cache quantization once you have a
+    # --tensor-split only sets each card's share of the layers, as a ratio.
+    # The default 1,1 gives each card half. Size the ratio to free VRAM: a
+    # 32 GB card paired with a 24 GB card is 32:24, which is 4:3, so use 4,3
+    # (or 8,6). Measure with nvidia-smi before a real run. Optional KV cache quantization once you have a
     # working split: add --cache-type-k q8_0 --cache-type-v q8_0 below.
     command:
       - -m
@@ -53,10 +60,11 @@ services:
       - --tensor-split
       - ${TENSOR_SPLIT:-1,1}
     healthcheck:
-      # /slots reports per-slot state on both devices once the model has
-      # finished loading across both cards, so it is a better readiness signal
-      # here than /health; the image ships curl.
-      test: ["CMD", "curl", "-f", "http://localhost:8080/slots"]
+      # /health answers 503 while the model is still loading across both
+      # cards and 200 once the server is ready, which is the readiness signal
+      # we want; the image ships curl. The long start_period covers a slow
+      # two-card load.
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 30s
       timeout: 5s
       retries: 5

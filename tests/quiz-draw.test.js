@@ -1,3 +1,6 @@
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const vm = require('node:vm');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const test = require('node:test');
@@ -225,4 +228,73 @@ test('validateQuizBank warns (strict mode) about two same-objective questions wh
   };
   const distinctReport = validateQuizBank({ modules: [distinctModule], quizDraw: course.quizDraw, quizPresentedCount: course.quizPresentedCount }, { strict: true });
   assert.equal(distinctReport.warnings.filter((warning) => warning.includes('near-duplicate')).length, 0, 'genuinely different stems must not be flagged');
+});
+
+// --- per-browser draw salt (optional 4th argument; see docs/QUIZ-POOL.md) ---
+
+function saltFixtureModule(id) {
+  return {
+    id: id,
+    quizPresented: 8,
+    quiz: [
+      question('o0-a', 'core', 0), question('o0-b', 'core', 0), question('o0-c', 'stretch', 0), question('o0-d', 'expert', 0),
+      question('o1-a', 'core', 1), question('o1-b', 'core', 1), question('o1-c', 'stretch', 1), question('o1-d', 'expert', 1),
+      question('o2-a', 'core', 2), question('o2-b', 'core', 2), question('o2-c', 'stretch', 2), question('o2-d', 'expert', 2)
+    ]
+  };
+}
+
+test('an omitted, empty, or non-string salt draws exactly what the unsalted draw always drew', async () => {
+  const { findRepositoryRoot, loadCourse } = await loadCourseLib();
+  const course = loadCourse(findRepositoryRoot(root));
+  const module = saltFixtureModule('demo-salt-absent');
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    const baseline = course.quizDraw(module, attempt, null).map((q) => q.id);
+    assert.deepEqual(course.quizDraw(module, attempt, null, '').map((q) => q.id), baseline, 'an empty salt must be the unsalted draw');
+    assert.deepEqual(course.quizDraw(module, attempt, null, undefined).map((q) => q.id), baseline, 'undefined must be the unsalted draw');
+    assert.deepEqual(course.quizDraw(module, attempt, null, 42).map((q) => q.id), baseline, 'a non-string salt is ignored, never coerced');
+  }
+});
+
+test('the same salt reproduces a draw and different salts draw different first attempts', async () => {
+  const { findRepositoryRoot, loadCourse } = await loadCourseLib();
+  const course = loadCourse(findRepositoryRoot(root));
+  const module = saltFixtureModule('demo-salt-varies');
+  const withA = course.quizDraw(module, 1, null, 'aaaaaaaaaaaaaaaa').map((q) => q.id);
+  assert.deepEqual(course.quizDraw(module, 1, null, 'aaaaaaaaaaaaaaaa').map((q) => q.id), withA, 'the same salt, module, attempt, and levels must reproduce the draw exactly (a reload mid-attempt)');
+  // Over a handful of salts the first attempt must not always be the same 8 of 12: that is the whole
+  // point of the salt. Sorted ids are compared so ordering differences alone do not count.
+  const salts = ['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb', '0123456789abcdef', 'fedcba9876543210', 'deadbeefdeadbeef', '00000000ffffffff'];
+  const sets = new Set(salts.map((salt) => course.quizDraw(module, 1, null, salt).map((q) => q.id).sort().join(',')));
+  assert.ok(sets.size > 1, 'six different salts must produce at least two different first-attempt question sets');
+});
+
+test('every strict draw invariant still holds for random salts across the real course, every lens, and attempts 1-10', async () => {
+  const { findRepositoryRoot, loadCourse } = await loadCourseLib();
+  const { validateQuizBank } = await loadQuizInvariants();
+  const course = loadCourse(findRepositoryRoot(root));
+  const personaSandbox = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'persona-data.js'), 'utf8'), personaSandbox, { filename: 'persona-data.js' });
+  const personas = personaSandbox.window.AI_CURRICULUM_PERSONAS;
+  const personaQuizLevels = (personas.profiles || []).map((profile) => profile.quizLevels).filter(Array.isArray);
+  assert.ok(personaQuizLevels.length > 0, 'the persona catalog must supply lens level sets');
+  // The salt only changes hash inputs; objective coverage, the level floors, type diversity, and the
+  // exact count are structural guarantees of the algorithm and must survive ANY salt. Run the
+  // validator's own simulation, with the draw bound to a salt, over many random salts.
+  for (let round = 0; round < 12; round += 1) {
+    const salt = crypto.randomBytes(8).toString('hex');
+    const salted = {
+      modules: course.modules,
+      quizPresentedCount: course.quizPresentedCount,
+      quizDrawCount: course.quizDrawCount,
+      quizDraw: (module, attempt, levels) => course.quizDraw(module, attempt, levels, salt)
+    };
+    const report = validateQuizBank(salted, { strict: true, personaQuizLevels, simulateAttempts: 10 });
+    assert.deepEqual(report.errors, [], `salt ${salt} broke a strict draw invariant:\n${report.errors.join('\n')}`);
+    for (const module of course.modules) {
+      for (const levels of [null, ...personaQuizLevels]) {
+        assert.equal(course.quizDraw(module, 1, levels, salt).length, course.quizDrawCount(module, levels), `salt ${salt}: quizDrawCount must still equal the salted draw length for ${module.id} ${JSON.stringify(levels)}`);
+      }
+    }
+  }
 });

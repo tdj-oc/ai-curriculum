@@ -222,7 +222,7 @@ test('the whole canonical bank exports without throwing and produces a well-form
       }
     }
   }
-  assert.equal(total, 467, 'the canonical bank is documented as 467 questions; update this if the bank grows');
+  assert.equal(total, 566, 'the canonical bank is documented as 566 questions; update this if the bank grows');
   assert.deepEqual([...seenTypes].sort(), ['matching', 'multi-select', 'multiple-choice', 'numeric', 'ordering', 'scenario']);
 });
 

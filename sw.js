@@ -1,6 +1,6 @@
 /* Offline cache for the AI Curriculum. Every file the course needs is listed here and cached on install;
    nothing else is ever fetched by the service worker. Bump CACHE_NAME whenever any listed file changes. */
-var CACHE_NAME = 'ai-curriculum-v6';
+var CACHE_NAME = 'ai-curriculum-v9';
 var PRECACHE = [
   './',
   'index.html',
@@ -23,7 +23,10 @@ var PRECACHE = [
 ];
 
 self.addEventListener('install', function (event) {
-  event.waitUntil(caches.open(CACHE_NAME).then(function (cache) { return cache.addAll(PRECACHE); }).then(function () { return self.skipWaiting(); }));
+  event.waitUntil(caches.open(CACHE_NAME).then(function (cache) {
+    // cache: 'reload' bypasses the HTTP cache, so a new CACHE_NAME never stores a stale copy of a file.
+    return cache.addAll(PRECACHE.map(function (name) { return new Request(name, { cache: 'reload' }); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', function (event) {

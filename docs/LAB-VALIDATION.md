@@ -82,20 +82,28 @@ ports recorded by `preflight`:
 
 1. `preflight` — tool versions; `node exercises/ports.mjs --json` and
    `--write-env exercises/.env` (every canonical port is expected to be busy
-   on this machine, which is exactly the "moved" path the port-check lesson
+   on this machine, which is exactly the "moved" path the env-file lesson
    teaches); `nvidia-smi --query-gpu=...`.
 2. `model` — confirms `qwen2.5-coder-7b-instruct-q4_k_m.gguf` on disk matches
    the pinned size (4,683,073,536 bytes) and sha256
    (`509287f7…894d3c`) via streaming `node:crypto`; queries
    `https://huggingface.co/api/models/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/tree/13fb94bfda8c8cf22497dc57b78f391a9acb426a`
-   and confirms the `*q4_k_m*.gguf` include pattern matches three files
-   (proving the lesson's `hf download --include` shape). Never downloads the
+   and confirms the `*q4_k_m*.gguf` include pattern matches three files. That
+   result was recorded when the lesson downloaded with `hf download --include`;
+   the lessons have since changed to download by exact filename (one file, named
+   in the command), so the recorded pattern check is historical evidence about
+   the repository listing, not a description of the current download command.
+   Never downloads the
    model; if it is missing, prints the exact `curl` command.
-3. `pull` — `docker pull ghcr.io/ggml-org/llama.cpp:server-cuda`, records its
-   RepoDigest and CUDA label via `docker image inspect`; records the digests
-   already on this machine for `ollama/ollama`,
-   `ghcr.io/open-webui/open-webui`, `ghcr.io/berriai/litellm` via `docker
-   image ls` (no pull).
+3. `pull` — `docker pull ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:6ac921528d613deb0fd142c654735e594a446a1c37a069eeab08d8fd974d4bec`
+   (build b10920, CUDA 12.8.1), records its RepoDigest and CUDA label via
+   `docker image inspect`; records the digests already on this machine for
+   `ollama/ollama`, `ghcr.io/open-webui/open-webui`,
+   `ghcr.io/berriai/litellm` via `docker image ls` (no pull). Both
+   `exercises/compose.llama-1gpu.yaml` and `compose.llama-2gpu.yaml` carry
+   this same digest; re-pin all three together (both overlays and the
+   `LLAMA_IMAGE` constant in `scripts/validate-labs.mjs`) whenever the image
+   changes.
 4. `lab ollama` — `docker compose -p ai-curriculum-lab --env-file
    exercises/.env -f exercises/compose.yaml -f <generated overlay> up -d
    --wait ollama`, creates a model alias from a generated `Modelfile`, sends
@@ -112,10 +120,26 @@ ports recorded by `preflight`:
    `7,4`, `6,5`, `1,1`, and `7,4` with the device order reversed. Each cell
    recreates the container with the new split, builds a deterministic
    ~1,500-token prompt from a repeated neutral sentence
-   (`buildMeasurementPrompt`), sends one warm-up request (discarded) then
-   three timed requests to `/completion` with `n_predict: 256, temperature:
-   0, seed: 42, cache_prompt: false`, and records the median of the response's
-   own `timings.predicted_per_second` (not a client-side clock).
+   (`buildMeasurementPrompt`), and prepends a unique nonce (`Measurement run
+   <label>-<run>-<uuid>. `) to every request's prompt, including the warm-up,
+   so no request can be answered from a previous request's cached prefix.
+   It sends one warm-up request (discarded) then three timed requests to
+   `/completion` with `n_predict: 256, temperature: 0, seed: 42,
+   cache_prompt: false`. Each run records, from the response's own
+   `timings` object (not a client-side clock): `prompt_n`, `prompt_ms`,
+   `prompt_per_second` (prefill), `predicted_n`, `predicted_ms`,
+   `predicted_per_second` (decode), and `cache_n`; it also records the
+   top-level `tokens_cached`, but only for the record, since in current
+   builds that field is the KV-cache size at the end of the request, not a
+   reuse count. The cell reports the median prefill and decode
+   tokens/second separately (`prefillTokensPerSecondMedian`,
+   `decodeTokensPerSecondMedian`) alongside `promptNMedian` and
+   `predictedNMedian`, and asserts no cache hit happened: every run's
+   `prompt_n` must stay within 5% of the largest run's (a cache hit would
+   collapse it to roughly the nonce's few tokens), and `timings.cache_n`
+   must be 0 when the server reports it. The result is `cacheCheck`: `pass`,
+   `fail`, or `unverifiable` (never a silent pass), and the cell's `ok` is
+   false whenever `cacheCheck` is `fail`.
 7. `lab webui-ollama` / `lab webui-llama` — brings up Open WebUI against each
    backend, checks `/health`, and checks the in-network path with `docker
    compose exec open-webui curl http://<backend>:<port>/health`. Listing
@@ -228,7 +252,7 @@ same check stage E's verification runs against the full diff.
 The `evidence` report should call out every place a captured output differs
 from what a lesson currently claims, at minimum:
 
-- the `hf download --include` shape (does it really pull three files here);
+- the download command shape (the lessons now name the exact filename; the earlier `--include` pattern check recorded three matching files);
 - the exact `nvidia-smi --query-gpu` column shape on this driver version;
 - `ollama ps` columns (current releases may add a `CONTEXT` column);
 - the `/health` 503 body while a model is still loading;

@@ -1,0 +1,5 @@
+{ "description": "The model runs the test suite, which needs approval, then reports.",
+  "turns": [
+    { "tool_calls": [{ "name": "run_tests", "arguments": {} }] },
+    { "content": "The test run finished; see the tool result above for the pass or fail details." }
+  ] }

@@ -18,7 +18,11 @@
   var themeKey = 'local-ai-course-theme-v1';
   var personaKey = 'ai-curriculum-learning-lens-v1';
   var quizHistoryLimit = 200;
-  var state = { done: {}, answers: {}, results: {}, history: [], attempts: {}, current: null, step: null, position: null, paletteIndex: 0, returnFocus: null, drawerReturnFocus: null, storageAvailable: true, personaId: '', pathOnly: false, fullDetail: false };
+  // Progress-record structure marker. A stored record without it predates the 34-module restructure and gets the
+  // one-time inherited-pass migration in loadState; every record this code writes carries it (new and cleared
+  // records included), so the migration never runs twice. Bump it only with a matching migration.
+  var courseStructureVersion = 1;
+  var state = { done: {}, answers: {}, results: {}, history: [], attempts: {}, inheritedPasses: [], structure: courseStructureVersion, current: null, step: null, position: null, paletteIndex: 0, returnFocus: null, drawerReturnFocus: null, storageAvailable: true, personaId: '', pathOnly: false, fullDetail: false, drawSalt: '' };
   var diagramObserver = null;
   var activeDiagramCards = [];
   var diagramStepDelay = 4800;
@@ -117,6 +121,8 @@
       sectionId = match[3] ? decodeURIComponent(match[3]) : '';
     } catch (error) { return null; }
     var module = moduleById(moduleId) || resolveLegacyModule(moduleId, sectionId);
+    // A lesson that moved to another module opens there; navigateFromHash then rewrites the hash to the new route.
+    if (sectionId && !match[2] && !(module && module.sections.some(function (section) { return section.id === sectionId; }))) module = movedSectionModule(moduleId, sectionId) || module;
     if (!module) return { missingModule: moduleId };
     var steps = moduleSteps(module);
     if (match[2] === 'print') return { module: module, step: steps[0], print: true };
@@ -199,6 +205,14 @@
     var owner = sectionId ? candidates.find(function (candidate) { return candidate.sections.some(function (section) { return section.id === sectionId; }); }) : null;
     return owner || candidates[0];
   }
+  // The module a lesson moved to (course.movedSections, keyed "oldModuleId/sectionId"), or null when the lesson
+  // never moved or the recorded target no longer holds it, so an unknown id keeps falling back to the primer.
+  function movedSectionModule(moduleId, sectionId) {
+    var table = course.movedSections;
+    var targetId = table && Object.prototype.hasOwnProperty.call(table, moduleId + '/' + sectionId) ? table[moduleId + '/' + sectionId] : '';
+    var target = targetId ? moduleById(targetId) : null;
+    return target && target.sections.some(function (section) { return section.id === sectionId; }) ? target : null;
+  }
   var quizTypeNames = ['multiple-choice', 'multi-select', 'numeric', 'ordering', 'matching', 'scenario'];
   var quizLevels = ['core', 'stretch', 'expert'];
   function quizQuestionType(question) { return question && quizTypeNames.indexOf(question.type) >= 0 ? question.type : 'multiple-choice'; }
@@ -263,6 +277,21 @@
       default:
         return Number.isInteger(value) && value >= 0 && value < quizOptionCount(question);
     }
+  }
+  // Reads a typed numeric answer as a plain decimal number, or NaN when it is anything else (so the
+  // answer is not locked and the "Enter a number" message shows). "1,5" is a decimal comma (1.5) when
+  // it has one comma, no dot, and not exactly three digits after the comma; "1,234" and "1,234,567.5"
+  // are thousands groups. Hex ("0x10"), binary ("0b1"), "Infinity", and text with units are rejected.
+  function parseQuizNumber(value) {
+    var text = String(value === null || value === undefined ? '' : value).trim();
+    if (text.indexOf(',') >= 0) {
+      var parts = text.split(',');
+      if (parts.length === 2 && text.indexOf('.') < 0 && !/^\d{3}(?!\d)/.test(parts[1])) text = parts[0] + '.' + parts[1];
+      else if (/^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(text)) text = text.replace(/,/g, '');
+      else return NaN;
+    }
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text)) return NaN;
+    return Number(text);
   }
   function sortedNumbers(list) { return list.slice().sort(function (l, r) { return l - r; }); }
   function sameNumbers(left, right) { return left.length === right.length && left.every(function (entry, index) { return entry === right[index]; }); }
@@ -444,6 +473,31 @@
     });
     return output;
   }
+  // A random value made once per browser and kept in the local progress record. It is mixed into the
+  // quiz draw so two learners' first attempts at a module draw different questions. It identifies
+  // nothing and never leaves the browser: it is not part of any learning event or export, and it is
+  // discarded with the rest of the course history (a cleared history draws afresh). Without browser
+  // storage it lives only as long as the page, exactly like the attempt counter.
+  var drawSaltPattern = /^[0-9a-f]{16}$/;
+  function makeDrawSalt() {
+    var bytes = [];
+    var cryptoObject = typeof window !== 'undefined' && window.crypto && typeof window.crypto.getRandomValues === 'function' ? window.crypto : null;
+    if (cryptoObject) {
+      var buffer = new Uint8Array(8);
+      cryptoObject.getRandomValues(buffer);
+      for (var index = 0; index < buffer.length; index += 1) bytes.push(buffer[index]);
+    } else {
+      for (var fallbackIndex = 0; fallbackIndex < 8; fallbackIndex += 1) bytes.push(Math.floor(Math.random() * 256));
+    }
+    return bytes.map(function (byte) { return (byte < 16 ? '0' : '') + byte.toString(16); }).join('');
+  }
+  function quizDrawSalt() {
+    if (!drawSaltPattern.test(state.drawSalt)) {
+      state.drawSalt = makeDrawSalt();
+      saveState();
+    }
+    return state.drawSalt;
+  }
   function quizAttemptNumber(moduleId) {
     var saved = Number(state.attempts[moduleId]);
     var latest = state.history.reduce(function (maximum, record) {
@@ -452,7 +506,18 @@
     var current = state.results[moduleId] ? state.results[moduleId].attempt : 0;
     return Math.max(1, Number.isInteger(saved) ? saved : 0, latest, current);
   }
-  function recordQuizResult(module) {
+  // The share of presented questions that must be correct, with every one answered, to pass a module.
+  // The quiz-result learning event carries the verdict computed from it, so LMS adapters never repeat it.
+  var quizPassFraction = 0.8;
+  function recordPasses(record) {
+    return Boolean(record) && record.total > 0 && record.answered === record.total && (record.correct / record.total) >= quizPassFraction;
+  }
+  function recordFullPasses(record, module) {
+    return recordPasses(record) && record.levels === poolLevels(module).join(',');
+  }
+  // answeredQuestionId (optional) names the one question just checked, so the quiz-interactions event
+  // reports only that question; without it the event carries the whole presented list.
+  function recordQuizResult(module, answeredQuestionId) {
     var attempt = quizAttemptNumber(module.id);
     var levels = activeQuizLevels(module).join(',');
     var questions = presentedQuizQuestions(module);
@@ -460,14 +525,20 @@
     state.attempts[module.id] = attempt;
     state.results[module.id] = record;
     var existingIndex = state.history.findIndex(function (entry) { return entry.moduleId === module.id && entry.attempt === attempt; });
-    if (existingIndex >= 0) state.history[existingIndex] = record; else state.history.push(record);
+    // A pass is never replaced by a weaker record for the same attempt. Switching learning lens after
+    // a pass redraws the questions, so one more checked answer can produce a non-passing record (or a
+    // lens-filtered pass over a full-pool pass); the history keeps the earlier pass so gating and
+    // moduleFullPass stay correct, while state.results still shows the attempt in progress.
+    var existing = existingIndex >= 0 ? state.history[existingIndex] : null;
+    var keepExisting = Boolean(existing) && ((recordPasses(existing) && !recordPasses(record)) || (recordFullPasses(existing, module) && !recordFullPasses(record, module)));
+    if (existingIndex >= 0) { if (!keepExisting) state.history[existingIndex] = record; } else state.history.push(record);
     state.history = state.history.slice(-quizHistoryLimit);
-    emitLearningEvent({ type: 'quiz-result', moduleId: module.id, moduleTitle: module.title, attempt: record.attempt, answered: record.answered, correct: record.correct, total: record.total, updatedAt: record.updatedAt, levels: record.levels });
+    emitLearningEvent({ type: 'quiz-result', moduleId: module.id, moduleTitle: module.title, attempt: record.attempt, answered: record.answered, correct: record.correct, total: record.total, complete: record.total > 0 && record.answered === record.total, passed: recordPasses(record), updatedAt: record.updatedAt, levels: record.levels });
     // A richer, per-question event for LMS cmi.interactions / xAPI item-level reporting (see
     // lms-adapters.js). Carries only stable ids, the graded response value, and the objective index —
     // never question or option text — plus this attempt's levels so a consumer can tell a full-pool
     // attempt from a lens-filtered one.
-    emitLearningEvent({ type: 'quiz-interactions', moduleId: module.id, moduleTitle: module.title, attempt: record.attempt, updatedAt: record.updatedAt, levels: record.levels, interactions: quizInteractionsFor(module, state.answers, questions) });
+    emitLearningEvent({ type: 'quiz-interactions', moduleId: module.id, moduleTitle: module.title, attempt: record.attempt, updatedAt: record.updatedAt, levels: record.levels, interactions: quizInteractionsFor(module, state.answers, questions).filter(function (item) { return !answeredQuestionId || item.id === answeredQuestionId; }) });
     return record;
   }
   function startNewQuizAttempt(module) {
@@ -489,9 +560,7 @@
   // completion rule (see the course-history summary) and never re-locks a module after a later retry.
   function modulePassed(module, results, history) {
     if (!module || !Array.isArray(module.quiz) || !module.quiz.length) return true;
-    var passes = function (record) {
-      return Boolean(record) && record.total > 0 && record.answered === record.total && (record.correct / record.total) >= 0.8;
-    };
+    var passes = recordPasses;
     if (passes(results && results[module.id])) return true;
     return (history || []).some(function (record) { return record && record.moduleId === module.id && passes(record); });
   }
@@ -504,15 +573,21 @@
     if (!module || !Array.isArray(module.quiz) || !module.quiz.length) return true;
     var fullPoolLevels = poolLevels(module).join(',');
     var hasFullPass = function (record) {
-      return Boolean(record) && record.total > 0 && record.answered === record.total && (record.correct / record.total) >= 0.8 && record.levels === fullPoolLevels;
+      return recordPasses(record) && record.levels === fullPoolLevels;
     };
     if (hasFullPass(results && results[module.id])) return true;
     return (history || []).some(function (record) { return record && record.moduleId === module.id && hasFullPass(record); });
   }
+  // Gating only: a module is also unlocked when the one-time restructure migration recorded an inherited pass
+  // for it. That is deliberately not a passed knowledge check, so counts, history, and completion notes keep
+  // using modulePassed.
+  function moduleUnlocked(module, results, history) {
+    return modulePassed(module, results, history) || Boolean(module && state.inheritedPasses.indexOf(module.id) >= 0);
+  }
   function firstUnpassedModuleIndex(moduleList, results, history) {
     var list = Array.isArray(moduleList) ? moduleList : [];
     for (var index = 0; index < list.length; index += 1) {
-      if (!modulePassed(list[index], results, history)) return index;
+      if (!moduleUnlocked(list[index], results, history)) return index;
     }
     return -1;
   }
@@ -560,7 +635,18 @@
         });
       }
       state.position = stored.position && typeof stored.position === 'object' && !Array.isArray(stored.position) ? stored.position : null;
-      if (migrated) {
+      // A resume position inside a lesson that moved modules follows the lesson, so Continue lands on it.
+      var movedTarget = state.position && typeof state.position.stepKey === 'string' && state.position.stepKey.indexOf('lesson:') === 0 ? movedSectionModule(state.position.moduleId, state.position.stepKey.slice(7)) : null;
+      if (movedTarget) state.position = { moduleId: movedTarget.id, stepKey: state.position.stepKey };
+      var hadRecord = Boolean(raw) || migrated;
+      var structure = Number(stored.structure);
+      var hasMarker = Number.isInteger(structure) && structure >= 1;
+      state.structure = hasMarker ? structure : courseStructureVersion;
+      state.inheritedPasses = Array.isArray(stored.inherited) ? stored.inherited.filter(function (id, index, all) { return typeof id === 'string' && moduleById(id) && all.indexOf(id) === index; }) : [];
+      var restructured = false;
+      if (hadRecord && !hasMarker) restructured = inheritRestructurePasses();
+      state.drawSalt = typeof stored.salt === 'string' && drawSaltPattern.test(stored.salt) ? stored.salt : '';
+      if (migrated || restructured || (hadRecord && !hasMarker)) {
         saveState();
         try { localStorage.removeItem(legacyProgressKey); } catch (removeError) { /* The old record is harmless if it cannot be removed. */ }
       }
@@ -571,7 +657,27 @@
       state.history = [];
       state.attempts = {};
       state.position = null;
+      state.drawSalt = '';
+      state.inheritedPasses = [];
+      state.structure = courseStructureVersion;
     }
+  }
+  // One-time migration for a progress record made before the restructure: a learner who passed the module a new
+  // module grew out of (course.moduleOrigins) and has no result of their own for the new one keeps their place
+  // in the sequence. Returns whether any pass was recorded. It does not count as a passed knowledge check.
+  function inheritRestructurePasses() {
+    var origins = course.moduleOrigins || {};
+    var added = false;
+    Object.keys(origins).forEach(function (moduleId) {
+      var module = moduleById(moduleId);
+      var origin = moduleById(origins[moduleId]);
+      if (!module || !origin || state.inheritedPasses.indexOf(moduleId) >= 0) return;
+      var hasOwnResult = Boolean(state.results[moduleId]) || state.history.some(function (record) { return record.moduleId === moduleId; });
+      if (hasOwnResult || !modulePassed(origin, state.results, state.history)) return;
+      state.inheritedPasses.push(moduleId);
+      added = true;
+    });
+    return added;
   }
   function loadPersonaPreference() {
     if (!state.storageAvailable) return;
@@ -593,7 +699,7 @@
   }
   function saveState() {
     if (!state.storageAvailable) return;
-    try { localStorage.setItem(progressKey, JSON.stringify({ version: 2, done: state.done, answers: state.answers, results: state.results, history: state.history, attempts: state.attempts, position: state.position })); } catch (error) { /* Storage can be unavailable. */ }
+    try { localStorage.setItem(progressKey, JSON.stringify({ version: 2, done: state.done, answers: state.answers, results: state.results, history: state.history, attempts: state.attempts, position: state.position, salt: state.drawSalt, structure: state.structure, inherited: state.inheritedPasses })); } catch (error) { /* Storage can be unavailable. */ }
   }
   function completedCount(moduleList) { return (moduleList || modules).filter(function (module) { return Boolean(state.done[module.id]); }).length; }
   function stepWeight(module, step) {
@@ -838,7 +944,8 @@
     var hasCurrentAnswers = Object.keys(state.answers).length > 0;
     var hasHistory = completed > 0 || records.length > 0 || hasCurrentAnswers;
     var passed = modules.filter(function (module) { return modulePassed(module, state.results, state.history); }).length;
-    summary.textContent = completed + ' module' + (completed === 1 ? '' : 's') + ' marked complete · ' + passed + ' of ' + modules.length + ' knowledge checks passed at 80% or better · ' + records.length + ' quiz attempt' + (records.length === 1 ? '' : 's');
+    var inheritedCount = modules.filter(inheritedOnly).length;
+    summary.textContent = completed + ' module' + (completed === 1 ? '' : 's') + ' marked complete · ' + passed + ' of ' + modules.length + ' knowledge checks passed at 80% or better' + (inheritedCount ? ' · ' + inheritedCount + ' ' + (inheritedCount === 1 ? 'module' : 'modules') + ' unlocked by earlier progress — knowledge check not yet taken' : '') + ' · ' + records.length + ' quiz attempt' + (records.length === 1 ? '' : 's');
     var storageCopy = state.storageAvailable ? 'Results are saved only in this browser. Clearing browser site data also removes them.' : 'Browser storage is unavailable, so results last only until this page is closed.';
     var list = records.length ? '<ol class="course-history-list">' + records.slice(0, 10).map(function (record) {
       var module = moduleById(record.moduleId);
@@ -1333,14 +1440,16 @@
       (remaining ? '<p class="persona-recap-more">The complete reference contains ' + remaining + ' more defined term' + (remaining === 1 ? '' : 's') + ' and examples.</p>' : '') + '</section>';
   }
 
-  function renderSection(section, index, headingLevel, standalone) {
+  // idPrefix (print view only) is the module id; every module has a "primer" section, so the print-all
+  // view would otherwise repeat id="section-primer". Lesson pages leave it empty, so their ids and links stay as they were.
+  function renderSection(section, index, headingLevel, standalone, idPrefix) {
     var callout = section.callout;
     var isPrimer = section.id === 'primer';
     var isNotation = section.id.indexOf('notation-') === 0;
     var headingTag = headingLevel === 'h3' ? 'h3' : 'h2';
     var heading = standalone ? '' : '<' + headingTag + ' class="lesson-heading"><span class="section-index">' + (isPrimer ? 'TERMS' : String(index + 1).padStart(2, '0')) + '</span>' + escapeHtml(section.title) + '</' + headingTag + '>';
     var reviewed = section.reviewedAt ? '<p class="reviewed-note">Commands and version-sensitive details checked on <time datetime="' + escapeHtml(section.reviewedAt) + '">' + escapeHtml(section.reviewedAt) + '</time>. Re-check flags, versions, and sizes against the official documentation before you run anything.</p>' : '';
-    return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + (isNotation ? ' notation-section' : '') + '" id="section-' + escapeHtml(section.id) + '"' + (standalone ? ' aria-labelledby="lessonTitle"' : '') + '>' + heading + reviewed + '<div class="prose">' + (section.body || '') + '</div>' +
+    return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + (isNotation ? ' notation-section' : '') + '" id="section-' + (idPrefix ? escapeHtml(idPrefix) + '-' : '') + escapeHtml(section.id) + '"' + (standalone ? ' aria-labelledby="lessonTitle"' : '') + '>' + heading + reviewed + '<div class="prose">' + (section.body || '') + '</div>' +
       (section.equations ? '<div class="equations">' + section.equations.map(renderEquation).join('') + '</div>' : '') +
       (callout ? '<aside class="callout ' + escapeHtml(callout.type || '') + '"><h3>' + escapeHtml(callout.title || 'Note') + '</h3><p>' + escapeHtml(callout.body || '') + '</p></aside>' : '') +
       (section.diagram ? renderDiagram(section.diagram, section.id) : '') + (section.table ? renderTable(section.table, section.title) : '') + (section.lab ? renderLab(section.lab, section.id) : '') + '</section>';
@@ -1349,8 +1458,8 @@
     var result = quizResultFor(module, state.answers, presentedQuizQuestions(module));
     var attempt = quizAttemptNumber(module.id);
     var records = state.history.filter(function (record) { return record.moduleId === module.id; }).slice().reverse();
-    var status = result.answered === 0 ? 'No answers saved for this attempt yet.' :
-      (result.answered === result.total ? result.correct + ' of ' + result.total + ' correct. This attempt is complete.' : result.answered + ' of ' + result.total + ' answered. Keep going to complete this attempt.');
+    // One source for the status sentence, so the first render and later in-place updates always agree.
+    var status = quizResultPanelState(module).status;
     var persistence = state.storageAvailable ? 'Your result and attempt history stay only in this browser.' : 'Browser storage is unavailable; this result will disappear when the page closes.';
     var history = records.length ? '<details class="quiz-attempt-history"><summary>Attempt history (' + records.length + ')</summary><ol>' + records.map(function (record) {
       var recordStatus = record.answered === record.total ? record.correct + ' of ' + record.total + ' correct' : record.answered + ' of ' + record.total + ' answered';
@@ -1360,12 +1469,14 @@
       '<button class="btn ghost quiz-redo" type="button" data-quiz-action="redo"' + (result.answered ? '' : ' hidden') + '>Start a new attempt</button></div>' +
       '<p id="quizResultStatus" role="status" aria-live="polite">' + escapeHtml(status) + '</p><dl class="quiz-result-metrics"><div><dt>Attempt</dt><dd data-metric="attempt">' + attempt + '</dd></div><div><dt>Answered</dt><dd data-metric="answered">' + result.answered + ' / ' + result.total + '</dd></div><div><dt>Correct</dt><dd data-metric="correct">' + result.correct + ' / ' + result.total + '</dd></div></dl><p class="quiz-storage-note">' + escapeHtml(persistence) + '</p><div class="quiz-attempt-history-slot">' + history + '</div></section>';
   }
+  var inheritedPassLabel = 'Unlocked by earlier progress — knowledge check not yet taken';
+  function inheritedOnly(module) { return state.inheritedPasses.indexOf(module.id) >= 0 && !modulePassed(module, state.results, state.history); }
   function quizResultPanelState(module) {
     var result = quizResultFor(module, state.answers, presentedQuizQuestions(module));
     return {
       attempt: quizAttemptNumber(module.id),
       result: result,
-      status: result.answered === 0 ? 'No answers saved for this attempt yet.' :
+      status: result.answered === 0 ? (inheritedOnly(module) ? inheritedPassLabel + '.' : 'No answers saved for this attempt yet.') :
         (result.answered === result.total ? result.correct + ' of ' + result.total + ' correct. This attempt is complete.' : result.answered + ' of ' + result.total + ' answered. Keep going to complete this attempt.')
     };
   }
@@ -1423,7 +1534,7 @@
     // behaviour of simply filtering the whole pool by the lens's allowed levels.
     if (course.quizDraw) {
       var levels = profile && Array.isArray(profile.quizLevels) && profile.quizLevels.length ? profile.quizLevels : null;
-      return course.quizDraw(module, quizAttemptNumber(module.id), levels);
+      return course.quizDraw(module, quizAttemptNumber(module.id), levels, quizDrawSalt());
     }
     return quizQuestionsFor(module, profile);
   }
@@ -1490,7 +1601,7 @@
         var unit = question.answer && question.answer.unit ? '<span class="quiz-unit">' + escapeHtml(question.answer.unit) + '</span>' : '';
         return '<div class="quiz-numeric-row"><label class="sr-only" for="' + inputId + '">Your answer</label><input id="' + inputId + '" class="quiz-numeric" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">' + unit + '</div>';
       },
-      read: function (fieldset) { var input = $('.quiz-numeric', fieldset); var text = input ? String(input.value).trim().replace(/,/g, '') : ''; var number = text === '' ? NaN : Number(text); return Number.isFinite(number) ? { value: number } : undefined; },
+      read: function (fieldset) { var input = $('.quiz-numeric', fieldset); var number = parseQuizNumber(input ? input.value : ''); return Number.isFinite(number) ? { value: number } : undefined; },
       restore: function (fieldset, question, value) { var input = $('.quiz-numeric', fieldset); if (input) input.value = String(value.value); },
       mark: function (fieldset, question, value, grade) {
         var row = $('.quiz-numeric-row', fieldset);
@@ -1635,7 +1746,7 @@
     var hidden = options && options.hidden ? ' hidden' : '';
     var total = options && Number.isInteger(options.total) ? options.total : 0;
     return '<fieldset class="quiz-question quiz-type-' + type + '" data-question="' + qIndex + '" data-question-id="' + escapeHtml(quizQuestionId(question, qIndex)) + '" data-question-type="' + type + '"' + hidden + '>' +
-      '<legend><span class="quiz-number">Q' + (qIndex + 1) + '</span><span class="quiz-level">' + escapeHtml(quizQuestionLevel(question)) + '</span><span class="quiz-stem">' + escapeHtml(question.question) + '</span></legend>' +
+      '<legend tabindex="-1"><span class="quiz-number">Q' + (qIndex + 1) + '</span><span class="quiz-level">' + escapeHtml(quizQuestionLevel(question)) + '</span><span class="quiz-stem">' + escapeHtml(question.question) + '</span></legend>' +
       hint + '<p class="quiz-instruction">' + handler.instruction(question) + '</p><div class="quiz-body">' + handler.render(question, qIndex, moduleId) + '</div>' +
       '<div class="quiz-actions"><button class="btn primary quiz-check" type="button" data-quiz-action="check">Check answer</button><span class="quiz-check-note" role="status"></span></div>' +
       '<p class="feedback" role="status" tabindex="-1"></p>' + answerKey + quizBottomNavMarkup(qIndex, total) + '</fieldset>';
@@ -1789,7 +1900,15 @@
     if (!total) return;
     var bounded = Math.max(0, Math.min(index, total - 1));
     section.dataset.quizCurrent = String(bounded);
+    // The bottom Next/Previous buttons sit inside the fieldset that is about to be hidden; hiding it
+    // would drop focus to <body>. Remember that case and move focus to the newly shown question.
+    var focusedBefore = document.activeElement;
+    var focusWasInside = Boolean(focusedBefore) && fieldsets.some(function (fieldset, position) { return position !== bounded && fieldset.contains(focusedBefore); });
     fieldsets.forEach(function (fieldset, position) { fieldset.hidden = position !== bounded; });
+    if (focusWasInside) {
+      var shownLegend = $('legend', fieldsets[bounded]);
+      if (shownLegend && typeof shownLegend.focus === 'function') shownLegend.focus();
+    }
     var status = $('.quiz-step-status', section);
     if (status) status.textContent = 'Question ' + (bounded + 1) + ' of ' + total;
     var previous = $('.quiz-step-prev', section);
@@ -1840,7 +1959,7 @@
     }
     var wasPassed = modulePassed(module, state.results, state.history);
     state.answers[key] = value;
-    recordQuizResult(module);
+    recordQuizResult(module, questionId);
     saveState();
     applyQuizGrade(fieldset, question, value, gradeQuizAnswer(question, value));
     markQuizStepAnswered(fieldset);
@@ -1887,7 +2006,7 @@
     previousButton.setAttribute('aria-label', previous ? 'Go to ' + previous.module.title + ': ' + previous.step.title : 'No previous lesson');
     previousButton.title = previous ? 'Previous lesson (' + shortcutLabels.alternate + ' + Shift + Left Arrow)' : '';
     var crossingModule = Boolean(next && next.module.id !== module.id);
-    var blockedByQuiz = crossingModule && !modulePassed(module, state.results, state.history);
+    var blockedByQuiz = crossingModule && !moduleUnlocked(module, state.results, state.history);
     nextButton.hidden = !next;
     nextButton.disabled = !next || blockedByQuiz;
     nextButton.dataset.route = next ? stepRoute(next.module, next.step) : '';
@@ -2050,7 +2169,7 @@
     $('#moduleView').classList.add('is-print-view');
     var single = moduleList.length === 1;
     var body = moduleList.map(function (module) {
-      var sections = module.sections.map(function (section, index) { return renderSection(section, index, single ? 'h2' : 'h3', false); }).join('');
+      var sections = module.sections.map(function (section, index) { return renderSection(section, index, single ? 'h2' : 'h3', false, single ? '' : module.id); }).join('');
       var quiz = '<section class="quiz print-quiz"><h2>Knowledge check: ' + escapeHtml(module.title) + '</h2>' + (module.quiz.length > presentedCountFor(module) ? '<p class="quiz-intro">Full question pool: ' + module.quiz.length + ' questions. Each online attempt draws ' + presentedCountFor(module) + ' of them.</p>' : '') + module.quiz.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, { total: module.quiz.length }); }).join('') + '</section>';
       var key = '<section class="print-answer-key"><h2>Answer key: ' + escapeHtml(module.title) + '</h2><ol>' + module.quiz.map(function (question) { return '<li>' + answerKeyMarkup(question) + '</li>'; }).join('') + '</ol></section>';
       return '<article class="print-module">' + (single ? '' : '<h2 class="print-module-title">Module ' + module.number + ': ' + escapeHtml(module.title) + '</h2><p class="lede">' + escapeHtml(module.summary) + '</p>') + sections + quiz + key + renderTakeaways(module) + renderResources(module) + '</article>';
@@ -2268,6 +2387,10 @@
     state.history = [];
     state.attempts = {};
     state.position = null;
+    state.drawSalt = '';
+    // A cleared record is a new learner: no inherited passes, and the marker stops the migration from rerunning.
+    state.inheritedPasses = [];
+    state.structure = courseStructureVersion;
     saveState();
     try { localStorage.removeItem(legacyProgressKey); } catch (error) { /* Nothing else to clear. */ }
     navigateFromHash();
@@ -2376,7 +2499,7 @@
         var nextIndex = nextOwnFieldset ? nextFieldsets.indexOf(nextOwnFieldset) : currentQuizStepIndex(nextSection);
         if (nextSection.classList.contains('is-show-all') && nextOwnFieldset) {
           var nextCard = nextFieldsets[nextIndex + 1];
-          if (nextCard) nextCard.scrollIntoView({ block: 'start', behavior: 'smooth' }); else focusQuizResultPanel(nextSection);
+          if (nextCard) nextCard.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); else focusQuizResultPanel(nextSection);
           return;
         }
         if (nextIndex >= nextFieldsets.length - 1) { focusQuizResultPanel(nextSection); return; }
@@ -2390,7 +2513,7 @@
         var prevIndex = prevOwnFieldset ? prevFieldsets.indexOf(prevOwnFieldset) : currentQuizStepIndex(prevSection);
         if (prevSection.classList.contains('is-show-all') && prevOwnFieldset) {
           var prevCard = prevFieldsets[prevIndex - 1];
-          if (prevCard) prevCard.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          if (prevCard) prevCard.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
           return;
         }
         goToQuizStep(prevSection, prevIndex - 1);
@@ -2441,8 +2564,13 @@
         if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) return;
         var results = $$('.palette-result');
         if (!results.length) return;
+        // Enter opens the highlighted result only from the search box; a focused result link or the
+        // Close button activates itself natively, so it is neither hijacked nor default-prevented.
+        if (event.key === 'Enter') {
+          if (event.target && event.target.id === 'paletteInput') { event.preventDefault(); results[state.paletteIndex].click(); }
+          return;
+        }
         event.preventDefault();
-        if (event.key === 'Enter') { results[state.paletteIndex].click(); return; }
         state.paletteIndex = (state.paletteIndex + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
         results.forEach(function (result, index) { result.classList.toggle('active', index === state.paletteIndex); });
         results[state.paletteIndex].scrollIntoView({ block: 'nearest' });
@@ -2523,6 +2651,8 @@
     quizResultFor: quizResultFor,
     quizRecordFor: quizRecordFor,
     recordQuizResult: recordQuizResult,
+    parseQuizNumber: parseQuizNumber,
+    renderSection: renderSection,
     normalizeQuizRecord: normalizeQuizRecord,
     quizTypeNames: quizTypeNames,
     quizQuestionsFor: quizQuestionsFor,
@@ -2530,6 +2660,9 @@
     presentedQuizCount: presentedQuizCount,
     presentedCountFor: presentedCountFor,
     quizAttemptNumber: quizAttemptNumber,
+    quizDrawSalt: quizDrawSalt,
+    loadState: loadState,
+    saveState: saveState,
     renderQuizQuestion: renderQuizQuestion,
     renderQuiz: renderQuiz,
     quizAnswerKey: quizAnswerKey,
@@ -2552,6 +2685,8 @@
     securityCalloutItems: securityCalloutItems,
     securityCheatsheetMarkup: securityCheatsheetMarkup,
     modulePassed: modulePassed,
+    moduleUnlocked: moduleUnlocked,
+    movedSectionModule: movedSectionModule,
     moduleFullPass: moduleFullPass,
     poolLevels: poolLevels,
     activeQuizLevels: activeQuizLevels,

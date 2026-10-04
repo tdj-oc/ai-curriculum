@@ -55,7 +55,7 @@ test('the static shell exposes every interaction hook', () => {
 test('curriculum is broad, ordered, and structurally complete', () => {
   const course = loadCourse();
   assert.ok(course && Array.isArray(course.modules));
-  assert.ok(course.modules.length >= 28, 'expected the full 28-module learning path');
+  assert.ok(course.modules.length >= 34, 'expected the full 34-module learning path');
   const ids = new Set();
   course.modules.forEach((module, index) => {
     assert.equal(module.number, index + 1, `${module.id} number is out of order`);
@@ -135,10 +135,8 @@ test('only long multi-stage modules use parts and every lesson appears exactly o
   const course = loadCourse();
   const groupedIds = Array.from(course.modules.filter((module) => module.sectionGroups), (module) => module.id);
   assert.deepEqual(groupedIds, [
-    'serving',
-    'harnesses',
-    'learning-loss-gradients-adaptation',
-    'rag-ingestion-grounded-answer'
+    'build-agent-harness',
+    'adapting-models-lora'
   ]);
 
   for (const module of course.modules.filter((candidate) => candidate.sectionGroups)) {
@@ -165,6 +163,7 @@ test('course includes equations, diagrams, labs, and comparison tables', () => {
 test('every module teaches through at least one explicit practical example', () => {
   for (const module of loadCourse().modules) {
     assert.match(JSON.stringify(module), /Practical example:/i, `${module.id} needs a practical example`);
+    assert.doesNotMatch(JSON.stringify(module), /Practical example:(?:<\/strong>)?\s*undefined/i, `${module.id} renders a missing practical example`);
   }
 });
 
@@ -275,20 +274,32 @@ test('recurring terms are explained at or before their first important use', () 
 });
 
 test('gateway practical separates cache layers, reasoning controls, and application sessions', () => {
-  const serving = loadCourse().modules.find((module) => module.id === 'serving');
-  const ids = Array.from(serving.sections, (section) => section.id);
-  for (const required of [
-    'gateway-controls', 'litellm-openrouter-lab', 'gateway-cache-lab',
+  const course = loadCourse();
+  const serving = course.modules.find((module) => module.id === 'serving');
+  const gateway = course.modules.find((module) => module.id === 'gateway-labs');
+  assert.deepEqual(Array.from(serving.sections, (section) => section.id), [
+    'primer', 'api', 'streaming-and-errors', 'routing', 'gateway-controls', 'limits'
+  ], 'serving keeps concepts only');
+  assert.deepEqual(Array.from(gateway.sections, (section) => section.id), [
+    'primer', 'structured-output-lab', 'litellm-openrouter-lab', 'gateway-cache-lab',
     'reasoning-levels-lab', 'session-management-lab', 'gateway-security-cleanup'
-  ]) assert.ok(ids.includes(required), `serving practical missing ${required}`);
+  ]);
+  const order = course.modules.map((module) => module.id);
+  assert.equal(order.indexOf('gateway-labs'), order.indexOf('hosting-labs') + 1, 'gateway labs follow the hosting labs');
+  assert.ok(order.indexOf('serving') < order.indexOf('hosting-labs'), 'serving concepts come before the labs');
 
-  const primer = JSON.stringify(serving.sections[0]).toLowerCase();
+  const servingPrimer = JSON.stringify(serving.sections[0]).toLowerCase();
   for (const term of [
     'exact response cache', 'prompt caching', 'semantic cache', 'reasoning effort',
-    'session management', 'sticky routing', 'zero data retention'
-  ]) assert.ok(primer.includes(term), `serving primer must define ${term}`);
+    'session management', 'sticky routing'
+  ]) assert.ok(servingPrimer.includes(term), `serving primer must define ${term}`);
+  const primer = JSON.stringify(gateway.sections[0]).toLowerCase();
+  for (const term of ['litellm', 'openrouter', 'model alias', 'zero data retention', 'gbnf', 'guided decoding', 'ttl']) {
+    assert.ok(primer.includes(term), `gateway-labs primer must define ${term}`);
+  }
+  assert.doesNotMatch(JSON.stringify(serving), /read now, (?:try|run) (?:it )?after/i, 'serving must not defer lab commands');
 
-  const practical = JSON.stringify(serving).toLowerCase();
+  const practical = JSON.stringify(gateway).toLowerCase();
   for (const evidence of [
     'local-general', 'hosted-approved', '127.0.0.1:4000', 'default_off',
     'no-cache', 'no-store', 'x-litellm-cache-key', 'supported_efforts',
@@ -345,9 +356,10 @@ test('important acronyms are expanded where they are first taught', () => {
     hardware: ['central processing unit', 'graphics processing unit', 'neural processing unit', 'random-access memory', 'floating-point operations per second'],
     serving: ['application programming interface', 'hypertext transfer protocol', 'javascript object notation', 'authentication', 'authorization'],
     agents: ['retrieval-augmented generation'],
-    harnesses: ['model context protocol'],
+    'harness-instructions-mcp': ['model context protocol'],
     'reasoning-custom': ['low-rank adaptation'],
-    'learning-loss-gradients-adaptation': ['stochastic gradient descent', 'supervised fine-tuning', 'direct preference optimization'],
+    'learning-loss-gradients-adaptation': ['stochastic gradient descent'],
+    'adapting-models-lora': ['supervised fine-tuning', 'direct preference optimization', 'low-rank adaptation'],
     'rag-ingestion-grounded-answer': ['optical character recognition'],
     'performance-engineering-profiling': ['single instruction, multiple data', 'non-uniform memory access', 'peripheral component interconnect express']
   };
@@ -363,13 +375,22 @@ test('mathematical notation is introduced before equations are used', () => {
   const retrieval = course.modules.find((module) => module.id === 'rag-ingestion-grounded-answer');
   assert.equal(tensors.sections[1].id, 'notation-basics');
   assert.equal(training.sections[1].id, 'notation-training');
-  assert.equal(retrieval.sections[1].id, 'notation-retrieval');
+  // Each notation page sits right before the first lesson that uses its symbols.
+  const ids = (module) => module.sections.map((section) => section.id);
+  assert.ok(ids(retrieval).indexOf('notation-retrieval') > 0 && ids(retrieval).indexOf('notation-retrieval') < ids(retrieval).indexOf('embeddings'));
+  assert.equal(ids(retrieval).indexOf('notation-retrieval') + 1, ids(retrieval).indexOf('embeddings'));
+  const ranking = course.modules.find((module) => module.id === 'rag-ranking-grounding');
+  assert.equal(ids(ranking).indexOf('notation-metrics') + 1, ids(ranking).indexOf('metrics-freshness'));
+  const adapting = course.modules.find((module) => module.id === 'adapting-models-lora');
+  assert.equal(ids(adapting).indexOf('notation-adaptation') + 1, ids(adapting).indexOf('inference-artifacts'));
+  assert.match(JSON.stringify(adapting.sections[ids(adapting).indexOf('notation-adaptation')]), /ΔW = BA/);
+  assert.match(JSON.stringify(ranking.sections[ids(ranking).indexOf('notation-metrics')]), /Recall@k/);
   const basicNotation = JSON.stringify(tensors.sections[1]);
   for (const symbol of ['∈', 'ℝ', 'Σ', '√', '||q||₂', '≤', '≈']) {
     assert.ok(basicNotation.includes(symbol), `basic notation guide must explain ${symbol}`);
   }
   assert.match(JSON.stringify(training.sections[1]), /∂L\/∂w/);
-  assert.match(JSON.stringify(retrieval.sections[1]), /Recall@k/);
+  assert.match(JSON.stringify(retrieval.sections[ids(retrieval).indexOf('notation-retrieval')]), /overlap@k/);
 });
 
 test('every formal equation has a spoken reading, symbol key, dimensional check, and worked example', () => {
@@ -430,7 +451,9 @@ function practicalModules(course) {
   const lane = practicalModuleIds.map((id) => course.modules.find((module) => module.id === id));
   lane.forEach((module, index) => assert.ok(module, `missing practical module ${practicalModuleIds[index]}`));
   const indexes = lane.map((module) => course.modules.indexOf(module));
-  assert.deepEqual(indexes, [indexes[0], indexes[0] + 1, indexes[0] + 2, indexes[0] + 3], 'practical modules must stay consecutive');
+  // The gateway labs module sits between the hosting labs and the first local program.
+  assert.deepEqual(indexes, [indexes[0], indexes[0] + 1, indexes[0] + 2, indexes[0] + 4], 'practical modules must stay in order, with the gateway labs between hosting-labs and first-local-program');
+  assert.equal(course.modules[indexes[0] + 3].id, 'gateway-labs');
   return {
     ...lane[0],
     sections: lane.flatMap((module, index) => module.sections.filter((section) => index === 0 || section.id !== 'primer')),
@@ -447,10 +470,10 @@ test('hosting lessons are ordered, runnable after substitution, and explicit abo
   const firstRun = practicalModules(course);
   const ids = firstRun.sections.map((section) => section.id);
   const expectedOrder = [
-    'primer', 'prerequisites', 'hosting-safety-contract', 'port-check', 'runtime-installation-check', 'runtime-artifact',
-    'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'on-device-and-second-family', 'conversation',
+    'primer', 'prerequisites', 'hosting-safety-contract', 'port-check', 'runtime-installation-check', 'runtime-artifact', 'port-env-file',
+    'choose-model-size', 'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'cpu-small-gpu-track', 'other-gpus-and-wsl2', 'on-device-and-second-family', 'conversation',
     'ollama-hosting-lab', 'llama-cpp-hosting-lab', 'open-webui-compose-lab',
-    'vllm-other-hosting-paths', 'hardware-ui-harness-bridge', 'local-harness-capstone',
+    'vllm-other-hosting-paths', 'hardware-ui-harness-bridge', 'local-harness-lab', 'local-harness-capstone',
     'hardware-track-evidence', 'hosting-operations-checklist', 'first-lab'
   ];
   expectedOrder.forEach((id, index) => assert.equal(ids[index], id, `hosting lesson order should introduce ${id} at step ${index}`));
@@ -481,14 +504,14 @@ test('hosting examples fail closed and explain security and data-loss boundaries
   assert.doesNotMatch(commands, /--privileged(?:\s|&lt;)/i, 'learning commands must not grant privileged mode');
 });
 
-test('hardware practicals use three alternative lanes and one shared UI, harness, and coding path', () => {
+test('hardware practicals use four alternative lanes and one shared UI, harness, and coding path', () => {
   const firstRun = practicalModules(loadCourse());
   const text = JSON.stringify(firstRun).toLowerCase();
   const ids = firstRun.sections.map((section) => section.id);
 
   for (const id of [
     'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track',
-    'hardware-ui-harness-bridge', 'local-harness-capstone', 'hardware-track-evidence'
+    'hardware-ui-harness-bridge', 'local-harness-lab', 'local-harness-capstone', 'hardware-track-evidence'
   ]) assert.equal(ids.filter((candidate) => candidate === id).length, 1, `${id} should have one canonical lesson`);
 
   for (const required of [
@@ -499,7 +522,7 @@ test('hardware practicals use three alternative lanes and one shared UI, harness
   ]) assert.ok(text.includes(required), `hardware practical missing ${required}`);
 
   assert.match(text, /two separate 24 gb memory devices, not one automatic 48 gb memory pool/);
-  assert.match(text, /all three lanes now converge/);
+  assert.match(text, /all four lanes now converge/);
   assert.match(text, /input → action → output → meaning/);
   assert.match(text, /manufacturer specification or publisher file size|conservative starting estimates/);
   assert.doesNotMatch(text, /--privileged(?:\s|&lt;)/i);

@@ -4,10 +4,11 @@
 
   var allModules = [
     'mental-model', 'tensors', 'transformer', 'tokens', 'attention', 'lifecycle', 'kv', 'sampling',
-    'quantization', 'hardware', 'runtimes', 'serving', 'agents', 'operations', 'harnesses', 'context-memory',
-    'reasoning-custom', 'local-setup', 'hardware-lanes', 'hosting-labs', 'first-local-program',
-    'artifacts-drivers-troubleshooting', 'evaluation-regressions', 'architecture-families',
-    'learning-loss-gradients-adaptation', 'rag-ingestion-grounded-answer',
+    'quantization', 'hardware', 'runtimes', 'serving', 'agents', 'operations', 'observability-cost', 'harnesses',
+    'harness-instructions-mcp', 'context-memory', 'reasoning-custom', 'local-setup', 'hardware-lanes', 'hosting-labs',
+    'gateway-labs', 'first-local-program', 'build-agent-harness', 'artifacts-drivers-troubleshooting',
+    'evaluation-regressions', 'architecture-families', 'learning-loss-gradients-adaptation', 'adapting-models-lora',
+    'rag-ingestion-grounded-answer', 'rag-ranking-grounding',
     'performance-engineering-profiling', 'local-service-capstone'
 ];
 
@@ -83,7 +84,7 @@
         recommendedModules: [
           'mental-model', 'tokens', 'kv', 'sampling', 'quantization', 'hardware', 'runtimes', 'agents', 'harnesses',
           'context-memory', 'reasoning-custom', 'local-setup', 'hosting-labs', 'first-local-program',
-          'evaluation-regressions', 'architecture-families', 'local-service-capstone'
+          'build-agent-harness', 'evaluation-regressions', 'architecture-families', 'local-service-capstone'
 ],
         condensedModules: [],
         moduleFocus: {
@@ -121,13 +122,14 @@
           'mental-model', 'tensors', 'transformer', 'tokens', 'attention', 'lifecycle', 'kv', 'sampling',
           'quantization', 'hardware', 'runtimes', 'agents', 'operations', 'context-memory',
           'reasoning-custom', 'evaluation-regressions', 'architecture-families',
-          'learning-loss-gradients-adaptation', 'rag-ingestion-grounded-answer',
-          'performance-engineering-profiling'
+          'learning-loss-gradients-adaptation', 'adapting-models-lora', 'rag-ingestion-grounded-answer',
+          'rag-ranking-grounding', 'performance-engineering-profiling'
         ],
         condensedModules: [],
         moduleFocus: {
           tensors: 'Read each equation aloud, check its shapes and units, then reproduce the numeric example.',
-          'learning-loss-gradients-adaptation': 'Connect the training objective to gradients, optimizer steps, held-out evaluation, and adaptation trade-offs.',
+          'learning-loss-gradients-adaptation': 'Connect the training objective to gradients and optimizer steps, and check each update against a hand calculation.',
+          'adapting-models-lora': 'Count an adapter\'s trainable parameters, compare training memory with and without it, and verify a merged copy against a held-out prompt.',
           'evaluation-regressions': 'Treat a benchmark result as evidence only when the task, sample, baseline, and uncertainty are visible.'
         },
         example: {
@@ -154,15 +156,17 @@
         signals: ['api', 'schema', 'contract', 'retry', 'idempotency', 'test', 'debug', 'observability', 'integration'],
         recommendedModules: [
           'mental-model', 'tokens', 'lifecycle', 'kv', 'sampling', 'quantization', 'hardware', 'runtimes',
-          'serving', 'agents', 'harnesses', 'context-memory', 'reasoning-custom', 'local-setup',
-          'hardware-lanes', 'hosting-labs', 'first-local-program', 'artifacts-drivers-troubleshooting',
-          'evaluation-regressions', 'rag-ingestion-grounded-answer', 'performance-engineering-profiling',
-          'local-service-capstone'
+          'serving', 'agents', 'harnesses', 'harness-instructions-mcp', 'context-memory', 'reasoning-custom', 'local-setup',
+          'hardware-lanes', 'hosting-labs', 'gateway-labs', 'first-local-program', 'build-agent-harness',
+          'artifacts-drivers-troubleshooting', 'evaluation-regressions', 'rag-ingestion-grounded-answer',
+          'rag-ranking-grounding', 'performance-engineering-profiling', 'local-service-capstone'
 ],
         condensedModules: ['mental-model', 'tokens', 'lifecycle'],
         moduleFocus: {
           serving: 'Treat model compatibility as a versioned request, response, streaming, cancellation, and error contract.',
+          'gateway-labs': 'Run one gateway and test its contracts: routing, exact-cache isolation and expiry, reasoning levels, and session deletion.',
           agents: 'Keep task state and authorization in trusted code; treat model-proposed actions as untrusted data.',
+          'build-agent-harness': 'Read the loop as ordinary code: schema validation, a policy gate, bounded retries, and tests that score the tool-call path as well as the answer.',
           'evaluation-regressions': 'Build a small repeatable suite before changing models, templates, quantization, prompts, or runtimes.'
         },
         example: {
@@ -188,8 +192,9 @@
         assumedKnowledge: ['prompts and API requests', 'structured JSON data', 'basic application control flow'],
         signals: ['harness', 'tool', 'skill', 'command', 'model context protocol', 'mcp', 'context window', 'reasoning', 'approval'],
         recommendedModules: [
-          'mental-model', 'tokens', 'lifecycle', 'kv', 'quantization', 'hardware', 'serving', 'agents', 'harnesses', 'context-memory',
-          'reasoning-custom', 'evaluation-regressions', 'rag-ingestion-grounded-answer',
+          'mental-model', 'tokens', 'lifecycle', 'kv', 'quantization', 'hardware', 'serving', 'agents', 'harnesses',
+          'harness-instructions-mcp', 'context-memory', 'reasoning-custom', 'gateway-labs', 'build-agent-harness',
+          'evaluation-regressions', 'rag-ingestion-grounded-answer', 'rag-ranking-grounding',
           'local-service-capstone'
 ],
         condensedModules: ['mental-model', 'tokens', 'lifecycle'],
@@ -197,9 +202,12 @@
           kv: 'Treat the KV cache as part of your context budget: it grows with every turn a harness keeps in a running tool loop.',
           quantization: 'Know what precision a served model actually runs at before you reason about its cost or quality.',
           hardware: 'Size the hardware behind an agent loop before assuming a slow tool call is a code bug.',
-          serving: 'Keep the session store, exact-cache policy, reasoning setting, model alias, and provider boundary explicit; never treat a sticky route as conversation memory.',
+          serving: 'Know the request contract, routing, and limits that every agent call passes through before you add caching or sessions.',
+          'gateway-labs': 'Keep the session store, exact-cache policy, reasoning setting, model alias, and provider boundary explicit; never treat a sticky route as conversation memory.',
           agents: 'Trace every proposed action through schema validation, authorization, execution, observation, and a bounded stop condition.',
-          harnesses: 'Separate reusable instructions and MCP connections from the authority enforced by the surrounding harness.',
+          harnesses: 'Separate what the model decides from what the surrounding harness owns and enforces.',
+          'harness-instructions-mcp': 'Separate reusable instructions, skills, and MCP connections from the authority enforced by the surrounding harness, and review each before trusting it.',
+          'build-agent-harness': 'Write the loop yourself: validate, check policy, run, return errors to the model, and stop on turn, time, repeat, and context limits.',
           'context-memory': 'Budget instructions, history, retrieved data, tool definitions, tool results, and output inside one finite window.'
         },
         example: {
@@ -226,17 +234,19 @@
         signals: ['command', 'docker', 'ollama', 'llama.cpp', 'open webui', 'vllm', 'health', 'troubleshooting', 'cleanup'],
         recommendedModules: [
           'mental-model', 'lifecycle', 'kv', 'quantization', 'hardware', 'runtimes', 'serving', 'operations',
-          'local-setup', 'hardware-lanes', 'hosting-labs', 'first-local-program',
+          'observability-cost', 'local-setup', 'hardware-lanes', 'hosting-labs', 'gateway-labs', 'first-local-program',
           'artifacts-drivers-troubleshooting', 'evaluation-regressions', 'performance-engineering-profiling',
           'local-service-capstone'
 ],
         condensedModules: ['mental-model', 'lifecycle'],
         moduleFocus: {
-          serving: 'Run the loopback LiteLLM lab, verify local versus hosted routing, test cache isolation and expiry, and document the production identity, budget, and storage gaps.',
+          serving: 'Learn the request, routing, and limit contracts that an endpoint must honor before you put a gateway in front of it.',
+          'gateway-labs': 'Run the loopback LiteLLM lab, verify local versus hosted routing, test cache isolation and expiry, and document the production identity, budget, and storage gaps.',
           'local-setup': 'Follow checksum, template, loopback bind, health-check, stop, and cleanup gates in order.',
           'hosting-labs': 'Follow checksum, template, loopback bind, health-check, stop, and cleanup gates in order.',
           'artifacts-drivers-troubleshooting': 'Diagnose one layer at a time: artifact, runtime, driver, memory, API contract, and client.',
-          operations: 'Measure cold and warm behavior, queueing, memory, errors, and privacy without logging raw prompts by default.'
+          operations: 'Measure cold and warm behavior, queueing, and memory before deciding what a machine can carry.',
+          'observability-cost': 'Export metrics and traces, alert on bounded labels, and keep raw prompts out of every signal.'
         },
         example: {
           moduleId: 'hosting-labs',
@@ -262,14 +272,15 @@
         signals: ['shape', 'unit', 'memory', 'bandwidth', 'latency', 'tokens per second', 'worked example', 'measure', 'estimate'],
         recommendedModules: [
           'mental-model', 'tensors', 'transformer', 'tokens', 'attention', 'lifecycle', 'kv', 'sampling',
-          'quantization', 'hardware', 'runtimes', 'operations', 'artifacts-drivers-troubleshooting',
+          'quantization', 'hardware', 'runtimes', 'operations', 'observability-cost', 'artifacts-drivers-troubleshooting',
           'evaluation-regressions', 'architecture-families', 'learning-loss-gradients-adaptation',
-          'performance-engineering-profiling'
+          'adapting-models-lora', 'performance-engineering-profiling'
         ],
         condensedModules: [],
         moduleFocus: {
           kv: 'Calculate bytes per token before multiplying by context length and concurrent sequences.',
           hardware: 'Separate arithmetic ceilings from bandwidth, kernel support, transfer costs, and measured utilization.',
+          'adapting-models-lora': 'Count adapter parameters, estimate training memory for full, LoRA, and QLoRA runs, then merge and verify the result.',
           'performance-engineering-profiling': 'Change one variable at a time and connect profiler evidence to the phase that is actually limiting throughput.'
         },
         example: {
@@ -295,15 +306,17 @@
         assumedKnowledge: ['product requirements and acceptance criteria', 'percentages, latency, and basic cost comparisons'],
         signals: ['user', 'requirement', 'trade-off', 'quality', 'latency', 'cost', 'risk', 'privacy', 'release'],
         recommendedModules: [
-          'mental-model', 'lifecycle', 'runtimes', 'serving', 'agents', 'operations', 'context-memory',
-          'reasoning-custom', 'local-setup', 'hardware-lanes', 'hosting-labs', 'first-local-program',
+          'mental-model', 'lifecycle', 'runtimes', 'serving', 'agents', 'operations', 'observability-cost', 'context-memory',
+          'reasoning-custom', 'local-setup', 'hardware-lanes', 'hosting-labs', 'gateway-labs', 'first-local-program',
           'evaluation-regressions', 'architecture-families', 'local-service-capstone'
 ],
         condensedModules: ['mental-model', 'lifecycle', 'runtimes', 'context-memory', 'architecture-families'],
         moduleFocus: {
           'mental-model': 'Connect local, hosted, and hybrid choices to privacy, response time, quality, cost, and maintenance ownership.',
-          serving: 'Turn caching, reasoning effort, session retention, hosted fallbacks, latency, and spend into visible product requirements and acceptance tests.',
-          operations: 'Define service-level and privacy acceptance criteria before choosing a model or celebrating a demo.',
+          serving: 'Turn request limits, routing, latency, and failure behavior into visible product requirements and acceptance tests.',
+          'gateway-labs': 'Turn caching, reasoning effort, session retention, and hosted fallbacks into visible product requirements and acceptance tests.',
+          operations: 'Define service-level acceptance criteria before choosing a model or celebrating a demo.',
+          'observability-cost': 'Compare the monthly cost of a local box with a hosted price, and decide which signals prove the service meets its privacy promise.',
           'evaluation-regressions': 'Compare a candidate with a baseline on representative tasks, failures, latency, and uncertainty.'
         },
         example: {
@@ -329,17 +342,22 @@
         assumedKnowledge: ['identity, authentication, authorization, and least privilege', 'files, processes, networks, and ordinary application threat models'],
         signals: ['security', 'checksum', 'secret', 'authentication', 'authorization', 'least privilege', 'network', 'read-only', 'prompt injection'],
         recommendedModules: [
-          'mental-model', 'runtimes', 'serving', 'agents', 'operations', 'harnesses', 'context-memory',
-          'local-setup', 'hardware-lanes', 'hosting-labs', 'first-local-program',
-          'artifacts-drivers-troubleshooting', 'evaluation-regressions', 'rag-ingestion-grounded-answer',
-          'local-service-capstone'
+          'mental-model', 'runtimes', 'serving', 'agents', 'operations', 'observability-cost', 'harnesses',
+          'harness-instructions-mcp', 'context-memory', 'local-setup', 'hardware-lanes', 'hosting-labs', 'gateway-labs',
+          'first-local-program', 'build-agent-harness', 'artifacts-drivers-troubleshooting', 'evaluation-regressions',
+          'rag-ingestion-grounded-answer', 'rag-ranking-grounding', 'local-service-capstone'
 ],
         condensedModules: ['mental-model', 'runtimes', 'context-memory'],
         moduleFocus: {
-          serving: 'Review provider boundaries, key scope, model authorization, cache poisoning and tenant isolation, session fixation and deletion, hosted fallback, and zero-data-retention evidence.',
+          serving: 'Review the request contract, authentication, rate and size limits, and which model names a caller may use.',
+          'gateway-labs': 'Review provider boundaries, key scope, model authorization, cache poisoning and tenant isolation, session fixation and deletion, hosted fallback, and zero-data-retention evidence.',
           agents: 'Assume retrieved documents, tool results, skills, MCP metadata, and model proposals are untrusted at every authority boundary.',
+          'harness-instructions-mcp': 'Inspect instruction files, skills, and MCP servers as untrusted inputs: pin and review them, and grant each the least authority it needs.',
+          'observability-cost': 'Check that metrics, traces, and alerts carry opaque IDs and bounded labels, never prompts or secrets.',
+          'rag-ranking-grounding': 'Treat retrieved text as untrusted data when it is placed in context, and check that citations point to the evidence actually used.',
           'local-setup': 'Verify artifact provenance and checksum, use least privilege, bind narrowly, keep secrets out of prompts, and document cleanup.',
           'hosting-labs': 'Verify artifact provenance and checksum, use least privilege, bind narrowly, keep secrets out of prompts, and document cleanup.',
+          'build-agent-harness': 'Run the injection drill: path confinement, approval for execute tools, an audit log without contents, and a trajectory check that fails on the attempt.',
           'local-service-capstone': 'Require authentication, authorization, quotas, egress policy, audit evidence, rollback, and an explicit residual-risk statement.'
         },
         example: {

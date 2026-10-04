@@ -1,0 +1,6 @@
+{ "description": "List the files, read the source file, give a final answer.",
+  "turns": [
+    { "tool_calls": [{ "name": "list_files", "arguments": { "path": "." } }] },
+    { "tool_calls": [{ "name": "read_file", "arguments": { "path": "src/average.js" } }] },
+    { "content": "The bug is in src/average.js: average() divides the sum by numbers.length - 1 instead of numbers.length." }
+  ] }

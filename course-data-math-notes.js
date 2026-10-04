@@ -18,10 +18,19 @@
     module.sections.splice(primerIndex >= 0 ? primerIndex + 1 : 0, 0, section);
   }
 
+  /* Place a notation page right before the first lesson that uses its symbols. */
+  function insertAfterSection(moduleId, afterSectionId, section) {
+    var module = moduleById(moduleId);
+    if (module.sections.some(function (candidate) { return candidate.id === section.id; })) return;
+    var anchor = module.sections.findIndex(function (candidate) { return candidate.id === afterSectionId; });
+    if (anchor < 0) throw new Error('Missing anchor section ' + afterSectionId + ' in ' + moduleId);
+    module.sections.splice(anchor + 1, 0, section);
+  }
+
   insertAfterPrimer('tensors', {
     id: 'notation-basics',
     title: 'How to read an equation without guessing',
-    body: '<p>An equation is a compressed sentence. Letters name quantities, symbols describe operations, and subscripts or superscripts add detail. The letters are labels, not magic: an author could rename <code>X</code> to <code>input</code> without changing the calculation. This course follows common conventions—uppercase letters often name matrices, lowercase letters often name single numbers or vectors, and Greek letters often name adjustable constants—but the definition beside a formula always wins.</p><p>Read in layers. First ask what the left side represents. Next identify each symbol on the right. Then check the order of operations: brackets first, then powers and roots, then multiplication or division, then addition or subtraction. Finally check shapes and units. A formula can look plausible while multiplying incompatible shapes or mixing tokens, bytes, and seconds.</p><p><strong>Practical example:</strong> <code>X ∈ ℝ^(2×3)</code> says “X is a two-row, three-column matrix of real numbers.” It describes the kind and shape of X; it does not say that X equals 2×3.</p>',
+    body: '<p>An equation is a compressed sentence. Letters name quantities, symbols describe operations, and subscripts or superscripts add detail. The letters are labels, not magic: an author could rename <code>X</code> to <code>input</code> without changing the calculation. This course follows common conventions—uppercase letters often name matrices, lowercase letters often name single numbers or vectors, and Greek letters often name adjustable constants—but the definition beside a formula always wins.</p><p>Read in layers. First ask what the left side represents. Next identify each symbol on the right. Then check the order of operations: brackets first, then powers and roots, then multiplication or division, then addition or subtraction. Finally check shapes and units. A formula can look plausible while multiplying incompatible shapes or mixing tokens, bytes, and seconds.</p><p><strong>Practical example:</strong> <code>X ∈ ℝ^(2×3)</code> says “X is a two-row, three-column matrix of real numbers.” It describes the kind and shape of X; it does not say that X equals 2×3.</p><p><strong>You only need these three for the next lesson:</strong> <code>a = b</code>, the shape mark <code>X ∈ ℝ^(B×K)</code>, and the product <code>XW</code>. The first four rows of the table below cover them (the <code>x ∈ ℝ</code> row explains symbols inside the shape mark); the rows after the first marker appear later in this module, and the rows after the second marker are not needed until a later module.</p>',
     callout: {
       type: 'definition',
       title: 'You never need to decode notation silently',
@@ -33,14 +42,16 @@
         ['a = b', '“a equals b”', 'Both sides describe the same value. The left side commonly names the result.', 'Y = XW names the result of multiplying X by W.'],
         ['x ∈ ℝ', '“x is in the real numbers”', 'The symbol ∈ means “belongs to.” ℝ means ordinary real-valued numbers, including positive, negative, and fractional values.', '−1.5, 0, and 3.2 are all in ℝ.'],
         ['X ∈ ℝ^(B×K)', '“X is a B by K real matrix”', 'The superscript here describes shape: B rows by K columns. × is read “by” inside a shape.', 'B=2 and K=3 means two rows and three columns.'],
-        ['xᵢ or Hₖᵥ', '“x sub i” or “H sub k-v”', 'A subscript selects or labels a component. It is not ordinary multiplication.', 'In zero-indexed code x₃ is the fourth item; in one-indexed mathematics it is the third. Always check the convention.'],
+        ['q·d or XW', '“q dot d” or “X times W”', 'A centered dot means multiplication or a vector dot product. Adjacent matrix names usually mean matrix multiplication.', '[1,2]·[3,4] = 1×3 + 2×4 = 11.'],
+        ['Used later in this module', '(group marker)', 'The rows below appear in the shapes, numerical-formats, and bandwidth lessons, but you can read those lessons with only the four rows above.', 'Come back here when one of these marks looks unfamiliar.'],
+        ['f(x) and [a,b]', '“f of x” and “the list a, b”', 'Parentheses after a name mean apply a function. Square brackets often hold a vector, list, matrix, or index.', 'round(2.7)=3; [10,20] is a two-value vector.'],
         ['x² or Kᵀ', '“x squared” or “K transpose”', 'A superscript can mean a power or a transformation. T means transpose: exchange rows and columns.', 'If K is 5×8, Kᵀ is 8×5.'],
+        ['xᵢ or Hₖᵥ', '“x sub i” or “H sub k-v”', 'A subscript selects or labels a component. It is not ordinary multiplication.', 'In zero-indexed code x₃ is the fourth item; in one-indexed mathematics it is the third. Always check the convention.'],
+        ['a ≤ b and a ≈ b', '“a is at most b” and “a is approximately b”', '≤ is an exact upper-bound claim. ≈ signals a useful approximation, not exact equality.', '3 ≤ 5 is exact; 1/3 ≈ 0.333 is rounded.'],
+        ['You will meet these later', '(group marker)', 'Nothing in this module uses the rows below. Later modules (the transformer, attention, and training modules among them) introduce each one again beside the equation that needs it.', 'Skip them now; return when an equation uses one.'],
         ['Σᵢ xᵢ', '“sum x sub i over i”', 'Capital sigma, Σ, means add a sequence of terms. The index i tells which positions to visit.', 'For x=[2,3,4], Σᵢxᵢ = 2+3+4 = 9.'],
         ['√x', '“square root of x”', 'The nonnegative number that gives x when multiplied by itself.', '√64 = 8 because 8×8 = 64.'],
-        ['q·d or XW', '“q dot d” or “X times W”', 'A centered dot means multiplication or a vector dot product. Adjacent matrix names usually mean matrix multiplication.', '[1,2]·[3,4] = 1×3 + 2×4 = 11.'],
         ['||q||₂', '“the L-two norm of q”', 'The Euclidean length of a vector: square entries, add them, then take the square root.', '||[3,4]||₂ = √(3²+4²) = 5.'],
-        ['a ≤ b and a ≈ b', '“a is at most b” and “a is approximately b”', '≤ is an exact upper-bound claim. ≈ signals a useful approximation, not exact equality.', '3 ≤ 5 is exact; 1/3 ≈ 0.333 is rounded.'],
-        ['f(x) and [a,b]', '“f of x” and “the list a, b”', 'Parentheses after a name mean apply a function. Square brackets often hold a vector, list, matrix, or index.', 'round(2.7)=3; [10,20] is a two-value vector.'],
         ['min(a,b)', '“the minimum of a and b”', 'Choose the smaller value.', 'min(60,80)=60.'],
         ['θ, τ, ε, η', '“theta, tau, epsilon, eta”', 'Greek letters are names, commonly used for parameters or small constants. Their nearby definition matters more than the letter.', 'τ can name temperature; ε can name a tiny stabilizing value.']
       ]
@@ -61,9 +72,7 @@
         ['∂L/∂w', '“partial L with respect to w”', 'How sensitive loss L is to a tiny change in weight w while tracking the computation around the current values.'],
         ['θ ← θ − ηg', '“replace theta with theta minus eta times g”', 'An update rule. ← means assign a new value; θ is the parameter collection, g its gradient, and η the learning rate.'],
         ['mₜ, vₜ, β₁, β₂', '“m and v at step t; beta one and beta two”', 'Adam’s running first- and second-moment estimates and their decay controls. These are optimizer state, not model inputs.'],
-        ['m̂ and v̂', '“m hat and v hat”', 'A hat marks a corrected or estimated version of a quantity. Here it means bias-corrected moment estimates.'],
-        ['ΔW = BA', '“delta W equals B times A”', 'Δ means a change. LoRA represents a weight update as two smaller matrix products.'],
-        ['r ≪ min(d,k)', '“r is much smaller than the smaller of d and k”', '≪ is a qualitative “much less than” relation. A low rank r keeps the adapter compact.']
+        ['m̂ and v̂', '“m hat and v hat”', 'A hat marks a corrected or estimated version of a quantity. Here it means bias-corrected moment estimates.']
       ]
     },
     callout: {
@@ -73,19 +82,53 @@
     }
   });
 
-  insertAfterPrimer('rag-ingestion-grounded-answer', {
+  /* Part 1 of retrieval: the page sits right before embeddings, the first lesson that uses vector symbols. */
+  insertAfterSection('rag-ingestion-grounded-answer', 'ingest', {
     id: 'notation-retrieval',
-    title: 'How to read retrieval metrics',
-    body: '<p>Retrieval metrics describe positions in a ranked list. The suffix <code>@k</code> means “inspect only the first k results.” A vertical-bar pair around a set, such as <code>|R|</code>, means the number of items in that set. These scores measure retrieval behavior on labelled examples; they are not probabilities that an answer is true.</p><p><strong>Practical example:</strong> suppose three chunks are known to be relevant and the first five retrieved results contain two of them. Recall@5 is 2÷3 ≈ 0.667, or 66.7%. It does not tell you whether the generator cited those chunks correctly.</p>',
+    title: 'How to read similarity and overlap scores',
+    body: '<p>The next lessons compare lists of numbers (vectors) and compare two searches. The suffix <code>@k</code> means “inspect only the first k results.” A pair of double bars around a vector difference, such as <code>‖q−d‖</code>, means the straight-line length of that difference. These scores describe how close two vectors are or how faithfully one search copies another; none of them is a probability that an answer is true.</p><p><strong>Practical example:</strong> an exact search returns ten chunks as the true nearest neighbours of a query, and a faster approximate index returns nine of those ten. The overlap@10 is 9÷10 = 0.90. It says the index copies the exact search well; it does not say the ten chunks answer the question.</p>',
+    table: {
+      headers: ['Notation', 'Read it as', 'Concrete meaning'],
+      rows: [
+        ['@k', '“at k”', 'Look only at the first k results of a ranked list; k is a count you choose, such as 10.'],
+        ['overlap@k', '“overlap at k”', 'The share of the exact top-k neighbours that an approximate index also returns: 9 of 10 gives 0.90.'],
+        ['q·d', '“q dot d”', 'Pairwise multiply-and-sum between query vector q and document vector d.'],
+        ['‖q−d‖', '“the length of q minus d”', 'The straight-line (L2) distance between the two vectors; smaller means closer.'],
+        ['1 − cos(q,d)', '“one minus cosine similarity”', 'A distance convention where a smaller number means vectors point in more similar directions.']
+      ]
+    }
+  });
+
+  /* Part 2 of retrieval: ranking-quality symbols appear only in the last lesson, so the page sits right before it. */
+  insertAfterSection('rag-ranking-grounding', 'context-citations', {
+    id: 'notation-metrics',
+    title: 'How to read ranking-quality metrics',
+    body: '<p>The last lesson scores a ranked list against labelled examples: chunks that a person marked as the correct evidence for a question. The suffix <code>@k</code> still means “inspect only the first k results.” A vertical-bar pair around a set, such as <code>|R|</code>, means the number of items in that set. These scores measure retrieval behavior on labelled examples; they are not probabilities that an answer is true.</p><p><strong>Practical example:</strong> suppose three chunks are known to be relevant and the first five retrieved results contain two of them. Recall@5 is 2÷3 ≈ 0.667, or 66.7%. It does not tell you whether the generator cited those chunks correctly.</p>',
     table: {
       headers: ['Notation', 'Read it as', 'Concrete meaning'],
       rows: [
         ['Recall@k', '“recall at k”', 'Relevant items found in the first k results divided by all labelled relevant items.'],
         ['|R|', '“the size of set R”', 'The count of known relevant items in R, not the visual length of a vector.'],
         ['1/rank', '“one divided by the rank”', 'A reciprocal-rank score: first place gives 1, second gives 1/2, and tenth gives 1/10.'],
-        ['log₂(rank+1)', '“log base two of rank plus one”', 'A discount that reduces credit for useful results appearing farther down the list.'],
-        ['q·d', '“q dot d”', 'Pairwise multiply-and-sum between query vector q and document vector d.'],
-        ['1 − cos(q,d)', '“one minus cosine similarity”', 'A distance convention where a smaller number means vectors point in more similar directions.']
+        ['log₂(rank+1)', '“log base two of rank plus one”', 'A discount that reduces credit for useful results appearing farther down the list.']
+      ]
+    }
+  });
+
+  /* Adaptation: the LoRA symbols are first used in the inference-artifacts lesson, so the page sits right before it. */
+  insertAfterSection('adapting-models-lora', 'posttraining', {
+    id: 'notation-adaptation',
+    title: 'LoRA notation, decoded before the next lesson',
+    body: '<p>The next lessons describe a weight change as a product of two small matrices. Three marks matter: <code>Δ</code> (the Greek capital delta) means “a change in”, a plain product of two matrices is written by putting their names side by side, and <code>≪</code> means “much smaller than”. A shape such as <code>d×r</code> reads “d rows by r columns”, as in the basic notation page of the tensors module.</p><p><strong>Practical example:</strong> let a frozen weight matrix W have d=896 rows and k=896 columns. A rank-8 update uses B with 896 rows and 8 columns and A with 8 rows and 896 columns. Multiplying a 896×8 matrix by an 8×896 matrix gives an 896×896 result, the same shape as W, so the two can be added. B and A together hold 896×8 + 8×896 = 14,336 numbers, while W holds 802,816.</p>',
+    table: {
+      headers: ['Notation', 'Plain-language reading', 'Meaning in this module'],
+      rows: [
+        ['ΔW = BA', '“delta W equals B times A”', 'Δ means a change. LoRA represents a weight update as the product of two smaller matrices.'],
+        ['B∈R^{d×r}, A∈R^{r×k}', '“B is a d-by-r real matrix; A is an r-by-k real matrix”', 'd is how many numbers the layer outputs, k is how many it takes in, and r is the shared inner width called the rank.'],
+        ['r ≪ min(d,k)', '“r is much smaller than the smaller of d and k”', '≪ is a qualitative “much less than” relation. A low rank r keeps the adapter compact.'],
+        ['α/r', '“alpha over r”', 'The scale applied to the update: α=16 with r=8 gives 16÷8 = 2, not 16.'],
+        ['W′ = W + (α/r)·BA', '“W prime equals W plus alpha over r times B A”', 'The merged weight: the frozen matrix plus the scaled update, saved as a new matrix. The prime mark ′ names a new version of W.'],
+        ['r·(d+k)', '“r times d plus k”', 'How many numbers one adapted matrix trains: d·r for B plus r·k for A.']
       ]
     }
   });
@@ -209,7 +252,7 @@
         ['2LHₖᵥDB', 'Keys plus values across layers, KV heads, head width, and bytes per value.'],
         ['·', 'Multiply the factors.']
       ],
-      example: 'If one token costs 128 KiB, N=8, and T=4096, total KV memory is 8×4096×128 KiB=4 GiB, before allocator overhead and uneven sequence lengths.'
+      example: 'If one token costs 56 KiB (the real 7B model’s 57,344 bytes: 2 × 28 layers × 4 KV heads × 128 × 2 bytes), N=8, and T=4096, total KV memory is 8×4096×56 KiB=1,835,008 KiB=1.75 GiB, before allocator overhead and uneven sequence lengths.'
     },
     'context-memory/budget/Budget': {
       read: 'System plus history plus tool results plus retrieved evidence plus reserved output must be less than or equal to context window W.',
@@ -233,7 +276,7 @@
         ['≈', 'Approximately equal; omitted details can materially affect the real result.'],
         ['n_calls', 'Number of model invocations, including retries or verification calls.'],
         ['input', 'Tokens supplied to the model for each call.'],
-        ['thinking', 'Internal reasoning-token budget or another measured inference-compute proxy.'],
+        ['thinking', 'Reasoning tokens the model generates before its answer. They are output tokens: they count against the output cap and the context window, and locally they cost time (4,000 tokens at 50 tokens/s = 80 s).'],
         ['output', 'Tokens emitted by the model.'],
         ['price', 'A simplified rate applied to the combined work; use separate current rates in a real estimate.'],
         ['·', 'Multiply. Parentheses mean add their contents first.']
@@ -274,7 +317,7 @@
         ['P', 'Achieved performance, such as floating-point operations per second.'],
         ['≤', 'Cannot exceed the ceiling on the right.'],
         ['min(a,b)', 'Choose whichever of a and b is smaller.'],
-        ['P_peak', 'Maximum compute-throughput ceiling for the relevant operation and dtype.'],
+        ['P_peak', 'Maximum compute-throughput ceiling for the relevant operation and number format (dtype, such as 16-bit float or 8-bit integer); the peak differs per format.'],
         ['I', 'Arithmetic intensity: useful operations divided by bytes moved.'],
         ['BW', 'Sustained memory bandwidth in bytes per second.'],
         ['I·BW', 'The bandwidth-imposed compute ceiling; units cancel to operations per second.']
@@ -299,13 +342,5 @@
   Object.keys(notes).forEach(function (key) {
     if (!found[key]) throw new Error('Mathematical note does not match an equation: ' + key);
   });
-  /* phase5 math note context-memory:long-context-techniques */
-  insertAfterPrimer("context-memory", {"id":"long-context-techniques","title":"RoPE base scaling","body":"<p>Read aloud: theta equals position divided by base to the power of two i over d. Position is the token's position in the sequence; i indexes which of the d/2 rotation pairs this is, from 0 (fastest-rotating) up to d/2 minus 1 (slowest-rotating); d is the size of the vector being rotated; base is a large constant fixed at training time, commonly ten thousand. Worked example: for the slowest pair, i is d/2 minus 1, so 2i/d is just under 1; take it as 1 for illustration. With base = 10,000, position 4,096 then gives theta ≈ 4,096 / 10,000^1 = 0.4096 radians. Scaling base by 4, to 40,000, and moving to position 16,384 gives theta ≈ 16,384 / 40,000^1 = 0.4096 radians again: the same angle at four times the position. That match is the mechanism NTK-aware scaling uses to extend the configured window while keeping the slowest dimension's phase near its trained range.</p>"});
-
-  /* phase5 math note learning-loss-gradients-adaptation:lora-lab */
-  insertAfterPrimer("learning-loss-gradients-adaptation", {"id":"lora-lab","title":"Counting an adapter's parameters from its shapes","body":"<p>The module already writes the LoRA update as <code>ΔW=BA</code> with <code>B∈R^{d×r}</code> and <code>A∈R^{r×k}</code>. Read those aloud as \"B is a d-by-r matrix\" and \"A is an r-by-k matrix\", where <code>k</code> is how many numbers go into the layer, <code>d</code> is how many come out, and <code>r</code> is the rank. Counting entries gives <code>d·r + r·k</code>, which factors to <code>r·(d+k)</code>: the rank multiplied by the sum of the two widths, not their product.</p><p>Check the units and a small case. The frozen matrix <code>W</code> holds <code>d·k</code> numbers; the adapter holds <code>r·(d+k)</code>, so with d=k=896 and r=8 the adapter is 8×1,792 = 14,336 against 896×896 = 802,816 — about 1.8% as many numbers. A whole run adds these up across every adapted matrix and layer: 14,336 for q_proj plus 8,192 for v_proj is 22,528 per layer, and 22,528×24 = 540,672 parameters. At four bytes each that is 2,162,688 bytes, which is why the saved adapter file should be about 2 MiB and not 20.</p>"});
-
-  /* phase5 math note rag-ingestion-grounded-answer:vector-store-choice */
-  insertAfterPrimer("rag-ingestion-grounded-answer", {"id":"vector-store-choice","title":"Why L2 distance and cosine similarity agree on unit vectors","body":"<p>Read <code>‖q−d‖</code> aloud as \"the length of the vector q minus d\": the straight-line, or L2, distance between the two points. Squaring it expands to <code>‖q‖² + ‖d‖² − 2·(q·d)</code>. If both vectors have been scaled to length 1, then <code>‖q‖² = ‖d‖² = 1</code> and the dot product is exactly the cosine similarity, so the whole expression collapses to <code>‖q−d‖² = 2 − 2·cos(q,d)</code>.</p><p>Because that formula only ever decreases as the cosine increases, sorting by L2 distance and sorting by cosine similarity produce the same order — but only after normalization. Check it on the lesson's vectors: q=(1,2) and d=(2,1) have cosine 0.8, so the squared distance is 2 − 2×0.8 = 0.4 and the distance is √0.4 ≈ 0.6325. Left unnormalized, the same pair sits √2 ≈ 1.4142 apart while a longer, better-aligned vector can look farther away, which is how a store's default metric silently reverses a ranking.</p>"});
 
 }());

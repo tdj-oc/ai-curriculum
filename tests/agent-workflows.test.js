@@ -28,7 +28,7 @@ test('agent guidance shares one canonical project contract', () => {
 });
 
 test('project skills have valid minimal frontmatter and supporting resources', () => {
-  for (const name of ['manage-ai-curriculum', 'audit-ai-curriculum-personas', 'validate-ai-curriculum-browser', 'create-ai-curriculum-quizzes']) {
+  for (const name of ['manage-ai-curriculum', 'audit-ai-curriculum-personas', 'validate-ai-curriculum-browser', 'create-ai-curriculum-quizzes', 'audit-ai-curriculum-content']) {
     const skill = fs.readFileSync(path.join(skillsRoot, name, 'SKILL.md'), 'utf8');
     assert.match(skill, new RegExp('^---\\nname: ' + name + '\\ndescription: [^\\n]{40,}\\n---'));
     assert.doesNotMatch(skill, /TODO/);
@@ -39,6 +39,8 @@ test('project skills have valid minimal frontmatter and supporting resources', (
   assert.equal(fs.existsSync(path.join(skillsRoot, 'audit-ai-curriculum-personas', 'references', 'personas.md')), true);
   assert.equal(fs.existsSync(path.join(skillsRoot, 'validate-ai-curriculum-browser', 'references', 'browser-matrix.md')), true);
   assert.equal(fs.existsSync(path.join(skillsRoot, 'create-ai-curriculum-quizzes', 'references', 'output-formats.md')), true);
+  assert.equal(fs.existsSync(path.join(skillsRoot, 'audit-ai-curriculum-content', 'references', 'repo-map.md')), true);
+  assert.equal(fs.existsSync(path.join(skillsRoot, 'audit-ai-curriculum-content', 'scripts', 'dump-loaded-course.mjs')), true);
   assert.equal(fs.existsSync(searchScript), true);
 });
 
@@ -84,7 +86,7 @@ test('persona search loads the full course and returns relevant section evidence
 
 test('shared persona search includes learner and professional lenses from browser data', async () => {
   const { searchCourse } = await import(pathToFileURL(searchScript).href);
-  const product = searchCourse({ root, persona: 'product-manager', query: 'latency release', limit: 4 });
+  const product = searchCourse({ root, persona: 'product-manager', query: 'latency release', limit: 5 });
   const teenager = searchCourse({ root, persona: 'teen', query: 'temperature probability', limit: 4 });
 
   assert.equal(product.persona.name, 'Product manager');

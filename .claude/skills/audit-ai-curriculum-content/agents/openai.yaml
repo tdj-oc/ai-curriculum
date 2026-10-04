@@ -1,0 +1,4 @@
+interface:
+  display_name: "Audit AI Curriculum Content"
+  short_description: "Fact-check lessons, labs, and quiz keys; find coverage gaps"
+  default_prompt: "Use $audit-ai-curriculum-content to fact-check the AI Curriculum and report verified inaccuracies and coverage gaps."
