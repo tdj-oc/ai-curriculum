@@ -12,7 +12,7 @@ A formal specification for the course in the shape a university validation panel
 | Credit value | **[Institution to complete]**: do not adopt a credit value from this repository; see `WORKLOAD.md` for the notional-hours arithmetic the institution's own credit policy should apply |
 | Notional hours | 60 hours 42 minutes of guided study as shipped (assumes one hardware lane), plus **[Institution to complete: hours added for assessed coursework, discussion, and instructor interaction]** |
 | Delivery mode | Self-paced, offline-capable, browser-based; no server, account, or network dependency once loaded |
-| Version | Course package version 0.2.0 (see `CHANGELOG.md`); this descriptor should be re-checked against the current `README.md` totals whenever the course is updated |
+| Version | Course package version 0.3.0 (see `CHANGELOG.md`); this descriptor should be re-checked against the current `README.md` totals whenever the course is updated |
 
 ## Prerequisites
 
