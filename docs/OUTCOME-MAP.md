@@ -1,6 +1,6 @@
 # Outcome map: crosswalks to external frameworks
 
-This document maps the AI Curriculum's 34 modules and 121 learning objectives to external reference frameworks a validation panel is likely to ask about. It is a crosswalk, not a certification: mapping to a framework does not mean an accrediting or standards body has reviewed or endorsed this course. Where the course does not evidence part of a framework, that gap is stated plainly rather than stretched, per the course's own teaching contract in `AGENTS.md`.
+This document maps the AI Curriculum's 34 modules and 127 learning objectives to external reference frameworks a validation panel is likely to ask about. It is a crosswalk, not a certification: mapping to a framework does not mean an accrediting or standards body has reviewed or endorsed this course. Where the course does not evidence part of a framework, that gap is stated plainly rather than stretched, per the course's own teaching contract in `AGENTS.md`.
 
 See [`WORKLOAD.md`](WORKLOAD.md) for the notional-hours arithmetic behind this course, [`MODULE-DESCRIPTOR.md`](MODULE-DESCRIPTOR.md) for the formal module specification these outcomes feed, and [`docs/QUIZ-POOL.md`](QUIZ-POOL.md) for how the objective-to-quiz-question mapping already inside the course works.
 
@@ -49,7 +49,7 @@ CS2023 (the ACM/IEEE-CS/AAAI *Computer Science Curricula 2023* report, released 
 
 **CS2023 knowledge areas this course does not evidence:** Graphics and Interactive Techniques (GIT), Human-Computer Interaction (HCI, beyond incidentally operating a web UI), Foundations of Programming Languages (FPL), Specialized Platform Development (SPD, no mobile/embedded/web-platform development), Operating Systems (OS, beyond the process/port troubleshooting in module 26), and Society, Ethics, and the Profession (SEP) only as embedded safety/privacy content, not as a dedicated ethics or professional-practice treatment. A panel mapping this course into a broader CS program should expect it to substitute for, at most, one or two AI-focused electives, not for core coverage across the full CS2023 area list.
 
-## 2. The 121 learning objectives against ABET student outcomes
+## 2. The 127 learning objectives against ABET student outcomes
 
 ABET's Computing Accreditation Commission (CAC) defines five student outcomes shared by all computing programs (SO1-SO5), plus additional outcomes required by each program's specific criteria. For a program using "artificial intelligence," "machine learning," or similar terms in its title, the additional required outcome is that graduates can apply AI theories, models, and techniques to design and implement AI-based solutions to complex problems; call it **SO-AI** here.
 
@@ -86,23 +86,23 @@ Each module's objectives, mapped to the outcome(s) they give a learner evidence 
 
 **12. APIs, routing, and reliable local endpoints**: Specify chat and completion request semantics (SO2). Use routing for capability and load (SO2). Set safe limits and failure behavior (SO2, SO4). Distinguish response, prompt, and semantic caching, the key/value cache, session state, and a reasoning-effort setting (SO1, SO2).
 
-**13. Agents, tools, RAG, memory, and security**: Contrast one-shot and agentic loops (SO-AI). Design retrieval and memory boundaries (SO2, SO4). Recognize direct and indirect prompt injection (SO4). Apply layered controls before a model proposal can cause an effect (SO2, SO4). Parse, validate, and answer a tool call in the OpenAI-compatible wire format (SO2).
+**13. Agents, tools, RAG, memory, and security**: Contrast one-shot and agentic loops (SO-AI). Design retrieval and memory boundaries (SO2, SO4). Recognize direct and indirect prompt injection (SO4). Apply layered controls before a model proposal can cause an effect (SO2, SO4). Parse, validate, and answer a tool call in the OpenAI-compatible wire format (SO2). Translate one tool call between provider dialects and say what the harness must normalise (SO2, SO-AI).
 
 **14. Benchmarking, sizing, and what to watch**: Design representative benchmark matrices (SO2). Size concurrency from memory and latency budgets (SO1, SO2). Name the pressure signals an operator watches and keep prompt text out of them (SO2, SO4).
 
 **15. Metrics, traces, alerts, and the cost of a local box**: Read counters, gauges, and histograms on a metrics endpoint and estimate a percentile from histogram buckets (SO1, SO2). Follow one request through queue, prefill, and decode spans using an opaque request ID (SO2). Write alert thresholds and keep metric labels bounded so telemetry never records prompts (SO2, SO4). Compute local versus hosted cost per million tokens and the break-even volume (SO1, SO2).
 
-**16. What a harness is, interaction types, and the model ecosystem**: Separate model hubs, model families, runtimes, providers, and harnesses, and say which jobs the model owns and which the harness owns (SO1). Choose an interaction type and name its main risk (SO2, SO4). Acquire a pinned Hugging Face model artifact and verify what was downloaded (SO2, SO4).
+**16. What a harness is, interaction types, and the model ecosystem**: Separate model hubs, model families, runtimes, providers, and harnesses, and say which jobs the model owns and which the harness owns (SO1). Choose an interaction type and name its main risk (SO2, SO4). Acquire a pinned Hugging Face model artifact and verify what was downloaded (SO2, SO4). Place a harness option on the two axes of who writes the loop and where tools execute, and name the data boundary that follows (SO1, SO4).
 
 **17. Instruction files, skills, commands, and MCP**: Apply instruction scope: which file wins and why a file is never permission (SO4). Review a skill and a command before adopting them (SO2, SO4). Describe MCP hosts, clients, servers, tools, resources, and transports and the trust boundary at each (SO1, SO4). Recognise the other jobs a harness does, such as hooks, subagents, sessions, and compaction (SO1).
 
 **18. Context windows, recall, and memory**: Budget system, history, tools, retrieval, and output tokens (SO1, SO2). Distinguish trained, configured, in-context, and application memory (SO-AI). Diagnose lost context and choose a management strategy (SO2). Explain how RoPE scaling, sliding windows, and attention sinks extend usable context and how to test the claim (SO2, SO-AI).
 
-**19. Reasoning, thinking, and custom models**: Distinguish base, instruct, and reasoning models (SO-AI). Allocate and verify inference-time compute (SO2). Choose prompting, retrieval, adapters, or fine-tuning from evidence (SO1, SO2).
+**19. Reasoning, thinking, and custom models**: Distinguish base, instruct, and reasoning models (SO-AI). Allocate and verify inference-time compute (SO2). Choose prompting, retrieval, adapters, or fine-tuning from evidence (SO1, SO2). Choose an effort level from evidence and replay opaque reasoning state unchanged across turns (SO2, SO-AI).
 
 **20. Set up a bounded local machine**: Choose a runtime and artifact deliberately (SO2). Verify a downloaded model file against its publisher revision and digest (SO4). Apply safe local defaults before considering shared or remote access (SO4).
 
-**21. Choose and complete one hardware lane**: Choose a model size for a GPU, Mac-mini, or CPU-only lane (SO2). Read device memory and throughput evidence instead of trusting advertised capacity (SO1, SO2). Run one verified model on the selected lane with narrow device and network settings (SO2, SO4). Size a model for an on-device target and substitute a second model family (SO2).
+**21. Choose and complete one hardware lane**: Choose a model size for a GPU, Mac-mini, or CPU-only lane (SO2). Read device memory and throughput evidence instead of trusting advertised capacity (SO1, SO2). Run one verified model on the selected lane with narrow device and network settings (SO2, SO4). Size a model for an on-device target and substitute a second model family (SO2). Read a 2026 open-weights family’s total and active parameter counts and licence, and say which lane could hold it (SO1, SO2).
 
 **22. Run and connect the model components**: Trace one chat request from prompt through template, prefill, decode, and streamed response (SO1). Start and inspect Ollama, llama.cpp, Open WebUI, and vLLM examples, including the llama.cpp overlay that connects Open WebUI to llama.cpp (SO2). Use streaming, stopping, unloading, and a local HTTP API safely (SO2, SO4).
 
@@ -112,11 +112,11 @@ Each module's objectives, mapped to the outcome(s) they give a learner evidence 
 
 **25. Build a small agent harness from scratch**: Write the harness loop: send messages and tool definitions, validate each proposed tool call, check policy, run the tool, and return the result to the model (SO2, SO-AI). Confine tools to one workspace and gate execution with an approval policy and an audit log that never records file contents (SO2, SO4). Stop a runaway or confused run with turn, time, repeat, invalid-call, and context-size limits that report why they fired (SO2, SO4). Test the harness with a scripted model, including an injection attempt, and score both the final answer and the tool-call sequence (SO2, SO4). Explain how the same read-only tools are offered through a Model Context Protocol server and which version details to re-check (SO1, SO2).
 
-**26. Artifacts, drivers, and troubleshooting**: Create reproducible artifact provenance (SO2, SO4). Separate device, runtime, and model failures (SO1). Diagnose memory, tokenizer, process, and endpoint problems (SO1, SO2). Record and compare model licences before download and deployment (SO4).
+**26. Artifacts, drivers, and troubleshooting**: Create reproducible artifact provenance (SO2, SO4). Separate device, runtime, and model failures (SO1). Diagnose memory, tokenizer, process, and endpoint problems (SO1, SO2). Record and compare model licences before download and deployment (SO4). Read a model licence for revenue or user thresholds and attribution duties, and re-check it per version (SO2, SO4).
 
 **27. Evaluation that catches regressions**: Choose metrics that match task contracts (SO2). Compare pre/post changes with uncertainty (SO1, SO2). Combine automated, judge, and human evidence (SO2, SO4). Declare and run a regression suite against a local endpoint with an evaluation tool (SO2).
 
-**28. Architecture families beyond dense text decoders**: Identify architecture-specific inputs and outputs (SO-AI). Reason about sparse experts and attention kernels (SO-AI). Select a model based on runtime/operator support (SO2).
+**28. Architecture families beyond dense text decoders**: Identify architecture-specific inputs and outputs (SO-AI). Reason about sparse experts and attention kernels (SO-AI). Select a model based on runtime/operator support (SO2). Compute memory from total parameters and decode cost from active parameters for a mixture-of-experts model (SO1, SO-AI).
 
 **29. How models learn: loss, gradients, and optimizers**: Compute cross-entropy from logits (SO1, SO-AI). Trace gradients backward through a computation graph and check their shapes (SO1, SO-AI). Work one AdamW update by hand and account for steps, schedules, and checkpoint state (SO1, SO-AI).
 
