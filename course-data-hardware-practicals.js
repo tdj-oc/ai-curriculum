@@ -617,7 +617,7 @@
           '# Expected: verify reports the selected file matching; the response uses the new family’s own turn formatting.',
           '# Failure mode: garbled or run-on output with correct-looking memory and load logs means the wrong chat template was applied, not a broken download.'
         ].join('\n')) +
-        '<p>The sizing method also transfers unchanged: file size ≈ parameters × bits per weight ÷ 8, then speed ceiling ≈ bandwidth ÷ file size. The inputs differ slightly by family, so the numbers differ slightly. The 600 GB/s bandwidth below is an <strong>illustrative</strong> value, not a specific device. Whichever lane you finished, you now have a model file chosen for your memory, verified, and answering on loopback; the next module, the hosting labs, traces one request through such a server and then adds Open WebUI and other hosting paths around it.</p>',
+        '<p>The sizing method also transfers unchanged: file size ≈ parameters × bits per weight ÷ 8, then speed ceiling ≈ bandwidth ÷ file size. The inputs differ slightly by family, so the numbers differ slightly. The 600 GB/s bandwidth below is an <strong>illustrative</strong> value, not a specific device. Whichever lane you finished, you now have a model file chosen for your memory, verified, and answering on loopback; the next lesson widens the view to the 2026 open-weights families and which lane could hold each.</p>',
       table: {
         headers: ['Family', 'Parameters', 'Quantization', 'File size', 'Ceiling at an illustrative 600 GB/s (bandwidth ÷ file size)'],
         rows: [
@@ -629,6 +629,60 @@
         type: 'security',
         title: 'On-device does not mean private by default',
         body: 'Running inference on the phone keeps prompts and generated text on that device only if the app makes no network calls. Check the app’s declared network permission, and where possible watch actual network traffic, before trusting a “local model” claim. Review storage and any camera/microphone permission requested for a multimodal build, and grant only what the task needs.'
+      }
+    },
+    {
+      id: 'open-weights-map-2026', reviewedAt: '2026-11-01',
+      title: 'What else fits your lane: the 2026 open-weights map',
+      body: '<p>The previous lesson swapped one 7B family for another and showed that the sizing method does not change. This lesson looks wider: which other open-weights models exist in 2026, how large they are, and which lane in this module could hold them. <strong>Open weights</strong> means the publisher released the learned numbers so you can download and run them under a licence; it does not mean the training data or code is open. The model every later lab runs is still <strong>Qwen2.5-Coder-7B-Instruct</strong>, because the file sizes, the 57,344-byte-per-token key/value arithmetic, and the transcripts in later modules were all worked out for it. Nothing below replaces it; this is a map for choosing what to try next on your own time.</p>' +
+        '<p><strong>Two parameter counts, not one.</strong> A <strong>dense</strong> model uses every parameter (every learned number) for every token it reads or writes. A <strong>mixture-of-experts</strong> (MoE) model stores many separate groups of weights called <em>experts</em>, and for each token a small router picks only a few of them. <strong>Total parameters</strong> counts everything stored; <strong>active parameters</strong> counts only what one token actually uses. Because the next token may need any expert, all of them must be in memory, so <strong>memory follows total parameters</strong>. Because each token only reads the active experts, the decode-speed ceiling from the earlier lesson (memory bandwidth ÷ bytes read per token) follows the <strong>active</strong> count. Two further terms appear in the table. Google’s Gemma 4 “E” sizes report <strong>effective</strong> parameters: the model card lists E4B as 4.5 billion effective but 8 billion with its embedding tables, and you size the file from the larger number. <strong>MXFP4</strong> is a 4-bit floating-point format that shares one scale across a small block of values; gpt-oss was released with its expert weights already in MXFP4, so its 4-bit file is the original and not a later conversion.</p>' +
+        '<p><strong>Practical example: same bandwidth, different shapes.</strong> Take the illustrative 600 GB/s from the previous lesson and a Q4_K_M-style 4.85 bits per weight. Gemma 4 31B (dense, 30.7 billion): file ≈ 30.7 × 4.85 ÷ 8 ≈ 18.6 GB, and every token reads all of it, so the ceiling is 600 ÷ 18.6 ≈ 32 tokens/s. Gemma 4 26B A4B (MoE, 25.2 billion total, 3.8 billion active): file ≈ 25.2 × 4.85 ÷ 8 ≈ 15.3 GB, so it needs <em>about as much memory</em> as a 25B model, but each token reads only about 3.8 × 4.85 ÷ 8 ≈ 2.3 GB, so the ceiling is 600 ÷ 2.3 ≈ 260 tokens/s. Both are ceilings, not measurements; real routers, attention, and cache reads lower them, and you only learn the true speed by running the model. Now the giants. DeepSeek V4 Flash has 284 billion total and 13 billion active parameters. At a nominal 4 bits (half a byte per weight): 284,000,000,000 × 0.5 = 142,000,000,000 bytes, about 142 GB of weights before any key/value cache. That exceeds every lane in this module, including two 24 GB cards (48 GB) and the largest Mac mini (64 GB). Its speed ceiling would be good (13 billion active ≈ 6.5 GB per token), but you cannot get there from a lane that cannot hold the file.</p>' +
+        '<p><strong>Reading the table.</strong> The last column applies the lane sizes from the earlier lessons to a weights-only estimate (parameters × 4.85 ÷ 8 for the GGUF-style rows, × 0.5 for the nominal 4-bit giants), then you still add key/value cache and 0.5 to 1 GB of overhead. “Fits” therefore means “worth trying with a short context”, never “guaranteed”. Licences differ: read the licence file at the revision you download, because a licence can change between releases (the Gemma family moved to Apache 2.0 with version 4). Figures were checked on 2026-11-01 against each publisher’s model card or announcement; sizes, licences, and context windows are version-sensitive, so re-check before relying on them.</p>' +
+        '<p><strong>A vendor’s fit claim is a claim.</strong> Ollama’s 14 October 2026 release notes describe an NVIDIA Nemotron 3.5 variant as 74 billion parameters (9 billion active) “tuned to fit a 24 GB NVIDIA GPU”. Run the arithmetic yourself: 74 billion × 0.5 byte ≈ 37 GB at a nominal 4 bits, which is more than 24 GB. The claim may rest on a lower precision, on keeping some experts in system RAM, or on something else the notes do not spell out; the right response is neither to believe it nor to dismiss it, but to read the model card for the exact file and quantization, then measure memory with the tools from the first lesson of this module.</p>' +
+        '<p><strong>One optional small model for the CPU and small-GPU lane: Gemma 4 E4B.</strong> It is Apache 2.0, accepts a 128K-token context, and at about 8 billion parameters with embeddings its Q4_K_M-style file is roughly 8 × 4.85 ÷ 8 ≈ 4.9 GB, a little larger than the Medium Qwen file (4.68 GB). So it belongs in the same machine row as the Medium rung: 8 GB of free VRAM or 16 GB of free RAM, not the 4 GB minimum of the Small rung. Do not reuse the 57,344-byte-per-token figure for it; that number belongs to Qwen2.5-Coder-7B, and Gemma’s layer counts, attention windows, and per-layer embeddings differ, so read the layer and head counts from its own <code>config.json</code> before estimating cache. The publisher repository <a href="https://huggingface.co/google/gemma-4-E4B-it" target="_blank" rel="noopener noreferrer">google/gemma-4-E4B-it</a> holds the original weights for the Transformers library and its card names no GGUF file, so the runtimes in this module need a conversion from a publisher you have reviewed. The acquisition pattern is the pin, preview, download, and verify routine from the Hugging Face lesson in the harnesses module; nothing about it changes except the repository.</p>' +
+        codeBlock('Preview, pin, download, and verify one optional small model (replace every placeholder)', [
+          '# Prerequisites: hf --version prints a version; 6 GB free disk; a reviewed GGUF repository and file name from the repository file list.',
+          'hf download <publisher>/<gemma-4-e4b-gguf-repository> <exact-q4_k_m-file-name>.gguf \\',
+          '  --revision <full-commit-sha> \\',
+          '  --local-dir ./models/gemma-4-e4b \\',
+          '  --dry-run',
+          '',
+          '# Representative preview (not captured from a real run): 1 file, approximately 5 GB.',
+          '# Remove only --dry-run after reviewing the file list and free disk space, then verify:',
+          'hf download <publisher>/<gemma-4-e4b-gguf-repository> <exact-q4_k_m-file-name>.gguf \\',
+          '  --revision <full-commit-sha> --local-dir ./models/gemma-4-e4b',
+          'hf cache verify <publisher>/<gemma-4-e4b-gguf-repository> \\',
+          '  --revision <full-commit-sha> --local-dir ./models/gemma-4-e4b',
+          'sha256sum ./models/gemma-4-e4b/<exact-q4_k_m-file-name>.gguf   # macOS: shasum -a 256 ...',
+          '',
+          '# Success check: verify reports the selected file as matching the pinned revision, and ls -l shows one file of roughly 5 GB.',
+          '# Failure mode: ls shows two or more files, or about twice the expected size: the name matched split shards plus a merged file. Delete them and download by exact name.',
+          '# Failure mode: the runtime stops with an unknown model architecture error: the runtime is older than the model. Update the runtime; do not edit the file.',
+          '# Failure mode: loads, but output has garbled role markers: the wrong chat template was applied (the same lesson as the Mistral substitution).',
+          '# Cleanup: rm -r ./models/gemma-4-e4b   # removes only this optional download; the Qwen file in ./models is untouched.'
+        ].join('\n')) +
+        '<p>A hash match proves the bytes equal what the repository served at that revision; it does not prove the publisher, the licence, or the model’s quality. Keep the course’s Qwen2.5-Coder-7B-Instruct file for every later lab, and treat this one as an experiment that you evaluate with your own tasks, as the evaluation module teaches. The next module, the hosting labs, traces one request through a running server and then adds Open WebUI and other hosting paths around it.</p>',
+      table: {
+        headers: ['Family', 'Sizes (total / active parameters)', 'Licence', 'Context', 'Which lane holds it at 4-bit (weights-only estimate)'],
+        rows: [
+          ['Gemma 4 E2B and E4B', 'Dense; 5.1 / 8 billion with embeddings (2.3 / 4.5 billion effective)', 'Apache 2.0', '128K', 'About 3.1 and 4.9 GB: CPU or small-GPU lane (E4B in the 8 GB VRAM or 16 GB RAM row)'],
+          ['Gemma 4 12B', 'Dense; 11.95 billion', 'Apache 2.0', '256K', 'About 7.2 GB: 12 GB card with a short context, or a Mac mini with 24 GB or more'],
+          ['Gemma 4 26B A4B', 'MoE; 25.2 billion total / 3.8 billion active', 'Apache 2.0', '256K', 'About 15.3 GB: 24 GB card or Mac mini with 32 GB; a 16 GB card has no headroom'],
+          ['Gemma 4 31B', 'Dense; 30.7 billion', 'Apache 2.0', '256K', 'About 18.6 GB: 24 GB card is tight; 32 GB card or Mac mini with 48 GB is comfortable'],
+          ['Qwen3.8-27B', 'Dense; 27 billion (file metadata lists 28)', 'Apache 2.0', '262,144 native', 'About 16.4 to 17 GB: same lane as Gemma 4 31B'],
+          ['gpt-oss-20b', 'MoE; 21 billion / 3.6 billion active', 'Apache 2.0', 'Not stated on the card; read the config', 'MXFP4 native; the card says it runs within 16 GB: a 16 GB card, comfortably on 24 GB'],
+          ['gpt-oss-120b', 'MoE; 117 billion / 5.1 billion active', 'Apache 2.0', 'Not stated on the card; read the config', 'MXFP4 native; the card names a single 80 GB GPU: no lane in this module'],
+          ['Mistral Small 4', 'MoE; 119 billion / about 6 billion active (vendor counts differ by embeddings)', 'Apache 2.0', '256K', '119 × 0.5 ≈ 60 GB at a nominal 4 bits: beyond two 24 GB cards, and too tight for 64 GB'],
+          ['DeepSeek V4 Flash', 'MoE; 284 billion / 13 billion active', 'MIT', '1M', '284 × 0.5 ≈ 142 GB: no consumer lane; data-centre memory'],
+          ['DeepSeek V4 Pro', 'MoE; 1.6 trillion / 49 billion active', 'MIT', '1M', '1,600 × 0.5 ≈ 800 GB: data-centre only'],
+          ['Mistral Large 4', 'MoE; 1 trillion / about 49 billion active', 'Mistral Ecosystem Open-Weight License (a modified MIT, not Apache)', '1M', '1,000 × 0.5 ≈ 500 GB: data-centre only'],
+          ['Kimi K3', 'MoE; 2.8 trillion / 104 billion active; trained with MXFP4 weights', 'Kimi K3 License (read its revenue and user-count terms)', '1M', '2,800 × 0.5 ≈ 1,400 GB: data-centre only']
+        ]
+      },
+      callout: {
+        type: 'version',
+        title: 'This table dates quickly',
+        body: 'Checked on 2026-11-01 against each publisher’s model card or announcement. Sizes, licences, and context windows change between releases; re-check the card at the exact revision before relying on any row.'
       }
     }
   );
@@ -901,7 +955,7 @@
       id: 'choose-lane',
       title: 'Choose and complete one hardware lane',
       summary: 'Pick a model size your memory can hold, then match it to one NVIDIA card, two 24 GB NVIDIA cards, a Mac mini, or a CPU-only machine, and measure the actual fit.',
-      sections: ['choose-model-size', 'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'cpu-small-gpu-track', 'other-gpus-and-wsl2', 'on-device-and-second-family']
+      sections: ['choose-model-size', 'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'cpu-small-gpu-track', 'other-gpus-and-wsl2', 'on-device-and-second-family', 'open-weights-map-2026']
     },
     {
       id: 'run-components',
@@ -941,9 +995,9 @@
     {
       id: 'hardware-lanes', eyebrow: 'Practical deployment', title: 'Choose and complete one hardware lane', level: 'Applied', duration: '145 min',
       summary: 'Pick a model size your memory can hold, then run it on one NVIDIA card, two NVIDIA cards, an Apple-silicon Mac mini, or a CPU-only machine.',
-      sections: ['choose-model-size', 'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'cpu-small-gpu-track', 'other-gpus-and-wsl2', 'on-device-and-second-family'],
-      objectives: ['Choose a model size for one NVIDIA GPU, two 24 GB NVIDIA GPUs, an Apple-silicon Mac mini, or a CPU-only machine', 'Read device memory and throughput evidence instead of trusting advertised capacity', 'Run one verified model on the selected lane with narrow device and network settings', 'Size a model for an on-device target and substitute a second model family with the same verification steps'],
-      takeaways: ['Pick the largest model rung whose file plus cache plus overhead fits with headroom; if it does not, reduce context first, then one quantization step, then one rung.', 'A model file fitting in advertised memory is an estimate, not proof that the configured context, cache, concurrency, and other processes will fit.', 'Two discrete cards are two separate memory devices; spreading a model across them is a runtime decision with its own flags and limits.', 'Unified memory on Apple silicon is shared with the operating system, so memory pressure, not file size, decides whether a configuration is healthy.', 'On-device targets trade capacity and cooling for portability, so the same raw-weight and pinned-download methods still apply, just against a smaller and less forgiving budget.'],
+      sections: ['choose-model-size', 'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'cpu-small-gpu-track', 'other-gpus-and-wsl2', 'on-device-and-second-family', 'open-weights-map-2026'],
+      objectives: ['Choose a model size for one NVIDIA GPU, two 24 GB NVIDIA GPUs, an Apple-silicon Mac mini, or a CPU-only machine', 'Read device memory and throughput evidence instead of trusting advertised capacity', 'Run one verified model on the selected lane with narrow device and network settings', 'Size a model for an on-device target and substitute a second model family with the same verification steps', 'Read a 2026 open-weights family’s total and active parameter counts and licence, and say which lane could hold it'],
+      takeaways: ['Pick the largest model rung whose file plus cache plus overhead fits with headroom; if it does not, reduce context first, then one quantization step, then one rung.', 'A model file fitting in advertised memory is an estimate, not proof that the configured context, cache, concurrency, and other processes will fit.', 'Two discrete cards are two separate memory devices; spreading a model across them is a runtime decision with its own flags and limits.', 'Unified memory on Apple silicon is shared with the operating system, so memory pressure, not file size, decides whether a configuration is healthy.', 'On-device targets trade capacity and cooling for portability, so the same raw-weight and pinned-download methods still apply, just against a smaller and less forgiving budget.', 'For a mixture-of-experts model, memory follows total parameters and the decode-speed ceiling follows active parameters, so check both numbers and the licence before downloading.'],
       quiz: []
     },
     {
