@@ -34,7 +34,7 @@ The advertised course duration (56h 45m; see `WORKLOAD.md`) assumes a learner co
 
 ## Common student misconceptions
 
-Every multiple-choice question in the bank carries a `misconception` field naming the specific wrong belief its distractors target. A sample, one or two per module, pulled directly from the shipped question bank (not paraphrased):
+Every multiple-choice question in the bank carries a `misconception` field naming the specific wrong belief its distractors target. A sample, one or two per module. Each row is taken from that module's `misconception` text in the shipped question bank. Some rows open with a short lead-in added for readability, such as "A learner may…" or "Believing…"; the rest of each row is the bank's own wording:
 
 | Module | A misconception this module's questions specifically target |
 |---|---|
