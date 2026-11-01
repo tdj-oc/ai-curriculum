@@ -775,4 +775,238 @@
 }());
 }());
 }());
+  /* fm2611 primer terms: rows added where a new frontier-update lesson uses a term no earlier primer defines */
+  (function () {
+    var additions = {
+      "serving": [
+        [
+          "Prefix (of a prompt)",
+          "The leading part of a request, up to the first token that differs from an earlier request; prompt caching can reuse the work done on a shared prefix.",
+          "Two requests that both begin with the same 10,000-token instruction block share a 10,000-token prefix, even if their last lines differ."
+        ],
+        [
+          "Time to live (TTL)",
+          "How long a cached entry stays reusable before the provider drops it.",
+          "A prefix cached with a 5-minute TTL can be read back for 5 minutes after it was written; a later request pays to write it again."
+        ],
+        [
+          "Prompt-cache write / read price",
+          "Two different per-token prices a provider may charge: one the first time a prefix is stored, and a usually lower one each time that stored prefix is reused.",
+          "With an illustrative $2 per million input tokens, a 10,000-token prefix costs $0.02 at the normal rate; the write and read prices are set as multiples of that."
+        ],
+        [
+          "Conversation state / stateless vs stateful",
+          "The conversation so far (earlier messages and tool results). A stateless API keeps none between requests, so the client resends it; a stateful one stores it and returns an id the next request quotes.",
+          "Chat Completions is stateless; Responses with previous_response_id lets the server hold the history."
+        ],
+        [
+          "Content block",
+          "One typed piece of a message, such as a block of text or a tool request.",
+          "An Anthropic assistant message whose content list holds a text block followed by a tool_use block."
+        ],
+        [
+          "API generation (Responses, Interactions)",
+          "A vendor’s successive request format. The Responses API (OpenAI) and Interactions API (Google) are newer generations that can keep conversation state on the server.",
+          "A request with input and previous_response_id instead of a full messages array."
+        ],
+        [
+          "Hosted API",
+          "A model endpoint run by a vendor on its own machines and reached over the internet, as opposed to a server you run yourself.",
+          "Calling a vendor’s /v1/messages route sends your prompt to the vendor; a server on 127.0.0.1 sends it nowhere."
+        ]
+      ],
+      "agents": [
+        [
+          "Tool-call dialect",
+          "A provider’s own field names and nesting for declaring a tool, proposing a call, returning a result, and carrying hidden reasoning.",
+          "OpenAI sends tool_calls with a JSON-string arguments field; Anthropic sends a tool_use content block with an input object."
+        ],
+        [
+          "Normalised call",
+          "The single internal form a harness converts every provider’s tool proposal into, so one validator and one policy can check it.",
+          "{\"id\":\"call_1\",\"name\":\"get_weather\",\"arguments\":{\"city\":\"Oslo\"}} built from any of three dialects."
+        ],
+        [
+          "Harmony format",
+          "The role-and-channel layout of model input that OpenAI’s gpt-oss models were trained on and require.",
+          "Running gpt-oss with a generic chat template makes tool calls fail; use the harmony format the model card names."
+        ],
+        [
+          "Jinja chat template",
+          "A small text template, shipped with a model, that turns a list of messages into the exact text the model reads.",
+          "A template wraps each message in role markers; a missing template means the runtime must guess."
+        ],
+        [
+          "reasoning_content",
+          "A field some APIs use to return the model’s reasoning text, which the next request must send back unchanged.",
+          "Kimi K3 returns reasoning_content beside tool_calls; dropping it when replaying the message loses information the model needs."
+        ],
+        [
+          "Strict tool use",
+          "A tool definition setting (strict: true) that makes the model’s arguments conform to the tool’s schema.",
+          "On Anthropic models, pair tool_choice auto with strict: true instead of forcing one named tool."
+        ],
+        [
+          "Computer use / browser use",
+          "Tools that let a model read screenshots and propose mouse and keyboard actions on a desktop or in a web browser.",
+          "The model proposes a click at a screen position; the harness shows it to the person and waits for confirmation before it happens."
+        ]
+      ],
+      "quantization": [
+        [
+          "QAT (quantization-aware training)",
+          "Training that rounds the weights to the target low-precision grid while the model learns, so the model adapts to values that survive the rounding.",
+          "A model trained with QAT can ship in 4-bit form without a later post-training rounding step such as GPTQ."
+        ],
+        [
+          "MXFP4",
+          "Microscaling 4-bit floating point: each weight is a tiny 4-bit floating-point number and each block of 32 weights shares one 8-bit scale.",
+          "Effective bits are 4 + 8 ÷ 32 = 4.25 per weight, so a 10-billion-parameter model is about 5.3 GB."
+        ],
+        [
+          "MXFP8",
+          "The 8-bit sibling of MXFP4, used in this lesson for activations (the temporary numbers flowing between layers) rather than stored weights.",
+          "Kimi K3 is described as using MXFP4 weights with MXFP8 activations."
+        ],
+        [
+          "NVFP4",
+          "NVIDIA’s own 4-bit floating-point format, aimed at its newest GPU generation.",
+          "vLLM release notes list NVFP4 kernels for some GPU families; a GPU without them cannot use the fast path."
+        ],
+        [
+          "Blackwell",
+          "The name of an NVIDIA GPU generation; some low-precision formats are fastest on it.",
+          "A model card that says NVFP4 is aimed at Blackwell means older cards may run it slowly or not at all."
+        ]
+      ],
+      "harnesses": [
+        [
+          "SDK (software development kit)",
+          "A code library a vendor publishes so you can build on its service without writing every request by hand.",
+          "The OpenAI Agents SDK supplies an agent loop that your own program runs."
+        ],
+        [
+          "Managed Agents / hosted agent API",
+          "A vendor-run service that supplies the loop and runs its tools in a vendor-hosted sandbox, so files and session history live on the vendor’s side.",
+          "Anthropic Managed Agents sessions persist until you delete them."
+        ],
+        [
+          "Zero data retention (ZDR)",
+          "A contract setting under which the vendor keeps no prompts or outputs after answering; it covers only features the vendor lists as eligible.",
+          "A hosted agent feature marked not eligible for ZDR still stores your task data."
+        ],
+        [
+          "HIPAA",
+          "The US law that protects patient health records; a service handling such records needs terms that say it is suitable.",
+          "A vendor page that says a feature is not eligible for HIPAA means do not send patient data to it."
+        ],
+        [
+          "Open weights",
+          "A model whose learned numbers are published for download under a licence; training data and code may not be.",
+          "The DeepSeek, Kimi, Gemma, and gpt-oss families publish weights you can run yourself."
+        ],
+        [
+          "Total / active parameters",
+          "For a mixture-of-experts model, total is every learned number stored; active is the few actually used for one token.",
+          "DeepSeek V4 Pro lists 1.6 trillion total and about 49 billion active; memory follows total, speed follows active."
+        ]
+      ],
+      "harness-instructions-mcp": [
+        [
+          "Stateless request / _meta",
+          "In the 2026-07-28 MCP revision each request stands alone and carries its protocol version and client capabilities in a _meta field (a bag of metadata beside the arguments).",
+          "A tools/call request whose _meta names protocolVersion 2026-07-28."
+        ],
+        [
+          "server/discover",
+          "The MCP method a server must implement to report the versions, capabilities, and identity it supports.",
+          "A client calls server/discover first to choose a version."
+        ],
+        [
+          "Multi Round-Trip Request",
+          "The MCP pattern for a server that needs more input mid-call: it replies resultType input_required, the client gathers answers, then retries with inputResponses.",
+          "A server asks which folder to search; the host asks the user and retries the original request."
+        ],
+        [
+          "Roots / sampling / elicitation",
+          "Older MCP features: roots tell a server which folders it may use; sampling lets a server ask the host’s model to write text; elicitation lets a server ask the user a question.",
+          "All three are marked deprecated in the 2026-07-28 revision."
+        ],
+        [
+          "Authorization server / RFC",
+          "An authorization server issues access tokens to a client; an RFC (Request for Comments) is a numbered internet standards document.",
+          "RFC 9207 describes an iss value the server includes so a client can check which issuer signed it in."
+        ],
+        [
+          "Client ID Metadata Document",
+          "A document served at an HTTPS address that describes a client, so the address itself is the client’s identifier.",
+          "A client’s id is https://app.example/client.json and the authorization server fetches it."
+        ],
+        [
+          "Handoff",
+          "Passing the conversation to another specialist agent, which is the subagent idea in a different form.",
+          "The OpenAI Agents SDK: \"Handoffs allow an agent to delegate tasks to another agent.\""
+        ],
+        [
+          "Context editing / memory tool",
+          "Context editing deletes stale tool results from the message list; a memory tool lets the model save notes that outlive one session.",
+          "Clearing a 3,000-token file listing after it is used; saving \"port is 8080\" to a notes file for tomorrow."
+        ]
+      ],
+      "reasoning-custom": [
+        [
+          "Thinking budget",
+          "A cap on how many tokens a model may spend thinking before its final answer.",
+          "A 4,000-token budget at 50 tokens per second is up to 80 seconds of thinking."
+        ],
+        [
+          "Opaque reasoning state",
+          "A block in the model’s reply (sometimes encrypted or signed) that the vendor requires you to send back, unchanged, with the next request.",
+          "A harness stores the whole assistant message, reasoning block included, and replays it after the tool result."
+        ]
+      ],
+      "hardware-lanes": [
+        [
+          "Dense model",
+          "A model that uses every parameter for every token it reads or writes.",
+          "A dense 31B model reads all of its roughly 18.6 GB file for each token."
+        ],
+        [
+          "Mixture of experts (MoE)",
+          "A model with many separate groups of weights called experts, where a small router picks only a few for each token.",
+          "Gemma 4 26B A4B stores 25.2 billion parameters but uses about 3.8 billion per token."
+        ],
+        [
+          "Effective parameters",
+          "A count some model cards report for small models; size the file from the larger number that includes the embedding tables.",
+          "Gemma 4 E4B is 4.5 billion effective but 8 billion with embeddings, so plan for 8 billion."
+        ]
+      ],
+      "gateway-labs": [
+        [
+          "Covered model",
+          "A model a provider lists as requiring 30-day retention, so it cannot be used with zero data retention.",
+          "A ZDR-only alias that points at a covered model fails closed with a 400 invalid_request_error."
+        ]
+      ],
+      "artifacts-drivers-troubleshooting": [
+        [
+          "Model-as-a-service (MaaS)",
+          "A company that sells access to a model through an API.",
+          "A start-up hosting an open-weights model for paying customers is a MaaS provider."
+        ],
+        [
+          "Monthly active users (MAU)",
+          "The number of distinct people who use a product in one month; some licences switch on duties above a MAU threshold.",
+          "The Kimi K3 License requires displaying \"Kimi K3\" above 100 million MAU; a chat app with 2 million MAU is far below it."
+        ]
+      ]
+    };
+    Object.keys(additions).forEach(function (moduleId) {
+      var target = course.modules.find(function (m) { return m.id === moduleId; });
+      var table = target && target.sections[0] && target.sections[0].table;
+      if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for ' + moduleId);
+      additions[moduleId].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
+    });
+  }());
 }());
