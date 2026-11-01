@@ -4227,6 +4227,403 @@
         "sectionId": "gateway-controls",
         "objective": 3
       }
+    },
+    {
+      "id": "idempotency-key-prevents-duplicate-retry-effect",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A client's tool-producing request times out with no response received, and the client automatically retries the identical request carrying the same idempotency key. What should happen next, per the lesson?",
+      "options": [
+        "The backend recognizes the repeated idempotency key and skips the side effect, like a charge, a second time",
+        "The backend performs the action again, treating the timeout itself as proof the first attempt failed silently",
+        "The gateway raises max_tokens automatically so the retry finishes before it can time out again",
+        "The gateway switches the retry to the hosted fallback, treating a local retry as unsafe to repeat here"
+      ],
+      "optionNotes": [
+        "Correct: an idempotency key lets the backend recognize the retried request and skip the side effect a second time, since a timeout does not prove the first attempt failed.",
+        "Not this: a timeout does not prove the first attempt failed; repeating the side effect risks doing it twice, which the key exists to prevent.",
+        "Not this: this substitutes an unrelated output-length limit for the deduplication the idempotency key is actually meant to provide.",
+        "Not this: rerouting to a different backend does not address whether the original side effect already happened; it substitutes routing for deduplication."
+      ],
+      "answer": 0,
+      "explanation": "An idempotency key lets the backend deduplicate a retried request so a side effect such as a charge does not happen twice, which matters because a timeout does not prove the first attempt failed. Raising max_tokens or rerouting to a different backend each substitute an unrelated limit or routing change for the deduplication the lesson actually calls for, and neither addresses whether the side effect already happened.",
+      "misconception": "That a timeout proves the first attempt had no effect, so repeating it is safe by default.",
+      "hint": "The key's whole purpose is to make a retry safe when the first attempt's outcome is unknown.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "routing",
+        "objective": 2
+      }
+    },
+    {
+      "id": "explicit-fallback-state-keeps-degradation-visible",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A team disables the local fallback for a sensitive alias and does not surface fallback state in monitoring. A degraded local backend then silently serves lower-quality responses with no visible signal to operators. Which routing practice from the lesson would have surfaced this?",
+      "options": [
+        "Adding a semantic cache in front of the router, which can smooth over and mask degraded responses",
+        "Raising the reasoning-effort level, expecting the backend to compensate for quality loss automatically",
+        "Increasing the queue-depth threshold used before any routing decision gets logged at all",
+        "Keeping fallback state explicit and observable, so degraded quality stays visible, not silent"
+      ],
+      "optionNotes": [
+        "Not this: a semantic cache addresses reuse of similar answers, a different problem, and can even mask degraded responses rather than surface them.",
+        "Not this: raising reasoning effort is an unrelated per-request control and does not make a silently degraded fallback visible to operators.",
+        "Not this: this changes when a routing decision gets logged, not whether the fallback's health status is actually visible.",
+        "Correct: keeping fallback state explicit and observable is the practice the lesson calls for so degraded quality stays visible instead of silently served."
+      ],
+      "answer": 3,
+      "explanation": "The lesson calls for keeping a local fallback, or its absence, explicit and observable specifically so degraded quality does not go unnoticed. A semantic cache or a higher reasoning-effort level addresses a different problem entirely, and raising a queue-depth threshold changes when logging happens, not whether fallback health is visible.",
+      "misconception": "That a caching or reasoning-effort change can substitute for actually observing backend health and routing decisions.",
+      "hint": "The fix is about visibility of the routing decision itself, not about caching or reasoning.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "routing",
+        "objective": 1
+      }
+    },
+    {
+      "id": "chat-vs-completion-request-templating",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A legacy client used to call a completions-style endpoint with {\"model\": \"local-7b\", \"prompt\": \"Summarize: quarterly notes...\"}. A teammate migrates the same call to a chat endpoint by sending {\"model\": \"local-7b\", \"messages\": [{\"role\": \"user\", \"content\": \"Summarize: quarterly notes...\"}]} and assumes only the field name changed. Per the lesson's chat and completion request semantics, what is actually different?",
+      "options": [
+        "The chat request applies role-based message structure and the model's chat template to the content, while a raw completion prompt string is continued as-is with no such structure",
+        "Nothing meaningful differs; messages is just a renamed field carrying the identical raw text straight into the model with no added structure",
+        "The chat endpoint discards the content field entirely and generates from an empty prompt instead",
+        "Only the streaming flag's behavior changes between the two endpoints; every other request field behaves identically"
+      ],
+      "optionNotes": [
+        "Correct: a chat request's messages are structured by role and passed through the model's chat template, while a raw prompt string in a completions request is continued with no such structure.",
+        "Not this: treating messages as a renamed synonym for prompt ignores that chat requests apply role structure and a chat template the raw prompt never receives.",
+        "Not this: nothing in the lesson says content is discarded; the request is processed, just through a different templating path than a raw prompt.",
+        "Not this: this narrows the difference to streaming alone, when the templating and role structure are what actually changes between the two request shapes."
+      ],
+      "answer": 0,
+      "explanation": "A chat completions request structures the content by role and applies the model's chat template before generation, while a raw prompt string in a completions-style request is continued exactly as written with no such structure, so swapping only the field name still changes what the model actually sees. Assuming the field-name change is cosmetic, that content is discarded, or that only streaming differs each miss that role-based templating is the real behavioral difference between the two request shapes.",
+      "misconception": "That messages and prompt are interchangeable field names carrying identical request semantics, rather than triggering different templating behavior.",
+      "hint": "Ask what happens to the text before the model sees it, not just which field name carries it.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "api",
+        "objective": 0
+      }
+    },
+    {
+      "id": "chat-response-fields-vs-request-fields-select",
+      "type": "multi-select",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "An OpenAI-compatible chat completions round trip has request-side fields the client sets and response-side fields the server returns. Select every field below that the lesson places on the response side of that round trip.",
+      "options": [
+        "choices - the generated candidate replies",
+        "usage - token counts covering the request and the generated response",
+        "temperature - a sampling control the client sets on the request",
+        "stream - a boolean flag the client sets to request incremental output",
+        "finish_reason - why generation stopped, attached to a returned choice",
+        "messages - the role-tagged conversation history the client sends"
+      ],
+      "optionNotes": [
+        "Correct: choices holds the generated candidate replies returned by the server, a response-side field.",
+        "Correct: usage reports token counts for the request and the generated response, returned by the server after generation.",
+        "Not this: temperature is a sampling control the client sets on the request, not something the server returns.",
+        "Not this: stream is a boolean flag the client sets on the request to ask for incremental output, not a returned field.",
+        "Correct: finish_reason explains why generation stopped and is attached to a returned choice, a response-side field.",
+        "Not this: messages is the role-tagged history the client sends as part of the request, not something the server returns."
+      ],
+      "answer": [
+        0,
+        1,
+        4
+      ],
+      "explanation": "The lesson describes an OpenAI-compatible endpoint as returning generated choices, usage, and a finish reason, which places choices, usage, and finish_reason on the response side of the round trip. temperature, stream, and messages are all fields the client sets when building the request, so grouping any of them with the response side confuses what the client sends with what the server returns.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "api",
+        "objective": 0
+      }
+    },
+    {
+      "id": "retry-transient-vs-invalid-attempt-count",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A gateway's routing policy retries a request on the local backend up to one additional time when the response is a 503 (transient overload), but never retries a 400 (invalid request), since that failure is deterministic, not transient. In one hour, the alias local-general receives 240 requests: 200 succeed on the first attempt, 30 receive a 503 and are retried exactly once before succeeding, and 10 receive a 400 and are not retried. How many total attempts does the local backend actually process in that hour?",
+      "answer": {
+        "value": 270,
+        "tolerance": 0,
+        "unit": "attempts"
+      },
+      "explanation": "The 200 requests that succeed on the first try cost one attempt each, 200 attempts. The 30 requests that receive a transient 503 are retried exactly once, costing two attempts each, 30 x 2 = 60 attempts. The 10 requests that receive a deterministic 400 are never retried, costing one attempt each, 10 attempts. Adding these, 200 + 60 + 10 = 270 total attempts, which is why the lesson says retries must distinguish transient overload from a deterministic invalid request rather than retrying everything alike.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "routing",
+        "objective": 1
+      }
+    },
+    {
+      "id": "confidential-tag-blocks-hosted-fallback",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A gateway receives a request tagged privacy=confidential and capability=vision. Only two backends are configured for this capability: local-vision-7b (privacy=local) and hosted-vision-pro (privacy=hosted), and the alias-level hosted fallback is currently enabled by general policy. Company policy also states that confidential data must never leave the machine, regardless of any alias-level fallback setting. What should the gateway do with this specific request?",
+      "options": [
+        "Route to hosted-vision-pro anyway, since the alias-level fallback is enabled and that setting overrides a per-request privacy tag",
+        "Route to local-vision-7b, or refuse the request if it cannot be served locally, because the confidential tag blocks the hosted path regardless of the alias-level fallback setting",
+        "Split the request, sending half the fields to each backend to reduce the amount of confidential data leaving the machine",
+        "Route to whichever backend currently has the shorter queue, since capacity should decide once both backends support the required capability"
+      ],
+      "optionNotes": [
+        "Not this: an alias-level fallback setting does not override a stricter, request-specific privacy classification like confidential.",
+        "Correct: the confidential tag on this specific request blocks the hosted path regardless of the alias-level fallback setting, so it must stay local or be refused.",
+        "Not this: splitting fields between backends still sends part of the confidential data to a hosted destination, which the policy forbids.",
+        "Not this: queue depth is a capacity signal, not a privacy classification, and it cannot unlock a hosted destination that policy has blocked for this data."
+      ],
+      "answer": 1,
+      "explanation": "The lesson's routing guidance treats privacy classification as a hard constraint layered on top of alias-level settings, so a request explicitly tagged confidential must stay local or be refused even when the alias generally allows a hosted fallback. Routing to the hosted backend anyway, splitting the request between backends, or letting queue depth decide would each send confidential data off the machine or ignore the classification entirely, which the lesson's routing policy does not allow.",
+      "misconception": "That an alias-level fallback flag being enabled overrides a stricter, request-specific privacy classification instead of the gateway checking both together.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "routing",
+        "objective": 1
+      }
+    },
+    {
+      "id": "oversized-body-reject-before-processing",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A gateway's configured maximum request body size is 2 MiB. It receives a request whose JSON body is 42 MiB, mostly from a script that pasted an oversized array of message content by mistake. What should happen, per the lesson's approach to protecting the service?",
+      "options": [
+        "Truncate the body silently to 2 MiB and process whatever content happens to remain",
+        "Accept the full 42 MiB body this one time, since request body size limits are only meant to apply to average-sized traffic",
+        "Reject the request with a structured error before it consumes further processing, since it exceeds the configured body size limit",
+        "Queue the request behind smaller ones indefinitely instead of rejecting or accepting it"
+      ],
+      "optionNotes": [
+        "Not this: silently truncating content can change the meaning of the request and does not protect the service from the oversized body itself.",
+        "Not this: a configured limit exists precisely to bound requests like this one; treating it as advisory for large requests defeats its purpose.",
+        "Correct: rejecting with a structured error before further processing enforces the configured limit and protects the service from the oversized body.",
+        "Not this: queuing an over-limit request indefinitely still lets it consume resources rather than being rejected outright."
+      ],
+      "answer": 2,
+      "explanation": "The lesson calls for enforcing maximum request body size with a structured error, which protects the service from oversized requests before they consume further processing resources. Silently truncating the body risks changing its meaning, treating the limit as advisory for unusually large requests defeats the purpose of configuring it, and queuing the request indefinitely still lets it consume resources instead of being rejected.",
+      "misconception": "That a configured request body size limit is advisory rather than something the gateway should enforce by rejecting an oversized request outright.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "limits",
+        "objective": 2
+      }
+    },
+    {
+      "id": "cleartext-cross-tenant-logging-redaction-fix",
+      "type": "scenario",
+      "level": "expert",
+      "bloom": "evaluate",
+      "question": "Choose the correct logging change, then the reason.",
+      "scenario": "A gateway operator wants faster debugging across tenants and reconfigures logs to record every request's full raw prompt text and tool-call arguments in cleartext, retained indefinitely and visible to every tenant's on-call engineer.",
+      "options": [
+        "Keep the change: full prompt and argument logging is fine as long as it is only used for debugging",
+        "Redact prompts and tool arguments by default, separate tenant data, and restrict access instead of logging everything in cleartext across tenants",
+        "Only remove the cross-tenant visibility, but keep full cleartext prompt and argument logging within each tenant's own view"
+      ],
+      "optionNotes": [
+        "Not this: keeping full cleartext, cross-tenant logging directly contradicts the lesson's redaction and tenant-separation guidance regardless of its debugging intent.",
+        "Correct: redacting prompts and tool arguments by default, separating tenant data, and restricting access matches the lesson's guidance for protecting the service.",
+        "Not this: removing only cross-tenant visibility still leaves prompts and tool arguments logged in cleartext, which the lesson says to redact by default."
+      ],
+      "answer": 1,
+      "reasons": [
+        "Because the lesson calls for redacting prompts by default, separating tenant data, and treating tool arguments as untrusted input, none of which this configuration does",
+        "Because debugging speed always outweighs the lesson's guidance on log redaction and tenant separation",
+        "Because cleartext logging is acceptable as long as retention is eventually capped at some later, unspecified date"
+      ],
+      "reasonNotes": [
+        "Correct: the lesson calls for redacting prompts by default, separating tenant data, and treating tool arguments as untrusted input, none of which the described configuration does.",
+        "Not this: the lesson does not treat debugging convenience as a reason to override its redaction and tenant-separation guidance.",
+        "Not this: the gap here is cleartext content and missing tenant separation, not simply an uncapped retention period."
+      ],
+      "reasonAnswer": 0,
+      "explanation": "The lesson calls for redacting prompts and tool arguments in logs by default, separating tenant data, and treating tool arguments as untrusted input; a configuration that logs everything in cleartext across tenants does none of these. Keeping the change for debugging convenience, or only fixing cross-tenant visibility while leaving cleartext logging in place, both leave the core redaction and untrusted-input problems unaddressed.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "limits",
+        "objective": 2
+      }
+    },
+    {
+      "id": "active-kv-gauge-is-not-conversation-history",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A monitoring dashboard shows a live gauge called active_kv_tokens climbing during a conversation and a header X-Session-ID attached to each request. An engineer concludes that because active_kv_tokens is currently non-zero and the session ID stays the same across turns, the runtime's KV cache must be storing the full text of every earlier turn as a queryable conversation history. What is wrong with this conclusion?",
+      "options": [
+        "Nothing is wrong; a non-zero KV token count for a live session proves the runtime is storing complete conversation history there",
+        "The session ID is the actual mechanism resending earlier turns to the model, so the KV cache claim is simply redundant",
+        "active_kv_tokens is a response-side field, not the KV cache itself, so it cannot indicate anything about stored conversation history",
+        "The KV cache is runtime attention state for the sequence currently being processed, not a queryable store of completed conversation history; the application must resend or summarize earlier turns itself"
+      ],
+      "optionNotes": [
+        "Not this: a non-zero, currently-active KV token count reflects the sequence in progress, not a claim that full conversation history is durably stored there.",
+        "Not this: a session identifier can aid log grouping or provider stickiness, but it does not itself resend earlier turns to a stateless model.",
+        "Not this: the flaw is not about which field is which; it is treating the KV cache as a queryable conversation store at all.",
+        "Correct: the KV cache is runtime attention state for the sequence being processed right now, not a durable, queryable conversation history; the application must resend or summarize earlier turns itself."
+      ],
+      "answer": 3,
+      "explanation": "The lesson distinguishes the KV cache, runtime attention state used while generating or continuing the sequence currently being processed, from a session record, which is an application-owned grouping of turns that does not itself supply omitted history to a stateless model. A rising active_kv_tokens gauge only reflects work happening on the current request, and a stable session ID can aid log grouping or provider stickiness without ever resending earlier turns, so the engineer's conclusion mistakes runtime attention state for a durable, queryable conversation store.",
+      "misconception": "That a nonzero, currently-active KV cache reading means the runtime is durably storing full conversation history that a session identifier can later recall.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "gateway-controls",
+        "objective": 3
+      }
+    },
+    {
+      "id": "serving-stream-events-join-and-stop",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A client reads a streamed reply and receives these events in order: (1) a delta with content \"Tok\", (2) a delta with content \"yo\", (3) an empty delta with finish_reason \"stop\", (4) a usage report with completion_tokens 2, (5) the line data: [DONE]. What does the client show, and when does it stop reading?",
+      "options": [
+        "It shows only \"Tok\", because the first delta already holds the whole answer",
+        "It joins the deltas into \"Tokyo\" and stops reading at data: [DONE]",
+        "It joins the deltas into \"Tokyo\" and stops at finish_reason \"stop\", since nothing follows that event",
+        "It waits for the usage event, because deltas are only valid once token counts arrive"
+      ],
+      "optionNotes": [
+        "Not this: each delta is only a piece of the answer, and the client rebuilds the whole text by joining them.",
+        "Correct: the deltas join to \"Tokyo\", and the literal data: [DONE] line is what tells the client to stop reading.",
+        "Not this: the stop reason marks the end of the text, but the usage report still follows it, so the stream is not finished until [DONE].",
+        "Not this: the usage event is optional and only sent when the request asked for it; deltas are usable as they arrive."
+      ],
+      "answer": 1,
+      "explanation": "The client appends \"Tok\" and \"yo\" to rebuild \"Tokyo\", then keeps reading through the stop-reason event and the usage report until it sees data: [DONE]. The stop reason says why the model ended, while [DONE] says the connection has nothing more to send.",
+      "misconception": "A learner may treat the finish_reason event as the end of the stream, or treat one delta as the whole reply, instead of joining deltas and reading until the literal [DONE] line.",
+      "hint": "Which line does the lesson say tells the client to stop reading?",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "streaming-and-errors",
+        "objective": 0
+      }
+    },
+    {
+      "id": "serving-overload-status-action-match",
+      "type": "matching",
+      "level": "core",
+      "bloom": "apply",
+      "question": "Match each reply a client receives to the best next action.",
+      "options": {
+        "left": [
+          "429 Too Many Requests with Retry-After: 4",
+          "503 Service Unavailable, no Retry-After, model still loading",
+          "400 Bad Request: the JSON body is malformed"
+        ],
+        "right": [
+          "Wait 4 seconds, then retry the same request",
+          "Back off 1 s, 2 s, 4 s with a little random jitter, and stop after a few attempts",
+          "Do not retry; fix the request body first",
+          "Retry immediately in a tight loop until it works",
+          "Switch to a different key and resend at once"
+        ]
+      },
+      "answer": [
+        0,
+        1,
+        2
+      ],
+      "explanation": "A Retry-After header is the server's own wait time, so obey it. With no header on a temporary 503, exponential backoff with jitter spreads out retries from many clients, and the client gives up after a few attempts. A 400 is not temporary: the same malformed body will fail the same way, so the request must be fixed rather than retried.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "streaming-and-errors",
+        "objective": 2
+      }
+    },
+    {
+      "id": "serving-exact-cache-changed-prompt-misses",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A gateway has an exact response cache switched on. Request 1 asks about invoice 4471. Request 2 is identical except that it names invoice 4472. What does the exact response cache do with request 2?",
+      "options": [
+        "Returns request 1's stored answer, because the two prompts are close in meaning",
+        "Returns request 1's stored answer, because the model alias and settings match",
+        "Treats it as a miss, because a changed prompt changes the cache key",
+        "Stores nothing for either request, because exact caches never hold prompts with numbers"
+      ],
+      "optionNotes": [
+        "Not this: reusing an answer for a similar meaning describes a semantic cache; an exact cache needs the relevant fields to match.",
+        "Not this: the alias and settings matching is not enough; the prompt is part of the cache key, so a changed prompt must not hit.",
+        "Correct: an exact response cache reuses an answer only when every cache-relevant field matches, so the changed invoice number is a miss.",
+        "Not this: an exact cache has no rule about numbers in prompts; it simply keys on the request fields."
+      ],
+      "answer": 2,
+      "explanation": "An exact response cache returns a stored answer only when the cache-relevant request fields match, and the prompt is one of them. Changing the invoice number changes the key, so the model runs again; only a semantic cache would consider the two prompts similar enough to reuse an answer, and that is exactly its risk.",
+      "misconception": "That an exact cache reuses answers for requests that merely look similar.",
+      "hint": "Which kind of cache decides by meaning, and which by matching fields?",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "gateway-controls",
+        "objective": 3
+      }
+    },
+    {
+      "id": "serving-session-id-label-not-history",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "An application sends request 1 with session id sess_demo_7f2a and the message \"My code is ORCHID-7.\" It then sends request 2 with the same session id and only the message \"What is my code?\" The model sees only the messages in each request. What follows?",
+      "options": [
+        "The model answers ORCHID-7, because the shared session id carries request 1's messages",
+        "It cannot know the code; an id label does not carry earlier messages",
+        "The model answers ORCHID-7, because its key/value cache stores every user's facts for good",
+        "The request is refused, because a session id may be sent only once"
+      ],
+      "optionNotes": [
+        "Not this: a session id is a label for grouping or routing; it does not attach earlier messages to a later request.",
+        "Correct: the model sees only the messages in request 2, so the application must resend or summarize the earlier turn if the model needs it.",
+        "Not this: the key/value cache is runtime attention state for active token positions, not a permanent store of facts.",
+        "Not this: nothing limits a session id to one use; sessions exist to group several requests."
+      ],
+      "answer": 1,
+      "explanation": "A chat request is self-contained, so the model sees only the messages inside it. A session id can group related requests, but the application, not the label, decides which earlier turns to send again.",
+      "misconception": "That giving two requests the same session id makes a stateless model remember the first one.",
+      "hint": "What does the model receive on each call?",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "gateway-controls",
+        "objective": 3
+      }
+    },
+    {
+      "id": "serving-semantic-cache-wrong-fact-risk",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "evaluate",
+      "question": "A support gateway uses a semantic cache. A user asks for the refund window for plan A, and the cache holds an answer stored for the refund window of plan B, with embedding similarity above the configured threshold. Which risk does this show?",
+      "options": [
+        "Similar wording can return an answer for a different fact",
+        "The key/value cache has filled up, so the long prompt is truncated",
+        "The provider's prompt cache has expired, so the prefix is recomputed",
+        "The exact response cache ignored the namespace and mixed tenants"
+      ],
+      "optionNotes": [
+        "Correct: a semantic cache matches by meaning, so two questions that differ in one important detail can still look close enough to reuse an answer.",
+        "Not this: the key/value cache holds attention state during generation and has nothing to do with matching stored answers.",
+        "Not this: a prompt cache reuses computation for a repeated prefix; it never returns a stored answer for a different question.",
+        "Not this: nothing here involves tenants or an exact key; the match came from embedding similarity."
+      ],
+      "answer": 0,
+      "explanation": "A semantic cache reuses an answer when an embedding says two prompts are similar. That helps with a stable public FAQ but is risky for facts that differ in small ways, such as two plans with different refund windows, so such data needs an exact key or no cache.",
+      "misconception": "That similar-looking questions always have the same answer, so reusing one is safe.",
+      "hint": "Which kind of cache decides by similarity of meaning?",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "gateway-controls",
+        "objective": 3
+      }
     }
   ];
 
@@ -4754,407 +5151,6 @@
       }
     }
   ];
-
-  // The rest of the serving pool (the concept lessons that stayed in the serving module).
-  bank['serving'] = bank['serving'].concat([
-    {
-      "id": "idempotency-key-prevents-duplicate-retry-effect",
-      "type": "multiple-choice",
-      "level": "stretch",
-      "bloom": "apply",
-      "question": "A client's tool-producing request times out with no response received, and the client automatically retries the identical request carrying the same idempotency key. What should happen next, per the lesson?",
-      "options": [
-        "The backend recognizes the repeated idempotency key and skips the side effect, like a charge, a second time",
-        "The backend performs the action again, treating the timeout itself as proof the first attempt failed silently",
-        "The gateway raises max_tokens automatically so the retry finishes before it can time out again",
-        "The gateway switches the retry to the hosted fallback, treating a local retry as unsafe to repeat here"
-      ],
-      "optionNotes": [
-        "Correct: an idempotency key lets the backend recognize the retried request and skip the side effect a second time, since a timeout does not prove the first attempt failed.",
-        "Not this: a timeout does not prove the first attempt failed; repeating the side effect risks doing it twice, which the key exists to prevent.",
-        "Not this: this substitutes an unrelated output-length limit for the deduplication the idempotency key is actually meant to provide.",
-        "Not this: rerouting to a different backend does not address whether the original side effect already happened; it substitutes routing for deduplication."
-      ],
-      "answer": 0,
-      "explanation": "An idempotency key lets the backend deduplicate a retried request so a side effect such as a charge does not happen twice, which matters because a timeout does not prove the first attempt failed. Raising max_tokens or rerouting to a different backend each substitute an unrelated limit or routing change for the deduplication the lesson actually calls for, and neither addresses whether the side effect already happened.",
-      "misconception": "That a timeout proves the first attempt had no effect, so repeating it is safe by default.",
-      "hint": "The key's whole purpose is to make a retry safe when the first attempt's outcome is unknown.",
-      "source": {
-        "moduleId": "serving",
-        "sectionId": "routing",
-        "objective": 2
-      }
-    },
-    {
-      "id": "explicit-fallback-state-keeps-degradation-visible",
-      "type": "multiple-choice",
-      "level": "stretch",
-      "bloom": "analyze",
-      "question": "A team disables the local fallback for a sensitive alias and does not surface fallback state in monitoring. A degraded local backend then silently serves lower-quality responses with no visible signal to operators. Which routing practice from the lesson would have surfaced this?",
-      "options": [
-        "Adding a semantic cache in front of the router, which can smooth over and mask degraded responses",
-        "Raising the reasoning-effort level, expecting the backend to compensate for quality loss automatically",
-        "Increasing the queue-depth threshold used before any routing decision gets logged at all",
-        "Keeping fallback state explicit and observable, so degraded quality stays visible, not silent"
-      ],
-      "optionNotes": [
-        "Not this: a semantic cache addresses reuse of similar answers, a different problem, and can even mask degraded responses rather than surface them.",
-        "Not this: raising reasoning effort is an unrelated per-request control and does not make a silently degraded fallback visible to operators.",
-        "Not this: this changes when a routing decision gets logged, not whether the fallback's health status is actually visible.",
-        "Correct: keeping fallback state explicit and observable is the practice the lesson calls for so degraded quality stays visible instead of silently served."
-      ],
-      "answer": 3,
-      "explanation": "The lesson calls for keeping a local fallback, or its absence, explicit and observable specifically so degraded quality does not go unnoticed. A semantic cache or a higher reasoning-effort level addresses a different problem entirely, and raising a queue-depth threshold changes when logging happens, not whether fallback health is visible.",
-      "misconception": "That a caching or reasoning-effort change can substitute for actually observing backend health and routing decisions.",
-      "hint": "The fix is about visibility of the routing decision itself, not about caching or reasoning.",
-      "source": {
-        "moduleId": "serving",
-        "sectionId": "routing",
-        "objective": 1
-      }
-    },
-    {
-      "id": "chat-vs-completion-request-templating",
-      "type": "multiple-choice",
-      "level": "core",
-      "bloom": "understand",
-      "question": "A legacy client used to call a completions-style endpoint with {\"model\": \"local-7b\", \"prompt\": \"Summarize: quarterly notes...\"}. A teammate migrates the same call to a chat endpoint by sending {\"model\": \"local-7b\", \"messages\": [{\"role\": \"user\", \"content\": \"Summarize: quarterly notes...\"}]} and assumes only the field name changed. Per the lesson's chat and completion request semantics, what is actually different?",
-      "options": [
-        "The chat request applies role-based message structure and the model's chat template to the content, while a raw completion prompt string is continued as-is with no such structure",
-        "Nothing meaningful differs; messages is just a renamed field carrying the identical raw text straight into the model with no added structure",
-        "The chat endpoint discards the content field entirely and generates from an empty prompt instead",
-        "Only the streaming flag's behavior changes between the two endpoints; every other request field behaves identically"
-      ],
-      "optionNotes": [
-        "Correct: a chat request's messages are structured by role and passed through the model's chat template, while a raw prompt string in a completions request is continued with no such structure.",
-        "Not this: treating messages as a renamed synonym for prompt ignores that chat requests apply role structure and a chat template the raw prompt never receives.",
-        "Not this: nothing in the lesson says content is discarded; the request is processed, just through a different templating path than a raw prompt.",
-        "Not this: this narrows the difference to streaming alone, when the templating and role structure are what actually changes between the two request shapes."
-      ],
-      "answer": 0,
-      "explanation": "A chat completions request structures the content by role and applies the model's chat template before generation, while a raw prompt string in a completions-style request is continued exactly as written with no such structure, so swapping only the field name still changes what the model actually sees. Assuming the field-name change is cosmetic, that content is discarded, or that only streaming differs each miss that role-based templating is the real behavioral difference between the two request shapes.",
-      "misconception": "That messages and prompt are interchangeable field names carrying identical request semantics, rather than triggering different templating behavior.",
-      "hint": "Ask what happens to the text before the model sees it, not just which field name carries it.",
-      "source": {
-        "moduleId": "serving",
-        "sectionId": "api",
-        "objective": 0
-      }
-    },
-    {
-      "id": "chat-response-fields-vs-request-fields-select",
-      "type": "multi-select",
-      "level": "stretch",
-      "bloom": "analyze",
-      "question": "An OpenAI-compatible chat completions round trip has request-side fields the client sets and response-side fields the server returns. Select every field below that the lesson places on the response side of that round trip.",
-      "options": [
-        "choices - the generated candidate replies",
-        "usage - token counts covering the request and the generated response",
-        "temperature - a sampling control the client sets on the request",
-        "stream - a boolean flag the client sets to request incremental output",
-        "finish_reason - why generation stopped, attached to a returned choice",
-        "messages - the role-tagged conversation history the client sends"
-      ],
-      "optionNotes": [
-        "Correct: choices holds the generated candidate replies returned by the server, a response-side field.",
-        "Correct: usage reports token counts for the request and the generated response, returned by the server after generation.",
-        "Not this: temperature is a sampling control the client sets on the request, not something the server returns.",
-        "Not this: stream is a boolean flag the client sets on the request to ask for incremental output, not a returned field.",
-        "Correct: finish_reason explains why generation stopped and is attached to a returned choice, a response-side field.",
-        "Not this: messages is the role-tagged history the client sends as part of the request, not something the server returns."
-      ],
-      "answer": [
-        0,
-        1,
-        4
-      ],
-      "explanation": "The lesson describes an OpenAI-compatible endpoint as returning generated choices, usage, and a finish reason, which places choices, usage, and finish_reason on the response side of the round trip. temperature, stream, and messages are all fields the client sets when building the request, so grouping any of them with the response side confuses what the client sends with what the server returns.",
-      "source": {
-        "moduleId": "serving",
-        "sectionId": "api",
-        "objective": 0
-      }
-    },
-    {
-      "id": "retry-transient-vs-invalid-attempt-count",
-      "type": "numeric",
-      "level": "stretch",
-      "bloom": "apply",
-      "question": "A gateway's routing policy retries a request on the local backend up to one additional time when the response is a 503 (transient overload), but never retries a 400 (invalid request), since that failure is deterministic, not transient. In one hour, the alias local-general receives 240 requests: 200 succeed on the first attempt, 30 receive a 503 and are retried exactly once before succeeding, and 10 receive a 400 and are not retried. How many total attempts does the local backend actually process in that hour?",
-      "answer": {
-        "value": 270,
-        "tolerance": 0,
-        "unit": "attempts"
-      },
-      "explanation": "The 200 requests that succeed on the first try cost one attempt each, 200 attempts. The 30 requests that receive a transient 503 are retried exactly once, costing two attempts each, 30 x 2 = 60 attempts. The 10 requests that receive a deterministic 400 are never retried, costing one attempt each, 10 attempts. Adding these, 200 + 60 + 10 = 270 total attempts, which is why the lesson says retries must distinguish transient overload from a deterministic invalid request rather than retrying everything alike.",
-      "source": {
-        "moduleId": "serving",
-        "sectionId": "routing",
-        "objective": 1
-      }
-    },
-    {
-      "id": "confidential-tag-blocks-hosted-fallback",
-      "type": "multiple-choice",
-      "level": "core",
-      "bloom": "apply",
-      "question": "A gateway receives a request tagged privacy=confidential and capability=vision. Only two backends are configured for this capability: local-vision-7b (privacy=local) and hosted-vision-pro (privacy=hosted), and the alias-level hosted fallback is currently enabled by general policy. Company policy also states that confidential data must never leave the machine, regardless of any alias-level fallback setting. What should the gateway do with this specific request?",
-      "options": [
-        "Route to hosted-vision-pro anyway, since the alias-level fallback is enabled and that setting overrides a per-request privacy tag",
-        "Route to local-vision-7b, or refuse the request if it cannot be served locally, because the confidential tag blocks the hosted path regardless of the alias-level fallback setting",
-        "Split the request, sending half the fields to each backend to reduce the amount of confidential data leaving the machine",
-        "Route to whichever backend currently has the shorter queue, since capacity should decide once both backends support the required capability"
-      ],
-      "optionNotes": [
-        "Not this: an alias-level fallback setting does not override a stricter, request-specific privacy classification like confidential.",
-        "Correct: the confidential tag on this specific request blocks the hosted path regardless of the alias-level fallback setting, so it must stay local or be refused.",
-        "Not this: splitting fields between backends still sends part of the confidential data to a hosted destination, which the policy forbids.",
-        "Not this: queue depth is a capacity signal, not a privacy classification, and it cannot unlock a hosted destination that policy has blocked for this data."
-      ],
-      "answer": 1,
-      "explanation": "The lesson's routing guidance treats privacy classification as a hard constraint layered on top of alias-level settings, so a request explicitly tagged confidential must stay local or be refused even when the alias generally allows a hosted fallback. Routing to the hosted backend anyway, splitting the request between backends, or letting queue depth decide would each send confidential data off the machine or ignore the classification entirely, which the lesson's routing policy does not allow.",
-      "misconception": "That an alias-level fallback flag being enabled overrides a stricter, request-specific privacy classification instead of the gateway checking both together.",
-      "source": {
-        "moduleId": "serving",
-        "sectionId": "routing",
-        "objective": 1
-      }
-    },
-    {
-      "id": "oversized-body-reject-before-processing",
-      "type": "multiple-choice",
-      "level": "core",
-      "bloom": "understand",
-      "question": "A gateway's configured maximum request body size is 2 MiB. It receives a request whose JSON body is 42 MiB, mostly from a script that pasted an oversized array of message content by mistake. What should happen, per the lesson's approach to protecting the service?",
-      "options": [
-        "Truncate the body silently to 2 MiB and process whatever content happens to remain",
-        "Accept the full 42 MiB body this one time, since request body size limits are only meant to apply to average-sized traffic",
-        "Reject the request with a structured error before it consumes further processing, since it exceeds the configured body size limit",
-        "Queue the request behind smaller ones indefinitely instead of rejecting or accepting it"
-      ],
-      "optionNotes": [
-        "Not this: silently truncating content can change the meaning of the request and does not protect the service from the oversized body itself.",
-        "Not this: a configured limit exists precisely to bound requests like this one; treating it as advisory for large requests defeats its purpose.",
-        "Correct: rejecting with a structured error before further processing enforces the configured limit and protects the service from the oversized body.",
-        "Not this: queuing an over-limit request indefinitely still lets it consume resources rather than being rejected outright."
-      ],
-      "answer": 2,
-      "explanation": "The lesson calls for enforcing maximum request body size with a structured error, which protects the service from oversized requests before they consume further processing resources. Silently truncating the body risks changing its meaning, treating the limit as advisory for unusually large requests defeats the purpose of configuring it, and queuing the request indefinitely still lets it consume resources instead of being rejected.",
-      "misconception": "That a configured request body size limit is advisory rather than something the gateway should enforce by rejecting an oversized request outright.",
-      "source": {
-        "moduleId": "serving",
-        "sectionId": "limits",
-        "objective": 2
-      }
-    },
-    {
-      "id": "cleartext-cross-tenant-logging-redaction-fix",
-      "type": "scenario",
-      "level": "expert",
-      "bloom": "evaluate",
-      "question": "Choose the correct logging change, then the reason.",
-      "scenario": "A gateway operator wants faster debugging across tenants and reconfigures logs to record every request's full raw prompt text and tool-call arguments in cleartext, retained indefinitely and visible to every tenant's on-call engineer.",
-      "options": [
-        "Keep the change: full prompt and argument logging is fine as long as it is only used for debugging",
-        "Redact prompts and tool arguments by default, separate tenant data, and restrict access instead of logging everything in cleartext across tenants",
-        "Only remove the cross-tenant visibility, but keep full cleartext prompt and argument logging within each tenant's own view"
-      ],
-      "optionNotes": [
-        "Not this: keeping full cleartext, cross-tenant logging directly contradicts the lesson's redaction and tenant-separation guidance regardless of its debugging intent.",
-        "Correct: redacting prompts and tool arguments by default, separating tenant data, and restricting access matches the lesson's guidance for protecting the service.",
-        "Not this: removing only cross-tenant visibility still leaves prompts and tool arguments logged in cleartext, which the lesson says to redact by default."
-      ],
-      "answer": 1,
-      "reasons": [
-        "Because the lesson calls for redacting prompts by default, separating tenant data, and treating tool arguments as untrusted input, none of which this configuration does",
-        "Because debugging speed always outweighs the lesson's guidance on log redaction and tenant separation",
-        "Because cleartext logging is acceptable as long as retention is eventually capped at some later, unspecified date"
-      ],
-      "reasonNotes": [
-        "Correct: the lesson calls for redacting prompts by default, separating tenant data, and treating tool arguments as untrusted input, none of which the described configuration does.",
-        "Not this: the lesson does not treat debugging convenience as a reason to override its redaction and tenant-separation guidance.",
-        "Not this: the gap here is cleartext content and missing tenant separation, not simply an uncapped retention period."
-      ],
-      "reasonAnswer": 0,
-      "explanation": "The lesson calls for redacting prompts and tool arguments in logs by default, separating tenant data, and treating tool arguments as untrusted input; a configuration that logs everything in cleartext across tenants does none of these. Keeping the change for debugging convenience, or only fixing cross-tenant visibility while leaving cleartext logging in place, both leave the core redaction and untrusted-input problems unaddressed.",
-      "source": {
-        "moduleId": "serving",
-        "sectionId": "limits",
-        "objective": 2
-      }
-    },
-    {
-      "id": "active-kv-gauge-is-not-conversation-history",
-      "type": "multiple-choice",
-      "level": "stretch",
-      "bloom": "analyze",
-      "question": "A monitoring dashboard shows a live gauge called active_kv_tokens climbing during a conversation and a header X-Session-ID attached to each request. An engineer concludes that because active_kv_tokens is currently non-zero and the session ID stays the same across turns, the runtime's KV cache must be storing the full text of every earlier turn as a queryable conversation history. What is wrong with this conclusion?",
-      "options": [
-        "Nothing is wrong; a non-zero KV token count for a live session proves the runtime is storing complete conversation history there",
-        "The session ID is the actual mechanism resending earlier turns to the model, so the KV cache claim is simply redundant",
-        "active_kv_tokens is a response-side field, not the KV cache itself, so it cannot indicate anything about stored conversation history",
-        "The KV cache is runtime attention state for the sequence currently being processed, not a queryable store of completed conversation history; the application must resend or summarize earlier turns itself"
-      ],
-      "optionNotes": [
-        "Not this: a non-zero, currently-active KV token count reflects the sequence in progress, not a claim that full conversation history is durably stored there.",
-        "Not this: a session identifier can aid log grouping or provider stickiness, but it does not itself resend earlier turns to a stateless model.",
-        "Not this: the flaw is not about which field is which; it is treating the KV cache as a queryable conversation store at all.",
-        "Correct: the KV cache is runtime attention state for the sequence being processed right now, not a durable, queryable conversation history; the application must resend or summarize earlier turns itself."
-      ],
-      "answer": 3,
-      "explanation": "The lesson distinguishes the KV cache, runtime attention state used while generating or continuing the sequence currently being processed, from a session record, which is an application-owned grouping of turns that does not itself supply omitted history to a stateless model. A rising active_kv_tokens gauge only reflects work happening on the current request, and a stable session ID can aid log grouping or provider stickiness without ever resending earlier turns, so the engineer's conclusion mistakes runtime attention state for a durable, queryable conversation store.",
-      "misconception": "That a nonzero, currently-active KV cache reading means the runtime is durably storing full conversation history that a session identifier can later recall.",
-      "source": {
-        "moduleId": "serving",
-        "sectionId": "gateway-controls",
-        "objective": 3
-      }
-    },
-    {
-      "id": "serving-stream-events-join-and-stop",
-      "type": "multiple-choice",
-      "level": "core",
-      "bloom": "apply",
-      "question": "A client reads a streamed reply and receives these events in order: (1) a delta with content \"Tok\", (2) a delta with content \"yo\", (3) an empty delta with finish_reason \"stop\", (4) a usage report with completion_tokens 2, (5) the line data: [DONE]. What does the client show, and when does it stop reading?",
-      "options": [
-        "It shows only \"Tok\", because the first delta already holds the whole answer",
-        "It joins the deltas into \"Tokyo\" and stops reading at data: [DONE]",
-        "It joins the deltas into \"Tokyo\" and stops at finish_reason \"stop\", since nothing follows that event",
-        "It waits for the usage event, because deltas are only valid once token counts arrive"
-      ],
-      "optionNotes": [
-        "Not this: each delta is only a piece of the answer, and the client rebuilds the whole text by joining them.",
-        "Correct: the deltas join to \"Tokyo\", and the literal data: [DONE] line is what tells the client to stop reading.",
-        "Not this: the stop reason marks the end of the text, but the usage report still follows it, so the stream is not finished until [DONE].",
-        "Not this: the usage event is optional and only sent when the request asked for it; deltas are usable as they arrive."
-      ],
-      "answer": 1,
-      "explanation": "The client appends \"Tok\" and \"yo\" to rebuild \"Tokyo\", then keeps reading through the stop-reason event and the usage report until it sees data: [DONE]. The stop reason says why the model ended, while [DONE] says the connection has nothing more to send.",
-      "misconception": "A learner may treat the finish_reason event as the end of the stream, or treat one delta as the whole reply, instead of joining deltas and reading until the literal [DONE] line.",
-      "hint": "Which line does the lesson say tells the client to stop reading?",
-      "source": {
-        "moduleId": "serving",
-        "sectionId": "streaming-and-errors",
-        "objective": 0
-      }
-    },
-    {
-      "id": "serving-overload-status-action-match",
-      "type": "matching",
-      "level": "core",
-      "bloom": "apply",
-      "question": "Match each reply a client receives to the best next action.",
-      "options": {
-        "left": [
-          "429 Too Many Requests with Retry-After: 4",
-          "503 Service Unavailable, no Retry-After, model still loading",
-          "400 Bad Request: the JSON body is malformed"
-        ],
-        "right": [
-          "Wait 4 seconds, then retry the same request",
-          "Back off 1 s, 2 s, 4 s with a little random jitter, and stop after a few attempts",
-          "Do not retry; fix the request body first",
-          "Retry immediately in a tight loop until it works",
-          "Switch to a different key and resend at once"
-        ]
-      },
-      "answer": [
-        0,
-        1,
-        2
-      ],
-      "explanation": "A Retry-After header is the server's own wait time, so obey it. With no header on a temporary 503, exponential backoff with jitter spreads out retries from many clients, and the client gives up after a few attempts. A 400 is not temporary: the same malformed body will fail the same way, so the request must be fixed rather than retried.",
-      "source": {
-        "moduleId": "serving",
-        "sectionId": "streaming-and-errors",
-        "objective": 2
-      }
-    },
-    {
-      "id": "serving-exact-cache-changed-prompt-misses",
-      "type": "multiple-choice",
-      "level": "core",
-      "bloom": "apply",
-      "question": "A gateway has an exact response cache switched on. Request 1 asks about invoice 4471. Request 2 is identical except that it names invoice 4472. What does the exact response cache do with request 2?",
-      "options": [
-        "Returns request 1's stored answer, because the two prompts are close in meaning",
-        "Returns request 1's stored answer, because the model alias and settings match",
-        "Treats it as a miss, because a changed prompt changes the cache key",
-        "Stores nothing for either request, because exact caches never hold prompts with numbers"
-      ],
-      "optionNotes": [
-        "Not this: reusing an answer for a similar meaning describes a semantic cache; an exact cache needs the relevant fields to match.",
-        "Not this: the alias and settings matching is not enough; the prompt is part of the cache key, so a changed prompt must not hit.",
-        "Correct: an exact response cache reuses an answer only when every cache-relevant field matches, so the changed invoice number is a miss.",
-        "Not this: an exact cache has no rule about numbers in prompts; it simply keys on the request fields."
-      ],
-      "answer": 2,
-      "explanation": "An exact response cache returns a stored answer only when the cache-relevant request fields match, and the prompt is one of them. Changing the invoice number changes the key, so the model runs again; only a semantic cache would consider the two prompts similar enough to reuse an answer, and that is exactly its risk.",
-      "misconception": "That an exact cache reuses answers for requests that merely look similar.",
-      "hint": "Which kind of cache decides by meaning, and which by matching fields?",
-      "source": {
-        "moduleId": "serving",
-        "sectionId": "gateway-controls",
-        "objective": 3
-      }
-    },
-    {
-      "id": "serving-session-id-label-not-history",
-      "type": "multiple-choice",
-      "level": "core",
-      "bloom": "apply",
-      "question": "An application sends request 1 with session id sess_demo_7f2a and the message \"My code is ORCHID-7.\" It then sends request 2 with the same session id and only the message \"What is my code?\" The model sees only the messages in each request. What follows?",
-      "options": [
-        "The model answers ORCHID-7, because the shared session id carries request 1's messages",
-        "It cannot know the code; an id label does not carry earlier messages",
-        "The model answers ORCHID-7, because its key/value cache stores every user's facts for good",
-        "The request is refused, because a session id may be sent only once"
-      ],
-      "optionNotes": [
-        "Not this: a session id is a label for grouping or routing; it does not attach earlier messages to a later request.",
-        "Correct: the model sees only the messages in request 2, so the application must resend or summarize the earlier turn if the model needs it.",
-        "Not this: the key/value cache is runtime attention state for active token positions, not a permanent store of facts.",
-        "Not this: nothing limits a session id to one use; sessions exist to group several requests."
-      ],
-      "answer": 1,
-      "explanation": "A chat request is self-contained, so the model sees only the messages inside it. A session id can group related requests, but the application, not the label, decides which earlier turns to send again.",
-      "misconception": "That giving two requests the same session id makes a stateless model remember the first one.",
-      "hint": "What does the model receive on each call?",
-      "source": {
-        "moduleId": "serving",
-        "sectionId": "gateway-controls",
-        "objective": 3
-      }
-    },
-    {
-      "id": "serving-semantic-cache-wrong-fact-risk",
-      "type": "multiple-choice",
-      "level": "stretch",
-      "bloom": "evaluate",
-      "question": "A support gateway uses a semantic cache. A user asks for the refund window for plan A, and the cache holds an answer stored for the refund window of plan B, with embedding similarity above the configured threshold. Which risk does this show?",
-      "options": [
-        "Similar wording can return an answer for a different fact",
-        "The key/value cache has filled up, so the long prompt is truncated",
-        "The provider's prompt cache has expired, so the prefix is recomputed",
-        "The exact response cache ignored the namespace and mixed tenants"
-      ],
-      "optionNotes": [
-        "Correct: a semantic cache matches by meaning, so two questions that differ in one important detail can still look close enough to reuse an answer.",
-        "Not this: the key/value cache holds attention state during generation and has nothing to do with matching stored answers.",
-        "Not this: a prompt cache reuses computation for a repeated prefix; it never returns a stored answer for a different question.",
-        "Not this: nothing here involves tenants or an exact key; the match came from embedding similarity."
-      ],
-      "answer": 0,
-      "explanation": "A semantic cache reuses an answer when an embedding says two prompts are similar. That helps with a stable public FAQ but is risky for facts that differ in small ways, such as two plans with different refund windows, so such data needs an exact key or no cache.",
-      "misconception": "That similar-looking questions always have the same answer, so reusing one is safe.",
-      "hint": "Which kind of cache decides by similarity of meaning?",
-      "source": {
-        "moduleId": "serving",
-        "sectionId": "gateway-controls",
-        "objective": 3
-      }
-    }
-  ]);
 
   bank['agents'] = [
     {
