@@ -1,0 +1,12 @@
+engine firefox 153.0
+firefox kbd harnesses/who-supplies-the-harness: firstBodyLink="OptionWho writes the loopWhere tools exe" reachedByTab=true tabs=2 callout={"tag":"P.","vis":true,"ariaHidden":false,"text":"Checked on 2026-11-01 against the vendors&rsquo; release notes and doc"} a11y=callout-in-tree reviewed-note:in-tree
+firefox kbd harnesses/ecosystem: firstBodyLink="LayerConcrete exampleWhat it ownsSecurit" reachedByTab=true tabs=2 callout=null a11y=no-callout reviewed-note:in-tree
+firefox kbd harness-instructions-mcp/what-else-a-harness-does: firstBodyLink="JobPlain meaningBuilt in the “Build a sm" reachedByTab=true tabs=2 callout=null a11y=no-callout reviewed-note:in-tree
+firefox kbd harness-instructions-mcp/skills: firstBodyLink="Review stepQuestionSafe evidenceIdentity" reachedByTab=true tabs=2 callout={"tag":"P.","vis":true,"ariaHidden":false,"text":"Checked on 2026-11-01 against agentskills.io and Anthropic&rsquo;s rel"} a11y=callout-in-tree reviewed-note:in-tree
+firefox kbd harness-instructions-mcp/mcp: firstBodyLink="Play flow" reachedByTab=true tabs=2 callout=null a11y=no-callout reviewed-note:in-tree
+firefox kbd serving/api-generations: firstBodyLink="curl http://127.0.0.1:8080/v1/chat/compl" reachedByTab=true tabs=2 callout={"tag":"P.","vis":true,"ariaHidden":false,"text":"Checked on 2026-11-01 against the OpenAI API changelog, the Gemini Int"} a11y=callout-in-tree reviewed-note:in-tree
+firefox kbd agents/tool-call-dialects: firstBodyLink="# OpenAI Chat Completions: assistant mes" reachedByTab=true tabs=2 callout={"tag":"P.","vis":true,"ariaHidden":false,"text":"Checked on 2026-11-01 against the Anthropic API release notes, the Ope"} a11y=callout-in-tree reviewed-note:in-tree
+firefox quiz fieldsets=12 12-text=["12 questions. A new attempt may draw a different set of questions from this module’s question pool. Your first checked answer counts for this attempt.","Question 1 of 12","0 / 12"] fm=fm2611-harnesses-3,fm2611-who-supplies-the-harness-2,fm2611-harnesses-4
+firefox quiz key for fm2611-harnesses-3 from LOCAL_AI_COURSE: 2
+firefox quiz correct-option feedback: "Correct. Streaming emits partial output as an event sequence, so cancelling midway leaves a half-fin"
+firefox quiz stored: [["harnesses:fm2611-harnesses-3",2]]

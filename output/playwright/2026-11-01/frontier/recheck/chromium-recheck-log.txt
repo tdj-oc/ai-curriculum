@@ -1,0 +1,26 @@
+engine chromium 151.0.7922.34
+chromium serving/gateway-controls: scroll=ok entities=[] literalCode=0 console=0 csp=0 a11yWrapperLabels=in-tree,in-tree
+   tables=[{"first":"Provider (as checked on 2026","wrapped":true,"inline":true,"ox":"auto","tabindex":"0","role":"region","label":"Table in Define cache, reasoning, and se","sw":561,"cw":286,"tableW":561,"stackedBlock":false,"rightEdgeReachable":true},{"first":"Control","wrapped":true,"inline":false,"ox":"visible","tabindex":"0","role":"region","label":"Table: Define cache, reasoning, and sess","sw":288,"cw":288,"tableW":288,"stackedBlock":true,"rightEdgeReachable":true}]
+   wrapper.focus() ok=true
+chromium observability-cost/cost-model-lab: scroll=ok entities=[] literalCode=0 console=0 csp=0 a11yWrapperLabels=in-tree,in-tree
+   tables=[{"first":"Model (vendor)","wrapped":true,"inline":true,"ox":"auto","tabindex":"0","role":"region","label":"Table in A multi-user cost model: local ","sw":520,"cw":286,"tableW":520,"stackedBlock":false,"rightEdgeReachable":true},{"first":"Utilization","wrapped":true,"inline":false,"ox":"visible","tabindex":"0","role":"region","label":"Table: A multi-user cost model: local bo","sw":288,"cw":288,"tableW":288,"stackedBlock":true,"rightEdgeReachable":true}]
+   wrapper.focus() ok=true
+chromium harnesses/who-supplies-the-harness: scroll=ok entities=[] literalCode=0 console=0 csp=0 a11yWrapperLabels=in-tree,in-tree
+   tables=[{"first":"Step","wrapped":true,"inline":true,"ox":"auto","tabindex":"0","role":"region","label":"Table in Who writes the loop, and who ru","sw":520,"cw":286,"tableW":520,"stackedBlock":false,"rightEdgeReachable":true},{"first":"Option","wrapped":true,"inline":false,"ox":"visible","tabindex":"0","role":"region","label":"Table: Who writes the loop, and who runs","sw":288,"cw":288,"tableW":288,"stackedBlock":true,"rightEdgeReachable":true}]
+   wrapper.focus() ok=true
+chromium harnesses/ecosystem: scroll=ok entities=[] literalCode=0 console=0 csp=0 a11yWrapperLabels=in-tree,in-tree
+   tables=[{"first":"Family","wrapped":true,"inline":true,"ox":"auto","tabindex":"0","role":"region","label":"Table in Do not confuse the hub, model, ","sw":520,"cw":286,"tableW":520,"stackedBlock":false,"rightEdgeReachable":true},{"first":"Layer","wrapped":true,"inline":false,"ox":"visible","tabindex":"0","role":"region","label":"Table: Do not confuse the hub, model, ru","sw":288,"cw":288,"tableW":288,"stackedBlock":true,"rightEdgeReachable":true}]
+   wrapper.focus() ok=true
+chromium harness-instructions-mcp/skills: scroll=ok entities=[] literalCode=0 console=0 csp=0 a11yWrapperLabels=in-tree
+   tables=[{"first":"Review step","wrapped":true,"inline":false,"ox":"visible","tabindex":"0","role":"region","label":"Table: Skills and commands as reusable c","sw":288,"cw":288,"tableW":288,"stackedBlock":true,"rightEdgeReachable":true}]
+chromium reasoning-custom/compute: scroll=ok entities=[] literalCode=0 console=0 csp=0 a11yWrapperLabels=in-tree
+   tables=[{"first":"Vendor","wrapped":true,"inline":true,"ox":"auto","tabindex":"0","role":"region","label":"Table in Thinking tokens and verificatio","sw":520,"cw":286,"tableW":520,"stackedBlock":false,"rightEdgeReachable":true}]
+   wrapper.focus() ok=true
+chromium reasoning-custom/opaque-reasoning-state: scroll=ok entities=[] literalCode=0 console=0 csp=0 a11yWrapperLabels=in-tree
+   tables=[{"first":"Step","wrapped":true,"inline":false,"ox":"visible","tabindex":"0","role":"region","label":"Table: Replaying the model’s reasoning s","sw":288,"cw":288,"tableW":288,"stackedBlock":true,"rightEdgeReachable":true}]
+chromium build-agent-harness/limits-and-takeaways: scroll=ok entities=[] literalCode=0 console=0 csp=0 a11yWrapperLabels=in-tree
+   tables=[{"first":"Job","wrapped":true,"inline":true,"ox":"auto","tabindex":"0","role":"region","label":"Table in What this harness leaves out, a","sw":520,"cw":286,"tableW":520,"stackedBlock":false,"rightEdgeReachable":true}]
+   wrapper.focus() ok=true
+chromium build-agent-harness/cli-and-real-endpoint: scroll=ok entities=[] literalCode=0 console=0 csp=0 a11yWrapperLabels=in-tree,in-tree
+   tables=[{"first":"Option","wrapped":true,"inline":true,"ox":"auto","tabindex":"0","role":"region","label":"Table in Run it on your own local model","sw":520,"cw":286,"tableW":520,"stackedBlock":false,"rightEdgeReachable":true},{"first":"What you see","wrapped":true,"inline":true,"ox":"auto","tabindex":"0","role":"region","label":"Table in Run it on your own local model","sw":520,"cw":286,"tableW":520,"stackedBlock":false,"rightEdgeReachable":true}]
+   wrapper.focus() ok=true

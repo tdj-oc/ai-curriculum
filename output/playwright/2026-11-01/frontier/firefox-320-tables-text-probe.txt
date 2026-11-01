@@ -1,0 +1,26 @@
+serving/api-generations {"tables":[],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+serving/gateway-controls {"tables":[{"first":"Provider (as checked on 2026-1","inWrap":false,"width":497,"rightEdge":513,"vp":320,"display":"table"},{"first":"Control","inWrap":true,"width":288,"rightEdge":304,"vp":320,"display":"block"}],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+serving/streaming-and-errors {"tables":[],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+agents/tool-call-dialects {"tables":[{"first":"Dialect","inWrap":true,"width":288,"rightEdge":304,"vp":320,"display":"block"}],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+agents/security {"tables":[],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+observability-cost/cost-model-lab {"tables":[{"first":"Model (vendor)","inWrap":false,"width":305,"rightEdge":321,"vp":320,"display":"table"},{"first":"Utilization","inWrap":true,"width":288,"rightEdge":304,"vp":320,"display":"block"}],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+harnesses/who-supplies-the-harness {"tables":[{"first":"Step","inWrap":false,"width":288,"rightEdge":304,"vp":320,"display":"table"},{"first":"Option","inWrap":true,"width":288,"rightEdge":304,"vp":320,"display":"block"}],"ent":["11-01 against the vendors&rsquo; release notes and docume","eturn. Review the library&rsquo;s own network and logging","OpenAI, described as a &ldquo;managed Codex harness whi"],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+harnesses/ecosystem {"tables":[{"first":"Family","inWrap":false,"width":402,"rightEdge":418,"vp":320,"display":"table"},{"first":"Layer","inWrap":true,"width":288,"rightEdge":304,"vp":320,"display":"block"}],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+harness-instructions-mcp/mcp {"tables":[],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+harness-instructions-mcp/what-else-a-harness-does {"tables":[{"first":"Job","inWrap":true,"width":288,"rightEdge":304,"vp":320,"display":"block"}],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+harness-instructions-mcp/skills {"tables":[{"first":"Review step","inWrap":true,"width":288,"rightEdge":304,"vp":320,"display":"block"}],"ent":["ntskills.io and Anthropic&rsquo;s release notes. Re-check"],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+context-memory/limits {"tables":[],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+context-memory/manage {"tables":[],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+reasoning-custom/compute {"tables":[{"first":"Vendor","inWrap":false,"width":345,"rightEdge":361,"vp":320,"display":"table"}],"ent":[],"tag":["nside marker tags, often <think> … </think>, and the runt","easoning_content, or the <think> tags above), so your pro"],"bs":[],"emptyTd":0,"undef":false}
+reasoning-custom/opaque-reasoning-state {"tables":[{"first":"Step","inWrap":true,"width":288,"rightEdge":304,"vp":320,"display":"block"}],"ent":[],"tag":["User question and a <code>search_files</code> tool ","Result text <code>config/server.toml:12: po","rt = 8080</code>"],"bs":[],"emptyTd":0,"undef":false}
+hardware-lanes/open-weights-map-2026 {"tables":[{"first":"Family","inWrap":true,"width":288,"rightEdge":304,"vp":320,"display":"block"}],"ent":[],"tag":["hf download <publisher>/<gemma-4-e4b-gguf-repository> <exact-q4_k_m-file-name>","  --revision <full-commit-sha> \\","hf download <publisher>/<gemma-4-e4b-gguf-repository> <exact-q4_k_m-file-name>"],"bs":[],"emptyTd":0,"undef":false}
+gateway-labs/gateway-cache-lab {"tables":[],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+gateway-labs/session-management-lab {"tables":[{"first":"Session field","inWrap":true,"width":288,"rightEdge":304,"vp":320,"display":"block"}],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+gateway-labs/gateway-security-cleanup {"tables":[],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+artifacts-drivers-troubleshooting/model-licensing {"tables":[{"first":"License","inWrap":true,"width":288,"rightEdge":304,"vp":320,"display":"block"}],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+evaluation-regressions/judges-human {"tables":[],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+architecture-families/moe {"tables":[],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+build-agent-harness/limits-and-takeaways {"tables":[{"first":"Job","inWrap":false,"width":305,"rightEdge":321,"vp":320,"display":"table"}],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+sampling/filters {"tables":[],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+quantization/formats {"tables":[{"first":"Family","inWrap":true,"width":288,"rightEdge":304,"vp":320,"display":"block"}],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
+serving/api {"tables":[],"ent":[],"tag":[],"bs":[],"emptyTd":0,"undef":false}
