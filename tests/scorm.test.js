@@ -176,6 +176,11 @@ test('built SCORM 1.2 and 2004 packages are readable zips whose entries match de
         assert.ok(entries.has(href), `${path.basename(zipPath)}: manifest references ${href}, which is missing from the zip`);
       }
 
+      // The CSP meta (connect-src 'self') would block xAPI to a configured LRS inside an LMS, so exports drop it.
+      const packagedIndex = entries.get('index.html').toString('utf8');
+      assert.doesNotMatch(packagedIndex, /Content-Security-Policy/i, 'packaged index.html must not carry the CSP meta');
+      assert.ok(packagedIndex.includes('<script>(function'), 'packaged index.html keeps the theme bootstrap');
+
       // Every module gets a launcher file, present in the zip, pointing at its own route.
       for (const module of course.modules) {
         const href = launcherFileName(module);

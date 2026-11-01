@@ -16,6 +16,17 @@ import { findRepositoryRoot, loadCourse, courseFiles, personaFile } from './lib/
 
 export const publicFiles = ['index.html', 'styles.css', 'favicon.svg', 'manifest.webmanifest', 'sw.js', 'app.js', 'lms-adapters.js', personaFile, ...courseFiles];
 
+// index.html carries a Content-Security-Policy meta tag with connect-src 'self'. Inside an LMS the course
+// is served from the LMS origin, and lms-adapters.js may POST xAPI statements to a learner-configured
+// record store on another origin, which that policy would block. The simplest correct option is to strip
+// the meta tag from exported copies: an LMS or cartridge host sets its own policy, and the public site
+// keeps the strict one. Shared by the SCORM and Common Cartridge exports.
+export function exportFileData(root, name) {
+  const data = fs.readFileSync(path.join(root, name));
+  if (name !== 'index.html') return data;
+  return Buffer.from(data.toString('utf8').replace(/[ \t]*<meta http-equiv="Content-Security-Policy"[^>]*>\r?\n?/i, ''), 'utf8');
+}
+
 function xml(text) { return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
 // A deterministic, XML-NCName-safe, filesystem-safe token for a module id: every character outside
@@ -132,7 +143,7 @@ export function buildScormPackages(root, outDir) {
   const written = [];
   for (const version of ['1.2', '2004']) {
     const entries = [{ name: 'imsmanifest.xml', data: Buffer.from(manifestFor(course, version), 'utf8') }];
-    for (const name of publicFiles) entries.push({ name, data: fs.readFileSync(path.join(root, name)) });
+    for (const name of publicFiles) entries.push({ name, data: exportFileData(root, name) });
     for (const module of course.modules) entries.push({ name: launcherFileName(module), data: Buffer.from(launcherHtml(module), 'utf8') });
     const target = path.join(outDir, `ai-curriculum-scorm${version.replace('.', '')}.zip`);
     fs.writeFileSync(target, zipStore(entries));

@@ -51,6 +51,7 @@ import { xmlEscape } from './export-qti.mjs';
 import {
   zipStore,
   publicFiles,
+  exportFileData,
   launcherHtml,
   launcherFileName,
   moduleRoute,
@@ -162,7 +163,7 @@ export function manifestXml(course) {
 export function exportCommonCartridge({ root, outPath }) {
   const course = loadCourse(root);
   const entries = [{ name: 'imsmanifest.xml', data: Buffer.from(manifestXml(course), 'utf8') }];
-  for (const name of publicFiles) entries.push({ name, data: fs.readFileSync(path.join(root, name)) });
+  for (const name of publicFiles) entries.push({ name, data: exportFileData(root, name) });
   for (const module of course.modules) entries.push({ name: launcherFileName(module), data: Buffer.from(launcherHtml(module), 'utf8') });
 
   const finalPath = resolveOutputPath(outPath);

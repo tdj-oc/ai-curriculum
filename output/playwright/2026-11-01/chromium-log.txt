@@ -1,0 +1,31 @@
+engine chromium 151.0.7922.34
+[site] home cspMeta=true violations=0 consoleErrors=0 failedRequests=0 h1="Run local AI.Know what is happening."
+[site] lesson cspMeta=true violations=0 consoleErrors=0 failedRequests=0 h1="From prompt to token"
+[site] quiz cspMeta=true violations=0 consoleErrors=0 failedRequests=0 h1="Knowledge check"
+[site] print cspMeta=true violations=0 consoleErrors=0 failedRequests=0 h1="The complete course"
+[scorm] home cspMeta=false violations=0 consoleErrors=0 failedRequests=0 h1="Run local AI.Know what is happening."
+[scorm] lesson cspMeta=false violations=0 consoleErrors=0 failedRequests=0 h1="From prompt to token"
+[scorm] quiz cspMeta=false violations=0 consoleErrors=0 failedRequests=0 h1="Knowledge check"
+[scorm] print cspMeta=false violations=0 consoleErrors=0 failedRequests=0 h1="The complete course"
+320px motion=no-preference (matches reduce=false) home: scrollWidth=320 clientWidth=320 horizontalScroll=false
+320px motion=no-preference (matches reduce=false) lesson: scrollWidth=320 clientWidth=320 horizontalScroll=false
+320px motion=no-preference (matches reduce=false) quiz: scrollWidth=320 clientWidth=320 horizontalScroll=false
+320px motion=no-preference (matches reduce=false) print: scrollWidth=320 clientWidth=320 horizontalScroll=false
+320px motion=reduce (matches reduce=true) home: scrollWidth=320 clientWidth=320 horizontalScroll=false
+320px motion=reduce (matches reduce=true) lesson: scrollWidth=320 clientWidth=320 horizontalScroll=false
+320px motion=reduce (matches reduce=true) quiz: scrollWidth=320 clientWidth=320 horizontalScroll=false
+320px motion=reduce (matches reduce=true) print: scrollWidth=320 clientWidth=320 horizontalScroll=false
+keyboard Tab1: A# Print this module | outline=solid 2px boxShadow=false
+keyboard Tab2: BUTTON# Play flow | outline=solid 2px boxShadow=false
+keyboard Tab3: DIV#diagram-pipeline-inference-path Diagram: Inference path (scrol | outline=solid 2px boxShadow=false
+keyboard Tab4: BUTTON#prevModule Go to The local AI mental mode | outline=solid 2px boxShadow=false
+keyboard Tab5: BUTTON#nextModule Go to The local AI mental mode | outline=solid 2px boxShadow=false
+keyboard Tab6: A# AI Curriculum | outline=solid 2px boxShadow=false
+keyboard Tab7: A# Privacy | outline=solid 2px boxShadow=false
+keyboard Tab8: A# Skills & custom quizzes | outline=solid 2px boxShadow=false
+keyboard Ctrl+K focuses: paletteInput
+Alt+Shift+Right: #/module/mental-model/lesson/pipeline -> #/module/mental-model/lesson/tradeoffs
+quiz before answer: checked=0 notesInDom=20 progressKeys=local-ai-course-progress-v2
+quiz after keyboard Space on first option: checked=1 notesInDom=20 progressKeys=local-ai-course-progress-v2
+quiz visible feedback text: "Question 1 of 8"
+quiz after reload: checked=0 notesInDom=20 progressKeys=local-ai-course-progress-v2 (same on a no-CSP baseline copy of main index.html, verified in Chromium)
