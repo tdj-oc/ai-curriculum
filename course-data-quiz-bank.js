@@ -11955,6 +11955,62 @@
         "sectionId": "model-licensing",
         "objective": 3
       }
+    },
+    {
+      "id": "fm2611-model-licensing-1",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A team wraps a model whose licence lets anyone use, modify, and sell it, but requires a product with more than 100 million monthly active users, or more than 20 million US dollars of monthly revenue, to display the model name on its user interface. Their app has 3 million monthly active users, earns 200,000 US dollars a month, and never resells model access. What is the correct reading?",
+      "options": [
+        "The free-use wording means the thresholds never apply, so nothing needs recording",
+        "The app already owes the on-screen credit because any commercial product must display the model name",
+        "No display duty applies today, but the team should record the thresholds and licence version and re-check as the app grows",
+        "The app must sign a separate agreement with the publisher because it earns revenue"
+      ],
+      "optionNotes": [
+        "Not this: free use and modification do not remove conditions that switch on at scale; the lesson says to record thresholds beside the licence identifier.",
+        "Not this: the display duty starts above the stated user or revenue thresholds, and 3 million users and 200,000 dollars are far below them.",
+        "Correct: the app sits well under both thresholds (3 million is 3% of 100 million users), so no duty applies yet, and recording the thresholds and version lets a later audit see how far away they are.",
+        "Not this: a separate agreement in this pattern is for large model-as-a-service providers who sell access, which this app does not do."
+      ],
+      "answer": 2,
+      "explanation": "The thresholds are compared with the app’s own numbers: 3 million is 3% of 100 million monthly active users and 200,000 is 1% of 20 million dollars, so neither duty applies today. Recording the thresholds and the licence version is still right because the duty switches on as the app grows, and the free-use grant does not make the thresholds irrelevant, which is the strongest wrong answer.",
+      "misconception": "That a licence which allows free commercial use has no conditions that depend on how large the product becomes.",
+      "hint": "Compare the app’s two numbers with the two thresholds, then ask what the team should write down.",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "model-licensing",
+        "objective": 4
+      }
+    },
+    {
+      "id": "fm2611-model-licensing-2",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "An inventory lists a model family’s licence as custom terms, checked last year. A newer release in the same family now declares Apache-2.0 on its model card. A teammate says the record can stay because the family name has not changed. What is the best response?",
+      "options": [
+        "Agree: a licence belongs to a family name, so one check covers every release in it",
+        "Agree, because a custom licence always overrides what a later model card declares",
+        "Delete the licence field, since licences can change and any record would go stale",
+        "Disagree: read the LICENSE file for the exact version pinned, then record its identifier and check date"
+      ],
+      "optionNotes": [
+        "Not this: the lesson says a family name is a hint, never a substitute for reading the licence at the pinned version.",
+        "Not this: nothing makes an older custom licence override a newer release’s own licence file; each version carries its own terms.",
+        "Not this: licences can change, which is the reason to record the identifier and check date per version, not a reason to stop recording.",
+        "Correct: each release is checked on its own LICENSE file, and the record stores the identifier and date so a later audit can see what was true then."
+      ],
+      "answer": 3,
+      "explanation": "A family’s licence can change between releases, so the record must name the exact version and the date the LICENSE file was read. Treating the family name as the key is the strongest distractor, and it fails because the same family can move from custom terms to Apache-2.0 or the reverse between releases.",
+      "misconception": "That one licence check on a family name covers every later release in that family.",
+      "hint": "What does the record need to be keyed on, if the family name can stay the same while the terms change?",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "model-licensing",
+        "objective": 4
+      }
     }
   ];
 
@@ -12812,6 +12868,62 @@
         "moduleId": "architecture-families",
         "sectionId": "attention-kernels",
         "objective": 2
+      }
+    },
+    {
+      "id": "fm2611-moe-1",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A model card lists a mixture-of-experts model with 40 billion total parameters and 5 billion active parameters. At 4 bits per weight (0.5 byte), which pair gives the memory the weights need and the bytes read per generated token?",
+      "options": [
+        "About 2.5 GB held in memory and about 20 GB read per token",
+        "About 20 GB held in memory and about 2.5 GB read per token",
+        "About 20 GB held in memory and about 20 GB read per token",
+        "About 2.5 GB held in memory and about 2.5 GB read per token"
+      ],
+      "optionNotes": [
+        "Not this: this swaps the two: memory follows the total parameters and the read per token follows the active ones.",
+        "Correct: memory is 40 billion × 0.5 byte = 20 GB because every expert must be held, and each token reads 5 billion × 0.5 byte = 2.5 GB.",
+        "Not this: this treats the model as dense: only the active experts’ weights are read for each token.",
+        "Not this: this uses the active count for both, but all experts must fit in memory because the router may pick any of them."
+      ],
+      "answer": 1,
+      "explanation": "Every expert must be loaded because the router can choose any of them for the next token, so memory is total parameters times bytes per weight, 40 billion × 0.5 = 20 GB. Each token reads only the chosen experts, 5 billion × 0.5 = 2.5 GB, which sets the decode speed ceiling. The strongest wrong answer applies the dense rule to both numbers and so predicts a speed ceiling eight times too low.",
+      "misconception": "That a mixture-of-experts model needs only the memory of its active parameters, or reads all its weights for every token.",
+      "hint": "One number decides whether the file fits; the other decides how many bytes move per token.",
+      "source": {
+        "moduleId": "architecture-families",
+        "sectionId": "moe",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611-moe-2",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "evaluate",
+      "question": "A team estimates the KV cache for a new 1-million-token model by reusing the per-token figure of a full-attention model from the same vendor. The new model’s config shows 69 of its 93 layers use a fixed-size linear-attention state and only 24 keep a cache. Why was the shortcut unreliable?",
+      "options": [
+        "Family names never matter, because every model keeps the same cache size per token",
+        "Linear-attention layers store an entry for every token, so the estimate came out too low",
+        "Mixture-of-experts models keep no KV cache at all, so the estimate should be zero",
+        "Only cache-keeping layers grow with context, so the estimate must come from this model’s own config"
+      ],
+      "optionNotes": [
+        "Not this: cache size depends on how many layers keep a cache and what they store, which differs between designs.",
+        "Not this: a linear-attention layer folds history into a fixed-size state, so it does not add an entry per token.",
+        "Not this: mixture-of-experts changes the feed-forward layers, while attention layers still keep their cache.",
+        "Correct: only the 24 cache-keeping layers grow with context, so a figure copied from a full-attention sibling overstates it, and the layer mix is in this model’s config."
+      ],
+      "answer": 3,
+      "explanation": "The KV cache arithmetic multiplies over layers that keep a cache, and in this model only 24 of 93 do, so copying a sibling’s per-token figure overstates it. The model’s own config states the layer mix, which is why the lesson says to read it rather than the family name. The strongest wrong answer claims linear-attention layers also grow per token, which is the opposite of a fixed-size state.",
+      "misconception": "That a vendor family shares one KV cache size per token regardless of attention design.",
+      "hint": "Count which layers actually keep a cache, and where that count is written down.",
+      "source": {
+        "moduleId": "architecture-families",
+        "sectionId": "moe",
+        "objective": 3
       }
     }
   ];
