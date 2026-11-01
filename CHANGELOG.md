@@ -2,6 +2,23 @@
 
 All notable changes to the AI Curriculum are recorded here. Dates are ISO 8601. Version-sensitive lesson content also carries its own "checked on" date inside the lesson.
 
+## 2026-11-01 (not yet released)
+
+### Added
+- The frontier update: lessons now teach what changed in model and tool practice during 2026, split into durable mechanism and dated, re-checkable fact. Five new lessons: `serving/api-generations` (four API generations and where conversation state lives), `agents/tool-call-dialects` (how one tool call is written differently by each provider, what a harness must normalise, and a computer-use paragraph), `harnesses/who-supplies-the-harness` (who writes the loop and where tools run, and the data boundary that follows), `reasoning-custom/opaque-reasoning-state` (choosing an effort level and replaying reasoning state unchanged), and `hardware-lanes/open-weights-map-2026` (total and active parameters and licence for the 2026 open-weights families, and which lane could hold each).
+- Extended lessons: hosted sampling filters (`sampling`), checkpoints released at low precision such as MXFP4 (`quantization`), a dated list-price table (`observability-cost`), provider prompt caching, effort vocabularies, provider-stored state, and retention facts in the gateway lessons (`serving/gateway-controls` and `gateway-labs`), the 2026-07-28 MCP revision, server-side skills, and compaction (`harness-instructions-mcp`, `context-memory`), model-licence thresholds (`artifacts-drivers-troubleshooting`), vendor versus independent evaluation (`evaluation-regressions`), mixture-of-experts memory from total parameters and decode cost from active parameters (`architecture-families`), and hosted harnesses (`build-agent-harness`). Version-pinned facts sit only in sections that carry a `reviewedAt` date.
+- Six new learning objectives, appended at the end of each module's list so existing question indexes keep their meaning: agents (index 5, translate a tool call between provider dialects), harnesses (3), reasoning-custom (3), hardware-lanes (4), artifacts-drivers-troubleshooting (4), and architecture-families (3). The course now has 127 objectives.
+- A strict Content-Security-Policy `<meta>` in `index.html` (`default-src 'self'`, a hash for the one inline theme-bootstrap script, `connect-src 'self'`). The SCORM and other LMS exports strip it, because an LMS record store lives on another origin that this policy would block.
+- Browser evidence for Chromium 151 and Firefox 153 in `output/playwright/2026-11-01/`: no CSP violations, console errors, or failed requests on the home, lesson, quiz, and print routes; no horizontal scroll at 320 px with and without reduced motion; keyboard and quiz checks. WebKit is downloaded but cannot launch on this machine (237 missing system packages, which needs `sudo`), so Safari/WebKit is still covered only by the structural fallback in the browser-matrix reference. One pre-existing behaviour found in both engines: after a reload the selected quiz radio is not re-checked (it behaves the same with the CSP removed).
+
+### Changed
+- Knowledge checks: the pool grows from 566 to 580 questions and the presented count from 353 to 357. The `harnesses` module gained a sixth lesson, which moves it from the compact band to the heavy band (12 presented from a pool of 18, previously 8 from 14). Other pools: agents 18 to 20, hardware-lanes 23 to 25, artifacts-drivers-troubleshooting 18 to 20, architecture-families 12 to 14, reasoning-custom 20 to 22. `docs/QUIZ-POOL.md` lists the per-module values.
+- Guided study moves from 56h 45m (3,405 minutes) to 60h 42m (3,642 minutes) across 34 modules: 237 minutes spread over 15 modules, from 5 minutes (`sampling`, `build-agent-harness`, `evaluation-regressions`) to 30 (`harnesses`, `reasoning-custom`). The index page label, the machine-readable course workload, the README, the workload, syllabus, and descriptor documents, and the cartridge test all use the new total, and the syllabus weekly minutes are recomputed.
+- `serving/streaming-and-errors` now names the `api` lesson as the source of the request contract, because its previous lesson is now `api-generations`.
+- The serving quiz bank is one array: the gateway-labs block no longer sits between two serving batches. Question objects, ids, and order are unchanged.
+- The instructor guide no longer says the misconception rows are not paraphrased: several open with a short added lead-in, and the rest is the bank's own wording.
+- The offline cache version moves to v10 so installed copies fetch the new files.
+
 ## 2026-10-04 (not yet released)
 
 ### Added
