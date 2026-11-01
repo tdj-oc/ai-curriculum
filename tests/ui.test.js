@@ -279,6 +279,20 @@ test('privacy, repository, contribution, and skill navigation are public and exp
   assert.match(css, /@media \(max-width:420px\)[\s\S]+\.site-footer nav \{ display:grid; grid-template-columns:1fr 1fr; \}/);
 });
 
+test('a strict Content Security Policy allows only same-origin resources plus the hashed theme bootstrap', () => {
+  const metas = [...html.matchAll(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/g)];
+  assert.equal(metas.length, 1, 'exactly one CSP meta tag');
+  const policy = metas[0][1];
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(inline.length, 1, 'only the theme bootstrap may be an inline executable script');
+  const hash = require('node:crypto').createHash('sha256').update(inline[0][1]).digest('base64');
+  assert.ok(policy.includes(`script-src 'self' 'sha256-${hash}'`), 'CSP script hash must match the inline script');
+  assert.ok(html.indexOf(metas[0][0]) < html.indexOf(inline[0][0]), 'CSP precedes the first script');
+  for (const d of ["default-src 'self'", "style-src 'self'", "img-src 'self'", "connect-src 'self'", "manifest-src 'self'", "worker-src 'self'", "object-src 'none'", "base-uri 'self'"]) assert.ok(policy.includes(d), d);
+  assert.doesNotMatch(policy, /unsafe-inline|unsafe-eval/);
+  assert.doesNotMatch(html, /\son[a-z]+="/, 'no inline event handlers');
+});
+
 test('printable cheat sheet routes exist, derive their content, and offer a way back to the course', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   for (const id of ['cheatsheetView', 'cheatsheetTitle', 'cheatsheetEyebrow', 'cheatsheetScope', 'cheatsheetContent']) {

@@ -190,7 +190,9 @@ test('the Common Cartridge manifest is well-formed, declares the CC 1.3 namespac
     // Every zip entry's declared size and CRC-32 must match its actual bytes (readStoredZip already
     // asserts this while parsing); re-assert sizes explicitly against the source files on disk.
     for (const name of hrefs) {
-      if (fs.existsSync(path.join(root, name))) {
+      if (name === 'index.html') {
+        assert.doesNotMatch(entries.get(name).toString('utf8'), /Content-Security-Policy/i, 'cartridge index.html drops the CSP meta');
+      } else if (fs.existsSync(path.join(root, name))) {
         assert.equal(entries.get(name).length, fs.statSync(path.join(root, name)).size, `${name} size mismatch`);
       }
     }
