@@ -6823,6 +6823,118 @@
         "objective": 2
       }
     },
+    {
+      "id": "fm2611-who-supplies-the-harness-1",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A team moves its coding agent from a loop it wrote and runs on its own server to a hosted managed-agent product that runs the loop and the tools in a vendor sandbox. Which change to the data boundary should the team plan for?",
+      "options": [
+        "Nothing changes, because the model request already left the server before and the tools still run on the team’s own machines",
+        "The files the tools read and the command output now sit in the vendor’s sandbox, so retention terms and deleting sessions become the team’s job",
+        "Only the prompt leaves, because a sandbox is a copy of the vendor’s model rather than a place where tools run",
+        "The data stays local as long as the vendor’s terms mention zero data retention anywhere on its site"
+      ],
+      "optionNotes": [
+        "Not this: the tools no longer run on the team’s machines, so the side-effect boundary moved.",
+        "Correct: a hosted sandbox is where the tools execute, so the files and outputs live with the vendor and the team must check retention and delete sessions.",
+        "Not this: a sandbox is an isolated place where tool code runs, not a copy of the model.",
+        "Not this: zero data retention covers only features the vendor says are eligible, so a general mention proves nothing for a specific product."
+      ],
+      "answer": 1,
+      "explanation": "Moving the loop and the tools to a hosted sandbox moves the side-effect boundary off the team’s machines, so the working files and session history sit with the vendor. Assuming nothing changes is the strongest distractor and is wrong because the question of where tools execute has a new answer.",
+      "misconception": "That only the prompt leaves your machine when a vendor hosts the agent.",
+      "hint": "Ask where the tools now execute.",
+      "source": {
+        "moduleId": "harnesses",
+        "sectionId": "who-supplies-the-harness",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611-who-supplies-the-harness-2",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A team adopts an SDK that supplies the agent loop, and its own server executes the tools. Where does this sit on the axes of who writes the loop and where tools execute, and what leaves the team’s machines?",
+      "options": [
+        "The vendor writes the loop and hosts the tools, so working files and command output leave with every call",
+        "The team writes the loop and runs it by hand, so only the prompt ever leaves and tool results stay local",
+        "The vendor runs a managed session, so history persists on the vendor’s side until the team deletes it",
+        "A library supplies the loop and the team hosts the tools, so side effects stay local and model requests carry the tool results the team returns"
+      ],
+      "optionNotes": [
+        "Not this: that describes a hosted managed agent, where the tools run in the vendor’s sandbox.",
+        "Not this: that describes the manual loop; here a library supplies the loop.",
+        "Not this: a managed session is the hosted option, but here the team runs the tools and the session.",
+        "Correct: the loop comes from a library, the tools execute on the team’s server, and the model request carries whatever the tools return."
+      ],
+      "answer": 3,
+      "explanation": "With a library-supplied loop and self-hosted tools, the side effects land on the team’s machines while model requests still carry the tool results. The managed-session answer is the strongest distractor and is wrong because it places the tools and session on the vendor’s side.",
+      "misconception": "That using a vendor SDK means the vendor hosts the tools.",
+      "hint": "Separate who writes the loop from who runs the tools.",
+      "source": {
+        "moduleId": "harnesses",
+        "sectionId": "who-supplies-the-harness",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611-harnesses-3",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A chat interface streams the model’s reply token by token, and the user presses Stop halfway through a sentence. Which main risk of the streaming interaction type does this show?",
+      "options": [
+        "Template mismatch between the message roles and the chat format the model expects",
+        "Domain mismatch between the text being compared and the data the vectors were trained on",
+        "Partial or cancelled output that leaves the application in an unclear state to be handled",
+        "Invalid or omitted fields in a response that was constrained to a schema"
+      ],
+      "optionNotes": [
+        "Not this: template mismatch is the main risk of chat, not of cancelling a stream.",
+        "Not this: domain mismatch is the main risk of embeddings.",
+        "Correct: streaming sends events as they arrive, so a cancel or error can leave partial output that the harness must handle.",
+        "Not this: invalid or omitted fields is the main risk of structured output."
+      ],
+      "answer": 2,
+      "explanation": "Streaming emits partial output as an event sequence, so cancelling midway leaves a half-finished reply and the application must decide what to keep. Template mismatch is the strongest distractor and is wrong because it describes how chat turns are formatted, not what happens when a stream is cut.",
+      "misconception": "That every interaction type has the same main risk.",
+      "hint": "Match the risk to the contract in the interaction table.",
+      "source": {
+        "moduleId": "harnesses",
+        "sectionId": "interactions",
+        "objective": 1
+      }
+    },
+    {
+      "id": "fm2611-harnesses-4",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "evaluate",
+      "question": "A harness requests structured output with a declared schema and receives valid JSON in which the required field due_date is missing. The team had planned to skip checking because the request included the schema. What is the right reading?",
+      "options": [
+        "Structured output steers the reply toward the schema but still needs validation, because fields can be invalid or omitted",
+        "The schema guaranteed the field, so the missing value means the tokenizer broke and the harness should switch to chat",
+        "The reply is fine, because JSON that parses is by definition complete and ready to trust",
+        "The missing field shows an embeddings problem, which is fixed by adding more nearby documents"
+      ],
+      "optionNotes": [
+        "Correct: a schema constrains the shape toward the declaration, but the harness still validates required fields before using the data.",
+        "Not this: the tokenizer is not the cause, and switching to chat removes the constraint rather than adding certainty.",
+        "Not this: parsing only shows the text is JSON, not that the required fields are present.",
+        "Not this: embeddings are a different interaction type and have nothing to do with a missing field."
+      ],
+      "answer": 0,
+      "explanation": "Structured output constrains a reply toward a schema, but the lesson still lists invalid or omitted fields as its main risk, so validation stays. The idea that parsing proves completeness is the strongest distractor and is wrong because valid JSON can still lack a required field.",
+      "misconception": "That declaring a schema removes the need to validate the response.",
+      "hint": "Parsing and validating are different checks.",
+      "source": {
+        "moduleId": "harnesses",
+        "sectionId": "interactions",
+        "objective": 1
+      }
+    },
   ];
 
   bank['harness-instructions-mcp'] = [
@@ -8403,7 +8515,63 @@
         "sectionId": "customize",
         "objective": 2
       }
-    }
+    },
+    {
+      "id": "fm2611-opaque-reasoning-state-1",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A harness keeps session files small by storing only the visible text and the tool call of each assistant reply. On turn 2 of a tool-using conversation with a reasoning model, it replays that trimmed list. What is the most likely result, and what is the fix?",
+      "options": [
+        "The model re-reads its earlier reasoning from the tool result, so trimming only saves tokens and no fix is needed",
+        "The API may reject the request or answer without the earlier reasoning; store the whole assistant message and send it back unchanged",
+        "Only latency changes, because the provider caches reasoning blocks itself and refills them on the next call",
+        "The request succeeds, and the fix is to shorten the stored reasoning block by hand so it fits the next prompt"
+      ],
+      "optionNotes": [
+        "Not this: the tool result holds the tool output only, not the model’s earlier reasoning, so nothing re-supplies the dropped block.",
+        "Correct: the reasoning block is part of the assistant message the vendor expects back, so dropping it can cause a rejection or a silent loss, and the fix is to replay the message whole.",
+        "Not this: the lesson gives no provider-side refill; the harness must send the state back itself.",
+        "Not this: blocks must not be edited or shortened, so hand-trimming one breaks the replay rule."
+      ],
+      "answer": 1,
+      "explanation": "The reasoning block belongs to the assistant message, so a harness that stores only text and the tool call loses state the vendor requires back. The edit-by-hand option is the strongest distractor and is wrong because opaque reasoning state must be replayed unchanged, not trimmed or rewritten.",
+      "misconception": "That reasoning blocks are decoration the harness may drop or shorten to save space.",
+      "hint": "Ask what the vendor requires you to send back with the next request.",
+      "source": {
+        "moduleId": "reasoning-custom",
+        "sectionId": "opaque-reasoning-state",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611-opaque-reasoning-state-2",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "evaluate",
+      "question": "On ten test tasks, low effort passes 6 using about 800 thinking tokens each, medium passes 9 using about 2,000, and high passes 9 using about 6,500. Which level should the team choose, and why?",
+      "options": [
+        "High, because more thinking is always the safer choice for a task that matters",
+        "Low, because the cheapest level is the right default until a task fails in production",
+        "Any of them, because an effort level is a token cap, so cost is bounded the same at every level",
+        "Medium, because it ties the best pass rate at the lowest thinking cost among the levels that reach it"
+      ],
+      "optionNotes": [
+        "Not this: high passes no more tasks than medium and spends over three times the thinking tokens; more thinking is a resource, not a guarantee.",
+        "Not this: low passes three fewer tasks in the measured run, so choosing it ignores the evidence.",
+        "Not this: a level is a request about depth, not a token cap, so cost differs by level and must be measured.",
+        "Correct: choose by comparing pass rate, thinking tokens, and time on your own tasks, and keep the cheapest level that passes."
+      ],
+      "answer": 3,
+      "explanation": "Medium matches the best pass rate (9 of 10) at about 2,000 thinking tokens, while high spends about 6,500 for the same result. Picking high is the strongest distractor and is wrong because longer thinking is a resource allocation, not a correctness guarantee.",
+      "misconception": "That a higher effort level is always better, or that a level caps cost.",
+      "hint": "Compare pass rate against thinking tokens for each level.",
+      "source": {
+        "moduleId": "reasoning-custom",
+        "sectionId": "compute",
+        "objective": 3
+      }
+    },
   ];
 
   bank['local-setup'] = [
@@ -15800,7 +15968,7 @@
     'agents': 12,
     'operations': 8,
     'observability-cost': 8,
-    'harnesses': 8,
+    'harnesses': 12,
     'harness-instructions-mcp': 8,
     'context-memory': 15,
     'reasoning-custom': 13,

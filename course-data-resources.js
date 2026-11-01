@@ -232,7 +232,7 @@
       title: 'DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning',
       kind: 'Research paper',
       href: 'https://arxiv.org/abs/2501.12948',
-      why: 'Provides a concrete model-family case study for reasoning training, distillation, evaluation, and the limits of interpreting visible thinking text.'
+      why: 'Describes the R1 distills the course runs, the runnable members of a model family whose current flagship is DeepSeek V4, and the training, evaluation, and limits of interpreting visible thinking text.'
     },
     hubSecurity: {
       title: 'Hugging Face Hub security',
