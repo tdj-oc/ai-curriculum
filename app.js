@@ -1294,6 +1294,16 @@
     }, { threshold: 0.15 });
     activeDiagramCards.forEach(function (card) { diagramObserver.observe(card); });
   }
+  // A lesson body may carry a second table as raw <table> markup when the section's structured
+  // table slot is already used. Those tables have no data-label cells, so the narrow-screen
+  // stacking rules cannot apply to them; wrapping each in a scrollable, focusable region keeps the
+  // right-hand columns reachable at 320 px instead of clipped by the shell's overflow-x: clip.
+  function wrapInlineTables(html, title) {
+    var label = title ? 'Table in ' + title : 'Table in this lesson';
+    return String(html || '').replace(/<table\b([^>]*)>/g, function (match, attrs) {
+      return '<div class="table-wrap table-wrap-inline" tabindex="0" role="region" aria-label="' + escapeHtml(label) + '"><table class="inline-table"' + attrs + '>';
+    }).replace(/<\/table>/g, '</table></div>');
+  }
   function renderTable(table, title) {
     var label = table.caption || (title ? 'Table: ' + title : 'Comparison table');
     return '<div class="table-wrap" tabindex="0" role="region" aria-label="' + escapeHtml(label) + '"><table class="data-table"><thead><tr>' +
@@ -1449,7 +1459,7 @@
     var headingTag = headingLevel === 'h3' ? 'h3' : 'h2';
     var heading = standalone ? '' : '<' + headingTag + ' class="lesson-heading"><span class="section-index">' + (isPrimer ? 'TERMS' : String(index + 1).padStart(2, '0')) + '</span>' + escapeHtml(section.title) + '</' + headingTag + '>';
     var reviewed = section.reviewedAt ? '<p class="reviewed-note">Commands and version-sensitive details checked on <time datetime="' + escapeHtml(section.reviewedAt) + '">' + escapeHtml(section.reviewedAt) + '</time>. Re-check flags, versions, and sizes against the official documentation before you run anything.</p>' : '';
-    return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + (isNotation ? ' notation-section' : '') + '" id="section-' + (idPrefix ? escapeHtml(idPrefix) + '-' : '') + escapeHtml(section.id) + '"' + (standalone ? ' aria-labelledby="lessonTitle"' : '') + '>' + heading + reviewed + '<div class="prose">' + (section.body || '') + '</div>' +
+    return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + (isNotation ? ' notation-section' : '') + '" id="section-' + (idPrefix ? escapeHtml(idPrefix) + '-' : '') + escapeHtml(section.id) + '"' + (standalone ? ' aria-labelledby="lessonTitle"' : '') + '>' + heading + reviewed + '<div class="prose">' + wrapInlineTables(section.body, section.title) + '</div>' +
       (section.equations ? '<div class="equations">' + section.equations.map(renderEquation).join('') + '</div>' : '') +
       (callout ? '<aside class="callout ' + escapeHtml(callout.type || '') + '"><h3>' + escapeHtml(callout.title || 'Note') + '</h3><p>' + escapeHtml(callout.body || '') + '</p></aside>' : '') +
       (section.diagram ? renderDiagram(section.diagram, section.id) : '') + (section.table ? renderTable(section.table, section.title) : '') + (section.lab ? renderLab(section.lab, section.id) : '') + '</section>';

@@ -576,3 +576,26 @@ test('module levels form one monotonic ladder that ends with the capstone', () =
   }
   assert.equal(course.modules[course.modules.length - 1].id, 'local-service-capstone', 'the capstone must be the final module');
 });
+
+test('escaped lesson fields (callouts, table cells, titles) carry no HTML entities or tags', () => {
+  // The renderer escapes callout bodies, table cells, and titles, so an entity such as &rsquo; or a
+  // <code> tag written there reaches the learner as literal text. Lesson bodies may use both.
+  const course = loadCourse();
+  const markup = /&[a-z]+;|&#\d+;|<[a-z]+[^>]*>/i;
+  const offenders = [];
+  for (const module of course.modules) {
+    for (const section of module.sections) {
+      const fields = [['title', section.title]];
+      if (section.callout) fields.push(['callout.title', section.callout.title], ['callout.body', section.callout.body]);
+      if (section.table) {
+        for (const header of section.table.headers || []) fields.push(['table.header', header]);
+        for (const row of section.table.rows || []) for (const cell of row) fields.push(['table.cell', cell]);
+      }
+      for (const [name, value] of fields) {
+        const hit = String(value || '').match(markup);
+        if (hit) offenders.push(`${module.id}/${section.id} ${name}: ${hit[0]}`);
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `use literal characters, not entities or tags, in escaped fields:\n${offenders.join('\n')}`);
+});

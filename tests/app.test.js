@@ -1273,3 +1273,13 @@ test('an inherited module with its own result is not re-inherited, and gating us
   assert.equal(internals.firstUnpassedModuleIndex(list, internals.state.results, internals.state.history), -1);
   assert.equal(course.modules.length > 0, true);
 });
+
+test('a raw table inside a lesson body is wrapped in a scrollable, labelled region', () => {
+  const internals = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  const html = internals.renderSection({ id: 'demo', title: 'Price list', body: '<p>Before.</p><table><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table><p>After.</p>' }, 0, 'h2', false, '');
+  assert.match(html, /<div class="table-wrap table-wrap-inline" tabindex="0" role="region" aria-label="Table in Price list"><table class="inline-table">/);
+  assert.match(html, /<\/table><\/div><p>After\.<\/p>/);
+  assert.equal((html.match(/table-wrap-inline/g) || []).length, 1);
+  const plain = internals.renderSection({ id: 'demo', title: 'No table', body: '<p>Only prose.</p>' }, 0, 'h2', false, '');
+  assert.ok(!plain.includes('table-wrap-inline'));
+});
