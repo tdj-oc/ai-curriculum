@@ -1,4 +1,4 @@
-const pw=require('/home/tdj/.npm/_npx/e41f203b7505f1fb/node_modules/playwright');const fs=require('fs');
+const pw=require(require('os').homedir() + '/.npm/_npx/e41f203b7505f1fb/node_modules/playwright');const fs=require('fs');
 const routes=fs.readFileSync(process.argv[3]||'/dev/null','utf8').split(/\s+/).filter(Boolean);
 (async()=>{const eng=process.argv[2];const b=await pw[eng].launch();
 const c0=await b.newContext();const p0=await c0.newPage();await p0.goto('http://127.0.0.1:4181/');await p0.waitForTimeout(400);const IDS=await p0.evaluate(()=>window.LOCAL_AI_COURSE.modules.map(m=>m.id));await c0.close();

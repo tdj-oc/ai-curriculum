@@ -1,4 +1,4 @@
-const pw=require('/home/tdj/.npm/_npx/e41f203b7505f1fb/node_modules/playwright');const fs=require('fs');
+const pw=require(require('os').homedir() + '/.npm/_npx/e41f203b7505f1fb/node_modules/playwright');const fs=require('fs');
 const eng=process.argv[2];const OUT='/mnt/nvme/local-llm-learning/output/playwright/2026-11-01/frontier';const log=[];const L=s=>{log.push(s);console.log(s)};
 const five='harnesses/who-supplies-the-harness harnesses/ecosystem harness-instructions-mcp/what-else-a-harness-does harness-instructions-mcp/skills harness-instructions-mcp/mcp serving/api-generations agents/tool-call-dialects'.split(' ');
 (async()=>{const b=await pw[eng].launch();L('engine '+eng+' '+b.version());

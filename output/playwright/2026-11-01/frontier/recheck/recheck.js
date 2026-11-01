@@ -1,4 +1,4 @@
-const pw=require('/home/tdj/.npm/_npx/e41f203b7505f1fb/node_modules/playwright');const fs=require('fs');
+const pw=require(require('os').homedir() + '/.npm/_npx/e41f203b7505f1fb/node_modules/playwright');const fs=require('fs');
 const eng=process.argv[2];const OUT='/mnt/nvme/local-llm-learning/output/playwright/2026-11-01/frontier/recheck';const log=[];const L=s=>{log.push(s);console.log(s)};
 const routes='serving/gateway-controls observability-cost/cost-model-lab harnesses/who-supplies-the-harness harnesses/ecosystem harness-instructions-mcp/skills reasoning-custom/compute reasoning-custom/opaque-reasoning-state build-agent-harness/limits-and-takeaways build-agent-harness/cli-and-real-endpoint'.split(' ');
 (async()=>{const b=await pw[eng].launch();L('engine '+eng+' '+b.version());
