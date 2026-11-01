@@ -67,7 +67,7 @@
   var serving = moduleById('serving');
   // The gateway labs below are spliced into serving only so they can anchor to its lessons; the gateway-labs module
   // created near the end of this file takes them out again. Serving keeps the concepts (gateway-controls) and nothing runnable.
-  serving.duration = '75 min';
+  serving.duration = '102 min';
   serving.objectives.push('Distinguish response caching, prompt caching, semantic caching, the model’s key/value cache, session state, and a reasoning-effort setting');
 
   var routingIndex = serving.sections.findIndex(function (section) { return section.id === 'routing'; });
@@ -453,7 +453,7 @@
     id: 'gateway-labs', number: 0, eyebrow: 'Practical deployment',
     title: 'Gateway labs: one endpoint for routing, caching, reasoning levels, and sessions',
     summary: 'Use the servers you started to try a streamed request and a schema-constrained answer, then run one gateway to route, cache, set reasoning levels, and keep conversation sessions.',
-    duration: '190 min', level: 'Applied',
+    duration: '205 min', level: 'Applied',
     objectives: [
       'Send one streamed request and one schema-constrained request to a running local server, and check each reply',
       'Run one authenticated LiteLLM gateway across an approved local route and an explicitly hosted OpenRouter route',

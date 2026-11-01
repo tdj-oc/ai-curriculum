@@ -993,7 +993,7 @@
       quiz: []
     },
     {
-      id: 'hardware-lanes', eyebrow: 'Practical deployment', title: 'Choose and complete one hardware lane', level: 'Applied', duration: '145 min',
+      id: 'hardware-lanes', eyebrow: 'Practical deployment', title: 'Choose and complete one hardware lane', level: 'Applied', duration: '165 min',
       summary: 'Pick a model size your memory can hold, then run it on one NVIDIA card, two NVIDIA cards, an Apple-silicon Mac mini, or a CPU-only machine.',
       sections: ['choose-model-size', 'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'cpu-small-gpu-track', 'other-gpus-and-wsl2', 'on-device-and-second-family', 'open-weights-map-2026'],
       objectives: ['Choose a model size for one NVIDIA GPU, two 24 GB NVIDIA GPUs, an Apple-silicon Mac mini, or a CPU-only machine', 'Read device memory and throughput evidence instead of trusting advertised capacity', 'Run one verified model on the selected lane with narrow device and network settings', 'Size a model for an on-device target and substitute a second model family with the same verification steps', 'Read a 2026 open-weights family’s total and active parameter counts and licence, and say which lane could hold it'],
