@@ -278,7 +278,7 @@ test('gateway practical separates cache layers, reasoning controls, and applicat
   const serving = course.modules.find((module) => module.id === 'serving');
   const gateway = course.modules.find((module) => module.id === 'gateway-labs');
   assert.deepEqual(Array.from(serving.sections, (section) => section.id), [
-    'primer', 'api', 'streaming-and-errors', 'routing', 'gateway-controls', 'limits'
+    'primer', 'api', 'api-generations', 'streaming-and-errors', 'routing', 'gateway-controls', 'limits'
   ], 'serving keeps concepts only');
   assert.deepEqual(Array.from(gateway.sections, (section) => section.id), [
     'primer', 'structured-output-lab', 'litellm-openrouter-lab', 'gateway-cache-lab',
@@ -329,7 +329,7 @@ test('floating-point vocabulary is defined before comparing BF16 and FP16', () =
 
 test('prompt injection safety distinguishes attacks and demonstrates enforced controls', () => {
   const agents = loadCourse().modules.find((module) => module.id === 'agents');
-  assert.deepEqual(Array.from(agents.sections, (section) => section.id).slice(0, 6), ['primer', 'loops', 'tool-call-format', 'rag', 'prompt-injection', 'security']);
+  assert.deepEqual(Array.from(agents.sections, (section) => section.id).slice(0, 6), ['primer', 'loops', 'tool-call-format', 'tool-call-dialects', 'rag', 'prompt-injection']);
   const primer = JSON.stringify(agents.sections[0]).toLowerCase();
   const injection = agents.sections.find((section) => section.id === 'prompt-injection');
   const security = agents.sections.find((section) => section.id === 'security');
