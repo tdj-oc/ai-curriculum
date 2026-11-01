@@ -5692,6 +5692,62 @@
         "sectionId": "prompt-injection",
         "objective": 2
       }
+    },
+    {
+      "id": "fm2611-tool-call-dialects-1",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A harness validates tool calls for a local OpenAI-compatible server. You point it at a hosted provider whose reply proposes a call as a tool_use content block with an id and an already-parsed input object, and expects the result back as a tool_result block inside a user message. Which design keeps the validator and the authorization policy unchanged?",
+      "options": [
+        "Rewrite the validator separately for each provider so it reads that provider's field names, with its own policy rules",
+        "Pass the provider's block straight to the tool, because a block that parses as JSON has already been validated",
+        "Convert each proposal into one internal form (id, name, parsed arguments), validate that form, then wrap the result in the provider's own result shape",
+        "Ask the model in the system prompt to always propose calls in the OpenAI shape so no translation is needed"
+      ],
+      "optionNotes": [
+        "Not this: separate validators and policies per provider duplicate the security rules, so they drift apart; the lesson keeps one validator behind one normalised form.",
+        "Not this: parsing as JSON only proves shape; the call still has to pass the schema and the authorization policy before it touches a tool.",
+        "Correct: normalising to one internal form keeps one validator and one policy, and only the thin wrapping on the way in and out is provider-specific.",
+        "Not this: a prompt is a request, not a guarantee, and the provider's API returns its own block shape regardless of what the prompt asks for."
+      ],
+      "answer": 2,
+      "explanation": "The harness converts every dialect into one internal form, runs the same schema and authorization checks on it, and then wraps the result back into the shape that provider expects, so security rules live in one place. Writing a validator per provider would let the rules drift apart, and trusting a block because it parses confuses shape with permission.",
+      "misconception": "That a translation layer or a well-formed block settles whether a tool call is allowed, rather than only changing its shape.",
+      "hint": "Where should the one set of security checks live when the field names differ?",
+      "source": {
+        "moduleId": "agents",
+        "sectionId": "tool-call-dialects",
+        "objective": 5
+      }
+    },
+    {
+      "id": "fm2611-tool-call-dialects-2",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A harness stores each model reply as a normalised copy (id, name, parsed arguments) and, on the next turn, rebuilds the assistant message from that copy. With an open-weights model that always returns reasoning_content alongside its tool_calls and requires the complete assistant message to be passed back, answers become worse after the first tool call. What is the most likely cause and fix?",
+      "options": [
+        "The tool schema is too strict; loosen the parameters so the model can call the tool",
+        "The rebuilt message drops reasoning_content; keep the provider's original assistant message in the history and use the normalised copy only for validation",
+        "The harness should strip reasoning_content to save tokens, then force the tool with a named tool_choice",
+        "The harness should ask the model to regenerate its own reasoning text before every tool result is added"
+      ],
+      "optionNotes": [
+        "Not this: a loose schema changes what arguments are accepted, not whether the model receives its own earlier reasoning back.",
+        "Correct: the normalised copy lost the reasoning state the model needs, so the original message must be stored and replayed unchanged.",
+        "Not this: stripping the reasoning is exactly the loss that causes the problem, and forcing a tool does not restore it.",
+        "Not this: reasoning regenerated on request is new text, not the state the model produced, so it does not replace the original message."
+      ],
+      "answer": 1,
+      "explanation": "The model needs its own earlier message, including reasoning_content, passed back unchanged, and a message rebuilt from a normalised copy silently drops that part. The normalised form exists for validation only, whereas stripping reasoning or loosening the schema leaves the real loss in place.",
+      "misconception": "That the normalised tool call is a complete record of the model's reply and can replace the original message in the history.",
+      "hint": "Which copy of the reply holds everything the model produced?",
+      "source": {
+        "moduleId": "agents",
+        "sectionId": "tool-call-dialects",
+        "objective": 5
+      }
     }
   ];
 
