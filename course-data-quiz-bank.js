@@ -9631,6 +9631,62 @@
         "sectionId": "choose-model-size",
         "objective": 1
       }
+    },
+    {
+      "id": "fm2611-open-weights-map-2026-1",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A mixture-of-experts model card lists 284 billion total parameters and 13 billion active parameters. Your machine has two 24 GB graphics cards (48 GB in all). Using the lesson’s nominal 4-bit arithmetic, what should you conclude about loading it?",
+      "options": [
+        "It fits, because only the 13 billion active parameters must be held in memory, about 6.5 GB",
+        "It fits if you shorten the context window, because context length is what sets the weight memory",
+        "It does not fit: every expert must be in memory, so the weights alone are about 142 GB",
+        "It does not fit, because the active count of 13 billion sets memory and is too large for one card"
+      ],
+      "answer": 2,
+      "optionNotes": [
+        "Not this: the router can pick any expert for the next token, so all 284 billion parameters must be loaded; the active count only sets how much is read per token.",
+        "Not this: context length changes key/value cache, not the weight memory, and 142 GB of weights is already about three times the 48 GB available.",
+        "Correct: memory follows total parameters, and 284,000,000,000 × 0.5 byte is about 142 GB, far above 48 GB.",
+        "Not this: this swaps the two counts; the active count sets the speed ceiling, while the total count sets memory."
+      ],
+      "explanation": "Memory follows total parameters because any expert may be needed for the next token, so 284 billion × 0.5 byte at a nominal 4 bits is about 142 GB, well beyond 48 GB. The strongest distractor, loading only the active experts, confuses the speed ceiling (bytes read per token) with the memory needed to hold the model.",
+      "misconception": "Believing active parameters decide how much memory a mixture-of-experts model needs.",
+      "hint": "Ask which count tells you what must be stored, and which tells you what is read for one token.",
+      "source": {
+        "moduleId": "hardware-lanes",
+        "sectionId": "open-weights-map-2026",
+        "objective": 4
+      }
+    },
+    {
+      "id": "fm2611-open-weights-map-2026-2",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "At the same 600 GB/s bandwidth, a dense 31-billion-parameter model and a 26-billion-parameter mixture-of-experts model with 3.8 billion active are both stored at about 4.85 bits per weight. Which comparison does the lesson’s arithmetic support?",
+      "options": [
+        "The two need similar memory, but the mixture-of-experts model has a much higher speed ceiling, about 260 versus 32 tokens/s",
+        "The mixture-of-experts model needs far less memory, about 2.3 GB, and so also has a higher ceiling",
+        "The dense model has the higher ceiling, because it uses all of its parameters for every token",
+        "Both have the same ceiling, because bandwidth alone sets speed regardless of bytes read per token"
+      ],
+      "answer": 0,
+      "optionNotes": [
+        "Correct: the files are about 18.6 GB and 15.3 GB, but each token of the mixture-of-experts model reads only about 2.3 GB.",
+        "Not this: 2.3 GB is the bytes read per token, not the memory needed; the whole 15.3 GB file must still be held.",
+        "Not this: reading all parameters for each token makes the dense model slower, since the ceiling is bandwidth divided by bytes read per token.",
+        "Not this: the ceiling divides bandwidth by bytes read per token, which differs between the two models, so the ceilings differ."
+      ],
+      "explanation": "Memory follows total parameters, about 18.6 GB for the dense file and 15.3 GB for the mixture-of-experts file, while the ceiling divides bandwidth by bytes read per token: 600 ÷ 18.6 is about 32 against 600 ÷ 2.3 is about 260 tokens/s. The distractor that treats 2.3 GB as the memory need mistakes the per-token read for the stored model; both figures are ceilings, not measurements.",
+      "misconception": "Treating the per-token read of a mixture-of-experts model as its memory footprint.",
+      "hint": "Compute two separate numbers for each model: the whole file, and the bytes read for one token.",
+      "source": {
+        "moduleId": "hardware-lanes",
+        "sectionId": "open-weights-map-2026",
+        "objective": 4
+      }
     }
   ];
 
