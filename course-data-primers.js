@@ -839,7 +839,7 @@
         [
           "reasoning_content",
           "A field some APIs use to return the model’s reasoning text, which the next request must send back unchanged.",
-          "Kimi K3 returns reasoning_content beside tool_calls; dropping it when replaying the message loses information the model needs."
+          "A model that returns reasoning_content beside tool_calls needs both sent back; dropping the first when replaying the message loses information the model needs."
         ],
         [
           "Strict tool use",
@@ -866,7 +866,7 @@
         [
           "MXFP8",
           "The 8-bit sibling of MXFP4, used in this lesson for activations (the temporary numbers flowing between layers) rather than stored weights.",
-          "Kimi K3 is described as using MXFP4 weights with MXFP8 activations."
+          "A 2026 model card may describe MXFP4 weights with MXFP8 activations."
         ],
         [
           "NVFP4",
@@ -886,9 +886,9 @@
           "The OpenAI Agents SDK supplies an agent loop that your own program runs."
         ],
         [
-          "Managed Agents / hosted agent API",
+          "Hosted agent service",
           "A vendor-run service that supplies the loop and runs its tools in a vendor-hosted sandbox, so files and session history live on the vendor’s side.",
-          "Anthropic Managed Agents sessions persist until you delete them."
+          "A vendor’s hosted-agent sessions can persist until you delete them."
         ],
         [
           "Zero data retention (ZDR)",
@@ -908,7 +908,7 @@
         [
           "Total / active parameters",
           "For a mixture-of-experts model, total is every learned number stored; active is the few actually used for one token.",
-          "DeepSeek V4 Pro lists 1.6 trillion total and about 49 billion active; memory follows total, speed follows active."
+          "A card listing 1.6 trillion total and about 49 billion active: memory follows the total, speed follows the active count."
         ]
       ],
       "harness-instructions-mcp": [
@@ -974,12 +974,12 @@
         [
           "Mixture of experts (MoE)",
           "A model with many separate groups of weights called experts, where a small router picks only a few for each token.",
-          "Gemma 4 26B A4B stores 25.2 billion parameters but uses about 3.8 billion per token."
+          "A card listing 25.2 billion total and 3.8 billion active stores 25.2 billion parameters but uses about 3.8 billion per token."
         ],
         [
           "Effective parameters",
           "A count some model cards report for small models; size the file from the larger number that includes the embedding tables.",
-          "Gemma 4 E4B is 4.5 billion effective but 8 billion with embeddings, so plan for 8 billion."
+          "A small model whose card lists 4.5 billion effective but 8 billion with embeddings: plan the file for 8 billion."
         ]
       ],
       "gateway-labs": [
@@ -998,10 +998,15 @@
         [
           "Monthly active users (MAU)",
           "The number of distinct people who use a product in one month; some licences switch on duties above a MAU threshold.",
-          "The Kimi K3 License requires displaying \"Kimi K3\" above 100 million MAU; a chat app with 2 million MAU is far below it."
+          "A licence may require showing the model’s name on your product above 100 million MAU; a chat app with 2 million MAU is far below that line."
         ]
       ]
     };
+    ['harness-instructions-mcp', 'build-agent-harness'].forEach(function (moduleId) {
+      /* these primers name the 2026-07-28 MCP revision, which was re-checked against the official changelog */
+      var module = course.modules.find(function (m) { return m.id === moduleId; });
+      if (module && module.sections[0] && !module.sections[0].reviewedAt) module.sections[0].reviewedAt = '2026-11-01';
+    });
     Object.keys(additions).forEach(function (moduleId) {
       var target = course.modules.find(function (m) { return m.id === moduleId; });
       var table = target && target.sections[0] && target.sections[0].table;
