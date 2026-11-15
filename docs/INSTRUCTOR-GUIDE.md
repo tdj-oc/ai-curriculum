@@ -20,7 +20,7 @@ For a learner who cannot run even the CPU-only lane (for example, a locked-down 
 - **Pairing**: two learners share one qualifying machine and both produce their own evidence record (module 24 already requires the learner to record enough evidence to reproduce the run, which supports this).
 - **Reduced-scope credit from module 20 alone**: a learner completes the CPU-first setup and its measurements, and the instructor accepts that in place of the module 21-24 hands-on evidence, with an explicit note in the gradebook that this learner's practical evidence submission (see `MODULE-DESCRIPTOR.md`) is narrower than a peer's. This is an equity accommodation you arrange, not something the course does automatically.
 
-The advertised course duration (60h 42m; see `WORKLOAD.md`) assumes a learner completes **one** hardware lane. Do not expect or require a learner to repeat modules 21-24 across multiple lanes unless you have separately budgeted the extra time.
+The advertised course duration (68h 54m; see `WORKLOAD.md`) assumes a learner completes **one** hardware lane. Do not expect or require a learner to repeat modules 21-24 across multiple lanes unless you have separately budgeted the extra time.
 
 ## Print and answer-key facilities
 

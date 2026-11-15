@@ -10,9 +10,9 @@ A formal specification for the course in the shape a university validation panel
 | Module code | **[Institution to complete]** |
 | Level | **[Institution to complete]**: content spans introductory conceptual material (modules 1-11) through applied hands-on practice (20-27, 34) and specialist depth (12-19, 28-33); see `OUTCOME-MAP.md` for outcome-level detail an institution can use to place this at its own level (e.g., FHEQ level 5-6, or a mixed placement split across two levels) |
 | Credit value | **[Institution to complete]**: do not adopt a credit value from this repository; see `WORKLOAD.md` for the notional-hours arithmetic the institution's own credit policy should apply |
-| Notional hours | 60 hours 42 minutes of guided study as shipped (assumes one hardware lane), plus **[Institution to complete: hours added for assessed coursework, discussion, and instructor interaction]** |
+| Notional hours | 68 hours 54 minutes of guided study as shipped (assumes one hardware lane), plus **[Institution to complete: hours added for assessed coursework, discussion, and instructor interaction]** |
 | Delivery mode | Self-paced, offline-capable, browser-based; no server, account, or network dependency once loaded |
-| Version | Course package version 0.3.0 (see `CHANGELOG.md`); this descriptor should be re-checked against the current `README.md` totals whenever the course is updated |
+| Version | Course package version 0.4.0 (see `CHANGELOG.md`); this descriptor should be re-checked against the current `README.md` totals whenever the course is updated |
 
 ## Prerequisites
 
@@ -24,7 +24,7 @@ To give a learner a working, first-principles understanding of how a local large
 
 ## Intended learning outcomes
 
-The course carries 127 module-level learning objectives (see `OUTCOME-MAP.md` for the complete list mapped to ABET student outcomes). At course level, a learner who completes the course should be able to:
+The course carries 149 module-level learning objectives (see `OUTCOME-MAP.md` for the complete list mapped to ABET student outcomes). At course level, a learner who completes the course should be able to:
 
 1. Explain, in plain language and with worked numeric examples, how a transformer-based local model processes a prompt and generates tokens, including tokenization, attention, the KV cache, and sampling.
 2. Estimate a model's memory footprint, throughput, and hardware fit before committing to a deployment, and explain the tradeoffs of quantization formats and hardware choices.
@@ -57,6 +57,7 @@ Grouped by the course's own level tiers (see `WORKLOAD.md` for minutes per tier)
 - In-page interactive calculators for numeric exploration (memory sizing, context budgets, benchmark accounting) alongside the reading.
 - Hands-on hardware and hosting labs (modules 20-27) with real shell, Docker, and API commands run by the learner on their own machine.
 - A capstone module (34) integrating requirements, security, evaluation, and operations into one scored deliverable.
+- A short plain-language companion for every lesson, written for ages 13 to 15 and shown in a closed disclosure above the lesson (open by default in the teenager lens); it is a reading aid, not a second syllabus, and carries no separate progress or assessment (see `docs/CLAIMS.md` for what may be said about it).
 - A knowledge check at the end of every module, drawing a stratified, objective-covering subset from a larger question pool (see `docs/QUIZ-POOL.md`).
 
 ## Assessment methods and weighting

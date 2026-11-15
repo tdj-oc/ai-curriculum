@@ -161,6 +161,65 @@ ports recorded by `preflight`:
     published port, because `serve.sh` refuses to bind to anything but
     loopback. This substitution is recorded in the evidence, not hidden.
 
+## Steps added on 2026-11-15 (not yet run)
+
+The 2026-11-15 release added lab steps that the driver does not cover yet: `scripts/validate-labs.mjs`
+has no subcommand for any of them, and none has been run on real hardware. Every command output in the
+lessons below is labelled representative (not captured). Run them by hand after tier one has passed, on
+the same pinned 7B model, bound to loopback, one at a time, and capture each into `captures/` with the
+usual redaction. These need no GPU beyond what the tier-one llama.cpp lab already uses, except where
+noted. Reconcile each output against its lesson; replace its "representative" label only with captured
+output.
+
+A. **First-lab smoke test** (`first-local-program/first-lab`). With a loaded llama.cpp server on
+   `127.0.0.1:8080` and `--ctx-size 8192`: `curl /v1/models` (copy the model id), one short chat request
+   with `max_tokens: 8` and `-w` timing, one oversized request (built with the lesson's `make-big.mjs`)
+   and the readable refusal, a JSON-format request whose reply is parsed, then stop the server and
+   confirm the port is closed. Check: the `usage` numbers add up (the lesson shows 17 + 2 = 19), the
+   oversized-request body and status match the lesson's (`exceed_context_size_error`, 400), and the
+   failure-mode lines (connection refused, 401 with a key, `finish_reason: length`) match what you see
+   when you cause each.
+
+B. **Concurrency sweep with curl** (`operations/sweep-lab`). A llama-server started with `-np 8`, the
+   alias `local-7b`, then `one.sh` and `seq 1 64 | xargs -P N -I{} ./one.sh` at `-P 1`, `-P 8` and
+   `-P 16`, reading n, p50, p95, max and non-200 with the lesson's `awk` line. Check: the lesson's
+   figures (p95 0.030, 0.060, 0.120 s) are labelled illustrative and will differ; confirm the shape
+   (p95 roughly doubles once concurrency exceeds the slot count) or reword the lesson to what is
+   measured. Also run `llama-batched-bench -npl 1,2,4,8,16` and note its column names.
+
+C. **`--api-key` steps** (`serving/auth-and-keys`, the llama.cpp hosting lab, the first-lab note, and the
+   capstone). Create a key file with `openssl rand -hex 24 > keys.txt; chmod 600 keys.txt`, start
+   `llama-server --host 127.0.0.1 --api-key-file ./keys.txt`, and confirm: no key gives 401, a wrong key
+   gives 401, the right key gives 200, and `/health` answers without a key. Repeat with `--api-key` and
+   two comma-separated keys. Check each claim the lessons make about what the key does not cover, and
+   confirm the lessons' statement that a browser page on another origin can still reach a loopback
+   server (the default CORS behaviour) matches the build you pinned. For vLLM, repeat with `--api-key`
+   and confirm which routes it leaves open.
+
+D. **Embedding lab** (`rag-ingestion-grounded-answer/embedding-lab`). Download
+   `nomic-embed-text-v1.5.Q8_0.gguf` from `nomic-ai/nomic-embed-text-v1.5-GGUF` at a commit you record
+   and checksum it (the lesson says about 140 MiB), serve it with `llama-server --embedding --host
+   127.0.0.1 --port 8081`, poll `/health`, then run the three `/v1/embeddings` requests and `cos.mjs`.
+   Check: vector length 768, norm 1.0000, the ranking (leave chunk above expense chunk; the lesson's
+   0.742 and 0.436 are placeholders), the effect of dropping the `search_query:` prefix, the truncated
+   and re-scaled comparison at 256, and the two failure messages (not an embedding model, pooling none).
+   Note the default pooling the model file selects, which the lesson leaves to the model.
+
+E. **Capstone front door** (`local-service-capstone/auth-and-limits`, `exercises/front-door.mjs`). Start
+   the pinned model on `127.0.0.1:8080`, export two client keys, run
+   `CLIENT_KEYS=alice:$KEY_ALICE,bob:$KEY_BOB node exercises/front-door.mjs`, and run the lesson's three
+   probes: a valid key (200, reply capped at 128 tokens although 500 was asked), no key (401), and eight
+   at once (four 200 and four 429, the `MAX_INFLIGHT` of 4). Also: a body over 8,192 bytes (413), a body
+   that is not a JSON object (400), the upstream stopped (502), and a revoked key (remove it, restart,
+   401, other client unaffected). The repository's `tests/front-door.test.js` already checks each status
+   against a stand-in server on ephemeral ports; this step checks the same against a real llama-server.
+
+F. **Quantities the new lessons assert and that need a real run**: the 4.85-bit nominal and 4.92-bit
+   measured bits per weight for the lab model (found by searching the course data for `4.85` and `4.92`; they appear in the quantization, hardware and architecture lessons), the `--context-shift`
+   default (the lessons state it as disabled, per the llama.cpp README read on 2026-11-15), the default
+   port (the README says 9931; the course passes `--port 8080` as its own convention and says so), and
+   the prefix-cache behaviour described in the serving lessons.
+
 ## Tier 2 (ask before stopping; restore after)
 
 These labs need VRAM that other processes on this machine are currently
@@ -263,6 +322,7 @@ from what a lesson currently claims, at minimum:
 - the symptoms table's `ss -ltnp` shape (and whether `docker ps` should be
   added there as an owner-lookup source);
 - any `--n-gpu-layers` / `--parallel` default claims the lessons make.
+- the 2026-11-15 steps A to F above: the oversized-request error body, the `-np 8` sweep shape, the key behaviour (401 versus 200, public `/health`, what a key does not cover), the embedding length, norm and ranking, and the front door's 200, 400, 401, 413, 429 and 502 outcomes.
 
 ## Cleanup
 

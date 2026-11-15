@@ -110,6 +110,55 @@ Say what is true and no more:
   and agentic AI systems, demonstrated by what the learner built, not
   guaranteed by anyone's outside review.
 
+## The plain-language companion for ages 13 to 15
+
+Every lesson has a short companion entry (`course-data-plain-companion.js`):
+plain paragraphs, an everyday analogy with a mapping and a note on where the
+analogy breaks, and sometimes words to know, something to try, and an
+"ask an adult first" note. It exists to help a young reader get into the
+lesson, so describe it as exactly that.
+
+**What may be said.**
+
+- It is a plain-language reading aid written for readers aged 13 to 15, with
+  one entry per lesson, shown above the lesson (open in the teenager lens,
+  in a closed disclosure everywhere else).
+- Its text was reviewed against the final lesson text for accuracy: each
+  entry was re-read by a reviewer other than its writer, and the repository
+  ties every entry to the exact lesson text it was written against, so a
+  changed lesson fails a test until its entry is re-read and re-stamped.
+- It keeps the lesson's safety boundaries (ask the owner of the computer or
+  account first, keep labs on this machine, a local model has no content
+  filter, hosted services set their own age rules).
+
+**What may not be said.**
+
+- That it is an age rating, an age-appropriateness certification, or a
+  statement that the course or any lab is suitable or safe for a particular
+  age. Nobody has rated the course for any age group.
+- That it is a child-safety assurance or a parental-control feature. It does
+  not stop a young learner from running commands, creating accounts or
+  spending money; the "ask first" notes are advice, not enforcement.
+- That it has been tested with young learners. It has not: no one aged 13 to
+  15 has used it in a trial, and its readability limits (average sentence
+  length and a longest-sentence cap) are measured by a script, not by
+  learners.
+- That it makes the course simpler to pass. The knowledge checks, answer key
+  and progress records are the canonical ones; the companion adds no
+  questions and changes no scoring.
+- That hosted providers allow young users. Each provider's own terms set the
+  minimum age and the rules for its services, and those terms vary and
+  change. The companion says only that providers set their own age rules and
+  that the learner should read the provider's terms with an adult; it states
+  no specific age.
+
+| Say this | Not that |
+| --- | --- |
+| A plain-language companion written for ages 13 to 15 | An age-rated or age-appropriate course |
+| Reviewed for accuracy against the lessons | Approved for children / child-safe |
+| Includes "ask an adult first" notes where a lesson installs or runs something | Parental controls / safe for unsupervised use |
+| Written for a young reader; not yet tested with learners | Proven to work for teenagers |
+
 ## Say this, not that
 
 | Say this | Not that |

@@ -1,6 +1,6 @@
 {
   "name": "ai-curriculum",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "license": "UNLICENSED",
   "description": "A rigorous interactive course on running local AI models.",
