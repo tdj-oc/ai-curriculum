@@ -62,3 +62,5 @@ services:
       # start and then ignores these variables; turning persistent config off
       # makes the overlay's connection appear even on an existing volume.
       ENABLE_PERSISTENT_CONFIG: "False"
+      # With persistent config off, a sign-up switch flipped in the browser reverts on restart.
+      # After you create the first account, add ENABLE_SIGNUP: "False" here and recreate the container.
