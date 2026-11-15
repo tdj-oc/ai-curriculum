@@ -62,7 +62,8 @@
   }
   function stripHtml(value) {
     var scratch = document.createElement('div');
-    scratch.innerHTML = String(value || '');
+    // A space after every closing block tag keeps the last word of one paragraph or list item from fusing with the first word of the next in search text and snippets.
+    scratch.innerHTML = String(value || '').replace(/<\/(p|li|dd|dt|h[1-6]|div|tr|td|th|pre|blockquote|ul|ol|table|section|figcaption|caption)>/gi, '$& ');
     return scratch.textContent || '';
   }
   function moduleById(id) { return modules.find(function (module) { return module.id === id; }); }

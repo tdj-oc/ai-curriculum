@@ -524,3 +524,13 @@ test('emitted lesson, quiz, companion, overview, and diagram markup carries no i
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   assert.equal((app.match(/\.style\.width\s*=/g) || []).length, 1, 'the one CSSOM width (the rail progress bar) is the only script-set style');
 });
+
+test('search text separates adjacent block elements so a snippet never fuses two sentences', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const match = app.match(/function stripHtml\(value\) \{[\s\S]*?\n  \}/);
+  assert.ok(match, 'stripHtml exists');
+  assert.match(match[0], /replace\(\/<\\\/\(p\|li\|/, 'closing block tags are followed by a space');
+  // Run the same replacement on a small sample without a DOM.
+  const spaced = '<p>token budget.</p><p>Grounding means</p>'.replace(/<\/(p|li|dd|dt|h[1-6]|div|tr|td|th|pre|blockquote|ul|ol|table|section|figcaption|caption)>/gi, '$& ');
+  assert.equal(spaced.replace(/<[^>]+>/g, ''), 'token budget. Grounding means ');
+});

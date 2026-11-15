@@ -65,7 +65,7 @@ The interface renders one section at a time. Canonical routes are:
 - `#/module/<module-id>/lesson/<section-id>` for the primer and each lesson;
 - `#/module/<module-id>/quiz` for the knowledge check and takeaways.
 
-Module-only legacy routes open the primer. The ordered sequence is primer, lessons in data order, quiz, then the next module's primer. Previous and next controls cross module boundaries, search results link to the matching lesson, and local progress stores the last exact step so Continue resumes in place. `sectionGroups` supply a compact part label on relevant lesson pages; they do not wrap multiple lessons into one page.
+Module-only legacy routes open the primer. The ordered sequence is primer, lessons in data order, quiz, then the next module's primer. Previous and next controls cross module boundaries, search results link to the matching lesson, and local progress stores the last exact step so Continue resumes in place. `sectionGroups` supply a “Stage N of M” label on relevant lesson pages; they do not wrap multiple lessons into one page. A “Part” is different: it groups modules by their `level` and `levelLadder` data (seven parts) and appears in the contents rail, the course map and the breadcrumb.
 
 Site-information routes `#/privacy` and `#/skills` sit outside the lesson sequence. They hide course views, focus their own heading at the top, leave the saved lesson resume position unchanged, and remain reachable from the sidebar and global footer. External repository, contribution, policy, and skill links must retain no-referrer and opener protections.
 
@@ -95,6 +95,14 @@ Resources appear after a module quiz and are not prerequisites for the next modu
 ## Interface contract
 
 index.html owns landmarks and stable element IDs. app.js expects those IDs and tests verify the relationship. styles.css owns both theme and responsive behavior.
+
+The interface is a printed field manual, not a dashboard:
+
+- **One stylesheet**, ordered top-down: tokens, base typography, layout shell, components, contents page, quiz, secondary views, responsive, print, reduced motion, forced colours. Light (paper and ink) and dark (warm near-black) come from one token set with an oxblood accent. No gradients, glows, shadows, pills, or uppercase micro-labels. System stacks only: serif for reading (about 18 px, a 65-character measure), sans for interface, mono for code.
+- **Shell:** a quiet top bar (title, breadcrumb, search, glossary, theme) and a contents rail, with no sticky bars. Below 1000 px the rail is the drawer behind “Contents”. The rail groups the 34 modules into seven Parts derived from the module `level` data, opens only the current Part (a Part opened by hand closes again on the next navigation) and lists the current module's lessons; the learning-lens control lives in the rail. A “Stage” is a module's section group, a “Part” a course level group.
+- **Contents page:** title, description, a facts sentence, the lens control, a course-map strip (Parts are not links) and a table of contents by Part. There is no hero, terminal graphic or stat row.
+- **Lesson page:** header “Section N.M” with a meta row, then the plain-language companion (analogy first, then plain words, words to know, something to try, and the “ask first” note as a caution) and the body. Code blocks are numbered “Listing N.” with captions. Warnings are ruled notes told apart by label and rule style; definition, practice, and tip notes sit in a right margin at 1200 px and wider. Diagrams and equations sit on paper. Tables stack into labelled entries at narrow widths (explicit table roles keep the semantics); raw inline tables scroll sideways in a focusable region. Previous and next buttons show their destination.
+- **Quiz:** a worksheet; behaviour and storage are unchanged. Glossary and cheat-sheet views render inside `<main>`.
 
 When adding an interaction:
 

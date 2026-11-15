@@ -61,7 +61,8 @@ The extension files mutate `window.LOCAL_AI_COURSE`. Preserve this order in `ind
 
 ## Interface contract
 
-- Keep the visual hierarchy calm: spacious sections, restrained gradients, and no dense card grid.
+- Keep the visual hierarchy a calm paper-and-ink page: spacious sections, rules instead of boxes, no gradients, glows, blur, shadows, or decorative badges, and one accent colour. Use system font stacks only (serif for reading, sans for interface, mono for code), set the reading measure in characters (about 65), and keep one stylesheet organised top-down from tokens to components to responsive and print rules.
+- A “Part” is a group of modules by course level (the contents rail and course map); a “Stage” is a group of a module's lessons (`sectionGroups`). Keep the two words distinct in copy and tests.
 - Render one lesson per canonical route: `#/module/<module-id>/lesson/<section-id>`, followed by `#/module/<module-id>/quiz`. Previous and next controls cross those boundaries in course order, and old module-only routes must fall back to the primer.
 - Treat 320 px as a real target, not an edge case. Avoid horizontal page scrolling and test tap targets, drawers, diagrams, tables, code blocks, and controls on narrow screens.
 - Preserve semantic landmarks, labels, keyboard operation, visible focus, readable contrast, and status announcements.

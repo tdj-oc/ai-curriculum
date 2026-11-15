@@ -32,7 +32,7 @@ The project pins pnpm 11.22.0 through `packageManager`. `minimumReleaseAgeStrict
 ## Architecture
 
 - `index.html` — semantic application shell and accessibility landmarks
-- `styles.css` — responsive dark/light visual system
+- `styles.css` — one ordered stylesheet: a paper-and-ink light theme and a warm dark theme from one token set, system font stacks, and responsive, print, reduced-motion, and forced-colour rules
 - `persona-data.js` — shared learning lenses, recommended canonical paths, assumptions, emphasis, and practical examples
 - `course-data.js` — core curriculum from tensor math through customization
 - `course-data-practical.js` — the build-your-own agent harness module, diagnosis, evaluation, architecture families, and capstone modules
