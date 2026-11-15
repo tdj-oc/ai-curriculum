@@ -3191,7 +3191,7 @@
       "level": "expert",
       "bloom": "evaluate",
       "question": "Decide the correct next step for shipping the support assistant described in the scenario.",
-      "scenario": "Your team must ship a customer-support assistant on a fixed 8 gigabyte GPU using a llama.cpp-based runtime that only has fast kernels for GGUF containers. Legal requires exact-match extraction of contract clause numbers to stay at or above 97 percent, matching the FP16 baseline's 98.4 percent. You measured two 4-bit candidates on the same held-out ticket set with the same prompts, tokenizer, and sampling settings: a GPTQ file scoring 98.1 percent that this runtime cannot execute with fast kernels, and a GGUF file scoring 96.9 percent that runs natively on the required hardware.",
+      "scenario": "Your team must ship a customer-support assistant on a fixed 8 gigabyte GPU using a llama.cpp-based runtime that only has fast kernels for GGUF containers. Legal requires exact-match extraction of contract clause numbers to stay at or above 97 percent, matching the FP16 baseline's 98.4 percent. You measured two 4-bit candidates on the same held-out ticket set with the same prompts, tokenizer, and sampling settings: a GPTQ file scoring 98.1 percent that this llama.cpp-based runtime cannot load at all, and a GGUF file scoring 96.9 percent that runs natively on the required hardware.",
       "scenarioCode": "Reference FP16: 98.4% exact match\nGPTQ 4-bit (no fast kernel in this runtime): 98.1% exact match\nGGUF 4-bit (native fast kernel): 96.9% exact match\nLegal minimum: 97.0% exact match",
       "options": [
         "Ship the GPTQ file to production",

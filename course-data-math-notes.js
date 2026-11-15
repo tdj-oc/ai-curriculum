@@ -255,7 +255,7 @@
       example: 'For logits [2,1] at τ=1, probabilities are about [0.731,0.269]. At τ=0.5 they sharpen to about [0.881,0.119]; the leading token stays the same.'
     },
     'quantization/mechanics/Uniform quantization': {
-      read: 'x hat equals scale s times x divided by s, rounded to the nearest integer.',
+      read: 'x hat equals s times the nearest whole number to x divided by s.',
       shape: 'x, x̂, and s are scalar values in this simplified example. x̂ has the same unit as x. The intermediate rounded value is an integer grid code.',
       symbols: [
         ['x', 'The original higher-precision value.'],
