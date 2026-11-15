@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0b0f14" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#f4f6f2" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1b1c1f" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#fafaf7" media="(prefers-color-scheme: light)">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3xGPUsAOWTIdQvJ2KzgtJkFR8WAcoH3c24yfPKaAapY='; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'">
     <script>(function () { try { var theme = localStorage.getItem('local-ai-course-theme-v1'); if (theme !== 'light' && theme !== 'dark') { theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } document.documentElement.setAttribute('data-theme', theme); } catch (error) { /* Keep the default theme when storage is unavailable. */ } })();</script>
     <meta name="description" content="A rigorous, interactive course on running AI models locally—from tensor math and transformer inference to serving, agents, and production operations.">
@@ -21,25 +21,30 @@
     <a class="skip-link" href="#mainContent">Skip to course content</a>
 
     <div class="app-shell" id="app">
-      <aside class="sidebar" id="sidebar" aria-label="Course navigation">
-        <div class="brand">
-          <a class="brand-home" href="#/" aria-label="AI Curriculum home">
-            <span class="brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 36 36" role="img">
-                <path d="M8 10h20M8 18h20M8 26h20"></path>
-                <circle cx="11" cy="10" r="3"></circle>
-                <circle cx="24" cy="18" r="3"></circle>
-                <circle cx="15" cy="26" r="3"></circle>
-              </svg>
-            </span>
-            <span><strong>AI Curriculum</strong><small>artificial intelligence, from first principles</small></span>
-          </a>
-          <button class="icon-btn mobile-only" id="menuClose" type="button" aria-label="Close course navigation">×</button>
+      <header class="topbar">
+        <button class="icon-btn mobile-only" id="menuToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open course contents">
+          <span aria-hidden="true">☰</span><span class="menu-label">Contents</span>
+        </button>
+        <a class="brand-home" href="#/"><strong>AI Curriculum</strong></a>
+        <p class="running-head" id="runningHead" hidden></p>
+        <div class="topbar-tools">
+          <div class="search-wrap">
+            <label class="sr-only" for="searchInput">Search the course</label>
+            <input id="searchInput" type="search" aria-controls="searchResults" aria-expanded="false" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" placeholder="Search">
+            <kbd id="searchShortcut" aria-label="Keyboard shortcut">Ctrl K</kbd>
+            <div class="search-results" id="searchResults" role="region" aria-label="Course search results" hidden></div>
+          </div>
+          <a class="topbar-link" href="#/glossary">Glossary</a>
+          <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Toggle theme">
+            <span class="theme-glyph" aria-hidden="true">◐</span><span class="theme-label" aria-hidden="true">Theme</span>
+          </button>
         </div>
+      </header>
 
-        <div class="nav-progress" aria-label="Course progress">
-          <div><span id="progressLabel">Course progress</span><strong id="navProgress">0%</strong></div>
-          <div class="progress-track" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress-fill" id="globalProgress"></span></div>
+      <aside class="sidebar" id="sidebar" aria-label="Course contents">
+        <div class="sidebar-head">
+          <h2 class="sidebar-title">Contents</h2>
+          <button class="icon-btn mobile-only" id="menuClose" type="button" aria-label="Close course contents">×</button>
         </div>
 
         <div class="sidebar-persona">
@@ -52,6 +57,11 @@
 
         <nav class="course-nav" id="courseNav" aria-label="Modules"></nav>
 
+        <div class="nav-progress">
+          <p><span id="progressLabel">Modules complete</span> <strong id="navProgress">0 of 34</strong></p>
+          <div class="progress-track" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress-fill" id="globalProgress"></span></div>
+        </div>
+
         <div class="sidebar-foot">
           <nav class="sidebar-site-links" aria-label="Site information">
             <a href="#/privacy">Privacy</a>
@@ -60,96 +70,52 @@
             <a href="https://github.com/tdj-oc/ai-curriculum" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer">GitHub <span aria-hidden="true">↗</span></a>
           </nav>
           <button class="btn ghost history-clear" id="resetProgress" type="button">Clear course history</button>
-          <p>Progress and quiz results stay here.<br>No account. No telemetry.</p>
+          <p>Progress and quiz results stay in this browser. No account, no telemetry.</p>
         </div>
       </aside>
 
       <div class="main-shell">
-        <header class="topbar">
-          <button class="icon-btn mobile-only" id="menuToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open course navigation">
-            <span aria-hidden="true">☰</span>
-          </button>
-
-          <div class="search-wrap">
-            <label class="sr-only" for="searchInput">Search the course</label>
-            <span class="search-icon" aria-hidden="true">⌕</span>
-            <input id="searchInput" type="search" aria-controls="searchResults" aria-expanded="false" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" placeholder="Search by a word or question…">
-            <kbd id="searchShortcut" aria-label="Keyboard shortcut">Ctrl K</kbd>
-            <div class="search-results" id="searchResults" role="region" aria-label="Course search results" hidden></div>
-          </div>
-
-          <button class="icon-btn" id="themeToggle" type="button" aria-label="Switch to light theme" title="Toggle theme">
-            <span class="theme-glyph" aria-hidden="true">◐</span>
-          </button>
-        </header>
-
         <main id="mainContent" tabindex="-1">
           <p class="storage-notice" id="storageNotice" role="status" hidden>Progress, quiz results, and attempt history cannot persist in this browser context. Run <code>pnpm dev</code> and open the HTTP address to enable reliable local storage.</p>
           <p class="sr-only" id="historyStatus" role="status" aria-live="polite"></p>
           <section class="course-overview" id="courseOverview" aria-labelledby="courseTitle">
-            <div class="hero">
-              <div class="hero-grid" aria-hidden="true"></div>
-              <div class="hero-copy-wrap">
-                <p class="hero-kicker"><span></span> An interactive systems course</p>
-                <h1 class="hero-title" id="courseTitle" tabindex="-1">Run local AI.<br><em>Know what is happening.</em></h1>
-                <p class="hero-copy">Follow text as it becomes numbers, passes through an AI model, and returns as an answer. Each new term is explained before the course asks you to use it.</p>
-                <div class="hero-actions">
-                  <button class="btn primary" id="continueBtn" type="button">Start with the mental model <span aria-hidden="true">→</span></button>
-                  <a class="btn ghost" href="#curriculum">Explore curriculum</a>
-                </div>
-              </div>
-
-              <div class="hero-terminal" aria-label="Example showing how a local AI model handles the words Hello there">
-                <div class="terminal-bar"><span></span><span></span><span></span><small>one prompt, step by step</small></div>
-                <ol class="trace-list">
-                  <li><b>01</b><span>start</span><code>"Hello there"</code></li>
-                  <li><b>02</b><span>split text</span><code>["Hello", " there"]</code></li>
-                  <li><b>03</b><span>use IDs</span><code>[9906, 1070]</code></li>
-                  <li><b>04</b><span>read prompt</span><code>working notes kept in memory</code></li>
-                  <li class="active"><b>05</b><span>choose next</span><code>"!" → answer: "Hello there!"</code></li>
-                </ol>
-                <div class="terminal-pulse"><i></i><span>every technical name is explained inside the course</span></div>
-              </div>
-            </div>
+            <header class="overview-header">
+              <h1 id="courseTitle" tabindex="-1">AI Curriculum</h1>
+              <p class="overview-lede">A course on running AI models on your own computer and building simple agents with them, starting from what happens to text inside a model. Each lesson defines its terms before using them and shows the data that goes in, what changes, and what comes out.</p>
+              <p class="course-facts"><strong id="moduleCount">34</strong> <span id="moduleCountLabel">modules</span>, <strong id="quizCount">363</strong> <span id="quizCountLabel">knowledge-check questions</span>, and about <strong id="courseTime">68h 54m</strong><span id="courseTimeLabel">guided study time</span>. Every module ends with a knowledge check; answering at least 80% of its questions correctly unlocks the next module. Progress and results are stored only in this browser.</p>
+              <p class="overview-actions"><button class="btn primary" id="continueBtn" type="button">Start with module 1 <span aria-hidden="true">→</span></button></p>
+            </header>
 
             <section class="learning-path-panel" id="learningPathPanel" aria-labelledby="learningPathTitle">
-              <div class="learning-path-copy">
-                <p class="eyebrow">Choose how the course meets you</p>
-                <h2 id="learningPathTitle">Full course — no learning lens</h2>
-                <p id="learningPathSummary">Follow all 34 modules in order with every definition, example, equation, lab, and safety boundary visible.</p>
-                <div class="learning-path-assumptions" id="learningPathAssumptions"><p>No prior artificial-intelligence knowledge is assumed.</p></div>
-              </div>
+              <h2 id="learningPathTitle">Full course — no learning lens</h2>
+              <p id="learningPathSummary">Follow all 34 modules in order with every definition, example, equation, lab, and safety boundary visible.</p>
               <div class="learning-path-controls">
-                <label for="personaSelect">My current goal or role</label>
+                <label for="personaSelect">Learning lens (your current goal or role)</label>
                 <select id="personaSelect" aria-describedby="learningPathSummary learningPathAssumptions">
                   <option value="">Full course — no learning lens</option>
                 </select>
-                <div id="personaPreviewWrap"></div>
                 <div class="learning-path-actions">
                   <button class="btn ghost" id="pathToggle" type="button" hidden>Show complete course</button>
                   <button class="btn ghost" id="detailToggle" type="button" hidden>Use full explanations</button>
                 </div>
-                <small>Your selection and progress stay only in this browser. You can change paths at any time.</small>
+                <small>A lens changes the order of emphasis, never the lessons. Your choice and progress stay only in this browser, and you can change it at any time.</small>
               </div>
+              <div class="learning-path-assumptions" id="learningPathAssumptions"><p>No prior artificial-intelligence knowledge is assumed.</p></div>
+              <div id="personaPreviewWrap"></div>
             </section>
 
-            <div class="stat-grid" aria-label="Course facts">
-              <div class="stat"><strong id="moduleCount">28</strong><span id="moduleCountLabel">deep modules</span></div>
-              <div class="stat"><strong id="quizCount">363</strong><span id="quizCountLabel">knowledge checks</span></div>
-              <div class="stat"><strong id="courseTime">68h 54m</strong><span id="courseTimeLabel">guided study time</span></div>
-              <div class="stat"><strong>∞</strong><span>revisits encouraged</span></div>
-            </div>
+            <section class="course-map-section" id="courseMap" aria-labelledby="courseMapTitle">
+              <h2 id="courseMapTitle">Course map</h2>
+            </section>
 
             <section class="curriculum" id="curriculum" aria-labelledby="curriculumTitle">
-              <div class="section-heading">
-                <div><p class="eyebrow">Start to finish</p><h2 id="curriculumTitle">How the whole system fits together</h2></div>
-                <p id="curriculumDescription">Follow the lessons in order, beginning with definitions, or search for one idea you want to understand.</p>
-              </div>
+              <h2 id="curriculumTitle">Contents</h2>
+              <p id="curriculumDescription">Modules in order, grouped into parts. Each module starts with its terms and ends with a knowledge check.</p>
               <div class="module-grid" id="moduleGrid"></div>
             </section>
 
             <details class="course-history" id="courseHistory">
-              <summary><span><span class="eyebrow">Stored on this device</span><strong>Course history</strong></span><span id="courseHistorySummary">0 modules complete · 0 quiz attempts</span></summary>
+              <summary><strong>Course history on this device</strong><span id="courseHistorySummary">0 modules complete · 0 quiz attempts</span></summary>
               <div class="course-history-content" id="courseHistoryContent">
                 <p>No quiz attempts yet. Answer a knowledge-check question and the result will appear here.</p>
               </div>
@@ -158,7 +124,7 @@
 
           <section class="site-info-view" id="privacyView" aria-labelledby="privacyTitle" hidden>
             <header class="site-info-header">
-              <a class="breadcrumb" href="#/">← Course home</a>
+              <a class="breadcrumb" href="#/">← Contents</a>
               <p class="eyebrow">Site information</p>
               <h1 id="privacyTitle" tabindex="-1">Privacy and data</h1>
               <p class="lede">The course keeps learning progress in your browser and does not send analytics. The website is hosted by GitHub Pages, whose infrastructure has its own data collection and privacy terms.</p>
@@ -205,7 +171,7 @@
 
           <section class="site-info-view" id="skillsView" aria-labelledby="skillsTitle" hidden>
             <header class="site-info-header">
-              <a class="breadcrumb" href="#/">← Course home</a>
+              <a class="breadcrumb" href="#/">← Contents</a>
               <p class="eyebrow">Use the repository</p>
               <h1 id="skillsTitle" tabindex="-1">Agent skills and custom quizzes</h1>
               <p class="lede">Clone the repository to reuse its course-aware instructions for editing, learner audits, browser validation, and custom quiz generation.</p>
@@ -257,11 +223,9 @@ cd ai-curriculum</code></pre>
               <p class="nav-lock-note" id="nextModuleNote" role="status" hidden></p>
             </footer>
           </article>
-        </main>
-
           <section class="site-info-view" id="glossaryView" aria-labelledby="glossaryTitle" hidden>
             <header class="site-info-header">
-              <a class="breadcrumb" href="#/">← Course home</a>
+              <a class="breadcrumb" href="#/">← Contents</a>
               <p class="eyebrow">Every defined term</p>
               <h1 id="glossaryTitle" tabindex="-1">Glossary</h1>
               <p class="lede">Every term from the module primers in one alphabetical list, each linked to the primer where it is first taught.</p>
@@ -278,7 +242,7 @@ cd ai-curriculum</code></pre>
 
           <section class="site-info-view" id="cheatsheetView" aria-labelledby="cheatsheetTitle" hidden>
             <header class="site-info-header">
-              <a class="breadcrumb" href="#/">← Course home</a>
+              <a class="breadcrumb" href="#/">← Contents</a>
               <p class="eyebrow" id="cheatsheetEyebrow">Printable cheat sheet</p>
               <h1 id="cheatsheetTitle" tabindex="-1">Cheat sheet</h1>
               <p class="lede" id="cheatsheetScope"></p>
@@ -286,6 +250,7 @@ cd ai-curriculum</code></pre>
             </header>
             <div class="site-info-content" id="cheatsheetContent"></div>
           </section>
+        </main>
 
         <footer class="site-footer" id="siteFooter">
           <div>

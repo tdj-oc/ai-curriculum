@@ -271,11 +271,17 @@ test('renderer: open section for the teenager lens, closed details otherwise, es
   assert.equal(other.plainCompanion, undefined);
   const open = internals.plainCompanionMarkup(module, steps[0], teen);
   assert.match(open, /^<section class="plain-companion is-open" aria-labelledby="plain-companion-title">/);
-  assert.match(open, /<h2 id="plain-companion-title">In plain words<\/h2>/);
-  assert.match(open, /Plain-language version · ages 13 to 15/);
+  assert.match(open, /<h2 id="plain-companion-title">Plain-language version<\/h2>/);
+  assert.match(open, /Written for ages 13 to 15\./);
   assert.match(open, /<h2 class="plain-companion-divider">The full lesson<\/h2>$/);
   assert.match(open, /<p class="plain-companion-intro">Intro &lt;script&gt;alert\(1\)&lt;\/script&gt;<\/p>/, 'the module intro leads on the primer step');
   assert.ok(open.indexOf('plain-companion-intro') < open.indexOf('First'), 'intro before the paragraphs');
+  // Order: the module intro leads on the primer step, then the analogy (picture, mapping, where it
+  // stops working), then the plain paragraphs, words, try-it, and the ask-first boundary.
+  const order = ['plain-companion-intro', '<h3>Picture it like this</h3>', 'plain-companion-map', 'Where the picture stops working', '<h3>In plain words</h3>', 'First', '<h3>Words to know</h3>', '<h3>Try it</h3>', 'Ask first', 'plain-companion-divider'];
+  const positions = order.map((needle) => open.indexOf(needle));
+  assert.ok(positions.every((position) => position >= 0), `every part is present: ${JSON.stringify(positions)}`);
+  assert.deepEqual(positions, [...positions].sort((a, b) => a - b), 'the analogy comes before the plain paragraphs');
   assert.match(open, /First &quot;quoted&quot; &amp; &lt;b&gt;raw&lt;\/b&gt;\./);
   assert.match(open, /<dl class="plain-companion-map"><div><dt><span class="plain-companion-label">In the picture<\/span>bell<\/dt><dd><span class="plain-companion-label">In the lesson<\/span>signal<\/dd><\/div>/);
   assert.match(open, /Where the picture stops working/);
@@ -288,6 +294,8 @@ test('renderer: open section for the teenager lens, closed details otherwise, es
     const closed = internals.plainCompanionMarkup(module, steps[0], profile);
     assert.match(closed, /^<details class="plain-companion"><summary>Plain-language version with an analogy \(written for ages 13 to 15\)<\/summary>/);
     assert.doesNotMatch(closed, /<details[^>]* open/);
+    assert.match(closed, /<h2 id="plain-companion-title" class="sr-only">Plain-language version<\/h2>/, 'the closed form keeps the heading for assistive tech; the summary is its visible label');
+    assert.ok(closed.indexOf('Picture it like this') < closed.indexOf('In plain words'), 'the same analogy-first order when closed');
     assert.doesNotMatch(closed, /The full lesson|style=/);
   }
   const lesson = internals.plainCompanionMarkup(module, steps[1], teen);
