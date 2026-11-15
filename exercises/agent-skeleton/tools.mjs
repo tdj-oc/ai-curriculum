@@ -1,6 +1,7 @@
 // The tool registry. Every tool declares: name, description, parameters (a JSON Schema),
 // effect ("read" or "execute"), and run(args), which returns text for the model.
-// A ToolError message is safe to show to the model; anything else is reported generically.
+// A ToolError message is safe to show to the model; anything else is reported generically
+// (see messageForModel), because a raw system error can contain absolute paths of this computer.
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -8,17 +9,28 @@ import { spawn } from 'node:child_process';
 
 export class ToolError extends Error {}
 
+export function messageForModel(error) {
+  return error instanceof ToolError ? error.message : 'the tool failed unexpectedly; the details are in the audit log';
+}
+
 const DEFAULTS = { maxFileBytes: 50_000, maxResultChars: 4000, testTimeoutMs: 20_000 };
 
 // Cut long text and say so, so the model knows it is looking at part of a file.
-export function clip(text, max) {
+// The hint tells the model how to get the rest, when there is a way.
+export function clip(text, max, hint = ' not shown') {
   if (text.length <= max) return text;
-  return `${text.slice(0, max)}\n[truncated: ${text.length - max} more characters not shown]`;
+  return `${text.slice(0, max)}\n[truncated: ${text.length - max} more characters${hint}]`;
 }
 
-function isInside(root, candidate) {
+export function isInside(root, candidate) {
   const relative = path.relative(root, candidate);
   return relative === '' || (relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative));
+}
+
+// Confinement answers "which folder", not "which files". Names that start with a dot
+// (.env, .git/, .ssh/) usually hold secrets or settings, so they stay out of reach too.
+function isHidden(root, candidate) {
+  return path.relative(root, candidate).split(path.sep).some((part) => part.startsWith('.'));
 }
 
 // Turn a model-supplied path into a real path that is certainly inside the workspace.
@@ -28,6 +40,7 @@ async function resolveInside(root, requested) {
   if (path.isAbsolute(requested)) throw new ToolError('absolute paths are not allowed; use a path relative to the workspace');
   const lexical = path.resolve(root, requested);
   if (!isInside(root, lexical)) throw new ToolError('that path is outside the workspace');
+  if (isHidden(root, lexical)) throw new ToolError('hidden files and folders (names starting with a dot) are not available');
   let real;
   try {
     real = await fs.promises.realpath(lexical);
@@ -36,6 +49,7 @@ async function resolveInside(root, requested) {
     throw new ToolError(`cannot open ${requested}`);
   }
   if (!isInside(root, real)) throw new ToolError('that path is outside the workspace');
+  if (isHidden(root, real)) throw new ToolError('hidden files and folders (names starting with a dot) are not available');
   return real;
 }
 
@@ -71,22 +85,36 @@ export function createTools(workspace, options = {}) {
       effect: 'read',
       async run(args) {
         const dir = await resolveInside(root, args.path ?? '.');
-        const entries = await fs.promises.readdir(dir, { withFileTypes: true });
+        if (!(await fs.promises.stat(dir)).isDirectory()) throw new ToolError(`${args.path} is not a folder`);
+        const entries = (await fs.promises.readdir(dir, { withFileTypes: true })).filter((e) => !e.name.startsWith('.'));
         const lines = entries.map((e) => e.name + (e.isDirectory() ? '/' : '')).sort();
         return clip(lines.join('\n') || '(empty folder)', limits.maxResultChars);
       }
     },
     {
       name: 'read_file',
-      description: 'Read one text file from the workspace. Long files are cut off with a marker.',
-      parameters: { type: 'object', properties: { path: { type: 'string', maxLength: 200, description: 'File relative to the workspace.' } }, required: ['path'], additionalProperties: false },
+      description: 'Read one text file from the workspace. Long files are cut off with a marker that says which offset to ask for next.',
+      parameters: {
+        type: 'object',
+        properties: {
+          path: { type: 'string', maxLength: 200, description: 'File relative to the workspace.' },
+          offset: { type: 'integer', minimum: 0, description: 'Character position to start reading from. Defaults to 0.' }
+        },
+        required: ['path'],
+        additionalProperties: false
+      },
       effect: 'read',
       async run(args) {
         const file = await resolveInside(root, args.path);
         const info = await fs.promises.stat(file);
         if (!info.isFile()) throw new ToolError(`${args.path} is not a regular file`);
+        // A hard link is a second name for the same file; its real path can be inside the workspace
+        // while the file also lives somewhere else, so refuse files with more than one name.
+        if (info.nlink > 1) throw new ToolError(`${args.path} has more than one hard link, so it is refused`);
         if (info.size > limits.maxFileBytes) throw new ToolError(`${args.path} is ${info.size} bytes; the limit is ${limits.maxFileBytes}`);
-        return clip(await fs.promises.readFile(file, 'utf8'), limits.maxResultChars);
+        const offset = args.offset ?? 0;
+        const text = (await fs.promises.readFile(file, 'utf8')).slice(offset);
+        return clip(text, limits.maxResultChars, `; call read_file with offset ${offset + limits.maxResultChars} to continue`);
       }
     },
     {

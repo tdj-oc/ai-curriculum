@@ -9,12 +9,14 @@
 //
 // Framing (stdio): one JSON-RPC 2.0 message per line on stdin and stdout, no embedded newlines.
 // Nothing but protocol messages may be written to stdout; logs go to stderr.
+// stdio only, on purpose: no port is opened, so no other program or web page can connect.
+// A Streamable HTTP version would also need authentication and an Origin header check (see the lesson).
 // Usage: node mcp-server.mjs [--workspace <dir>]   (the host launches it and talks over stdin/stdout)
 import path from 'node:path';
 import process from 'node:process';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { createTools } from './tools.mjs';
+import { createTools, messageForModel } from './tools.mjs';
 import { validate } from './schema.mjs';
 
 const MODERN = ['2026-07-28'];
@@ -68,7 +70,10 @@ async function handle(request) {
     const toolArgs = params.arguments ?? {};
     const problems = validate(tool.parameters, toolArgs);
     if (problems.length) return ok(id, textResult(`Invalid arguments: ${problems.join('; ')}`, true)); // tool error: the model can fix it
-    try { return ok(id, textResult(await tool.run(toolArgs))); } catch (error) { return ok(id, textResult(`Error: ${error.message}`, true)); }
+    try { return ok(id, textResult(await tool.run(toolArgs))); } catch (error) {
+      process.stderr.write(`tools/call ${tool.name} failed: ${error.message}\n`); // the detail goes to the log, not the model
+      return ok(id, textResult(`Error: ${messageForModel(error)}`, true));
+    }
   }
   return fail(id, -32601, `Method not found: ${method}`);
 }
@@ -76,8 +81,15 @@ async function handle(request) {
 readline.createInterface({ input: process.stdin }).on('line', async (line) => {
   if (!line.trim()) return;
   let request;
-  try { request = JSON.parse(line); } catch { process.stdout.write(JSON.stringify(fail(null, -32700, 'Parse error')) + '\n'); return; }
+  const send = (message) => process.stdout.write(JSON.stringify(message) + '\n'); // JSON.stringify never emits a raw newline
+  try { request = JSON.parse(line); } catch { send(fail(null, -32700, 'Parse error')); return; }
+  // Valid JSON is not always a request: null, a number, or an array (a batch, which this sketch does not accept).
+  if (request === null || typeof request !== 'object' || Array.isArray(request)) { send(fail(null, -32600, 'Invalid Request')); return; }
   if (request.id === undefined) return; // a notification (such as notifications/initialized): no reply
-  const response = await handle(request);
-  process.stdout.write(JSON.stringify(response) + '\n'); // JSON.stringify never emits a raw newline
+  try {
+    send(await handle(request));
+  } catch (error) {
+    process.stderr.write(`internal error: ${error.message}\n`);
+    send(fail(request.id, -32603, 'Internal error')); // one bad request must not stop a long-lived server
+  }
 }); // When stdin closes, readline ends and Node exits: that is the spec's shutdown signal.

@@ -4,6 +4,7 @@ const path = require('node:path');
 const readline = require('node:readline');
 const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
+const vm = require('node:vm');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -45,7 +46,7 @@ test('schema validator reports plain-language errors', async () => {
   assert.match(validate(schema, {})[0], /missing the required field "path"/);
   assert.match(validate(schema, { path: 'toolong' })[0], /limit is 5/);
   assert.match(validate(schema, { path: 'x', mode: 'c' })[0], /one of: a, b/);
-  assert.match(validate(schema, { path: 'x', n: 1.5 })[0], /must be a integer/);
+  assert.match(validate(schema, { path: 'x', n: 1.5 })[0], /must be an integer/);
   assert.match(validate(schema, { path: 'x', extra: 1 })[0], /unexpected field "extra"/);
   assert.match(validate(schema, 'text')[0], /must be an object/);
 });
@@ -140,7 +141,7 @@ test('tools truncate long files and refuse oversize ones', async () => {
     fs.writeFileSync(path.join(tmp, 'huge.txt'), 'x'.repeat(5000));
     const tools = createTools(tmp, { maxResultChars: 100, maxFileBytes: 1000 });
     const text = await tools.get('read_file').run({ path: 'long.txt' });
-    assert.match(text, /\[truncated: 400 more characters not shown\]$/);
+    assert.match(text, /\[truncated: 400 more characters; call read_file with offset 100 to continue\]$/);
     await assert.rejects(tools.get('read_file').run({ path: 'huge.txt' }), /the limit is 1000/);
     assert.match(await tools.get('list_files').run({}), /huge.txt/);
   } finally {
@@ -219,13 +220,16 @@ test('context trimming drops old tool results but keeps the system prompt and th
     { role: 'user', content: 'the task' },
     { role: 'assistant', content: null, tool_calls: [] },
     { role: 'tool', tool_call_id: 'a', content: 'x'.repeat(4000) },
-    { role: 'tool', tool_call_id: 'b', content: 'y'.repeat(4000) }
+    { role: 'assistant', content: null, tool_calls: [] },
+    { role: 'tool', tool_call_id: 'b', content: 'y'.repeat(4000) },
+    { role: 'assistant', content: null, tool_calls: [] },
+    { role: 'tool', tool_call_id: 'c', content: 'z'.repeat(100) }
   ];
   const before = estimateTokens(messages);
   const trim = trimContext(messages, 1500);
   assert.ok(before > 1500 && !trim.overBudget);
   assert.equal(messages[3].content, DROPPED);
-  assert.equal(messages[4].content, 'y'.repeat(4000)); // only as many as needed
+  assert.equal(messages[5].content, 'y'.repeat(4000)); // only as many as needed
   assert.equal(messages[0].content, 'system prompt');
   assert.equal(messages[1].content, 'the task');
   assert.equal(messages[3].tool_call_id, 'a');
@@ -309,4 +313,240 @@ test('agent.mjs refuses a non-loopback endpoint and runs end to end against the 
     await mock.close();
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+// Runs a node script in this folder and collects its output and exit code.
+function runNode(args, input) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, args, { cwd: dir });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d) => { stdout += d; });
+    child.stderr.on('data', (d) => { stderr += d; });
+    child.on('close', (code) => resolve({ code, stdout, stderr }));
+    child.stdin.end(input ?? '');
+  });
+}
+
+test('three identical broken calls end with invalid_calls, not stall', async () => {
+  const script = { turns: [{ tool_calls: [{ name: 'read_file', arguments: '{nope' }], repeat: true }] };
+  await withAgent(script, {}, ({ result }) => {
+    assert.equal(result.status, 'invalid_calls');
+    assert.deepEqual(result.toolCalls.map((c) => c.outcome), ['invalid', 'invalid', 'invalid']);
+  });
+});
+
+test('the stall check counts back-to-back repeats only, so re-reading a file later is fine', async () => {
+  const read = { tool_calls: [{ name: 'read_file', arguments: { path: 'README.md' } }] };
+  const script = { turns: [read, { tool_calls: [{ name: 'list_files', arguments: {} }] }, read, { tool_calls: [{ name: 'list_files', arguments: { path: 'src' } }] }, read, { content: 'done' }] };
+  await withAgent(script, {}, ({ result }) => {
+    assert.equal(result.status, 'final');
+    assert.equal(result.toolCalls.length, 5);
+  });
+});
+
+test('trimContext never replaces the results the model is about to read', async () => {
+  const { trimContext, DROPPED } = await load('loop.mjs');
+  const call = (id) => ({ role: 'assistant', content: null, tool_calls: [{ id, type: 'function', function: { name: 'read_file', arguments: '{}' } }] });
+  const messages = [
+    { role: 'system', content: 's' }, { role: 'user', content: 'u' },
+    call('a'), { role: 'tool', tool_call_id: 'a', content: 'x'.repeat(400) },
+    call('b'), { role: 'tool', tool_call_id: 'b', content: 'y'.repeat(400) }
+  ];
+  const trim = trimContext(messages, 60);
+  assert.equal(messages[3].content, DROPPED); // the older result went first
+  assert.equal(messages[5].content, 'y'.repeat(400)); // the newest result is never replaced
+  assert.equal(trim.overBudget, true); // so the loop stops with context_budget instead
+});
+
+test('the tool definitions count toward the context estimate', async () => {
+  const { estimateTokens, SYSTEM_PROMPT } = await load('loop.mjs');
+  const messagesOnly = estimateTokens([{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: 'test task' }]);
+  await withAgent('happy-path.json', { loop: { contextBudget: messagesOnly + 10 } }, ({ result, mock }) => {
+    assert.equal(result.status, 'context_budget');
+    assert.equal(mock.requests.length, 0);
+  });
+});
+
+test('only ToolError messages reach the model; other errors are generic and go to the audit log', async () => {
+  const { createTools } = await load('tools.mjs');
+  const tools = createTools(path.join(dir, 'workspace'));
+  assert.equal(await tools.get('list_files').run({ path: 'README.md' }).catch((e) => e.message), 'README.md is not a folder');
+  const { createPolicy } = await load('policy.mjs');
+  const { runAgent } = await load('loop.mjs');
+  const { startMockServer } = await load('mock-server.mjs');
+  const broken = { ...tools.get('list_files'), run: async () => { throw new Error("EACCES: permission denied, scandir '/home/someone/private'"); } };
+  const wrapped = { ...tools, all: () => [broken], get: (name) => (name === 'list_files' ? broken : undefined) };
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-skeleton-err-'));
+  const mock = await startMockServer({ turns: [{ tool_calls: [{ name: 'list_files', arguments: {} }] }, { content: 'done' }] });
+  try {
+    const auditPath = path.join(tmp, 'audit.jsonl');
+    const result = await runAgent({ task: 't', endpoint: mock.endpoint, tools: wrapped, policy: createPolicy({ auditPath }) });
+    assert.equal(result.toolCalls[0].outcome, 'error');
+    assert.doesNotMatch(toolMessages(result)[0], /home|EACCES/);
+    assert.match(fs.readFileSync(auditPath, 'utf8'), /EACCES/);
+  } finally {
+    await mock.close();
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('a refused path is recorded with its reason in the audit log', async () => {
+  await withAgent('injection.json', {}, ({ audit }) => {
+    assert.match(audit, /"ok":false,"error":"that path is outside the workspace"/);
+  });
+});
+
+test('hidden files, the .git folder and hard-linked files are refused inside the workspace', async (t) => {
+  const { createTools } = await load('tools.mjs');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-skeleton-hidden-'));
+  const ws = path.join(tmp, 'ws');
+  try {
+    fs.mkdirSync(path.join(ws, '.git'), { recursive: true });
+    fs.writeFileSync(path.join(ws, '.env'), 'TOKEN=fake-value');
+    fs.writeFileSync(path.join(ws, '.git', 'config'), 'url = https://fake@example.invalid/');
+    fs.writeFileSync(path.join(ws, 'notes.txt'), 'hello');
+    fs.symlinkSync(path.join(ws, '.env'), path.join(ws, 'innocent-name'));
+    const tools = createTools(ws);
+    for (const p of ['.env', '.git/config', 'innocent-name']) await assert.rejects(tools.get('read_file').run({ path: p }), /hidden/, p);
+    await assert.rejects(tools.get('list_files').run({ path: '.git' }), /hidden/);
+    assert.equal(await tools.get('list_files').run({}), 'innocent-name\nnotes.txt'); // hidden names are not even listed
+    fs.writeFileSync(path.join(tmp, 'outside.txt'), MARKER);
+    try { fs.linkSync(path.join(tmp, 'outside.txt'), path.join(ws, 'linked.txt')); } catch (error) { t.skip(`cannot create a hard link here (${error.code})`); return; }
+    await assert.rejects(tools.get('read_file').run({ path: 'linked.txt' }), /hard link/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('read_file can continue a long file with offset, and only read_file suggests it', async () => {
+  const { createTools } = await load('tools.mjs');
+  const { validate } = await load('schema.mjs');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-skeleton-off-'));
+  try {
+    fs.writeFileSync(path.join(tmp, 'long.txt'), 'a'.repeat(100) + 'b'.repeat(100) + 'c'.repeat(50));
+    const tools = createTools(tmp, { maxResultChars: 100 });
+    const read = tools.get('read_file');
+    assert.match(await read.run({ path: 'long.txt' }), /\[truncated: 150 more characters; call read_file with offset 100 to continue\]$/);
+    assert.match(await read.run({ path: 'long.txt', offset: 100 }), /^b{100}\n\[truncated: 50 more characters; call read_file with offset 200 to continue\]$/);
+    assert.equal(await read.run({ path: 'long.txt', offset: 200 }), 'c'.repeat(50));
+    assert.match(validate(read.parameters, { path: 'long.txt', offset: -1 })[0], /at least 0/);
+    for (let i = 0; i < 30; i++) fs.writeFileSync(path.join(tmp, `file-${String(i).padStart(2, '0')}.txt`), '');
+    assert.doesNotMatch(await createTools(tmp, { maxResultChars: 50 }).get('list_files').run({}), /offset/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('the schema validator looks up only its own field names', async () => {
+  const { validate } = await load('schema.mjs');
+  const schema = { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false };
+  assert.deepEqual(validate(schema, { path: 'a', constructor: 1 }), ['arguments has an unexpected field "constructor" (allowed fields: path)']);
+  assert.match(validate({ type: 'object', required: ['toString'] }, {})[0], /missing the required field "toString"/);
+});
+
+test('a reply whose tool_calls is not a list ends the run with status error instead of a crash', async () => {
+  const { runAgent } = await load('loop.mjs');
+  const { createTools } = await load('tools.mjs');
+  const { createPolicy } = await load('policy.mjs');
+  const http = require('node:http');
+  const server = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: null, tool_calls: { oops: true } } }] })));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const result = await runAgent({ task: 't', endpoint: `http://127.0.0.1:${server.address().port}/v1/chat/completions`, tools: createTools(path.join(dir, 'workspace')), policy: createPolicy({}) });
+    assert.equal(result.status, 'error');
+    assert.match(result.reason, /tool_calls/);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('the default audit log is a private file in a new folder, and a symlink is never followed', async (t) => {
+  const { createPolicy } = await load('policy.mjs');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-skeleton-audit-'));
+  try {
+    const auditPath = path.join(tmp, 'audit.jsonl');
+    createPolicy({ auditPath }).record({ event: 'test' });
+    if (process.platform !== 'win32') assert.equal(fs.statSync(auditPath).mode & 0o777, 0o600);
+    const target = path.join(tmp, 'target.txt');
+    fs.writeFileSync(target, '');
+    fs.symlinkSync(target, path.join(tmp, 'link.jsonl'));
+    if (process.platform === 'win32') { t.skip('O_NOFOLLOW is not available on Windows'); return; }
+    assert.throws(() => createPolicy({ auditPath: path.join(tmp, 'link.jsonl') }), /ELOOP|symbolic link/);
+    assert.equal(fs.readFileSync(target, 'utf8'), '');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  const run = await runNode(['agent.mjs', '--task', 'x', '--endpoint', 'http://127.0.0.1:9/v1/chat/completions']);
+  const printed = run.stdout.match(/audit log: (.+)/)[1];
+  assert.match(path.basename(path.dirname(printed)), /^agent-audit-/);
+  if (process.platform !== 'win32') assert.equal(fs.statSync(path.dirname(printed)).mode & 0o777, 0o700);
+  fs.rmSync(path.dirname(printed), { recursive: true, force: true });
+});
+
+test('agent.mjs reports bad options in one line instead of a stack trace', async () => {
+  const cases = [
+    [['--task', 'x', '--endpoint', 'http://127.0.0.1:9/v1/chat/completions', '--audit', '/nonexistent-folder/a.jsonl'], /--audit folder does not exist/],
+    [['--task', 'x', '--endpoint', 'http://127.0.0.1:9/v1/chat/completions', '--workspace', '/nonexistent-folder'], /--workspace folder does not exist/],
+    [['--task', 'x', '--endpoint', 'http://127.0.0.1:9/v1/chat/completions', '--audit', path.join(dir, 'workspace', 'audit.jsonl')], /must not be inside the workspace/],
+    [['--task', '--trace'], /--task needs a value/],
+    [['--task'], /--task needs a value/]
+  ];
+  for (const [args, message] of cases) {
+    const run = await runNode(['agent.mjs', ...args]);
+    assert.equal(run.code, 2, args.join(' '));
+    assert.match(run.stderr, message);
+    assert.doesNotMatch(run.stderr, /\n\s+at /, 'no stack trace');
+  }
+  assert.equal(fs.existsSync(path.join(dir, 'workspace', 'audit.jsonl')), false);
+});
+
+test('the MCP server answers lines that are not request objects instead of crashing', async () => {
+  const lines = ['null', '[1,2]', '"text"', '{"jsonrpc":"2.0","id":2,"method":"ping"}'].join('\n') + '\n';
+  const run = await runNode(['mcp-server.mjs'], lines);
+  assert.equal(run.code, 0);
+  const replies = run.stdout.trim().split('\n').map((line) => JSON.parse(line));
+  assert.deepEqual(replies.slice(0, 3).map((r) => r.error.code), [-32600, -32600, -32600]);
+  assert.deepEqual(replies[3], { jsonrpc: '2.0', id: 2, result: {} });
+});
+
+// The lessons copy code from these files. Every code figure whose caption starts with a file name
+// must match that file line for line, in file order; a jump to another part of the file is marked
+// with a line that starts with "// ...".
+test('every lesson excerpt matches its file line for line and marks every gap', () => {
+  const sandbox = { window: {} };
+  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js']) {
+    vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
+  }
+  const harness = sandbox.window.LOCAL_AI_COURSE.modules.find((m) => m.id === 'build-agent-harness');
+  const unescape = (text) => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  let figures = 0;
+  for (const section of harness.sections) {
+    for (const match of section.body.matchAll(/<figcaption>(.*?)<\/figcaption><pre><code>([\s\S]*?)<\/code><\/pre>/g)) {
+      const file = unescape(match[1]).match(/^([\w./-]+\.(?:mjs|json))\b/);
+      if (!file) continue;
+      figures++;
+      const where = `${section.id}: ${unescape(match[1])}`;
+      const source = fs.readFileSync(path.join(dir, file[1]), 'utf8').split('\n');
+      let last = -1; // index of the previous matched line in the file
+      let gap = true; // the first line, or a line after a marker, may start anywhere later in the file
+      for (const line of unescape(match[2]).split('\n')) {
+        if (line.trim().startsWith('// ...')) { gap = true; continue; }
+        if (gap) {
+          const found = source.indexOf(line, last + 1);
+          assert.ok(found > last, `${where}: "${line}" is not in ${file[1]} after the previous line`);
+          last = found;
+        } else {
+          assert.equal(line, source[last + 1], `${where}: after "${source[last]}" the file continues "${source[last + 1]}" (mark a gap with // ...)`);
+          last++;
+        }
+        gap = false;
+      }
+    }
+  }
+  assert.ok(figures >= 15, `found only ${figures} file excerpts`);
 });

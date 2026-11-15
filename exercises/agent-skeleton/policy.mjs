@@ -2,6 +2,7 @@
 // Rules: unknown tools are denied; "read" tools are allowed; "execute" tools need a yes,
 // which comes from --approve-execute, --deny-execute, or a question on the terminal.
 // The audit log records the arguments the model sent. It never records file contents.
+// It is created readable by you alone (mode 0600), and a symlink at its path is refused.
 import fs from 'node:fs';
 import process from 'node:process';
 import readline from 'node:readline/promises';
@@ -25,11 +26,18 @@ function shorten(value) {
   return value;
 }
 
+// Append, create if missing, and never follow a symlink (O_NOFOLLOW does not exist on Windows).
+const APPEND = fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT | (fs.constants.O_NOFOLLOW ?? 0);
+
 export function createPolicy({ approveExecute, auditPath, ask = askOnTerminal } = {}) {
+  function write(text) {
+    fs.appendFileSync(auditPath, text, { flag: APPEND, mode: 0o600 });
+  }
   function record(entry) {
     if (!auditPath) return;
-    fs.appendFileSync(auditPath, JSON.stringify({ time: new Date().toISOString(), ...entry, arguments: shorten(entry.arguments) }) + '\n');
+    write(JSON.stringify({ time: new Date().toISOString(), ...entry, arguments: shorten(entry.arguments) }) + '\n');
   }
+  if (auditPath) write(''); // create the file now, so a bad path fails at start-up, not halfway through a run
 
   async function decide(name, tool, args) {
     let allowed;
