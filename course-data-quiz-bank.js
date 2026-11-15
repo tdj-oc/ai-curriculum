@@ -3364,11 +3364,11 @@
       "answer": 3,
       "optionNotes": [
         "Not this: an unquantized 16-bit file is named F16; Q means quantized.",
-        "Not this: scales and the higher-precision tensors push the average to about 4.85 bits, so the real file is 4.68 GB, not 3.5 GB.",
+        "Not this: scales and the higher-precision tensors push the average to about 4.9 bits per weight (4.85 is the lesson's nominal planning figure; this file measures 4.92), so the real file is 4.68 GB, not 3.5 GB.",
         "Not this: K-quants store weights in blocks that each carry their own scale; K is a family name, not a version.",
         "Correct: Q4 is the main bit width, K is the block-scaled family, and M is the medium mix."
       ],
-      "explanation": "Q4_K_M is read left to right: quantized at about 4 bits, K-quant family with per-block scales, medium mix of precisions. The effective average is about 4.85 bits per weight, which is why the real 7B file is 4.68 GB.",
+      "explanation": "Q4_K_M is read left to right: quantized at about 4 bits, K-quant family with per-block scales, medium mix of precisions. The effective average is about 4.85 bits per weight as a nominal planning figure (this particular 7B file measures 4.92 bits, 4,683,073,536 bytes over 7,615,616,512 parameters), which is why the real file is 4.68 GB.",
       "misconception": "That 4-bit means exactly 4 bits per weight, so the file equals the nominal 3.5 GB.",
       "hint": "Read the name in three pieces: Q4, K, M.",
       "source": {
@@ -7554,7 +7554,7 @@
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "A gauge normally produces one time series when it has no labels attached. An operator adds two labels to it: backend, which takes 3 distinct values in this deployment, and model_alias, which takes 4 distinct values. Prometheus creates one separate time series for every distinct combination of label values across the labels on a metric. How many time series does this single histogram now produce?",
+      "question": "A gauge normally produces one time series when it has no labels attached. An operator adds two labels to it: backend, which takes 3 distinct values in this deployment, and model_alias, which takes 4 distinct values. Prometheus creates one separate time series for every distinct combination of label values across the labels on a metric. How many time series does this single gauge now produce?",
       "answer": {
         "value": 12,
         "tolerance": 0,
@@ -12868,13 +12868,13 @@
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "An Ollama server for the 7B lab model (57,344 bytes of cache per token) is changed from the defaults to 4 parallel requests with an 8,192-token context. Using the rule that memory scales with parallel requests times context length, how many gigabytes (decimal, 1 GB = 10^9 bytes) does the cache need? Give it to two decimal places.",
+      "question": "An Ollama server for the 7B lab model (57,344 bytes of cache per token) is changed from the defaults for a card under 24 GiB of video memory (1 request, 4,096 tokens) to 4 parallel requests with an 8,192-token context. Using the rule that memory scales with parallel requests times context length, how many gigabytes (decimal, 1 GB = 10^9 bytes) does the cache need? Give it to two decimal places.",
       "answer": {
         "value": 1.88,
         "tolerance": 0.02,
         "unit": "GB"
       },
-      "explanation": "4 parallel requests × 8,192 tokens = 32,768 token slots. 32,768 × 57,344 bytes = 1,879,048,192 bytes, which is about 1.88 GB. At the defaults (1 request, 4,096 tokens) the cache is about 0.23 GB, so the two settings together make it eight times larger, before the model file is counted.",
+      "explanation": "4 parallel requests × 8,192 tokens = 32,768 token slots. 32,768 × 57,344 bytes = 1,879,048,192 bytes, which is about 1.88 GB. At the defaults for a card under 24 GiB (1 request, 4,096 tokens) the cache is about 0.23 GB, so the two settings together make it eight times larger, before the model file is counted.",
       "source": {
         "moduleId": "hosting-labs",
         "sectionId": "ollama-hosting-lab",
@@ -20226,7 +20226,7 @@
         "tolerance": 0.05,
         "unit": "s"
       },
-      "explanation": "Prefill for four requests is 4 × 600 = 2,400 tokens, taking 2.4 s. The last request reaches its first token at about 0.85 + 0.15 + 2.4 = 3.4 s. That is above a 3.0 s four-way target, so the team would shorten the prompt or loosen the four-way target, not the single-request one.",
+      "explanation": "Prefill for four requests is 4 × 600 = 2,400 tokens, taking 2.4 s. The last request reaches its first token at about 0.85 + 0.15 + 2.4 = 3.4 s. That is above the single-request 2 s target but inside the lesson's separate 3.5 s four-way target, with 0.1 s of margin, which is why the lesson states the four-way target separately instead of loosening the single-request one.",
       "source": {
         "moduleId": "local-service-capstone",
         "sectionId": "bounded-rag",
