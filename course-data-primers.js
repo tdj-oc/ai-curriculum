@@ -267,13 +267,17 @@
         ['Metrics endpoint', 'An HTTP path, conventionally /metrics, that returns the current counters, gauges, and histograms in a plain-text scrape format.', 'A monitoring system polls /metrics every 15 seconds and reads inference_oom_total 2.'],
         ['Counter / gauge', 'A counter only rises (it resets to zero on restart), so it fits running totals; a gauge holds one value that rises and falls, so it fits current readings.', 'inference_oom_total 2 is a counter; inference_kv_cache_occupancy_ratio 0.78 is a gauge.'],
         ['Histogram (metrics)', 'A metric shape that counts observations into cumulative buckets by an upper bound, used to compute percentiles later.', 'inference_ttft_seconds_bucket{le="0.5"} 940 means 940 of the recorded requests had a time-to-first-token of 0.5 seconds or less.'],
-        ['OpenTelemetry', 'An open standard for describing a trace as linked spans with attributes.', 'Three spans named queue, prefill, and decode share one request ID.'],
+        ['OpenTelemetry', 'An open standard for describing a trace as linked spans with attributes.', 'Three spans named queue, prefill, and decode share one trace ID.'],
         ['Span', 'A named unit of work with a start time, an end time, and key-value attributes, used to build a trace.', 'A decode span carries request_id and tokens_per_second but never the prompt text.'],
         ['Alert', 'A rule that watches a metric and notifies a person when it crosses a threshold for a set time.', 'Page when p95 time-to-first-token stays above 2 seconds for 5 minutes.'],
         ['Cardinality explosion', 'A sharp increase in the number of distinct time series a metric produces, caused by a label with many possible values.', 'Adding a user_id label to one metric can turn it into fifty thousand separate time series.'],
         ['Amortized capital cost', 'A one-time purchase price divided evenly across the months of its assumed useful life.', 'A 2,400 USD box amortized over 36 months costs 66.67 USD per month in capital alone.'],
         ['Utilization', 'The share of the machine’s theoretical token capacity that is actually used in a month.', 'At 5% utilization a box delivers about 118 million of its 2,365 million possible tokens.'],
-        ['Break-even volume', 'The monthly token count at which a fixed local cost equals what the same volume would have cost at a hosted per-token price.', 'At about 72 USD of near-idle monthly cost and 6.60 USD per million hosted, break-even is about 11 million tokens a month.']
+        ['Break-even volume', 'The monthly token count at which a fixed local cost equals what the same volume would have cost at a hosted per-token price.', 'At about 72 USD of near-idle monthly cost and 6.60 USD per million hosted, break-even is about 11 million tokens a month.'],
+        ["Trace ID / span ID / traceparent","A trace ID is a random label shared by every span of one request; a span ID labels one span, which also names its parent span. The traceparent HTTP header carries both from one component to the next.","traceparent: 00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01 means version 00, that trace, the caller’s span, and flags 01."],
+        ["PromQL / alert rule","Prometheus’s query language / a saved query plus a threshold and a waiting time that notifies a person when it holds.","expr: … > 2 with for: 5m fires only after the p95 stays above 2 seconds for five minutes."],
+        ["Histogram percentile cap","A percentile estimated from buckets can never exceed the highest finite bucket bound, because the last (+Inf) bucket has no upper edge.","With bounds up to 5 s, a real p95 of 30 s still reads 5.0 s."],
+        ["Batch mode","A hosted option where many requests are submitted together and answered later, at a lower price, for work nobody is waiting for.","50,000 ticket labels overnight at half price instead of an interactive price."]
       ]
     },
     harnesses: {
