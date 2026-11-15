@@ -933,6 +933,20 @@
     }
     updateProgress();
     updateRunningHead(currentModule, state.step);
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(revealCurrentInRail);
+  }
+  // Keep "you are here" visible: scroll the rail itself (never the page) so the current lesson, or the
+  // current module, sits in the upper third of the rail's visible area when it would be off-screen.
+  function revealCurrentInRail() {
+    var sidebar = $('#sidebar');
+    var here = sidebar && ($('.nav-lesson.is-current', sidebar) || $('.nav-item.active', sidebar) || $('.nav-part[open] > summary', sidebar));
+    if (!here || typeof sidebar.getBoundingClientRect !== 'function') return;
+    var box = sidebar.getBoundingClientRect();
+    var top = Math.max(box.top, 0);
+    var bottom = Math.min(box.bottom, window.innerHeight || box.bottom);
+    var rect = here.getBoundingClientRect();
+    if (rect.top >= top + 8 && rect.bottom <= bottom - 8) return;
+    sidebar.scrollTop += rect.top - top - Math.max(0, (bottom - top) / 3);
   }
   var lockGlyphMarkup = '<span class="nav-lock" role="img" aria-label="locked until the previous knowledge check is passed"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>';
   // The contents rail: one collapsible group per course part (module level). Only the part holding the
@@ -2574,7 +2588,7 @@
     $('#menuToggle').setAttribute('aria-expanded', 'true');
     $('#sidebarScrim').hidden = false;
     $('#mainContent').inert = true;
-    requestAnimationFrame(function () { $('#menuClose').focus(); });
+    requestAnimationFrame(function () { revealCurrentInRail(); $('#menuClose').focus(); });
   }
   function closeSidebar() {
     var wasOpen = $('#sidebar').classList.contains('is-open');
