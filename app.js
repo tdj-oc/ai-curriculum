@@ -66,6 +66,33 @@
     return scratch.textContent || '';
   }
   function moduleById(id) { return modules.find(function (module) { return module.id === id; }); }
+  // The course's parts are its module levels (Foundation … Capstone), in the order course.levelLadder lists
+  // them; a level missing from the ladder follows in order of first appearance. Part numbers count the
+  // whole course, so a lens that hides modules never renumbers a part.
+  function coursePartNames() {
+    var names = Array.isArray(course.levelLadder) ? course.levelLadder.filter(function (name) { return typeof name === 'string' && name; }) : [];
+    modules.forEach(function (module) { if (module.level && names.indexOf(module.level) < 0) names.push(module.level); });
+    return names;
+  }
+  function courseParts(moduleList) {
+    var list = Array.isArray(moduleList) ? moduleList : modules;
+    var names = coursePartNames();
+    return names.map(function (name, index) {
+      return { name: name, number: index + 1, total: names.length, modules: list.filter(function (module) { return module.level === name; }) };
+    }).filter(function (part) { return part.modules.length > 0; });
+  }
+  function partForModule(module) {
+    var names = coursePartNames();
+    var index = module ? names.indexOf(module.level) : -1;
+    return index < 0 ? null : { name: names[index], number: index + 1, total: names.length };
+  }
+  function moduleRangeLabel(list) {
+    if (!list.length) return '';
+    var first = list[0].number;
+    var last = list[list.length - 1].number;
+    return first === last ? 'Module ' + first : 'Modules ' + first + '–' + last;
+  }
+  function stepCode(module, step) { return module.number + '.' + (step.type === 'quiz' ? 'Q' : step.lessonNumber); }
   function groupForSection(module, sectionId) {
     var groups = Array.isArray(module.sectionGroups) ? module.sectionGroups : [];
     var groupIndex = groups.findIndex(function (group) { return (group.sections || []).includes(sectionId); });
@@ -740,8 +767,9 @@
     var label = $('#navProgress');
     var bar = $('#globalProgress');
     var progressLabel = $('#progressLabel');
-    if (progressLabel) progressLabel.textContent = profile && state.pathOnly ? 'Path progress' : 'Course progress';
-    if (label) label.textContent = percent + '%';
+    var visible = activeModules();
+    if (progressLabel) progressLabel.textContent = profile && state.pathOnly ? 'Path modules complete' : 'Modules complete';
+    if (label) label.textContent = completedCount(visible) + ' of ' + visible.length;
     if (bar) {
       bar.style.width = percent + '%';
       bar.parentElement.setAttribute('aria-valuenow', String(percent));
@@ -895,22 +923,63 @@
     // path-only label; skip the full innerHTML rebuild when none of those changed since the last render.
     var signature = visible.map(function (module) { return module.id + ':' + (state.done[module.id] ? 1 : 0); }).join(',') +
       '|' + state.current + '|' + state.step + '|' + lockIndex + '|' + (pathOnly ? 1 : 0);
+    var positionModule = state.position && moduleById(state.position.moduleId);
+    var anchorModule = currentModule || (positionModule && visible.includes(positionModule) ? positionModule : null) || visible[lockIndex >= 0 ? lockIndex : 0];
+    var openPart = anchorModule ? anchorModule.level : '';
+    signature += '|' + openPart;
     if (signature !== navigationSignature) {
       navigationSignature = signature;
-      nav.innerHTML = visible.map(function (module, index) {
-        var classes = ['nav-item'];
-        if (module.id === state.current) classes.push('active');
-        if (state.done[module.id]) classes.push('complete');
-        var locked = lockIndex >= 0 && index > lockIndex;
-        if (locked) classes.push('locked');
-        var route = module.id === state.current && state.step ? stepRoute(module, moduleSteps(module).find(function (step) { return step.key === state.step; }) || moduleSteps(module)[0]) : moduleStartRoute(module);
-        var lockGlyph = locked ? '<span class="nav-lock" role="img" aria-label="locked until the previous knowledge check is passed"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>' : '';
-        return '<a class="' + classes.join(' ') + '" href="' + route + '"' +
-          (module.id === state.current ? ' aria-current="page"' : '') + '><span class="nav-number">' +
-          String(module.number).padStart(2, '0') + '</span><span>' + escapeHtml(module.title) + '</span>' + lockGlyph + '</a>';
-      }).join('');
+      nav.innerHTML = courseNavMarkup(visible, { current: state.current, step: state.step, lockIndex: lockIndex, done: state.done, openPart: openPart });
     }
     updateProgress();
+    updateRunningHead(currentModule, state.step);
+  }
+  var lockGlyphMarkup = '<span class="nav-lock" role="img" aria-label="locked until the previous knowledge check is passed"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>';
+  // The contents rail: one collapsible group per course part (module level). Only the part holding the
+  // current module (or, off the lesson pages, the resume position) starts open, and the current module
+  // lists its lessons so the rail always says where you are at part, module, and lesson level.
+  // Pure string function of its inputs so tests can check it without a document.
+  function courseNavMarkup(visible, info) {
+    var options = info || {};
+    var done = options.done || {};
+    var lockIndex = Number.isInteger(options.lockIndex) ? options.lockIndex : -1;
+    return courseParts(visible).map(function (part) {
+      var isOpen = part.name === options.openPart;
+      var holdsCurrent = part.modules.some(function (module) { return module.id === options.current; });
+      var doneCount = part.modules.filter(function (module) { return Boolean(done[module.id]); }).length;
+      var items = part.modules.map(function (module) {
+        var index = visible.indexOf(module);
+        var isCurrent = module.id === options.current;
+        var classes = ['nav-item'];
+        if (isCurrent) classes.push('active');
+        if (done[module.id]) classes.push('complete');
+        var locked = lockIndex >= 0 && index > lockIndex;
+        if (locked) classes.push('locked');
+        var steps = moduleSteps(module);
+        var currentStep = isCurrent ? steps.find(function (step) { return step.key === options.step; }) : null;
+        var route = currentStep ? stepRoute(module, currentStep) : moduleStartRoute(module);
+        var doneMark = done[module.id] ? '<span class="nav-done"><span aria-hidden="true">✓</span><span class="sr-only"> (complete)</span></span>' : '';
+        var lessons = isCurrent ? '<ol class="nav-lessons" aria-label="Lessons in module ' + module.number + '">' + steps.map(function (step) {
+          var here = step.key === options.step;
+          return '<li><a class="nav-lesson' + (here ? ' is-current' : '') + '" href="' + stepRoute(module, step) + '"' + (here ? ' aria-current="page"' : '') + '><span class="nav-lesson-number">' + stepCode(module, step) + '</span><span class="nav-lesson-title">' + escapeHtml(step.title) + '</span></a></li>';
+        }).join('') + '</ol>' : '';
+        return '<li><a class="' + classes.join(' ') + '" href="' + route + '"' + (isCurrent ? ' aria-current="true"' : '') + '><span class="nav-number">' +
+          module.number + '</span><span class="nav-title">' + escapeHtml(module.title) + '</span>' + (locked ? lockGlyphMarkup : '') + doneMark + '</a>' + lessons + '</li>';
+      }).join('');
+      return '<details class="nav-part' + (holdsCurrent ? ' is-current' : '') + '" data-part="' + part.number + '"' + (isOpen ? ' open' : '') + '><summary><span class="nav-part-name">Part ' + part.number + ': ' + escapeHtml(part.name) + '</span>' +
+        '<span class="nav-part-meta">' + moduleRangeLabel(part.modules) + ' · ' + doneCount + ' of ' + part.modules.length + ' complete' + (holdsCurrent ? ' · you are here' : '') + '</span></summary><ol class="nav-modules">' + items + '</ol></details>';
+    }).join('');
+  }
+  // The running head in the top bar names the part and module of the page being read.
+  function updateRunningHead(module, stepKey) {
+    var head = $('#runningHead');
+    if (!head) return;
+    var part = module ? partForModule(module) : null;
+    if (!module) { head.textContent = ''; head.hidden = true; return; }
+    var step = moduleSteps(module).find(function (candidate) { return candidate.key === stepKey; });
+    head.hidden = false;
+    head.innerHTML = (part ? '<span>Part ' + part.number + ': ' + escapeHtml(part.name) + '</span>' : '') +
+      '<span>Module ' + module.number + ': ' + escapeHtml(module.title) + '</span>' + (step ? '<span>' + stepCode(module, step) + '</span>' : '');
   }
 
   // The course-overview completion note has three distinct truths to tell, not two: every module
@@ -961,22 +1030,65 @@
   }
 
   var moduleCardCache = {};
-  function moduleCard(module, profile, done) {
-    // A module card's markup depends only on the module, the active learning lens, and whether it is
-    // marked complete; caching by that triple avoids rebuilding all 28 cards on every overview render
-    // when none of those three inputs changed for a given card.
-    var cacheKey = module.id + '|' + (profile ? profile.id : '') + '|' + (done ? 1 : 0);
+  // One row of the contents page: number, linked title, one-line summary, time, and state in words.
+  // status (optional) is the state word computed by the caller (passed, locked, in progress); without
+  // it the row says only whether the module is marked complete.
+  function moduleCard(module, profile, done, status) {
+    // A row's markup depends only on the module, the active learning lens, whether it is marked
+    // complete, and its state word; caching by those inputs avoids rebuilding every row on each
+    // overview render when none of them changed.
+    var stateText = done ? 'Complete' : (status || '');
+    var cacheKey = module.id + '|' + (profile ? profile.id : '') + '|' + (done ? 1 : 0) + '|' + stateText;
     var cached = moduleCardCache[cacheKey];
     if (cached !== undefined) return cached;
     var recommended = isRecommendedModule(module, profile);
     var focus = recommended ? moduleFocusFor(profile, module) : '';
-    var badge = profile ? '<span class="persona-module-badge">' + (recommended ? 'Recommended' : 'Reference') + '</span>' : '';
-    var markup = '<a class="module-card' + (done ? ' complete' : '') + (profile ? (recommended ? ' persona-recommended' : ' persona-reference') : '') + '" href="' + moduleStartRoute(module) + '"><div>' +
-      '<span class="card-number">MODULE ' + String(module.number).padStart(2, '0') + '</span><h3>' + escapeHtml(module.title) + '</h3><p>' +
-      escapeHtml(focus || module.summary) + '</p>' + badge + '</div><div class="module-meta">' + escapeHtml(module.duration) + ' · ' + escapeHtml(module.level) +
-      '</div><span class="card-arrow" aria-hidden="true">↗</span></a>';
+    var lensNote = profile ? '<p class="toc-lens">' + (recommended ? 'Recommended for this lens' : 'Reference: outside this lens’s shorter path') + '</p>' : '';
+    var markup = '<li class="module-card' + (done ? ' complete' : '') + (profile ? (recommended ? ' persona-recommended' : ' persona-reference') : '') + '">' +
+      '<span class="toc-number">' + module.number + '</span><div class="toc-body"><a class="toc-title" href="' + moduleStartRoute(module) + '">' + escapeHtml(module.title) + '</a>' +
+      '<p class="toc-summary">' + escapeHtml(focus || module.summary) + '</p>' + lensNote + '</div><span class="toc-time">' + escapeHtml(module.duration) + '</span>' +
+      '<span class="toc-state">' + escapeHtml(stateText) + '</span></li>';
     moduleCardCache[cacheKey] = markup;
     return markup;
+  }
+  // The state word for one contents row and course-map tick. Locked follows the same gate as the rail.
+  function moduleStatus(module, index, lockIndex) {
+    if (lockIndex >= 0 && index > lockIndex) return 'locked';
+    if (modulePassed(module, state.results, state.history) && module.quiz && module.quiz.length) return 'passed';
+    if (state.position && state.position.moduleId === module.id) return 'in progress';
+    return '';
+  }
+  var moduleStatusLabels = { locked: 'Locked', passed: 'Passed', 'in progress': 'In progress' };
+  // The contents page lists the modules part by part, each part a short ordered list.
+  function tableOfContentsMarkup(visible, profile, statuses) {
+    return courseParts(visible).map(function (part) {
+      var rows = part.modules.map(function (module) {
+        return moduleCard(module, profile, Boolean(state.done[module.id]), moduleStatusLabels[statuses[module.id]] || '');
+      }).join('');
+      return '<section class="toc-part" aria-labelledby="toc-part-' + part.number + '"><h3 id="toc-part-' + part.number + '">Part ' + part.number + ': ' + escapeHtml(part.name) + '</h3>' +
+        '<p class="toc-part-meta">' + moduleRangeLabel(part.modules) + ' · about ' + escapeHtml(formatCourseDuration(courseDurationMinutes(part.modules))) + '</p><ol class="toc-modules">' + rows + '</ol></section>';
+    }).join('');
+  }
+  // The course map: the parts in order with their modules, time, and passed knowledge checks in words
+  // and as one tick per module, and "you are here" on the part that holds the resume position.
+  // Derived entirely from module levels and the progress record.
+  function courseMapMarkup(visible, statuses, herePart) {
+    var parts = courseParts(visible);
+    var hereIndex = parts.findIndex(function (part) { return part.name === herePart; });
+    var heading = '<h2 id="courseMapTitle">Course map</h2><p class="course-map-summary">' + parts.length + ' parts' + (hereIndex >= 0 ? '. You are in part ' + parts[hereIndex].number + ' of ' + parts[hereIndex].total : '') + '.</p>';
+    return heading + '<ol class="course-map">' + parts.map(function (part, index) {
+      var passed = part.modules.filter(function (module) { return statuses[module.id] === 'passed'; }).length;
+      var here = index === hereIndex;
+      var ticks = part.modules.map(function (module) {
+        var status = statuses[module.id] || '';
+        return '<span class="map-tick' + (status ? ' is-' + status.replace(' ', '-') : '') + (state.done[module.id] ? ' is-complete' : '') + '"></span>';
+      }).join('');
+      var stateClass = passed === part.modules.length ? ' is-passed' : (here ? ' is-current' : '');
+      return '<li class="map-part' + stateClass + '"' + (here ? ' aria-current="step"' : '') + '><span class="map-part-name">Part ' + part.number + ': ' + escapeHtml(part.name) + '</span>' +
+        '<span class="map-part-detail">' + moduleRangeLabel(part.modules) + ' · ' + escapeHtml(formatCourseDuration(courseDurationMinutes(part.modules))) + '</span>' +
+        '<span class="map-part-progress">' + passed + ' of ' + part.modules.length + ' passed' + (here ? ' · <strong>you are here</strong>' : '') + '</span>' +
+        '<span class="map-ticks" aria-hidden="true">' + ticks + '</span></li>';
+    }).join('') + '</ol>';
   }
   function hideSiteInfoViews() {
     ['#privacyView', '#skillsView', '#glossaryView', '#cheatsheetView'].forEach(function (selector) {
@@ -994,23 +1106,33 @@
     $('#moduleView').hidden = true;
     var profile = selectedProfile();
     var visible = activeModules();
-    $('#moduleGrid').innerHTML = visible.map(function (module) { return moduleCard(module, profile, Boolean(state.done[module.id])); }).join('');
-    $('#moduleCount').textContent = visible.length;
-    $('#quizCount').textContent = visible.reduce(function (sum, module) { return sum + presentedQuizCount(module); }, 0);
-    $('#courseTime').textContent = formatCourseDuration(courseDurationMinutes(visible));
-    $('#moduleCountLabel').textContent = profile && state.pathOnly ? 'recommended modules' : 'deep modules';
-    $('#quizCountLabel').textContent = profile && state.pathOnly ? 'path knowledge checks' : (profile ? 'knowledge checks for this lens' : 'knowledge checks');
-    $('#courseTimeLabel').textContent = profile && state.pathOnly ? 'recommended path time' : 'guided study time';
-    $('#curriculumTitle').textContent = profile && state.pathOnly ? profile.name + ' recommended path' : 'How the whole system fits together';
-    $('#curriculumDescription').textContent = profile && state.pathOnly ? 'The full course remains available. This shorter path keeps the modules most relevant to your stated goal in their original prerequisite order.' : 'Follow the lessons in order, beginning with definitions, or search for one idea you want to understand.';
+    var pathOnly = Boolean(profile && state.pathOnly);
+    var lockIndex = firstUnpassedModuleIndex(visible, state.results, state.history);
+    var statuses = {};
+    visible.forEach(function (module, index) { statuses[module.id] = moduleStatus(module, index, lockIndex); });
+    var setText = function (selector, text) { var element = $(selector); if (element) element.textContent = text; };
     var next = visible.find(function (module) { return !state.done[module.id]; }) || visible[0];
-    if (next) {
-      var storedModule = state.position && moduleById(state.position.moduleId);
-      var storedStep = storedModule && visible.includes(storedModule) && !state.done[storedModule.id] ? moduleSteps(storedModule).find(function (step) { return step.key === state.position.stepKey; }) : null;
-      var resumeModule = storedStep ? storedModule : next;
-      var resumeStep = storedStep || moduleSteps(next)[0];
-      $('#continueBtn').dataset.route = stepRoute(resumeModule, resumeStep);
-      $('#continueBtn').innerHTML = (storedStep || completedCount(visible) ? 'Continue: ' + escapeHtml(resumeStep.title) : (profile && state.pathOnly ? 'Start ' + escapeHtml(profile.name) + ' path' : 'Start with the terms')) + ' <span aria-hidden="true">→</span>';
+    var storedModule = state.position && moduleById(state.position.moduleId);
+    var storedStep = storedModule && visible.includes(storedModule) && !state.done[storedModule.id] ? moduleSteps(storedModule).find(function (step) { return step.key === state.position.stepKey; }) : null;
+    var resumeModule = storedStep ? storedModule : next;
+    var grid = $('#moduleGrid');
+    if (grid) grid.innerHTML = tableOfContentsMarkup(visible, profile, statuses);
+    var map = $('#courseMap');
+    if (map) map.innerHTML = courseMapMarkup(visible, statuses, resumeModule ? resumeModule.level : '');
+    setText('#moduleCount', String(visible.length));
+    setText('#moduleCountLabel', pathOnly ? 'recommended modules' : 'modules');
+    setText('#quizCount', String(visible.reduce(function (sum, module) { return sum + presentedQuizCount(module); }, 0)));
+    setText('#quizCountLabel', pathOnly ? 'knowledge-check questions on this path' : (profile ? 'knowledge-check questions for this lens' : 'knowledge-check questions'));
+    setText('#courseTime', formatCourseDuration(courseDurationMinutes(visible)));
+    // The static markup keeps the label flush against the time; the space belongs to the rendered text.
+    setText('#courseTimeLabel', pathOnly ? ' recommended path time' : ' guided study time');
+    setText('#curriculumTitle', pathOnly ? 'Contents: ' + profile.name + ' recommended path' : 'Contents');
+    setText('#curriculumDescription', pathOnly ? 'The full course remains available. This shorter path keeps the modules most relevant to your stated goal in their original order.' : 'Modules in order, grouped into parts. Each module starts with its terms and ends with a knowledge check.');
+    var continueButton = $('#continueBtn');
+    if (continueButton && resumeModule) {
+      var resumeStep = storedStep || moduleSteps(resumeModule)[0];
+      continueButton.dataset.route = stepRoute(resumeModule, resumeStep);
+      continueButton.innerHTML = (storedStep || completedCount(visible) ? 'Continue: ' + stepCode(resumeModule, resumeStep) + ' ' + escapeHtml(resumeStep.title) : (pathOnly ? 'Start the ' + escapeHtml(profile.name) + ' path' : 'Start with module 1')) + ' <span aria-hidden="true">→</span>';
     }
     renderPersonaControls();
     renderNavigation();
@@ -1024,7 +1146,7 @@
       return '<div class="notation-row"><dt><code>' + escapeHtml(entry[0]) + '</code></dt><dd>' + escapeHtml(entry[1]) + '</dd></div>';
     }).join('');
     return '<figure class="equation-card"><header><span>' + escapeHtml(equation.label || 'Equation') +
-      '</span><span>plain-language guide included</span></header><div class="equation" role="math" tabindex="0" aria-label="' + escapeHtml(equation.read || equation.latex || '') + '">' + escapeHtml(equation.latex || '') + '</div>' +
+      '</span></header><div class="equation" role="math" tabindex="0" aria-label="' + escapeHtml(equation.read || equation.latex || '') + '">' + escapeHtml(equation.latex || '') + '</div>' +
       (equation.read ? '<p class="equation-reading"><strong>Read it aloud:</strong> ' + escapeHtml(equation.read) + '</p>' : '') +
       (equation.explain ? '<figcaption class="equation-explain"><strong>What it does:</strong> ' + escapeHtml(equation.explain) + '</figcaption>' : '') +
       ((symbols || equation.shape || equation.example) ? '<details class="notation-help"><summary>Decode this notation</summary>' +
@@ -1306,11 +1428,12 @@
   }
   function renderTable(table, title) {
     var label = table.caption || (title ? 'Table: ' + title : 'Comparison table');
-    return '<div class="table-wrap" tabindex="0" role="region" aria-label="' + escapeHtml(label) + '"><table class="data-table"><thead><tr>' +
-      (table.headers || []).map(function (header) { return '<th scope="col">' + escapeHtml(header) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      (table.rows || []).map(function (row) { return '<tr>' + row.map(function (cell, index) {
+    // Explicit table roles keep the row and cell semantics when narrow screens restyle rows as blocks.
+    return '<div class="table-wrap" tabindex="0" role="region" aria-label="' + escapeHtml(label) + '"><table class="data-table" role="table"><thead role="rowgroup"><tr role="row">' +
+      (table.headers || []).map(function (header) { return '<th scope="col" role="columnheader">' + escapeHtml(header) + '</th>'; }).join('') + '</tr></thead><tbody role="rowgroup">' +
+      (table.rows || []).map(function (row) { return '<tr role="row">' + row.map(function (cell, index) {
         var label = (table.headers || [])[index] || '';
-        return (index === 0 ? '<th scope="row"' : '<td') + ' data-label="' + escapeHtml(label) + '">' + escapeHtml(cell) + (index === 0 ? '</th>' : '</td>');
+        return (index === 0 ? '<th scope="row" role="rowheader"' : '<td role="cell"') + ' data-label="' + escapeHtml(label) + '">' + escapeHtml(cell) + (index === 0 ? '</th>' : '</td>');
       }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   }
   function renderLab(lab, sectionId) {
@@ -1467,13 +1590,17 @@
         return '<div><dt>' + (leftLabel ? '<span class="plain-companion-label">' + leftLabel + '</span>' : '') + escapeHtml(pair[0]) + '</dt><dd>' + (rightLabel ? '<span class="plain-companion-label">' + rightLabel + '</span>' : '') + escapeHtml(pair[1]) + '</dd></div>';
       }).join('') + '</dl>';
     };
-    var inner = (open ? '<p class="eyebrow">Plain-language version · ages 13 to 15</p>' : '') +
-      '<h2 id="plain-companion-title">In plain words</h2>' +
+    // On the primer step the module intro leads (it introduces the whole module). Then the analogy
+    // (picture, mapping, where it stops working), the plain paragraphs, words, a try-it step, and the
+    // ask-first boundary.
+    var inner = '<h2 id="plain-companion-title"' + (open ? '' : ' class="sr-only"') + '>Plain-language version</h2>' +
+      (open ? '<p class="plain-companion-audience">Written for ages 13 to 15. The full lesson follows it on this page.</p>' : '') +
       (step.section.id === 'primer' && record.intro ? '<p class="plain-companion-intro">' + escapeHtml(record.intro) + '</p>' : '') +
-      entry.plain.map(function (paragraph) { return '<p>' + escapeHtml(paragraph) + '</p>'; }).join('') +
-      '<h3>Picture it like this</h3><p>' + escapeHtml(analogy.picture) + '</p>' +
+      '<h3>Picture it like this</h3><p class="plain-companion-picture">' + escapeHtml(analogy.picture) + '</p>' +
       (Array.isArray(analogy.maps) && analogy.maps.length ? pairs(analogy.maps, 'plain-companion-map', 'In the picture', 'In the lesson') : '') +
       '<p class="plain-companion-breaks"><strong>Where the picture stops working:</strong> ' + escapeHtml(analogy.breaks) + '</p>' +
+      '<h3>In plain words</h3>' +
+      entry.plain.map(function (paragraph) { return '<p>' + escapeHtml(paragraph) + '</p>'; }).join('') +
       (Array.isArray(entry.words) && entry.words.length ? '<h3>Words to know</h3>' + pairs(entry.words, 'plain-companion-words', '', '') : '') +
       (entry.tryIt ? '<h3>Try it</h3><p>' + escapeHtml(entry.tryIt) + '</p>' : '') +
       (entry.askFirst ? '<aside class="callout warning plain-companion-ask"><h3>Ask first</h3><p>' + escapeHtml(entry.askFirst) + '</p></aside>' : '');
@@ -1490,11 +1617,20 @@
     var headingTag = headingLevel === 'h3' ? 'h3' : 'h2';
     var heading = standalone ? '' : '<' + headingTag + ' class="lesson-heading"><span class="section-index">' + (isPrimer ? 'TERMS' : String(index + 1).padStart(2, '0')) + '</span>' + escapeHtml(section.title) + '</' + headingTag + '>';
     var reviewed = section.reviewedAt ? '<p class="reviewed-note">Commands and version-sensitive details checked on <time datetime="' + escapeHtml(section.reviewedAt) + '">' + escapeHtml(section.reviewedAt) + '</time>. Re-check flags, versions, and sizes against the official documentation before you run anything.</p>' : '';
-    return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + (isNotation ? ' notation-section' : '') + '" id="section-' + (idPrefix ? escapeHtml(idPrefix) + '-' : '') + escapeHtml(section.id) + '"' + (standalone ? ' aria-labelledby="lessonTitle"' : '') + '>' + heading + reviewed + '<div class="prose">' + wrapInlineTables(section.body, section.title) + '</div>' +
+    // A note-like callout (a definition, a practice tip, a worked formula) is set at the start of the
+    // section so wide screens can hang it in the right margin beside the text; narrow screens and print
+    // keep it inline there. Warnings, dangers, security and version cautions stay after the text as
+    // ruled notes, next to the action they govern.
+    var marginNote = callout && marginCalloutTypes.indexOf(callout.type) >= 0;
+    var calloutMarkup = callout ? '<aside class="callout ' + escapeHtml(callout.type || '') + (marginNote ? ' margin-note' : '') + '"><h3>' + escapeHtml(callout.title || 'Note') + '</h3><p>' + escapeHtml(callout.body || '') + '</p></aside>' : '';
+    return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + (isNotation ? ' notation-section' : '') + (marginNote ? ' has-margin-note' : '') + '" id="section-' + (idPrefix ? escapeHtml(idPrefix) + '-' : '') + escapeHtml(section.id) + '"' + (standalone ? ' aria-labelledby="lessonTitle"' : '') + '>' + heading + reviewed + (marginNote ? calloutMarkup : '') + '<div class="prose">' + wrapInlineTables(section.body, section.title) + '</div>' +
       (section.equations ? '<div class="equations">' + section.equations.map(renderEquation).join('') + '</div>' : '') +
-      (callout ? '<aside class="callout ' + escapeHtml(callout.type || '') + '"><h3>' + escapeHtml(callout.title || 'Note') + '</h3><p>' + escapeHtml(callout.body || '') + '</p></aside>' : '') +
+      (marginNote ? '' : calloutMarkup) +
       (section.diagram ? renderDiagram(section.diagram, section.id) : '') + (section.table ? renderTable(section.table, section.title) : '') + (section.lab ? renderLab(section.lab, section.id) : '') + '</section>';
   }
+  // Callout types short and note-like enough for the margin. Every other type (warning, danger,
+  // security, pitfall, version, decision, runbook, and any new type) stays inline by default.
+  var marginCalloutTypes = ['definition', 'practice', 'formula', 'measurement', 'tradeoff', 'experiment', 'info'];
   function renderQuizResultPanel(module) {
     var result = quizResultFor(module, state.answers, presentedQuizQuestions(module));
     var attempt = quizAttemptNumber(module.id);
@@ -1506,9 +1642,9 @@
       var recordStatus = record.answered === record.total ? record.correct + ' of ' + record.total + ' correct' : record.answered + ' of ' + record.total + ' answered';
       return '<li><span>Attempt ' + record.attempt + ' · ' + recordStatus + '</span><time datetime="' + escapeHtml(record.updatedAt) + '">' + escapeHtml(formatHistoryTime(record.updatedAt)) + '</time></li>';
     }).join('') + '</ol></details>' : '';
-    return '<section class="quiz-result-panel" id="quizResultPanel" tabindex="-1" aria-labelledby="quizResultTitle"><div class="quiz-result-heading"><div><p class="eyebrow">Saved locally</p><h3 id="quizResultTitle">Your quiz result</h3></div>' +
+    return '<section class="quiz-result-panel" id="quizResultPanel" tabindex="-1" aria-labelledby="quizResultTitle"><div class="quiz-result-heading"><h3 id="quizResultTitle">Your result</h3>' +
       '<button class="btn ghost quiz-redo" type="button" data-quiz-action="redo"' + (result.answered ? '' : ' hidden') + '>Start a new attempt</button></div>' +
-      '<p id="quizResultStatus" role="status" aria-live="polite">' + escapeHtml(status) + '</p><dl class="quiz-result-metrics"><div><dt>Attempt</dt><dd data-metric="attempt">' + attempt + '</dd></div><div><dt>Answered</dt><dd data-metric="answered">' + result.answered + ' / ' + result.total + '</dd></div><div><dt>Correct</dt><dd data-metric="correct">' + result.correct + ' / ' + result.total + '</dd></div></dl><p class="quiz-storage-note">' + escapeHtml(persistence) + '</p><div class="quiz-attempt-history-slot">' + history + '</div></section>';
+      '<p id="quizResultStatus" role="status" aria-live="polite">' + escapeHtml(status) + '</p><table class="quiz-result-metrics"><caption class="sr-only">Result for this attempt</caption><tbody><tr><th scope="row">Attempt</th><td data-metric="attempt">' + attempt + '</td></tr><tr><th scope="row">Answered</th><td data-metric="answered">' + result.answered + ' of ' + result.total + '</td></tr><tr><th scope="row">Correct</th><td data-metric="correct">' + result.correct + ' of ' + result.total + '</td></tr></tbody></table><p class="quiz-storage-note">' + escapeHtml(persistence) + '</p><div class="quiz-attempt-history-slot">' + history + '</div></section>';
   }
   var inheritedPassLabel = 'Unlocked by earlier progress — knowledge check not yet taken';
   function inheritedOnly(module) { return state.inheritedPasses.indexOf(module.id) >= 0 && !modulePassed(module, state.results, state.history); }
@@ -1789,7 +1925,7 @@
     var hidden = options && options.hidden ? ' hidden' : '';
     var total = options && Number.isInteger(options.total) ? options.total : 0;
     return '<fieldset class="quiz-question quiz-type-' + type + '" data-question="' + qIndex + '" data-question-id="' + escapeHtml(quizQuestionId(question, qIndex)) + '" data-question-type="' + type + '"' + hidden + '>' +
-      '<legend tabindex="-1"><span class="quiz-number">Q' + (qIndex + 1) + '</span><span class="quiz-level">' + escapeHtml(quizQuestionLevel(question)) + '</span><span class="quiz-stem">' + escapeHtml(question.question) + '</span></legend>' +
+      '<legend tabindex="-1"><span class="quiz-number">Question ' + (qIndex + 1) + (total ? ' of ' + total : '') + '</span><span class="quiz-level">' + escapeHtml(quizQuestionLevel(question)) + ' level</span><span class="quiz-stem">' + escapeHtml(question.question) + '</span></legend>' +
       hint + '<p class="quiz-instruction">' + handler.instruction(question) + '</p><div class="quiz-body">' + handler.render(question, qIndex, moduleId) + '</div>' +
       '<div class="quiz-actions"><button class="btn primary quiz-check" type="button" data-quiz-action="check">Check answer</button><span class="quiz-check-note" role="status"></span></div>' +
       '<p class="feedback" role="status" tabindex="-1"></p>' + answerKey + quizBottomNavMarkup(qIndex, total) + '</fieldset>';
@@ -1827,7 +1963,7 @@
     var intro = questions.length < presentedTarget && profile
       ? '<p class="quiz-intro">' + questions.length + ' of ' + presentedTarget + ' questions are shown for the ' + escapeHtml(profile.name) + ' lens. Choose “Full course” to see every question.' + randomDrawNote + '</p>'
       : '<p class="quiz-intro">' + questions.length + ' question' + (questions.length === 1 ? '' : 's') + '.' + randomDrawNote + ' Your first checked answer counts for this attempt.</p>';
-    return '<section class="quiz" data-quiz-current="0" aria-labelledby="quiz-title"><p class="eyebrow">Knowledge check</p><h2 id="quiz-title">Test the mental model</h2>' + intro + renderQuizStepper(module, questions) +
+    return '<section class="quiz" data-quiz-current="0" aria-labelledby="quiz-title"><h2 id="quiz-title">Check your understanding</h2>' + intro + renderQuizStepper(module, questions) +
       questions.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, { answerKey: Boolean(profile && profile.quizAnswerKey), hidden: qIndex !== 0, total: questions.length }); }).join('') +
       renderQuizResultPanel(module) + '</section>';
   }
@@ -1850,11 +1986,16 @@
   function renderStepHeader(module, step, steps) {
     var stepIndex = steps.findIndex(function (candidate) { return candidate.key === step.key; });
     var stepNumber = stepIndex + 1;
-    var percent = Math.round((stepNumber / steps.length) * 100);
     var descriptor = step.type === 'quiz' ? 'Knowledge check' : (step.id === 'primer' ? 'Terms first' : 'Lesson ' + step.lessonNumber + ' of ' + step.lessonTotal);
     var lede = step.type === 'quiz' ? 'Answer each question and press Check answer. The first checked answer counts for this attempt; read the explanation and keep the module’s main ideas for the next module.' : (step.id === 'primer' ? 'Start here. These definitions appear in the lessons that follow, with a concrete example for every term.' : (step.groupContext ? step.groupContext.group.summary : module.summary));
-    var groupMarkup = step.groupContext ? '<div class="lesson-part-context"><span>Part ' + (step.groupContext.index + 1) + ' of ' + step.groupContext.total + '</span><strong>' + escapeHtml(step.groupContext.group.title) + '</strong></div>' : '';
-    return '<header class="module-header lesson-page-header"><a class="breadcrumb" href="#/">← All modules</a><p class="eyebrow">Module ' + String(module.number).padStart(2, '0') + ' of ' + modules.length + ' · ' + escapeHtml(module.eyebrow) + '</p><p class="module-context-title">' + escapeHtml(module.title) + '</p><h1 id="lessonTitle" tabindex="-1">' + escapeHtml(step.title) + '</h1><p class="lede">' + escapeHtml(lede) + '</p>' + groupMarkup + '<div class="module-meta"><span>About ' + estimateStepMinutes(module, step) + ' min for this step · ' + escapeHtml(module.duration) + ' module</span><span>' + escapeHtml(module.level) + '</span><span>' + escapeHtml(descriptor) + '</span><span>Step ' + stepNumber + ' of ' + steps.length + '</span><a class="print-link" href="#/module/' + encodeURIComponent(module.id) + '/print">Print this module</a></div><div class="lesson-progress-track" role="progressbar" aria-label="Progress through this module" aria-valuemin="1" aria-valuemax="' + steps.length + '" aria-valuenow="' + stepNumber + '" data-percent="' + percent + '"><span></span></div></header>';
+    var part = partForModule(module);
+    // A long module's sectionGroups are its stages; "part" is reserved for the course's levels.
+    var stageMarkup = step.groupContext ? '<p class="lesson-stage">Stage ' + (step.groupContext.index + 1) + ' of ' + step.groupContext.total + ': ' + escapeHtml(step.groupContext.group.title) + '</p>' : '';
+    var label = step.type === 'quiz' ? 'Knowledge check ' + stepCode(module, step) : 'Section ' + stepCode(module, step);
+    return '<header class="module-header lesson-page-header"><p class="breadcrumb"><a href="#/">Contents</a><span aria-hidden="true"> › </span>' + (part ? 'Part ' + part.number + ': ' + escapeHtml(part.name) + '<span aria-hidden="true"> › </span>' : '') +
+      '<a href="' + moduleStartRoute(module) + '">Module ' + module.number + ': ' + escapeHtml(module.title) + '</a></p>' +
+      '<p class="section-label">' + label + '</p><h1 id="lessonTitle" tabindex="-1">' + escapeHtml(step.title) + '</h1><p class="lede">' + escapeHtml(lede) + '</p>' + stageMarkup +
+      '<p class="module-meta"><span>About ' + estimateStepMinutes(module, step) + ' min</span><span>' + escapeHtml(descriptor) + '</span><span>Step ' + stepNumber + ' of ' + steps.length + ' in this module</span><a class="print-link" href="#/module/' + encodeURIComponent(module.id) + '/print">Print this module</a></p></header>';
   }
   function renderCourseStep(module, step) {
     cleanupDiagramAnimations();
@@ -1873,8 +2014,6 @@
     var fullLesson = step.type === 'quiz' ? renderQuiz(module) + renderTakeaways(module) + renderResources(module) : renderSection(step.section, step.sectionIndex, 'h2', true) + (step.id === 'primer' ? renderObjectives(module) : '');
     var body = condensedPrimer ? condensedPrimerMarkup(module, step.section, profile) + '<details class="persona-full-foundation"><summary>Review every term, concrete example, and objective</summary><div>' + fullLesson + '</div></details>' : fullLesson;
     content.innerHTML = renderStepHeader(module, step, steps) + personaGuideMarkup(profile, module, step) + '<div class="lesson-page-body">' + plainCompanionMarkup(module, step, profile) + body + '</div>';
-    var track = $('.lesson-progress-track span', content);
-    if (track) track.style.width = ($('.lesson-progress-track', content).dataset.percent || 0) + '%';
     $$('.lab-card', content).forEach(updateLab);
     initializeDiagramAnimations(content);
     if (step.type === 'quiz') restoreQuiz(module);
@@ -2045,16 +2184,19 @@
     previousButton.hidden = !previous;
     previousButton.disabled = !previous;
     previousButton.dataset.route = previous ? stepRoute(previous.module, previous.step) : '';
-    previousButton.innerHTML = '<span aria-hidden="true">←</span><span>' + (previous && previous.step.type === 'quiz' ? 'Previous module quiz' : 'Previous lesson') + '</span><kbd class="nav-shortcut" aria-hidden="true">' + shortcutLabels.alternate + ' Shift ←</kbd>';
-    previousButton.setAttribute('aria-label', previous ? 'Go to ' + previous.module.title + ': ' + previous.step.title : 'No previous lesson');
+    // The visible text names the direction and the destination, so it is also the accessible name.
+    previousButton.innerHTML = '<span class="nav-dir"><span aria-hidden="true">← </span>' + (previous && previous.step.type === 'quiz' ? 'Previous module quiz' : 'Previous lesson') + '<kbd class="nav-shortcut" aria-hidden="true">' + shortcutLabels.alternate + ' Shift ←</kbd></span>' +
+      (previous ? '<span class="nav-dest">' + stepCode(previous.module, previous.step) + ' ' + escapeHtml(previous.step.title) + '</span>' : '');
+    previousButton.removeAttribute('aria-label');
     previousButton.title = previous ? 'Previous lesson (' + shortcutLabels.alternate + ' + Shift + Left Arrow)' : '';
     var crossingModule = Boolean(next && next.module.id !== module.id);
     var blockedByQuiz = crossingModule && !moduleUnlocked(module, state.results, state.history);
     nextButton.hidden = !next;
     nextButton.disabled = !next || blockedByQuiz;
     nextButton.dataset.route = next ? stepRoute(next.module, next.step) : '';
-    nextButton.innerHTML = '<span>' + (next ? (next.step.type === 'quiz' ? 'Start quiz' : (next.module.id === module.id ? 'Next lesson' : 'Next module')) : 'Course complete') + '</span><span aria-hidden="true">→</span><kbd class="nav-shortcut" aria-hidden="true">' + shortcutLabels.alternate + ' Shift →</kbd>';
-    nextButton.setAttribute('aria-label', next ? (blockedByQuiz ? 'Next module locked: pass this module’s knowledge check first' : 'Go to ' + next.module.title + ': ' + next.step.title) : 'Course complete');
+    nextButton.innerHTML = '<span class="nav-dir">' + (next ? (next.step.type === 'quiz' ? 'Start quiz' : (next.module.id === module.id ? 'Next lesson' : 'Next module')) : 'Course complete') + '<span aria-hidden="true"> →</span><kbd class="nav-shortcut" aria-hidden="true">' + shortcutLabels.alternate + ' Shift →</kbd></span>' +
+      (next ? '<span class="nav-dest">' + (blockedByQuiz ? 'Locked: pass this module’s knowledge check first' : stepCode(next.module, next.step) + ' ' + escapeHtml(next.step.title)) + '</span>' : '');
+    nextButton.removeAttribute('aria-label');
     nextButton.title = next && !blockedByQuiz ? 'Next lesson (' + shortcutLabels.alternate + ' + Shift + Right Arrow)' : '';
     if (nextNote) {
       nextNote.hidden = !blockedByQuiz;
@@ -2462,7 +2604,7 @@
   }
   function trapFocus(event, container) {
     if (event.key !== 'Tab') return false;
-    var focusable = $$('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', container).filter(function (element) { return !element.hidden && element.getClientRects().length > 0; });
+    var focusable = $$('a[href], summary, button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', container).filter(function (element) { return !element.hidden && element.getClientRects().length > 0; });
     if (!focusable.length) return false;
     var first = focusable[0], last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); return true; }
@@ -2756,6 +2898,12 @@
     courseCompletionMarkup: courseCompletionMarkup,
     firstUnpassedModuleIndex: firstUnpassedModuleIndex,
     moduleCard: moduleCard,
+    courseParts: courseParts,
+    courseNavMarkup: courseNavMarkup,
+    courseMapMarkup: courseMapMarkup,
+    tableOfContentsMarkup: tableOfContentsMarkup,
+    renderStepHeader: renderStepHeader,
+    marginCalloutTypes: marginCalloutTypes,
     moduleCardCache: moduleCardCache
   };
   if (typeof document === 'undefined') return;

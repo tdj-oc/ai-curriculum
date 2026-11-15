@@ -7,26 +7,66 @@ const root = path.resolve(__dirname, '..');
 const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
-test('the calm theme overrides decorative grids with ambient gradients', () => {
-  assert.ok(css.lastIndexOf('body::before { content:none; }') > css.indexOf('background-image:'), 'grid texture must be disabled by the final theme');
-  const calmHero = css.lastIndexOf('.hero-grid {');
-  const calmHeroEnd = css.indexOf('}', calmHero);
-  const calmHeroRule = css.slice(calmHero, calmHeroEnd);
-  assert.doesNotMatch(calmHeroRule, /background-size|32px|linear-gradient\(#fff/);
-  assert.match(css.slice(css.lastIndexOf('.module-grid {'), css.lastIndexOf('.module-grid {') + 100), /flex-direction:column/);
+test('the field-manual design has one token set, no decorative gradients, and light as the primary theme', () => {
+  assert.doesNotMatch(css, /linear-gradient|radial-gradient|conic-gradient/, 'no decorative gradients anywhere in the stylesheet');
+  assert.doesNotMatch(css, /backdrop-filter|text-shadow|-webkit-text-fill-color|-webkit-text-stroke/, 'no glass, glow, or clipped-text effects');
+  assert.doesNotMatch(css, /box-shadow/, 'structure comes from rules, not shadows');
+  const rootBlocks = css.match(/^:root \{[\s\S]*?\n\}/gm) || [];
+  assert.equal(rootBlocks.length, 1, 'light tokens are defined once on :root');
+  assert.equal((css.match(/:root\[data-theme="dark"\] \{/g) || []).length, 1, 'dark tokens are overridden once');
+  assert.doesNotMatch(css, /html\[data-theme='light'\]|html\[data-theme="light"\]/, 'no per-component light patches');
+  for (const token of ['--paper', '--panel', '--ink', '--muted', '--accent', '--warn', '--rule', '--code-bg', '--focus']) {
+    assert.ok(rootBlocks[0].includes(token + ':'), `light defines ${token}`);
+    assert.ok(css.slice(css.indexOf(':root[data-theme="dark"] {')).split('}')[0].includes(token + ':'), `dark overrides ${token}`);
+  }
+  assert.match(css, /@media screen \{\s*:root\[data-theme="dark"\]/, 'dark is screen-only so printing always uses ink on paper');
+  assert.match(html, /<html lang="en" data-theme="light">/);
+  const ruleBodies = [...css.matchAll(/\{([^{}]*)\}/g)].map((match) => match[1]);
+  const hex = ruleBodies.filter((body) => /#[0-9a-f]{3,8}\b/i.test(body) && !/--[a-z-]+:\s*#/i.test(body));
+  assert.deepEqual(hex, [], 'colours come only from tokens');
+});
+
+test('typography uses system stacks only, a serif reading column measured in ch, and no tiny uppercase labels', () => {
+  assert.doesNotMatch(css, /@font-face|url\(\s*['"]?https?:/, 'no font files and no remote requests');
+  assert.match(css, /--serif: Charter, [^;]*serif;/);
+  assert.match(css, /--sans: [^;]*sans-serif;/);
+  assert.match(css, /--mono: ui-monospace, [^;]*monospace;/);
+  assert.match(css, /--measure: \d+ch;/, 'the reading measure is set in characters');
+  assert.match(css, /\.prose \{ max-width: var\(--measure\);/);
+  assert.match(css, /\.module-view \{ font: 1\.125rem\/1\.6 var\(--serif\);/, 'lesson prose is set in the serif reading stack at 18 px');
+  assert.doesNotMatch(css, /letter-spacing:\s*-/, 'no negative tracking');
+  for (const match of css.matchAll(/\{([^{}]*text-transform:\s*uppercase[^{}]*)\}/g)) {
+    const size = match[1].match(/font(?:-size)?:[^;]*?(\d*\.?\d+)(px|rem)/);
+    assert.ok(size && (size[2] === 'px' ? Number(size[1]) >= 12 : Number(size[1]) * 16 >= 12), `uppercase label below 12 px: ${match[1]}`);
+  }
+  for (const match of css.matchAll(/font(?:-size)?:\s*(?:\d{3}\s+)?(\d*\.?\d+)px/g)) assert.ok(Number(match[1]) >= 11, `text below 11 px: ${match[0]}`);
+  assert.match(css, /font-variant-numeric: tabular-nums/);
+});
+
+test('every class the stylesheet styles is emitted by the page, the app, or lesson data', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const data = fs.readdirSync(root).filter((name) => /^course-data.*\.js$/.test(name)).map((name) => fs.readFileSync(path.join(root, name), 'utf8')).join('\n');
+  const sources = html + app + data;
+  const selectors = new Set([...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([a-z][a-z0-9-]*)/g)].map((match) => match[1]));
+  const dynamic = new Set(['quiz-type-multi-select', 'is-in-progress', 'is-locked', 'is-passed']);
+  const unused = [...selectors].filter((name) => !dynamic.has(name) && !/^\d/.test(name) && !sources.includes(name));
+  assert.deepEqual(unused, [], 'dead selectors must be deleted');
 });
 
 test('mobile navigation and content have explicit small-screen behavior', () => {
   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
-  assert.match(css, /@media \(max-width:900px\)[\s\S]+?\.sidebar\.is-open[^}]+transform:translateX\(0\)/);
+  assert.match(css, /@media \(max-width:999px\)[\s\S]+?\.sidebar\.is-open[^}]+transform:translateX\(0\)/);
+  assert.match(css, /@media \(max-width:999px\)[\s\S]+?\.sidebar \{[^}]*visibility: hidden/, 'the closed drawer is out of the tab order');
   assert.match(css, /height:100dvh/);
-  assert.match(css, /grid-template-columns:44px minmax\(0,1fr\) 44px/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
-  assert.match(css, /\.diagram-stage svg \{ min-width:460px; \}/);
-  assert.match(css, /#markComplete \{ grid-column:1 \/ -1; grid-row:1; \}/);
-  assert.match(css, /\.learning-path-panel \{ grid-template-columns:1fr; gap:22px; \}/);
-  assert.match(css, /\.persona-example-grid \{ grid-template-columns:1fr; \}/);
-  assert.match(css, /\.sidebar-persona select,\.learning-path-controls select \{ min-height:46px; font-size:16px; \}/);
+  assert.match(css, /\.diagram-stage svg \{[^}]*min-width: 460px;/);
+  assert.match(css, /#markComplete \{ grid-column:1 \/ -1; grid-row:1;/);
+  assert.match(css, /@media \(max-width:760px\)[\s\S]+\.learning-path-panel \{ grid-template-columns: 1fr; \}/);
+  assert.match(css, /@media \(max-width:560px\)[\s\S]+\.persona-example-grid \{ grid-template-columns:1fr; \}/);
+  assert.match(css, /select, input\[type="search"\], input\[type="text"\] \{\s*min-height: 44px;/, 'native controls meet the 44px tap target');
+  assert.match(css, /\.btn, \.icon-btn \{[^}]*min-height: 44px;/);
+  assert.doesNotMatch(css, /position:\s*sticky[^}]*bottom/, 'no sticky bottom bar can cover a focused control');
+  assert.doesNotMatch(css, /\.topbar \{[^}]*position:\s*sticky/, 'the top bar scrolls with the page');
 });
 
 test('core controls use portable browser features and platform-neutral defaults', () => {
@@ -39,18 +79,24 @@ test('core controls use portable browser features and platform-neutral defaults'
   assert.match(css, /\.quiz-option:focus-within/);
 });
 
-test('term tables become stacked definitions on narrow phones', () => {
+test('term tables become stacked definitions on narrow phones while keeping table roles', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   const phoneRules = css.slice(css.indexOf('@media (max-width:560px)'));
-  assert.match(phoneRules, /\.primer-section \.data-table \{ display:block; min-width:0; \}/);
-  assert.match(phoneRules, /\.primer-section \.data-table tr[\s\S]+display:block/);
+  assert.match(phoneRules, /\.content-section \.data-table \{ display:block; min-width:0; \}/);
+  assert.match(phoneRules, /\.content-section \.data-table tr \{ display: block;/);
   assert.match(phoneRules, /content:attr\(data-label\)/);
+  assert.match(app, /<table class="data-table" role="table"><thead role="rowgroup"><tr role="row">/, 'explicit roles survive display:block');
+  assert.match(app, /role="rowheader"/);
+  assert.match(app, /role="cell"/);
 });
 
 test('hosting command examples remain readable on narrow phones and in print', () => {
-  assert.match(css, /\.command-example pre \{[^}]+overflow-x:auto/);
-  assert.match(css, /\.command-example code \{[^}]+white-space:pre/);
-  assert.match(css, /@media \(max-width:560px\)[\s\S]+\.command-example code \{ font-size:10\.5px/);
+  assert.match(css, /\.command-example pre \{[^}]+overflow-x: auto/);
+  assert.match(css, /\.command-example code \{[^}]+white-space: pre;/);
+  assert.match(css, /@media \(max-width:560px\)[\s\S]+\.command-example code \{ font-size:12\.5px/, 'phone listings stay at a readable size');
   assert.match(css, /@media print[\s\S]+\.command-example code \{[^}]+white-space:pre-wrap/);
+  assert.match(css, /\.command-example \{[^}]*counter-increment: listing;/, 'command blocks are numbered listings');
+  assert.match(css, /figcaption::before \{ content: "Listing " counter\(listing\) "\. "/);
 });
 
 test('flow diagrams have guided animation, controls, and a reduced-motion path', () => {
@@ -67,8 +113,12 @@ test('flow diagrams have guided animation, controls, and a reduced-motion path',
   assert.match(app, /What happens/);
   assert.match(app, /Output data/);
   assert.match(app, /data-flow-order/);
-  assert.match(css, /\.diagram-data-grid[\s\S]+grid-template-columns/);
+  assert.match(css, /\.diagram-data-grid \{[^}]*grid-template-columns/);
   assert.match(css, /@media \(max-width:760px\)[\s\S]+\.diagram-data-grid \{ grid-template-columns:1fr; \}/);
+  assert.doesNotMatch(css, /\.flow-ready \.diagram-(?:node|edge|key li) \{[^}]*opacity/, 'idle diagram blocks stay at full contrast; state is shown by stroke and fill');
+  assert.match(css, /\.diagram-node rect \{ fill: var\(--paper\); stroke: var\(--rule\);/, 'diagrams sit on paper in both themes');
+  assert.match(css, /\.diagram-node text \+ text \{[^}]*opacity: 1;/, 'the detail line overrides the markup opacity');
+  assert.match(css, /@media \(forced-colors:active\)[\s\S]+\.diagram-node rect, \.diagram-edge \{ stroke: CanvasText; \}/);
 });
 
 test('equations expose plain-language and symbol-level teaching surfaces', () => {
@@ -77,12 +127,12 @@ test('equations expose plain-language and symbol-level teaching surfaces', () =>
   assert.match(app, /Decode this notation/);
   assert.match(app, /Shape and unit check:/);
   assert.match(app, /Worked example:/);
-  assert.match(css, /\.notation-row[\s\S]+grid-template-columns/);
+  assert.match(css, /\.notation-row \{[^}]*grid-template-columns/);
   assert.match(app, /notation-section/);
-  assert.match(css, /\.notation-section \.data-table \{ display:block; min-width:0; \}/);
+  assert.match(css, /\.equation \{[^}]*overflow-x: auto;[^}]*background: var\(--panel\);/, 'equations sit on the light panel, not a black block');
 });
 
-test('each route renders one lesson, followed by the quiz, with compact part context', () => {
+test('each route renders one lesson, followed by the quiz, with a section label and a one-line meta row', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   assert.match(app, /function renderCourseStep\(module, step\)/);
   assert.match(app, /step\.type === 'quiz' \? renderQuiz\(module\) \+ renderTakeaways\(module\) \+ renderResources\(module\) : renderSection/);
@@ -92,14 +142,28 @@ test('each route renders one lesson, followed by the quiz, with compact part con
   assert.match(app, /Start quiz/);
   assert.match(app, /Next module/);
   assert.match(app, /state\.position = \{ moduleId: module\.id, stepKey: step\.key \}/);
-  assert.match(app, /class="lesson-part-context"><span>Part/);
-  assert.match(app, /class="lesson-progress-track" role="progressbar"/);
+  assert.match(app, /'<p class="section-label">' \+ label \+ '<\/p><h1 id="lessonTitle" tabindex="-1">'/);
+  assert.match(app, /<p class="lesson-stage">Stage ' \+ \(step\.groupContext\.index \+ 1\)/, 'a module stage is not called a part, which names a course level');
+  assert.match(app, /<p class="module-meta"><span>About ' \+ estimateStepMinutes/);
+  assert.doesNotMatch(app, /lesson-progress-track|lesson-part-context/, 'no decorative progress bar or pill in the lesson header');
   assert.match(app, /stepRoute\(result\.module, result\.step\)/, 'search results must open the matching lesson');
   assert.match(app, /rankSections\(/, 'question-like searches should use the shared ranking that ignores filler words');
-  assert.match(css, /\.lesson-page-body > \.content-section \{ margin:0; \}/);
+  assert.match(css, /\.lesson-page-body > \.content-section \{ margin: 0; \}/);
   assert.match(css, /\.module-view:not\(\.is-quiz-page\) #nextModule/);
   assert.doesNotMatch(app, /function renderLessonSections/);
   assert.doesNotMatch(css, /\.lesson-group \{/);
+});
+
+test('note-like callouts hang in the right margin on wide screens; cautions stay inline as ruled notes', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /var marginCalloutTypes = \['definition', 'practice', 'formula', 'measurement', 'tradeoff', 'experiment', 'info'\];/);
+  for (const inline of ['warning', 'danger', 'security', 'pitfall', 'version']) assert.doesNotMatch(app.match(/var marginCalloutTypes = \[[^\]]*\]/)[0], new RegExp(`'${inline}'`));
+  const wide = css.slice(css.indexOf('@media (min-width:1200px)'));
+  assert.match(wide, /\.content-section \{ display: grid; grid-template-columns: minmax\(0, var\(--measure\)\) var\(--margin-col\);[^}]*grid-auto-flow: row dense;/);
+  assert.match(wide, /\.content-section > \.callout\.margin-note \{ grid-column: 2;/);
+  assert.match(css, /\.callout\.warning h3::before \{ content: "Caution: "; \}/, 'caution and danger differ by label text and rule, not colour alone');
+  assert.match(css, /\.callout\.danger h3::before \{ content: "Danger: "; \}/);
+  assert.match(css, /\.callout\.danger \{[^}]*border-left: 8px double/);
 });
 
 test('lesson navigation resets the viewport, focuses the new heading, and exposes safe shortcuts', () => {
@@ -119,7 +183,8 @@ test('lesson navigation resets the viewport, focuses the new heading, and expose
 
 test('learning lenses preserve a calm, readable flow rather than adding another card grid', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-  assert.match(css, /\.learning-path-panel[\s\S]+radial-gradient/);
+  assert.match(css, /\.learning-path-panel \{[^}]*border-top: 1px solid var\(--rule\);/, 'the lens picker is a plain ruled section');
+  assert.doesNotMatch(css, /\.learning-path-panel \{[^}]*background/);
   assert.match(css, /\.persona-recap-terms > div \{ display:grid/);
   assert.match(app, /Full course — no learning lens/);
   assert.match(app, /Use full explanations/);
@@ -142,8 +207,9 @@ test('quiz results and bounded attempt history stay local and can be cleared or 
   assert.match(app, /data-course-action="clear-history"/);
   assert.match(app, /Your theme and learning lens will stay/);
   assert.match(app, /state\.done = \{\}[\s\S]+state\.answers = \{\}[\s\S]+state\.results = \{\}[\s\S]+state\.history = \[\][\s\S]+state\.attempts = \{\}/);
-  assert.match(css, /\.quiz-result-metrics \{ display:grid; grid-template-columns:repeat\(3,1fr\)/);
-  assert.match(css, /@media \(max-width:560px\)[\s\S]+\.quiz-result-metrics \{ grid-template-columns:1fr; \}/);
+  assert.match(app, /<table class="quiz-result-metrics"><caption class="sr-only">Result for this attempt<\/caption>/, 'results are a plain summary table');
+  assert.match(app, /<td data-metric="attempt">/);
+  assert.match(css, /\.quiz-result-metrics \{[^}]*font-variant-numeric: tabular-nums;/);
 });
 
 test('quiz answers are checked explicitly, locked per attempt, and marked with text rather than color alone', () => {
@@ -157,26 +223,29 @@ test('quiz answers are checked explicitly, locked per attempt, and marked with t
   assert.match(app, /data-quiz-action="move-up"/);
   assert.match(app, /inputmode="decimal"/);
   assert.match(css, /\.quiz-question\.is-graded/);
-  assert.match(css, /\.quiz-option\.is-incorrect[^}]+border-style:dashed/);
+  assert.match(css, /\.quiz-option\.is-incorrect[^}]+border-style: dashed/);
   assert.match(css, /@media \(max-width:560px\)[\s\S]+\.quiz-check \{ width:100%; \}/);
   assert.match(css, /\.quiz-order-controls \.icon-btn \{ min-width:44px; min-height:44px; \}/);
-  assert.match(css, /\.quiz-option input:checked \+ \.quiz-option-text::before/);
+  assert.match(css, /\.quiz-option \{[^}]*counter-increment: option;[^}]*min-height: 44px;/, 'options are lettered rows with a 44px target');
+  assert.match(css, /\.quiz-option::before \{ content: counter\(option, lower-alpha\);/);
+  assert.doesNotMatch(css, /\.quiz-option input \{[^}]*opacity:\s*0/, 'the native radio stays visible and operable');
 });
 
-test('the quiz question card is a calm bordered card, not a browser fieldset with a broken border', () => {
+test('the quiz question is a worksheet entry, not a browser fieldset with a broken border', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-  assert.match(css, /\.quiz-question \{[^}]*border:1px solid var\(--line\);[^}]*border-radius:10px;[^}]*background:var\(--surface\);[^}]*\}/, 'the card must have a full, calm border on every side');
-  assert.doesNotMatch(css, /\.quiz-question \{[^}]*border-top:1px solid/, 'the old single-edge border must be gone');
-  assert.match(css, /\.quiz-question legend \{ float:left; width:100%/, 'the legend must not punch a gap in the card border');
+  assert.match(css, /\.quiz-question \{[^}]*border: 0;[^}]*\}/, 'no card chrome around a question');
+  assert.match(css, /\.quiz-options \{ counter-reset: option; border-top: 1px solid var\(--rule\); \}/, 'options sit on ruled lines');
+  assert.match(css, /\.quiz-question legend \{ float:left; width:100%/, 'the legend must not punch a gap in a border');
   assert.doesNotMatch(css, /\.quiz-question legend span \{/, 'the blanket legend span rule must not also style the question stem');
-  assert.match(css, /\.quiz-question legend \.quiz-stem \{ display:block/, 'the stem renders as its own block, not inline with the Q number and level chip');
-  assert.match(app, /<span class="quiz-number">Q/);
+  assert.match(css, /\.quiz-question legend \.quiz-stem \{ display:block/, 'the stem renders as its own block, not inline with the number and level');
+  assert.match(app, /<span class="quiz-number">Question ' \+ \(qIndex \+ 1\)/);
   assert.match(app, /<span class="quiz-stem">/);
+  assert.doesNotMatch(css, /\.quiz-level \{[^}]*border-radius/, 'the level is plain text, not a pill');
 });
 
 test('matching rows are a simple spaced list, not boxes nested inside the question card', () => {
-  assert.doesNotMatch(css, /\.quiz-match-row \{[^}]*border:1px solid var\(--line\);[^}]*background:var\(--surface-2\)/, 'matching rows must not carry their own bordered box');
-  assert.match(css, /\.quiz-match-row \+ \.quiz-match-row \{ padding-top:16px; border-top:1px solid var\(--line\); \}/, 'rows separate with spacing and a hairline, not a nested box');
+  assert.doesNotMatch(css, /\.quiz-match-row \{[^}]*border:\s*1px solid var\(--rule\);[^}]*background/, 'matching rows must not carry their own bordered box');
+  assert.match(css, /\.quiz-match-row \+ \.quiz-match-row \{ padding-top:16px; border-top:1px solid var\(--rule\); \}/, 'rows separate with spacing and a rule, not a nested box');
 });
 
 test('the quiz stepper shows one question at a time with next/back navigation and a show-all toggle', () => {
@@ -196,7 +265,9 @@ test('the quiz stepper shows one question at a time with next/back navigation an
   assert.match(app, /bounded === total - 1 \? 'Finish' : 'Next'/, 'the last question relabels Next as Finish');
   assert.match(app, /function focusQuizResultPanel\(section\)/);
   assert.match(css, /\.quiz-step-prev,\.quiz-step-next \{ flex:0 0 auto; min-height:44px/, 'the stepper buttons meet the 44px tap target');
-  assert.match(css, /@media \(max-width:560px\)[\s\S]+\.quiz-step-prev,\.quiz-step-next \{ flex:1 1 100%/, 'stepper buttons stack full width on narrow phones');
+  assert.match(css, /@media \(max-width:560px\)[\s\S]+\.quiz-step-prev,\.quiz-step-next \{ flex:1 1 40%/, 'stepper buttons share the row on narrow phones');
+  assert.match(css, /\.quiz-step-dot \{[^}]*min-width: 2\.25rem; min-height: 2\.25rem;/, 'jump buttons stay above the 24px minimum target');
+  assert.doesNotMatch(css, /\.quiz-step-dot \{[^}]*border-radius: 50%/, 'no number circles');
   assert.match(css, /@media print[\s\S]+\.quiz-stepper \{ display:none !important; \}[\s\S]*\.quiz-question\[hidden\] \{ display:block !important; \}/, 'print always shows every question regardless of stepper state');
 });
 
@@ -220,8 +291,8 @@ test('per-option and per-reason notes render statically and only become visible 
   assert.match(app, /question\.reasonNotes && question\.reasonNotes\[reasonIndex\]/);
   assert.match(app, /class="quiz-option-note"/);
   assert.match(app, /function chosenWrongOptionNote\(question, value, grade\)/, 'the chosen wrong option note is computed for the feedback paragraph');
-  assert.match(css, /\.quiz-option-note \{ display:none;/);
-  assert.match(css, /\.quiz-question\.is-graded \.quiz-option-note \{ display:block; \}/);
+  assert.match(css, /\.quiz-option-note \{ display: none;/);
+  assert.match(css, /\.quiz-question\.is-graded \.quiz-option-note \{ display: block; \}/);
 });
 
 test('locked modules show a lock glyph in the sidebar and redirect their route to the gating quiz', () => {
