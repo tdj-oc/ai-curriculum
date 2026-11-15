@@ -29,6 +29,70 @@
   firstRun.objectives.push('Connect one verified local model to Open WebUI and a coding harness without exposing an unauthenticated endpoint');
   firstRun.objectives.push('Build and test a small program with local inference, then record enough evidence to reproduce the run');
 
+  firstRun.sections.unshift({
+    id: 'reading-a-command', reviewedAt: '2026-11-15',
+    title: 'Read a command before you run it',
+    body: '<p>Every lab in this course is a command typed into a terminal, so this lesson comes first. A <strong>terminal</strong> is a window where you type one line of text and the computer runs it. The program inside the window that reads your line is called the <strong>shell</strong>: Bash or zsh on Linux and macOS, PowerShell on Windows. The shell shows a <strong>prompt</strong>, a short piece of text such as <code>you@laptop:~$</code> or <code>PS C:\\Users\\you&gt;</code>, which means “ready for your next line”. Course listings never include the prompt; you type only the command after it.</p>' +
+      '<p><strong>Open one.</strong> On Windows, open the Start menu, type <code>PowerShell</code>, and press Enter. On macOS, press Command and Space, type <code>Terminal</code>, and press Enter. On Linux, many desktops open one with Ctrl, Alt and T together, or you can search the application menu for Terminal. Menu names change between releases; if you cannot find it, search your system’s help for “open a terminal”.</p>' +
+      '<p><strong>Read before you run.</strong> A command runs with the authority of your account. It can delete files, download software, or open a network door. So read a command, word by word, before you press Enter. Never paste a command from a chat message, a forum post, a video comment, or a web page that you do not understand, however friendly the source looks; if one word is unfamiliar, stop and find out what it does first. This also applies to this course: the commands here are written to be read.</p>' +
+      '<p>Here is a small, safe example. It creates an empty practice folder, moves into it, and shows that a pipe works. Each piece is explained in the table below the listing.</p>' +
+      codeBlock('A safe command to dissect (Bash or zsh; the PowerShell form follows)', [
+        '# Make a practice folder, step into it, and show where you are.',
+        'mkdir lab-practice && cd lab-practice && pwd',
+        '',
+        '# Send the output of one command into another with a pipe.',
+        'echo "hello local model" | grep local',
+        '',
+        '# A long command may continue on the next line after a backslash.',
+        'echo one \\',
+        '  two three',
+        '',
+        '# Representative output (not captured from a real run; your folder path differs):',
+        '# /home/you/lab-practice',
+        '# hello local model',
+        '# one two three',
+        '',
+        '# Success check: the first line of output ends with lab-practice, and the second line is the text you piped in.',
+        '# Failure mode: "mkdir: cannot create directory ... File exists" means a folder with that name is already there; choose another name.',
+        '# Failure mode: "bash: grep: command not found" (zsh: "zsh: command not found: grep") means the program is missing or not on your PATH.',
+        '#   The PATH is the list of folders the shell searches for programs. Check the spelling first.',
+        '# Failure mode: "Permission denied" means your account may not do that here. Do not fix it by adding sudo (run as administrator) unless you know why.',
+        '# Cleanup: cd .. leaves the folder; rmdir lab-practice removes it because it is empty.'
+      ].join('\n')) +
+      codeBlock('The same ideas in Windows PowerShell', [
+        'mkdir lab-practice; cd lab-practice; pwd',
+        'echo "hello local model" | Select-String local',
+        'echo one `',
+        '  two three',
+        '',
+        '# Representative output (not captured from a real run):',
+        '# Path: C:\\Users\\you\\lab-practice',
+        '# hello local model',
+        '# one two three',
+        '# PowerShell continues a line after a backtick (`), not a backslash, and nothing may follow the backtick on that line.',
+        '# Cleanup: cd ..; Remove-Item lab-practice'
+      ].join('\n')) +
+      '<p><strong>Stopping.</strong> A program that keeps running, such as a model server, keeps the terminal busy and shows no prompt. Press Ctrl and C together to stop it; the prompt comes back. Closing the window also ends the programs started in it.</p>' +
+      '<p>One more habit: if the output is long and you only need part of it, a pipe to <code>grep</code> (Bash, zsh) or <code>Select-String</code> (PowerShell) keeps only the lines that contain your text, which is how later labs find one port in a long list.</p>',
+    callout: {
+      type: 'warning',
+      title: 'Paste only what you have read',
+      body: 'Before you run a command from anywhere, say aloud what each word does. If you cannot, do not run it. A command pasted from a chat or web page runs with your account’s full authority, and a model’s suggestion is no safer than a stranger’s. On a shared or family computer, ask the owner first.'
+    },
+    table: {
+      headers: ['Piece', 'What it means', 'Example'],
+      rows: [
+        ['Prompt', 'Text the shell prints to say it is ready; you do not type it.', 'you@laptop:~$'],
+        ['# comment', 'The shell ignores everything after a #. Listings use it for notes and for “representative output” lines, which show what you would see and are not commands.', 'echo hi   # prints hi'],
+        ['\\ at the end of a line', 'In Bash and zsh, the command continues on the next line. PowerShell uses a backtick instead.', 'echo one \\ then two three on the next line'],
+        ['| (pipe)', 'Sends the output of the command on the left into the command on the right.', 'echo hello | grep ell prints hello'],
+        ['cd and the working directory', 'The working directory is the folder the shell is standing in; cd moves it and pwd shows it.', 'cd lab-practice'],
+        ['Ctrl+C', 'Stops the program running in the terminal.', 'Stops a server you started by hand'],
+        ['command not found', 'The shell cannot find a program by that name: a typo, a missing install, or a PATH problem.', 'Check the spelling, then the install']
+      ]
+    }
+  });
+
   var installAnchor = firstRun.sections.findIndex(function (section) { return section.id === 'hosting-safety-contract'; });
   firstRun.sections.splice(installAnchor + 1, 0, {
     id: 'port-check', reviewedAt: '2026-09-12',
@@ -61,7 +125,7 @@
         "docker ps --format '{{.Names}}\\t{{.Ports}}'"
       ].join('\n')) +
       '<p><strong>The rule:</strong> stop only a process you own and recognise. If you do not recognise it, or it belongs to something else you need running, do not stop it — move this lab to a different port instead.</p>' +
-      '<p>The repository ships a small, dependency-free helper that does the checking for you and suggests a free port when one is busy: <code>node exercises/ports.mjs</code> (run it from the repository folder; it needs only Node.js, a free program that runs JavaScript files, version 22 or newer, which <code>node --version</code> prints). It never binds to anything long-lived; it only tests whether each of the six ports above is free and, best-effort, asks Docker, <code>ss</code>, <code>lsof</code>, or PowerShell who already owns it when it is not. A representative run on a machine where another project already held two of the six ports looks like this:</p>' +
+      '<p>The repository ships a small, dependency-free helper that does the checking for you and suggests a free port when one is busy: <code>node exercises/ports.mjs</code> (run it from the repository folder; it needs only Node.js, a free program that runs JavaScript files, version 22 or newer, which <code>node --version</code> prints). It never keeps a port: it listens on each of the six ports above for an instant, releases it at once, and so learns whether the port is free, then, best-effort, asks Docker, <code>ss</code>, <code>lsof</code>, or PowerShell who already owns it when it is not. A representative run on a machine where another project already held two of the six ports looks like this:</p>' +
       codeBlock('node exercises/ports.mjs', [
         'ollama   11434 busy (docker: other-project-ollama) -> use 11435',
         'llama    8080 free',
@@ -78,6 +142,7 @@
         '# Representative output (not captured from a real run). The two hint lines at the end are printed every time;',
         '# this plain run changes nothing and writes no file.'
       ].join('\n')) +
+      '<p><strong>Two cautions about the check.</strong> On Windows or macOS, the system may ask whether Node may accept incoming network connections while the check listens for that instant; choose Deny or Cancel, and the check still works. The check also tests IPv4 addresses only (the numeric form such as <code>127.0.0.1</code>), while Docker can also publish a port on the newer IPv6 form, so a clash on an IPv6 address can go unseen.</p>' +
       '<p>Notice how the suggestion is made. The tool checks candidate ports one at a time starting at the canonical number, so Ollama landed on 11435 because 11434 was busy and 11435 answered free. Had 11435 been busy as well, the search would have kept going and reported 11436. It does not guess or reserve a block in advance; it only reports the first port that actually answered free.</p>' +
       '<p>Read each report line from left to right: the service name, its canonical port, whether that port is <code>free</code> or <code>busy</code> (with the owner in parentheses when the lookup could name one, or <code>owner unknown</code> when it could not), and, for a busy port, the free port to use instead after <code>-&gt;</code>. If every line says <code>free</code>, you need nothing more from this lesson. If a line says <code>busy</code>, first apply the rule above to the owner. If you cannot name the owner, trust the suggestion, not a guess.</p>' +
       '<p>A busy port has a wrong fix and a right one. Setting <code>OLLAMA_HOST=0.0.0.0</code> to “make the clash go away” does not free the port — it tells Ollama to accept connections from every network the machine is on, including a shared office network, a coffee-shop Wi-Fi, or the wider internet, and Ollama’s local API requires no authentication. The correct fix is a different loopback port on <code>127.0.0.1</code>, exactly as the report above suggests, never a wider bind address.</p>' +
@@ -240,9 +305,9 @@
       title: 'Choose your model size from your hardware',
       body: '<p>The previous lessons gave you a bounded machine, a runtime, and a way to verify a model file. This lesson decides <em>which</em> model file to download, so that a laptop with no graphics card and a workstation with a 24 GB card can both finish the same practical. A <strong>rung</strong> here means one step on a ladder of model sizes: <strong>Small</strong> (1.5B), <strong>Medium</strong> (7B), <strong>Medium-large</strong> (14B), and <strong>Large</strong> (32B). “B” means billions of parameters, the learned numbers inside the model. All rungs are from the same Qwen2.5-Coder-Instruct family in GGUF files, so only the size changes. A smaller rung is a legitimate way to learn the whole stack; it answers less well, and you will see that when you measure it in a later module.</p>' +
       '<p><strong>Three memory terms decide whether a rung fits.</strong></p>' +
-      '<p><strong>1. File size.</strong> Read aloud: file size in bytes is the parameter count, times the bits stored per weight, divided by 8, because 8 bits make one byte. A <em>weight</em> is one learned number. A Q4_K_M file is called “4-bit”, but it keeps some tensors at higher precision and stores scales, so it averages about 4.85 bits per weight (an estimate; other recipes are about 5.7 for Q5_K_M, 6.6 for Q6_K, and 8.5 for Q8_0). Check against a real file: 7.62 billion × 4.85 ÷ 8 = 4.62 GB, close to the real 4.68 GB file. The earlier figure 7,000,000,000 × 4 ÷ 8 = 3.5 GB is only a <strong>nominal lower bound</strong> for exactly 4 bits; use the real file size.</p>' +
+      '<p><strong>1. File size.</strong> Read aloud: file size in bytes is the parameter count, times the bits stored per weight, divided by 8, because 8 bits make one byte. A <em>weight</em> is one learned number. A Q4_K_M file is called “4-bit”, but it keeps some tensors at higher precision and stores scales, so it averages about 4.85 bits per weight (an estimate; other recipes are about 5.7 for Q5_K_M, 6.6 for Q6_K, and 8.5 for Q8_0). Check against a real file: 7.62 billion × 4.85 ÷ 8 = 4.62 GB, close to the real 4.68 GB file. The estimate is weaker for small models: 1.54 billion × 4.85 ÷ 8 = 0.93 GB, but the real 1.5B file is about 1.1 GB, because the embedding table is a large share of a small model and is stored at higher precision. Always plan from the real file size. The earlier figure 7,000,000,000 × 4 ÷ 8 = 3.5 GB is only a <strong>nominal lower bound</strong> for exactly 4 bits; use the real file size.</p>' +
       '<p><strong>2. Key/value (KV) cache.</strong> This is the memory in which the model keeps what it has already read, one entry per token. Read aloud: bytes per token = 2 (one key and one value), times layers, times KV heads, times head width, times bytes per number (2 for 16-bit). For the real Qwen2.5-Coder 7B model, which has 28 layers, 4 KV heads, and head width 128: 2 × 28 × 4 × 128 × 2 = 57,344 bytes per token (the same figure as in the context module; it is smaller than the 128 KiB of the illustrative 7B model in the KV-cache module because this model has fewer layers and KV heads). At 8,192 tokens that is 57,344 × 8,192 = 469,762,048 bytes, about 0.47 GB. Read the layer and head counts from the model’s <code>config.json</code> on its repository page instead of trusting any table.</p>' +
-      '<p><strong>3. Runtime overhead.</strong> Temporary work buffers and the runtime itself take roughly 0.5 to 1 GB (an estimate). So <strong>memory needed ≈ file size + KV cache at your context length + 0.5 to 1 GB</strong>. Leave headroom: the desktop, a browser, and other programs use memory too.</p>' +
+      '<p><strong>3. Runtime overhead.</strong> Temporary work buffers and the runtime itself take roughly 0.5 to 1 GB (an estimate). So <strong>memory needed ≈ file size + KV cache at your context length + 0.5 to 1 GB</strong>. Every “about X GB used” figure in this course takes the middle of that range, 0.75 GB: for the 7B file, 4.68 + 0.47 + 0.75 = 5.90 GB, and the Medium-large and Large sums below, 8.99 + 1.61 + 0.75 = 11.35 and 19.9 + 2.15 + 0.75 = 22.8 GB, are mid-range values (the true figure can be about 0.25 GB lower or higher). Leave headroom: the desktop, a browser, and other programs use memory too.</p>' +
       '<p><strong>Selection rule.</strong> Pick the <em>largest</em> rung whose memory needed fits with headroom at the context you need. If it does not fit, change one thing at a time: first reduce the context (for example 8,192 to 4,096), then drop one quantization step (not below Q4), then drop one rung. A larger model at Q4_K_M usually answers better than a smaller model at Q8_0 for the same memory, but measure on your own task, as the evaluation module (module 27, Evaluation that catches regressions) teaches. A rung is never guaranteed to fit.</p>' +
       codeBlock('Read your own memory (representative output, not captured from your machine)', [
         '# Linux: system RAM. Use the "available" column, not "free".',
@@ -283,7 +348,7 @@
         '# 12-16 GB GPU, 670-900 GB/s           about 140-190          does not fit',
         '# 24-32 GB GPU, 940-1,790 GB/s         compute-limited        about 47-90',
         '# Two 24 GB cards                      no faster than one     about one card’s speed',
-        '# Apple M4 / M4 Pro, 120 / 273 GB/s    about 26-58            about 6-14',
+        '# Apple silicon Mac mini               bandwidth ÷ file size  (bandwidths: see the Mac mini lane)',
         '',
         '# Worked example, 12 GB GPU at 672 GB/s: 672 ÷ 4.68 = 143.6 tokens/s ceiling.',
         '# Worked example, Small on CPU at 60 GB/s: 60 ÷ 1.1 = 54.5; at 50-80% that is about 27-44 tokens/s.'
@@ -457,9 +522,9 @@
       }
     },
     {
-      id: 'mac-mini-track', reviewedAt: '2026-09-06',
+      id: 'mac-mini-track', reviewedAt: '2026-11-15',
       title: 'Hardware lane C: a Mac mini with substantial unified memory',
-      body: '<p><strong>Unified memory</strong> is one physical memory pool addressable by the Apple-silicon central processing unit (CPU) and graphics processing unit (GPU). It avoids copying all data between separate system RAM and VRAM pools, but macOS, applications, model weights, key/value cache, and temporary buffers still compete for the same finite capacity. <strong>Metal</strong> is Apple’s graphics and compute programming interface; Ollama and llama.cpp use it to accelerate supported operations.</p><p>Apple’s current ' + officialLink('https://www.apple.com/mac-mini/specs/', 'Mac mini specifications') + ' include configurations with 16, 24, 32, 48, or 64 GB of unified memory (verified 2026-09-06; check the linked page, since Apple changes memory tiers across chip generations). The table in the lane chooser intentionally keeps large headroom. It is a planning heuristic across Apple-silicon generations, not a claim that every Mac mini has the same memory bandwidth or speed.</p>' +
+      body: '<p><strong>Unified memory</strong> is one physical memory pool addressable by the Apple-silicon central processing unit (CPU) and graphics processing unit (GPU). It avoids copying all data between separate system RAM and VRAM pools, but macOS, applications, model weights, key/value cache, and temporary buffers still compete for the same finite capacity. <strong>Metal</strong> is Apple’s graphics and compute programming interface; Ollama and llama.cpp use it to accelerate supported operations.</p><p>Apple’s current ' + officialLink('https://www.apple.com/mac-mini/specs/', 'Mac mini specifications') + ' lists two chips as of 15 November 2026 (the date this paragraph was checked against that page): Apple M6 with 24 or 32 GB of unified memory and 153 or 170 GB/s of memory bandwidth depending on the model, and Apple M5 Pro with 48 or 64 GB and 307 GB/s. Older Mac minis (an M4 model with 16 GB, for example) are still common; Apple lists 120 GB/s for the M4 chip on its M4 MacBook Pro specifications page, and this course did not confirm a bandwidth for the M4 Pro, so it uses none. Apple changes chips and memory tiers every generation, so check the linked page for what is on sale now. The table in the lane chooser intentionally keeps large headroom. It is a planning heuristic across Apple-silicon generations, not a claim that every Mac mini has the same memory bandwidth or speed.</p>' +
         codeBlock('Record the Mac and observe shared-memory pressure', [
           'uname -m',
           'system_profiler SPHardwareDataType SPDisplaysDataType',
@@ -469,7 +534,7 @@
           '# arm64 plus an Apple chip confirms the platform shape.',
           '# Green memory pressure is healthier than relying only on a free-memory number.'
         ].join('\n')) +
-        '<p><strong>Rung and fit arithmetic.</strong> A 16 GB Mac uses Medium (about 5.9 GB used). A 24 or 32 GB Mac uses Medium-large: 8.99 GB file + 1.61 GB cache at 8,192 tokens + about 0.5 to 1 GB ≈ 11.3 GB. A 48 or 64 GB Mac uses Large: 19.9 + 2.15 + 0.5 to 1 ≈ 22.8 GB. <strong>If it does not fit</strong>: lower the context, then use a smaller quantization step (not below Q4), then drop one rung (Medium-large to Medium, Large to Medium-large, Medium to Small). Speed is bandwidth-limited: about 120 GB/s on a Mac mini M4 and about 273 GB/s on an M4 Pro (nominal; check Apple’s specifications for your chip), so the 8.99 GB model has ceilings of about 120 ÷ 8.99 ≈ 13 and 273 ÷ 8.99 ≈ 30 tokens/s, and real runs are lower.</p>' +
+        '<p><strong>Rung and fit arithmetic.</strong> A 16 GB Mac (an older Mac mini) uses Medium (about 5.9 GB used). A 24 or 32 GB Mac uses Medium-large: 8.99 GB file + 1.61 GB cache at 8,192 tokens + about 0.5 to 1 GB ≈ 11.3 GB. A 48 or 64 GB Mac uses Large: 19.9 + 2.15 + 0.5 to 1 ≈ 22.8 GB. <strong>If it does not fit</strong>: lower the context, then use a smaller quantization step (not below Q4), then drop one rung (Medium-large to Medium, Large to Medium-large, Medium to Small). Speed is bandwidth-limited. Using the bandwidths above (nominal; check Apple’s specifications for your exact model), the 8.99 GB model has ceilings of about 153 ÷ 8.99 ≈ 17 and 170 ÷ 8.99 ≈ 19 tokens/s on an M6, 307 ÷ 8.99 ≈ 34 on an M5 Pro, and 120 ÷ 8.99 ≈ 13 on an older M4, and real runs are lower.</p>' +
         '<p><strong>macOS limits how much unified memory the GPU may use by default.</strong> The GPU’s share is a fraction of total memory, commonly somewhere around two-thirds to three-quarters on smaller memory sizes and more on larger ones (version-sensitive; it varies by macOS release and memory size, and it is an estimate until you read your own machine’s value). A model that fits in total memory can still be refused by the GPU if it exceeds that share. Read the runtime’s reported limit from its startup log: start <code>llama-server</code> as shown below and look for a line containing <code>recommendedMaxWorkingSetSize</code> (the wording and line format vary by llama.cpp build, and this course did not capture it on a real machine). For example, a hypothetical line reporting 16,384 MiB (about 17.2 GB) on a 24 GB Mac means an 11.3 GB footprint fits with about 5.9 GB to spare, but a 22.8 GB footprint would not run fully on the GPU. macOS has a system setting that raises the limit; this course does not use it, because starving macOS of memory can freeze the machine.</p>' +
         '<p>Install and run Ollama natively so it can use Metal. Choose 14B Q4_K_M for a 24/32 GB machine or 32B Q4_K_M for a 48/64 GB machine. Docker Desktop’s Linux containers on macOS do not receive Apple Metal GPU acceleration, so keep the model runtime native; Open WebUI may still run in a container and connect back to the host.</p>' +
         codeBlock('Native Ollama on Apple silicon', [
@@ -564,7 +629,7 @@
       id: 'other-gpus-and-wsl2', reviewedAt: '2026-10-03',
       title: 'Notes for AMD and Intel graphics cards and for Windows with WSL2',
       body: '<p><strong>AMD and Intel GPUs.</strong> llama.cpp can also run on AMD and Intel graphics through other back ends. <strong>Vulkan</strong> is a cross-vendor graphics and compute interface; <strong>ROCm</strong> is AMD’s GPU compute platform. Builds and prebuilt archives for these exist, but support depends on the exact card, driver, operating system, and llama.cpp version, and this course has <em>not</em> validated them. Treat the instructions as a starting point: read the current llama.cpp build documentation for your back end, run <code>./llama-server --list-devices</code> to see whether your card appears, and use the same ladder, since memory arithmetic does not depend on the vendor. If the card does not appear, or the speed matches your CPU, use the CPU-only lane and the Small rung; that always works.</p>' +
-      '<p><strong>Windows with WSL2.</strong> WSL2 (Windows Subsystem for Linux, version 2) runs a real Linux environment inside Windows. With an NVIDIA card, install the NVIDIA driver on the <em>Windows</em> side; do not install a separate Linux GPU driver inside WSL. Then, inside the WSL terminal, <code>nvidia-smi</code> should list your card. Keep model files inside the Linux file system, for example <code>~/models</code>, not under <code>/mnt/c</code>: the Windows drive is reached through a slower bridge, and loading a multi-gigabyte file from there can be several times slower. WSL2 also limits how much RAM it may use; if a CPU-only model is killed, raise the memory limit in the WSL configuration file or choose a smaller rung. Checked as general guidance on 3 October 2026; details change with Windows and driver releases.</p>' +
+      '<p><strong>Windows with WSL2.</strong> WSL2 (Windows Subsystem for Linux, version 2) runs a real Linux environment inside Windows. With an NVIDIA card, install the NVIDIA driver on the <em>Windows</em> side; do not install a separate Linux GPU driver inside WSL. Then, inside the WSL terminal, <code>nvidia-smi</code> should list your card. Keep model files inside the Linux file system, for example <code>~/models</code>, not under <code>/mnt/c</code>: the Windows drive is reached through a slower bridge, and loading a multi-gigabyte file from there can be several times slower. WSL2 also limits how much RAM it may use; if a CPU-only model is killed, raise the memory limit in the WSL configuration file or choose a smaller rung. Checked as general guidance on 3 October 2026; details change with Windows and driver releases. If Docker runs inside WSL2 rather than as Docker Desktop, treat it as native Linux for container-to-host connections: a loopback-only server on the host is unreachable from a container (see the Linux bind check in the first gateway lab).</p>' +
       codeBlock('Check the GPU inside WSL2 (representative output)', [
         'nvidia-smi --query-gpu=name,memory.total --format=csv',
         '# name, memory.total [MiB]',
@@ -632,13 +697,13 @@
       }
     },
     {
-      id: 'open-weights-map-2026', reviewedAt: '2026-11-01',
+      id: 'open-weights-map-2026', reviewedAt: '2026-11-15',
       title: 'What else fits your lane: the 2026 open-weights map',
       body: '<p>The previous lesson swapped one 7B family for another and showed that the sizing method does not change. This lesson looks wider: which other open-weights models exist in 2026, how large they are, and which lane in this module could hold them. <strong>Open weights</strong> means the publisher released the learned numbers so you can download and run them under a licence; it does not mean the training data or code is open. The model every later lab runs is still <strong>Qwen2.5-Coder-7B-Instruct</strong>, because the file sizes, the 57,344-byte-per-token key/value arithmetic, and the transcripts in later modules were all worked out for it. Nothing below replaces it; this is a map for choosing what to try next on your own time.</p>' +
         '<p><strong>Two parameter counts, not one.</strong> A <strong>dense</strong> model uses every parameter (every learned number) for every token it reads or writes. A <strong>mixture-of-experts</strong> (MoE) model stores many separate groups of weights called <em>experts</em>, and for each token a small router picks only a few of them. <strong>Total parameters</strong> counts everything stored; <strong>active parameters</strong> counts only what one token actually uses. Because the next token may need any expert, all of them must be in memory, so <strong>memory follows total parameters</strong>. Because each token only reads the active experts, the decode-speed ceiling from the earlier lesson (memory bandwidth ÷ bytes read per token) follows the <strong>active</strong> count. Two further terms appear in the table. Google’s Gemma 4 “E” sizes report <strong>effective</strong> parameters: the model card lists E4B as 4.5 billion effective but 8 billion with its embedding tables, and you size the file from the larger number. <strong>MXFP4</strong> is a 4-bit floating-point format that shares one scale across a small block of values; gpt-oss was released with its expert weights already in MXFP4, so its 4-bit file is the original and not a later conversion.</p>' +
         '<p><strong>Practical example: same bandwidth, different shapes.</strong> Take the illustrative 600 GB/s from the previous lesson and a Q4_K_M-style 4.85 bits per weight. Gemma 4 31B (dense, 30.7 billion): file ≈ 30.7 × 4.85 ÷ 8 ≈ 18.6 GB, and every token reads all of it, so the ceiling is 600 ÷ 18.6 ≈ 32 tokens/s. Gemma 4 26B A4B (MoE, 25.2 billion total, 3.8 billion active): file ≈ 25.2 × 4.85 ÷ 8 ≈ 15.3 GB, so it needs <em>about as much memory</em> as a 25B model, but each token reads only about 3.8 × 4.85 ÷ 8 ≈ 2.3 GB, so the ceiling is 600 ÷ 2.3 ≈ 260 tokens/s. Both are ceilings, not measurements; real routers, attention, and cache reads lower them, and you only learn the true speed by running the model. Now the giants. DeepSeek V4 Flash has 284 billion total and 13 billion active parameters. At a nominal 4 bits (half a byte per weight): 284,000,000,000 × 0.5 = 142,000,000,000 bytes, about 142 GB of weights before any key/value cache. That exceeds every lane in this module, including two 24 GB cards (48 GB) and the largest Mac mini (64 GB). Its speed ceiling would be good (13 billion active ≈ 6.5 GB per token), but you cannot get there from a lane that cannot hold the file.</p>' +
-        '<p><strong>Reading the table.</strong> The last column applies the lane sizes from the earlier lessons to a weights-only estimate (parameters × 4.85 ÷ 8 for the GGUF-style rows, × 0.5 for the nominal 4-bit giants), then you still add key/value cache and 0.5 to 1 GB of overhead. “Fits” therefore means “worth trying with a short context”, never “guaranteed”. Licences differ: read the licence file at the revision you download, because a licence can change between releases (the Gemma family moved to Apache 2.0 with version 4). Figures were checked on 2026-11-01 against each publisher’s model card or announcement; sizes, licences, and context windows are version-sensitive, so re-check before relying on them.</p>' +
-        '<p><strong>A vendor’s fit claim is a claim.</strong> Ollama’s 14 October 2026 release notes describe an NVIDIA Nemotron 3.5 variant as 74 billion parameters (9 billion active) “tuned to fit a 24 GB NVIDIA GPU”. Run the arithmetic yourself: 74 billion × 0.5 byte ≈ 37 GB at a nominal 4 bits, which is more than 24 GB. The claim may rest on a lower precision, on keeping some experts in system RAM, or on something else the notes do not spell out; the right response is neither to believe it nor to dismiss it, but to read the model card for the exact file and quantization, then measure memory with the tools from the first lesson of this module.</p>' +
+        '<p><strong>Reading the table.</strong> The last column applies the lane sizes from the earlier lessons to a weights-only estimate (parameters × 4.85 ÷ 8 for the GGUF-style rows, × 0.5 for the nominal 4-bit giants), then you still add key/value cache and 0.5 to 1 GB of overhead. “Fits” therefore means “worth trying with a short context”, never “guaranteed”. Licences differ: read the licence file at the revision you download, because a licence can change between releases (the Gemma family moved to Apache 2.0 with version 4). Figures were checked on 2026-11-01 and re-checked on 2026-11-15 against each publisher’s model card or announcement (the Mistral Large 4, Mistral Small 4, and Qwen3.8-27B licences and active-parameter counts were read directly on their model cards on 2026-11-15); sizes, licences, and context windows are version-sensitive, so re-check before relying on them.</p>' +
+        '<p><strong>A vendor’s fit claim is a claim.</strong> Ollama’s 14 October 2026 release notes describe NVIDIA’s Nemotron 3.5 Bolt as 74 billion parameters (9 billion active) “tuned to fit a 24 GB NVIDIA GPU”. Run the arithmetic yourself: 74 billion × 0.5 byte ≈ 37 GB at a nominal 4 bits, which is more than 24 GB. The claim may rest on a lower precision, on keeping some experts in system RAM, or on something else the notes do not spell out; the right response is neither to believe it nor to dismiss it, but to read the model card for the exact file and quantization, then measure memory with the tools from the first lesson of this module.</p>' +
         '<p><strong>One optional small model for the CPU and small-GPU lane: Gemma 4 E4B.</strong> It is Apache 2.0, accepts a 128K-token context, and at about 8 billion parameters with embeddings its Q4_K_M-style file is roughly 8 × 4.85 ÷ 8 ≈ 4.9 GB, a little larger than the Medium Qwen file (4.68 GB). So it belongs in the same machine row as the Medium rung: 8 GB of free VRAM or 16 GB of free RAM, not the 4 GB minimum of the Small rung. Do not reuse the 57,344-byte-per-token figure for it; that number belongs to Qwen2.5-Coder-7B, and Gemma’s layer counts, attention windows, and per-layer embeddings differ, so read the layer and head counts from its own <code>config.json</code> before estimating cache. The publisher repository <a href="https://huggingface.co/google/gemma-4-E4B-it" target="_blank" rel="noopener noreferrer">google/gemma-4-E4B-it</a> holds the original weights for the Transformers library and its card names no GGUF file, so the runtimes in this module need a conversion from a publisher you have reviewed. The acquisition pattern is the pin, preview, download, and verify routine from the Hugging Face lesson in the harnesses module; nothing about it changes except the repository.</p>' +
         codeBlock('Preview, pin, download, and verify one optional small model (replace every placeholder)', [
           '# Prerequisites: hf --version prints a version; 6 GB free disk; a reviewed GGUF repository and file name from the repository file list.',
@@ -665,7 +730,7 @@
       table: {
         headers: ['Family', 'Sizes (total / active parameters)', 'Licence', 'Context', 'Which lane holds it at 4-bit (weights-only estimate)'],
         rows: [
-          ['Gemma 4 E2B and E4B', 'Dense; 5.1 / 8 billion with embeddings (2.3 / 4.5 billion effective)', 'Apache 2.0', '128K', 'About 3.1 and 4.9 GB: CPU or small-GPU lane (E4B in the 8 GB VRAM or 16 GB RAM row)'],
+          ['Gemma 4 E2B and E4B', 'Mostly dense; 5.1 / 8 billion stored (2.3 / 4.5 billion effective): memory follows the stored count, the speed ceiling follows the effective count', 'Apache 2.0', '128K', 'About 3.1 and 4.9 GB: CPU or small-GPU lane (E4B in the 8 GB VRAM or 16 GB RAM row)'],
           ['Gemma 4 12B', 'Dense; 11.95 billion', 'Apache 2.0', '256K', 'About 7.2 GB: 12 GB card with a short context, or a Mac mini with 24 GB or more'],
           ['Gemma 4 26B A4B', 'MoE; 25.2 billion total / 3.8 billion active', 'Apache 2.0', '256K', 'About 15.3 GB: 24 GB card or Mac mini with 32 GB; a 16 GB card has no headroom'],
           ['Gemma 4 31B', 'Dense; 30.7 billion', 'Apache 2.0', '256K', 'About 18.6 GB: 24 GB card is tight; 32 GB card or Mac mini with 48 GB is comfortable'],
@@ -675,14 +740,14 @@
           ['Mistral Small 4', 'MoE; 119 billion / about 6 billion active (vendor counts differ by embeddings)', 'Apache 2.0', '256K', '119 × 0.5 ≈ 60 GB at a nominal 4 bits: beyond two 24 GB cards, and too tight for 64 GB'],
           ['DeepSeek V4 Flash', 'MoE; 284 billion / 13 billion active', 'MIT', '1M', '284 × 0.5 ≈ 142 GB: no consumer lane; data-centre memory'],
           ['DeepSeek V4 Pro', 'MoE; 1.6 trillion / 49 billion active', 'MIT', '1M', '1,600 × 0.5 ≈ 800 GB: data-centre only'],
-          ['Mistral Large 4', 'MoE; 1 trillion / about 49 billion active', 'Mistral Ecosystem Open-Weight License (a modified MIT, not Apache)', '1M', '1,000 × 0.5 ≈ 500 GB: data-centre only'],
+          ['Mistral Large 4', 'MoE; 1 trillion / about 49 billion active', 'Mistral Ecosystem Open-Weight License (the model card calls it a modified version of the MIT licence, not Apache)', '1M', '1,000 × 0.5 ≈ 500 GB: data-centre only'],
           ['Kimi K3', 'MoE; 2.8 trillion / 104 billion active; trained with MXFP4 weights', 'Kimi K3 License (read its revenue and user-count terms)', '1M', '2,800 × 0.5 ≈ 1,400 GB: data-centre only']
         ]
       },
       callout: {
         type: 'version',
         title: 'This table dates quickly',
-        body: 'Checked on 2026-11-01 against each publisher’s model card or announcement. Sizes, licences, and context windows change between releases; re-check the card at the exact revision before relying on any row.'
+        body: 'Checked on 2026-11-01 and re-checked on 2026-11-15 against each publisher’s model card or announcement. Sizes, licences, and context windows change between releases; re-check the card at the exact revision before relying on any row.'
       }
     }
   );
@@ -712,7 +777,7 @@
           'pi --version'
         ].join('\n')) +
         '<p>pnpm is the package manager this course uses, and <code>pnpm view</code> only prints a package’s published metadata without installing anything. Select an exact release whose publisher, integrity metadata, changelog, package contents, lifecycle scripts, and publication date you have reviewed. For this course, do not select a release less than seven days old; the delay reduces exposure to a newly published compromise but does not replace inspection. A global install is outside this repository’s workspace policy, so the learner must apply that check explicitly.</p>' +
-        '<p>Use Pi’s ' + officialLink('https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/llama-cpp.md', 'documented llama.cpp router') + ' so a local GGUF can be selected explicitly. Router mode means starting <code>llama-server</code> without <code>-m</code>, <code>--model</code>, or <code>-hf</code>. <code>--no-models-autoload</code> prevents an unrequested model from loading, and <code>--jinja</code> turns on the Jinja template engine, which formats chat turns and tool descriptions the way the model expects. As checked on 2026-10-03, the llama.cpp server documentation lists <code>--models-dir</code> and <code>--no-models-autoload</code> for router mode and shows <code>--jinja</code> as enabled by default; this lab passes it anyway so the command does not depend on your build’s default. Flags change between releases, so run <code>./llama-server --help</code> on your build and re-read the linked Pi document before relying on any of them. Use the device and split flags from your selected hardware lane in the same server command. The router listens on port 8080, the same port the earlier llama-server runs used, so stop any llama-server or llama.cpp container from the hosting labs first (Ctrl+C in its terminal, or <code>docker stop llama-server</code>); if 8080 is busy for another reason, use your <code>LLAMA_PORT</code> value in <code>--port</code> and in the URL you give Pi.</p>' +
+        '<p>Use Pi’s ' + officialLink('https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/llama-cpp.md', 'documented llama.cpp router') + ' so a local GGUF can be selected explicitly. The single-model script <code>exercises/serve.sh</code> from the hosting labs starts one model with <code>--model</code>, so it cannot start this router; use the command below. Router mode means starting <code>llama-server</code> without <code>-m</code>, <code>--model</code>, or <code>-hf</code>. <code>--no-models-autoload</code> prevents an unrequested model from loading, and <code>--jinja</code> turns on the Jinja template engine, which formats chat turns and tool descriptions the way the model expects. As checked on 2026-10-03, the llama.cpp server documentation lists <code>--models-dir</code> and <code>--no-models-autoload</code> for router mode and shows <code>--jinja</code> as enabled by default; this lab passes it anyway so the command does not depend on your build’s default. Flags change between releases, so run <code>./llama-server --help</code> on your build and re-read the linked Pi document before relying on any of them. Use the device and split flags from your selected hardware lane in the same server command. The router listens on port 8080, the same port the earlier llama-server runs used, so stop any llama-server or llama.cpp container from the hosting labs first (Ctrl+C in its terminal, or <code>docker stop llama-server</code>); if 8080 is busy for another reason, use your <code>LLAMA_PORT</code> value in <code>--port</code> and in the URL you give Pi.</p>' +
         codeBlock('Start the local llama.cpp router', [
           './llama-server \\',
           '  --models-dir ./models \\',
@@ -725,6 +790,7 @@
           '',
           '# Dual-card lane: also add --device CUDA0,CUDA1 --split-mode layer --tensor-split 1,1'
         ].join('\n')) +
+        '<p><strong>This router has no login, so it must never leave loopback.</strong> The command above does not pass <code>--api-key</code>, the llama-server option that makes it require a key (Lab B in the hosting-labs module shows it in use), and it needs none while only your own machine can reach port 8080. A tunnel or port-forwarding service, which publishes a port on your machine at an address anyone on the internet can open, would hand your hardware and your prompts to strangers; it is out of scope for this course, and it is dangerous for an unauthenticated lab server. If another person or machine must use a model, stop and read the shared-deployment list in the safety contract first.</p>' +
         codeBlock('Connect Pi interactively', [
           'mkdir -p local-study-log-lab',
           'cd local-study-log-lab',
@@ -790,8 +856,34 @@
           '  assert.throws(() => summarize([{ topic: "tokens", minutes: 1.5 }]));',
           '});'
         ].join('\n')) +
-        '<p><code>node --test</code> runs every file in <code>test/</code> and prints how many tests passed and failed. Create the directories with <code>mkdir -p src test</code> in Bash/zsh or <code>New-Item -ItemType Directory -Force src,test</code> in PowerShell, then create those two files manually before asking the harness to edit anything. Give Pi the bounded instruction below. It contains the acceptance criteria in the prompt, but the tests—not the model’s explanation—decide whether the behavior is correct.</p>' +
-        '<p><strong>Containment before you send it.</strong> This task gives the harness authority to write files and run shell commands, and the model-written code will run when you test it. Pick the level of containment on purpose. <em>Minimum:</em> a throwaway workspace. Use the new <code>local-study-log-lab</code> directory, which holds only synthetic files, no secrets, no cloud keys, and no other repository, and delete it afterwards. This limits what is in reach, but Pi still runs with your user’s authority, so it is not enforced containment. <em>Stronger:</em> run the model-written tests inside a container that has no network and sees the workspace read-only. The container is a separate process space with its own limited view of the system; a Docker container shares the host kernel, so it reduces risk and is not a perfect wall. This contains the test run, which is where the new code first executes. It does not contain Pi itself, because Pi must reach your model server on the host. Containing Pi itself needs network rules that allow only that one server; see Pi’s isolation patterns, linked in the previous lesson, for your version.</p>' +
+        '<p><code>node --test</code> runs every file in <code>test/</code> and prints how many tests passed and failed. Create the directories with <code>mkdir -p src test</code> in Bash/zsh or <code>New-Item -ItemType Directory -Force src,test</code> in PowerShell, then create those two files manually before asking the harness to edit anything. Two more steps come first, and both matter for checking the work later. (1) The files use <code>import</code> and <code>export</code> (ES module syntax), and Node treats a <code>.js</code> file that way only when a <code>package.json</code> in the folder says <code>"type": "module"</code> (some newer Node releases detect it by themselves, but the line works on every release the course supports, so write it). (2) <strong>Commit the starter</strong>: Git can only show what changed since a saved state, so until you commit, every file is “untracked” and <code>git diff</code> prints nothing at all. Run the block below from inside <code>local-study-log-lab</code>. Give Pi the bounded instruction after it.</p>' +
+      codeBlock('Create the module marker, run the failing baseline, and commit the starter', [
+        '# Bash or zsh (PowerShell: Set-Content package.json \'{"type":"module"}\').',
+        'printf \'{"type":"module"}\\n\' > package.json',
+        '',
+        'node --test',
+        '',
+        'git add package.json src test',
+        'git commit -m "starter"',
+        'git status --short',
+        '',
+        '# Representative output (not captured from a real run; Node adds more summary lines):',
+        '# tests 2',
+        '# pass 1',
+        '# fail 1',
+        '# [main abc1234] starter',
+        '# (git status --short then prints nothing: the working tree matches the commit)',
+        '',
+        '# Success check: one test fails (the starter only throws) and one passes (it throws, which is what the second test expects), and git status is empty.',
+        '# Failure mode: "SyntaxError: Cannot use import statement outside a module" means package.json is missing, or you are in another folder; run pwd and ls.',
+        '# Failure mode: "Author identity unknown" or "Please tell me who you are" means Git has no name or email yet. Set an example identity for this folder only:',
+        '#   git config --local user.name "Example Learner"',
+        '#   git config --local user.email "learner@example.invalid"',
+        '#   then run git commit again. --local keeps it inside this folder; use your real details only if you want your own commits labelled.',
+        '# Cleanup: delete the lab directory when you finish the module.'
+      ].join('\n')) +
+      '<p>The two comparison states are now clear: the starter is saved in Git, so after Pi edits <code>src/summarize.js</code> the command <code>git status --short</code> shows <code> M src/summarize.js</code> (the M means modified), and <code>git diff -- src/summarize.js</code> prints the lines Pi added and removed. Give Pi the bounded instruction below. It contains the acceptance criteria in the prompt, but the tests—not the model’s explanation—decide whether the behavior is correct.</p>' +
+        '<p><strong>Containment before you send it.</strong> This task gives the harness authority to write files and run shell commands, and the model-written code will run when you test it. Pick the level of containment on purpose. <em>Minimum:</em> a throwaway workspace. Use the new <code>local-study-log-lab</code> directory, which holds only synthetic files, no secrets, no cloud keys, and no other repository, and delete it afterwards. This limits what is in reach, but Pi still runs with your user’s authority, so it is not enforced containment. <em>Stronger:</em> run the model-written tests inside a container that has no network and sees the workspace read-only. The container is a separate process space with its own limited view of the system; a Docker container shares the host kernel (the core of the operating system, which controls processes, memory, and devices; this is not the GPU “kernel” from the earlier modules), so it reduces risk and is not a perfect wall. This contains the test run, which is where the new code first executes. It does not contain Pi itself, because Pi must reach your model server on the host. Containing Pi itself needs network rules that allow only that one server; see Pi’s isolation patterns, linked in the previous lesson, for your version.</p>' +
         codeBlock('Stronger option: run the tests with no network (representative)', [
           '# Prerequisites: Docker installed; a reviewed Node image pulled once, pinned by digest.',
           '# Flags: --network none = no network; --read-only = the container cannot write to its own filesystem; --cap-drop ALL = remove the extra',
@@ -810,6 +902,8 @@
           '# Likely failure: "Unable to find image ... locally" means the image was never pulled; pull it once while online,',
           '#   then rerun. "EACCES: permission denied" means your user ID is not 1000; use the output of id -u in --user.',
           '# Likely failure: tests that need the network now fail with ENOTFOUND, which is the containment working.',
+          '# Output has more lines than shown (suites, cancelled, skipped, duration): match only the tests, pass, and fail counts.',
+          '# Likely failure: an error about writing a temporary file means the read-only container has no scratch space; add --tmpfs /tmp to the command.',
           '# Cleanup: nothing to remove for the run; delete the lab directory when finished.'
         ].join('\n')) +
         codeBlock('Prompt for Pi', [
@@ -834,7 +928,8 @@
           '# tests 2',
           '# pass 2',
           '# fail 0',
-          '# git status should name only the starter/test files and src/summarize.js.'
+          '# git status --short should print only: M src/summarize.js (modified since the starter commit).',
+          '# git diff shows the lines Pi added; read every one before you keep them.'
         ].join('\n')) +
         '<p><strong>Input → action → output → meaning:</strong> the three input sessions contain 25 + 15 minutes on tokens and 35 minutes on serving. The function groups and adds them. The expected output has three sessions, 75 total minutes, and <code>{tokens:40, serving:35}</code>. Passing tests show that the implementation meets these visible examples and rejection rules; they do not prove the code is secure for every possible JavaScript value. Inspect the diff and add cases before reuse.</p>',
       callout: {
@@ -859,7 +954,7 @@
           'ollama stop <model-tag>',
           'docker compose -f exercises/compose.yaml down  # preserves named volumes; do not add -v casually'
         ].join('\n')) +
-        '<p>On Windows PowerShell, use <code>Get-FileHash -Algorithm SHA256 .\\models\\&lt;reviewed-model-file&gt;.gguf</code>. After shutdown, repeat <code>ollama ps</code>, inspect container state, and confirm that the expected ports no longer listen. Do not delete named volumes or model files as part of routine stopping; deletion is a separate, explicitly reviewed action with backups and exact targets.</p>',
+        '<p>On Windows PowerShell, use <code>Get-FileHash -Algorithm SHA256 .\\models\\&lt;reviewed-model-file&gt;.gguf</code>. After shutdown, repeat <code>ollama ps</code>, inspect container state, and confirm that the expected ports no longer listen. Adding <code>-v</code> to <code>docker compose down</code> deletes the named volumes along with everything stored in them, including chat history and downloaded models. Do not delete named volumes or model files as part of routine stopping; deletion is a separate, explicitly reviewed action with backups and exact targets.</p>',
       table: {
         headers: ['Claim', 'Evidence needed', 'Example interpretation'],
         rows: [
@@ -915,13 +1010,16 @@
         '# After quitting, this should print no changed paths.',
         'git status --short',
         '',
+        '# Stricter second check: also list files that .gitignore hides, where a harness could have created one.',
+        'git status --short --ignored',
+        '',
         '# Success check: only read and grep tools appear in the trace, and git status prints nothing.',
         '# Likely failure: "unknown option" for a flag means your version names it differently; run pi --help or omp --help.',
         '# Likely failure: "connection refused" on 127.0.0.1:8080 means the router is not running; restart it with the command from the previous lesson.',
         '# Likely failure: the model answers without calling a tool, or repeats one call. Small models do this; use the previous lesson’s advice on tools, temperature, and a retry cap.',
         '# Cleanup: quit the harness, then delete the disposable clone.'
       ].join('\n')) +
-      '<p>The input is a read-only review request. The harness sends context and read/search tool schemas to the model. The model may propose one of those tools; the harness executes the operation and returns file data. The final empty <code>git status --short</code> output (Git is the tool that records file changes; this command lists every file that differs from the last saved state) is evidence that the lab did not modify the tree. It does not prove the process lacked network or credential access. As a second check, ask the harness to create a file such as <code>notes.txt</code>: with only read and search tools offered, expect a refusal or an error rather than a new file, and an empty <code>git status --short</code> either way.</p>' +
+      '<p>The input is a read-only review request. The harness sends context and read/search tool schemas to the model. The model may propose one of those tools; the harness executes the operation and returns file data. The final empty <code>git status --short</code> output (Git is the tool that records file changes; this command lists every file that differs from the last saved state) is evidence that the lab did not modify the tree. It does not prove the process lacked network or credential access, and it cannot see files outside the repository; the <code>--ignored</code> form adds files that <code>.gitignore</code> hides, but nothing outside the folder. Compare it with the same command run before you started the harness, because ignored files that already existed, such as <code>node_modules</code>, appear as lines beginning with <code>!!</code>. As a second check, ask the harness to create a file such as <code>notes.txt</code>: with only read and search tools offered, expect a refusal or an error rather than a new file, and an empty <code>git status --short</code> either way.</p>' +
       '<p>The previous lesson loaded a Qwen coder model, but the harness does not care which checkpoint sits behind the endpoint. To try a reviewed DeepSeek distilled checkpoint instead (the ecosystem lesson explained why DeepSeek names a family, not one model), put its pinned GGUF file in the models folder, load it with <code>/llama</code>, and choose one that fits your lane’s memory using the same selection rule. If you instead select the hosted DeepSeek API, repository context, tool results, and prompts sent for inference leave the device and fall under that provider’s terms and retention controls. A <strong>reasoning model</strong> is trained or orchestrated to spend additional inference-time computation on multi-step tasks; this can improve some answers but does not prove correctness. “DeepSeek,” “local,” and “reasoning” do not answer the deployment question by themselves.</p>' +
       '<p>Review the current ' + officialLink('https://github.com/earendil-works/pi/tree/main/packages/coding-agent', 'Pi coding-agent documentation') + ', ' + officialLink('https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/containerization.md', 'Pi isolation patterns') + ', ' + officialLink('https://github.com/can1357/oh-my-pi', 'Oh My Pi documentation') + ', ' + officialLink('https://github.com/can1357/oh-my-pi/blob/main/docs/approval-mode.md', 'OMP approval-mode reference') + ', and the ' + officialLink('https://huggingface.co/deepseek-ai/DeepSeek-R1', 'official DeepSeek-R1 model card') + ' before choosing a version or backend.</p>' +
       '<p><strong>What comes next.</strong> You have now seen the baseline: a harness that can only look. The next lesson grants Pi write and shell authority for one small task, but only inside a throwaway workspace, and it uses independent tests and a Git diff, not the model’s own summary, to decide whether the work is correct.</p>',
@@ -949,7 +1047,7 @@
       id: 'prepare',
       title: 'Prepare a bounded local setup',
       summary: 'Check the machine, understand the safety limits, and verify the model source before starting a service.',
-      sections: ['prerequisites', 'hosting-safety-contract', 'port-check', 'runtime-installation-check', 'runtime-artifact', 'port-env-file']
+      sections: ['reading-a-command', 'prerequisites', 'hosting-safety-contract', 'port-check', 'runtime-installation-check', 'runtime-artifact', 'port-env-file']
     },
     {
       id: 'choose-lane',
@@ -987,9 +1085,9 @@
     {
       id: 'local-setup', eyebrow: 'Practical deployment', title: 'Set up a bounded local machine', level: 'Applied', duration: '100 min',
       summary: 'Record what the machine can do, agree the safety limits, install one runtime, and verify the model file before anything serves requests.',
-      sections: ['prerequisites', 'hosting-safety-contract', 'port-check', 'runtime-installation-check', 'runtime-artifact', 'port-env-file'],
-      objectives: ['Choose a runtime and artifact deliberately', 'Verify a downloaded model file against its publisher revision and digest', 'Apply safe local defaults before considering shared or remote access'],
-      takeaways: ['A CPU baseline makes hardware and quality regressions visible.', 'Format, template, revision, checksum, and license are part of model identity.', 'Version commands and bind local services narrowly until security is configured.', 'Check that a port is free before starting a lab, and move the lab to another loopback port rather than widening a bind address.'],
+      sections: ['reading-a-command', 'prerequisites', 'hosting-safety-contract', 'port-check', 'runtime-installation-check', 'runtime-artifact', 'port-env-file'],
+      objectives: ['Choose a runtime and artifact deliberately', 'Verify a downloaded model file against its publisher revision and digest', 'Apply safe local defaults before considering shared or remote access', 'Read a terminal command before running it: what the prompt, a comment, a backslash continuation, a pipe, and Ctrl+C do, and why a command you do not understand is never pasted'],
+      takeaways: ['A CPU baseline makes hardware and quality regressions visible.', 'Format, template, revision, checksum, and license are part of model identity.', 'Version commands and bind local services narrowly until security is configured.', 'Check that a port is free before starting a lab, and move the lab to another loopback port rather than widening a bind address.', 'Read every command before you run it, and never paste one you cannot explain.'],
       quiz: []
     },
     {
@@ -1004,7 +1102,7 @@
       id: 'hosting-labs', eyebrow: 'Practical deployment', title: 'Run and connect the model components', level: 'Applied', duration: '120 min',
       summary: 'Trace one request end to end, then start Ollama, llama.cpp, Open WebUI, and vLLM one at a time with loopback binds, pinned images, and a clear role for each component.',
       sections: ['conversation', 'ollama-hosting-lab', 'llama-cpp-hosting-lab', 'open-webui-compose-lab', 'vllm-other-hosting-paths'],
-      objectives: ['Trace one chat request from prompt through template, prefill (reading the whole prompt once), decode (writing the answer one token at a time), and streamed response', 'Start and inspect Ollama, llama.cpp, Open WebUI, and vLLM examples, including the llama.cpp overlay that connects Open WebUI to llama.cpp', 'Use streaming, stopping, unloading, and a local HTTP API safely'],
+      objectives: ['Trace one chat request from prompt through template, prefill (reading the whole prompt once), decode (writing the answer one token at a time), and streamed response', 'Start and inspect Ollama, llama.cpp, Open WebUI, and vLLM examples, including the llama.cpp overlay that connects Open WebUI to llama.cpp', 'Use streaming, stopping, unloading, and a local HTTP API safely', 'Read the defaults that decide memory and exposure: Ollama’s context and parallel settings, a llama-server or vLLM API key and what it does not cover, and vLLM’s memory reservation'],
       takeaways: ['Streaming and cancellation need explicit output and time limits.', 'Docker packages processes; Ollama, llama.cpp, or vLLM perform model serving; Open WebUI supplies the human-facing interface.', 'Loopback, authentication, least privilege, pinned artifacts, bounded requests, protected storage, and tested recovery are separate security controls.', 'A running Ollama or llama.cpp endpoint is the foundation for everything that follows; leave it running and loopback-only for the gateway labs.'],
       quiz: []
     },
@@ -1012,7 +1110,7 @@
       id: 'first-local-program', eyebrow: 'Practical deployment', title: 'Build, verify, and stop your first local program', level: 'Applied', duration: '100 min',
       summary: 'Connect the running model to Open WebUI and a coding harness, prove the harness is read-only first, build one small tested program with it, record reproducible evidence, and release the resources cleanly.',
       sections: ['hardware-ui-harness-bridge', 'local-harness-lab', 'local-harness-capstone', 'hardware-track-evidence', 'hosting-operations-checklist', 'first-lab'],
-      objectives: ['Connect one verified local model to Open WebUI and a coding harness without exposing an unauthenticated endpoint', 'Build and test a small program with local inference, then record enough evidence to reproduce the run', 'Inspect, stop, and clean up a running stack without losing data you meant to keep', 'Start a harness with read-only tools and confirm from an empty Git status that it changed nothing'],
+      objectives: ['Connect one verified local model to Open WebUI and a coding harness without exposing an unauthenticated endpoint', 'Build and test a small program with local inference, then record enough evidence to reproduce the run', 'Inspect, stop, and clean up a running stack without losing data you meant to keep', 'Start a harness with read-only tools and confirm from an empty Git status that it changed nothing', 'Smoke-test a loopback server with one short request, one oversized request, and a reply-format check, then confirm it has stopped'],
       takeaways: ['One shared UI, harness, capstone, and evidence workflow applies across all four hardware lanes; only model sizing and device flags change.', 'A local coding harness has the current user’s authority unless a separate operating-system, virtual-machine, container, or policy boundary limits it.', 'A harness started with only read and search tools can explain code but cannot change it; confirm that with an empty Git status before granting write authority, and treat approval modes and tool lists as convenience limits, not a sandbox.', 'Independent tests and a reviewed diff verify an agent’s work; its own summary does not.'],
       quiz: []
     }

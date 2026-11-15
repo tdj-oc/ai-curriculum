@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// Dependency-free port discovery for the exercise labs. Never binds to anything;
-// it only probes whether a port is free and, best-effort, who already owns it.
+// Dependency-free port discovery for the exercise labs. It never keeps a port: it
+// listens on each candidate port for an instant, releases it at once, and, best-effort,
+// asks who already owns a busy one. Both 127.0.0.1 and 0.0.0.0 are probed because some
+// systems let a loopback listen succeed next to a wildcard owner.
 //
 // Usage: node exercises/ports.mjs [--services ollama,llama,webui,litellm,vllm,dev]
 //        [--range <width>] [--json] [--write-env [path]] [--no-owner] [--help]

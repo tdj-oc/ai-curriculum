@@ -335,7 +335,7 @@ test('serve.sh fails closed and forwards the expected flags to llama-server', (t
     assert.equal(forwarded.status, 0, forwarded.stderr);
     const argv = fs.readFileSync(argsOut, 'utf8').split('\n').filter(Boolean);
     assert.deepEqual(argv, [
-      '--model', modelPath, '--ctx-size', '8192', '--n-gpu-layers', 'all', '--host', '127.0.0.1', '--port', '9999',
+      '--model', modelPath, '--ctx-size', '8192', '--n-gpu-layers', 'all', '--host', '127.0.0.1', '--port', '9999', '--parallel', '1',
       '--device', 'CUDA0,CUDA1', '--split-mode', 'layer', '--tensor-split', '7,4'
     ]);
 

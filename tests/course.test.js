@@ -472,7 +472,7 @@ test('hosting lessons are ordered, runnable after substitution, and explicit abo
   const firstRun = practicalModules(course);
   const ids = firstRun.sections.map((section) => section.id);
   const expectedOrder = [
-    'primer', 'prerequisites', 'hosting-safety-contract', 'port-check', 'runtime-installation-check', 'runtime-artifact', 'port-env-file',
+    'primer', 'reading-a-command', 'prerequisites', 'hosting-safety-contract', 'port-check', 'runtime-installation-check', 'runtime-artifact', 'port-env-file',
     'choose-model-size', 'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'cpu-small-gpu-track', 'other-gpus-and-wsl2', 'on-device-and-second-family', 'open-weights-map-2026', 'conversation',
     'ollama-hosting-lab', 'llama-cpp-hosting-lab', 'open-webui-compose-lab',
     'vllm-other-hosting-paths', 'hardware-ui-harness-bridge', 'local-harness-lab', 'local-harness-capstone',

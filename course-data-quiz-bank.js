@@ -5239,7 +5239,7 @@
       "type": "numeric",
       "level": "core",
       "bloom": "apply",
-      "question": "The cache lab stores an answer at time 0 with a ttl of 60 seconds. The identical request is repeated at 20 seconds, 59 seconds, and 61 seconds, and nothing else about the request changes. How many of the three repeats are served from the cache?",
+      "question": "The cache lab stores an answer at time 0 with a ttl of 60 seconds, and each request opts in with use-cache true. The identical request is repeated at 20 seconds, 59 seconds, and 61 seconds, and nothing else about the request changes. How many of the three repeats are served from the cache?",
       "answer": {
         "value": 2,
         "tolerance": 0,
@@ -5426,6 +5426,33 @@
         "sectionId": "reasoning-levels-lab",
         "objective": 3
       }
+    },
+    {
+      "id": "fm2611b-zsh-read-prompt-form",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "On a Mac, whose default shell is zsh, a learner types read -rsp \"Key: \" LITELLM_MASTER_KEY and sees \"read: -p: no coprocess\". What is wrong, and what is the fix?",
+      "options": [
+        "The key is too short, so zsh refuses it; type a longer key and run the same command again",
+        "In zsh, -p means “read from a coprocess”; put the prompt in the name: read -rs \"LITELLM_MASTER_KEY?Key: \"",
+        "Docker Desktop is not running yet, so start it and then run the same command a second time",
+        "zsh needs sudo before it will read a secret from the keyboard without echoing it"
+      ],
+      "answer": 1,
+      "misconception": "A learner might assume a shell command that works in Bash behaves the same in every shell.",
+      "explanation": "In Bash, -p supplies the prompt, but in zsh -p means input from a coprocess, so the Bash form fails and leaves the variable empty. The zsh form puts the prompt after a ? inside the variable name; a success check such as [ -n \"$LITELLM_MASTER_KEY\" ] && echo set confirms the variable is filled without printing it.",
+      "source": {
+        "moduleId": "gateway-labs",
+        "sectionId": "litellm-openrouter-lab",
+        "objective": 1
+      },
+      "optionNotes": [
+        "Not this: the error is about the -p option, not the key length.",
+        "Correct: zsh reads the prompt from a ? inside the name, because -p means coprocess in zsh.",
+        "Not this: Docker is not involved in reading a variable.",
+        "Not this: sudo has no part in reading a typed secret."
+      ]
     }
   ];
 
@@ -9394,7 +9421,7 @@
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "The port tool probes candidate ports one at a time, starting at the busy canonical port, and stops at the first one that answers free. On one machine, the canonical port 11434 was busy and the very next port, 11435, was free. How many candidate ports did the tool probe in total before it stopped, including the one it stopped at?",
+      "question": "The port tool probes candidate ports one at a time, starting at the busy canonical port, and stops at the first one that answers free. On one machine, the canonical port 11434 was busy and the very next port, 11435, was free. How many candidate ports did the tool probe in total, counting the busy canonical port and the free port where it stopped?",
       "answer": {
         "value": 2,
         "tolerance": 0,
@@ -9474,6 +9501,93 @@
         "sectionId": "runtime-installation-check",
         "objective": 1
       }
+    },
+    {
+      "id": "fm2611b-reading-a-command-pipe",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A lab shows the line echo hello | grep ell. What does the | character do in that line?",
+      "options": [
+        "It begins a comment, so the shell ignores the rest of the line",
+        "It lets the command continue on the next line",
+        "It sends the output of the command on its left into the command on its right",
+        "It stops the program that is running, like Ctrl+C"
+      ],
+      "answer": 2,
+      "misconception": "A learner might read | as decoration or as a comment marker instead of a link that feeds one command’s output into the next.",
+      "explanation": "The | character is a pipe: the output of echo hello, the word hello, becomes the input of grep ell, which keeps only lines containing ell and so prints hello. A comment uses #, a continuation uses a backslash at the end of the line in Bash and zsh, and Ctrl+C stops a running program.",
+      "source": {
+        "moduleId": "local-setup",
+        "sectionId": "reading-a-command",
+        "objective": 3
+      },
+      "optionNotes": [
+        "Not this: a comment starts with #, not |.",
+        "Not this: a continuation is a backslash at the end of a line in Bash and zsh (a backtick in PowerShell).",
+        "Correct: a pipe sends the left command’s output into the right command, so grep reads the word hello.",
+        "Not this: stopping a running program is Ctrl+C, which is a keyboard combination and not a character in the command."
+      ]
+    },
+    {
+      "id": "fm2611b-reading-a-command-pasted-line",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A reply in a chat gives you a one-line fix that starts with sudo and ends with an address you do not recognise. You do not understand every word, and the computer is shared with your family. What does the lesson say to do?",
+      "options": [
+        "Run it at once, because a helpful reply is probably safe",
+        "Run it, then read the output to see what it did",
+        "If it fails, add sudo so it has enough permission",
+        "Stop, work out what each word does first, and ask the owner if the computer is shared"
+      ],
+      "answer": 3,
+      "misconception": "A learner might trust a command because it came from a friendly source, instead of reading it first.",
+      "explanation": "A command runs with your account’s authority and can delete files or download software, so the lesson says to read it word by word and never run one you cannot explain. On a shared or family computer the owner’s permission comes first; reading the output afterwards is too late to undo a harmful command.",
+      "source": {
+        "moduleId": "local-setup",
+        "sectionId": "reading-a-command",
+        "objective": 3
+      },
+      "optionNotes": [
+        "Not this: a friendly source is no evidence that a command is safe.",
+        "Not this: reading the output after running it cannot undo what the command already did.",
+        "Not this: sudo runs a command as an administrator, which makes a harmful command more powerful, not safer.",
+        "Correct: read and understand the command first, and ask the owner of a shared computer."
+      ]
+    },
+    {
+      "id": "fm2611b-reading-a-command-select",
+      "type": "multi-select",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "Select all statements that are correct about reading and running a terminal command, per the lesson.",
+      "options": [
+        "A # starts a comment, so the shell ignores the rest of that line",
+        "A backslash at the end of a line in Bash or zsh lets the command continue on the next line",
+        "Ctrl+C stops the program that is running in the terminal",
+        "\"command not found\" means the shell ran the command and it failed halfway through",
+        "Adding sudo is the right fix for every \"Permission denied\" message"
+      ],
+      "answer": [
+        0,
+        1,
+        2
+      ],
+      "explanation": "The lesson explains #, the backslash continuation, and Ctrl+C as the three habits of reading and stopping commands. \"command not found\" means the shell could not find a program by that name (a typo, a missing install, or a PATH problem), and sudo is not a general fix for \"Permission denied\", because it runs the command as an administrator.",
+      "hint": "Sort the five statements into what each symbol or message really means.",
+      "source": {
+        "moduleId": "local-setup",
+        "sectionId": "reading-a-command",
+        "objective": 3
+      },
+      "optionNotes": [
+        "Correct: a # makes the shell ignore the rest of the line.",
+        "Correct: a backslash at the end of a line continues the command in Bash and zsh.",
+        "Correct: Ctrl+C stops the running program and returns the prompt.",
+        "Not this: \"command not found\" means the shell could not find a program by that name, so nothing ran.",
+        "Not this: sudo runs a command as an administrator and is not a general fix; understand why access was refused first."
+      ]
     }
   ];
 
@@ -9756,7 +9870,7 @@
       }
     },
     {
-      "id": "on-device-privacy-controls-select",
+      "id": "fm2611b-on-device-privacy-egress-select",
       "type": "multi-select",
       "level": "stretch",
       "bloom": "analyze",
@@ -9766,7 +9880,7 @@
         "You review the app's declared network permission before trusting a local-model claim",
         "The model file was quantized to 4-bit instead of 8-bit",
         "The phone has more total RAM than the model's raw-weight estimate",
-        "You grant only the storage and camera/microphone permissions the task actually needs",
+        "You switch the app's network access off, or block its outbound connections, when the task does not need it",
         "The model runs on the phone's NPU instead of its CPU"
       ],
       "answer": [
@@ -9774,7 +9888,8 @@
         1,
         4
       ],
-      "explanation": "The lesson's safety boundary is specific: data stays on the device only if the app makes no network calls, so checking the declared network permission and granting only the permissions the task needs are the controls that actually protect that boundary. Quantization level, spare RAM above the raw-weight estimate, and whether inference runs on the NPU or the CPU are all capacity or performance questions from earlier in the lesson; none of them says anything about whether the app sends data elsewhere.",
+      "explanation": "The lesson's safety boundary is specific: data stays on the device only if the app makes no network calls, so checking the declared network permission and withholding network access are the controls that actually protect that boundary. Quantization level, spare RAM above the raw-weight estimate, and whether inference runs on the NPU or the CPU are all capacity or performance questions from earlier in the lesson; none of them says anything about whether the app sends data elsewhere.",
+      "hint": "Sort each statement into a control over network egress versus a capacity or speed choice.",
       "source": {
         "moduleId": "hardware-lanes",
         "sectionId": "on-device-and-second-family",
@@ -9785,7 +9900,7 @@
         "Correct: reviewing the app's declared network permission checks whether that no-network boundary actually holds before trusting the claim.",
         "Not this: quantization level is a capacity and performance question from earlier in the lesson, unrelated to whether data leaves the device.",
         "Not this: spare RAM above the raw-weight estimate is a capacity question, not a control over whether the app sends data elsewhere.",
-        "Correct: granting only the storage and camera/microphone permissions the task needs limits what data the app could access or send.",
+        "Correct: withholding or blocking network access is a direct control over whether prompts and answers can leave the device.",
         "Not this: running on the NPU instead of the CPU is a performance choice, and it says nothing about network behavior."
       ]
     },
@@ -10162,7 +10277,7 @@
       "type": "multiple-choice",
       "level": "stretch",
       "bloom": "analyze",
-      "question": "At the same 600 GB/s bandwidth, a dense 31-billion-parameter model and a 26-billion-parameter mixture-of-experts model with 3.8 billion active are both stored at about 4.85 bits per weight. Which comparison does the lesson’s arithmetic support?",
+      "question": "At the same 600 GB/s bandwidth, a dense 30.7-billion-parameter model and a 25.2-billion-parameter mixture-of-experts model with 3.8 billion active are both stored at about 4.85 bits per weight. Which comparison does the lesson’s arithmetic support?",
       "options": [
         "The two need similar memory, but the mixture-of-experts model has a much higher speed ceiling, about 260 versus 32 tokens/s",
         "The mixture-of-experts model needs far less memory, about 2.3 GB, and so also has a higher ceiling",
@@ -10184,6 +10299,33 @@
         "sectionId": "open-weights-map-2026",
         "objective": 4
       }
+    },
+    {
+      "id": "fm2611b-small-model-estimate-deviates",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A learner applies the 4.85-bits-per-weight estimate to the 1.5B model (1.54 billion parameters) and gets 1.54 × 4.85 ÷ 8 = 0.93 GB, but the real file listing says about 1.1 GB. What does the lesson say to do?",
+      "options": [
+        "Trust the 0.93 GB estimate, because the file listing is probably wrong",
+        "Plan from the real file size, because the embedding table is a large share of a small model and is stored at higher precision",
+        "Subtract 0.17 GB from every file size you read",
+        "Switch to the 7B model, because estimates fail below 7 billion parameters"
+      ],
+      "answer": 1,
+      "misconception": "A learner might apply the average-bits estimate to every model size and trust it over the real file.",
+      "explanation": "The estimate is weaker for small models: the embedding table is a large share of a small model and is stored at higher precision, so the real 1.5B file is about 1.1 GB, not 0.93 GB. The lesson says to always plan from the real file size, which is 1.1 GB here.",
+      "source": {
+        "moduleId": "hardware-lanes",
+        "sectionId": "choose-model-size",
+        "objective": 0
+      },
+      "optionNotes": [
+        "Not this: the real file listing is the evidence; the estimate is the approximation.",
+        "Correct: plan from the real file size because small models deviate from the average-bits estimate.",
+        "Not this: a fixed subtraction is not a rule from the lesson and would be wrong for other files.",
+        "Not this: the estimate is only weaker for small models; it does not force a change of model."
+      ]
     }
   ];
 
@@ -10634,39 +10776,39 @@
       }
     },
     {
-      "id": "bounds-before-template-order-mismatch",
+      "id": "fm2611b-length-check-before-template",
       "type": "scenario",
       "level": "expert",
       "bloom": "analyze",
       "question": "Diagnose what is wrong with this teammate's request pipeline before it ever reaches the model.",
-      "scenario": "A teammate builds a small wrapper around a chat completion. To save a step, it applies the stop sequence, temperature, and a 32-token output cap directly to the raw user message string, and only afterward passes the result through the runtime's documented chat-template renderer to add role markers before sending it to the server.",
-      "scenarioCode": "bounds = apply_bounds(raw_user_message)   # stop sequence, temperature, max_output\nprompt = render_chat_template(bounds)     # roles + stop-token IDs added last\nsend_request(prompt)",
+      "scenario": "A teammate's wrapper checks that the user's message fits the 8,192-token context limit by counting the tokens of the raw message: 8,150. The check passes. The wrapper then passes the message through the runtime's documented chat-template renderer, which adds 60 tokens of role markers and stop-token IDs, and sends the result to the server.",
+      "scenarioCode": "n = count_tokens(raw_user_message)        # 8,150 <= 8,192, check passes\nprompt = render_chat_template(raw_user_message)   # template adds 60 tokens\nsend_request(prompt)                      # 8,150 + 60 = 8,210 tokens",
       "options": [
-        "This is fine; applying bounds before or after templating produces an identical final request",
-        "The bounds were computed on untemplated text, so they do not match the prompt actually sent",
-        "This will always cause an immediate server error before any tokens are generated",
-        "This only matters for llama.cpp servers, not for Ollama's chat endpoint"
+        "Nothing is wrong: the check passed, so the request fits in the window",
+        "The check counted the raw text, not the templated prompt, so the real request of 8,210 tokens exceeds the 8,192 limit",
+        "The 32-token output cap should be applied before the check, which would make the count correct",
+        "Temperature must be applied before the template, or the token count is wrong"
       ],
       "answer": 1,
       "reasons": [
-        "Because bounds like a token cap or stop-token IDs are order-independent numbers that mean the same thing before or after templating",
-        "Because the diagram applies input, grammar, and output bounds to the already-templated prompt, so bounds computed earlier do not match the roles and stop-token IDs the template adds afterward",
-        "Because a server rejects any request whose bounds were computed in the wrong order, before generation can even start",
-        "Because only one specific runtime implementation cares about the order these two steps happen in"
+        "Because temperature and the output cap change how many tokens the prompt contains, so they must be applied first",
+        "Because a chat template removes tokens from the message, so the raw count overstates the prompt",
+        "Because the length check belongs after templating: role markers and stop-token IDs add tokens that a count on the raw text misses",
+        "Because the context limit applies only to the answer and never to the prompt"
       ],
-      "reasonAnswer": 1,
-      "explanation": "The lesson's diagram applies bounds after the chat template has already added role markers and stop-token IDs, precisely because those bounds are meant to constrain the request the server will actually receive; computing them against the raw, untemplated text means the stop-token IDs and token counts do not describe the request that is actually sent. This is not a guaranteed hard server error and is not specific to one runtime; it is a silent order-of-operations mismatch the diagram's sequence is built to avoid.",
+      "reasonAnswer": 2,
+      "explanation": "The lesson places the input bound after the chat template, because the context limit applies to the prompt the server actually receives. Counting the raw 8,150 tokens misses the 60 tokens the template adds, so the real request is 8,150 + 60 = 8,210 tokens, 18 over the limit, even though the check passed. Temperature and the output cap are separate request settings; they do not change the prompt text or its token count.",
       "optionNotes": [
-        "Not this: bounds computed before templating describe a different, shorter text than the templated prompt that is actually sent.",
-        "Correct: the mismatch between when bounds were computed and what was actually sent is exactly the order-of-operations problem here.",
-        "Not this: nothing in the lesson says this specific ordering mistake always triggers an immediate server error.",
-        "Not this: the diagram's ordering applies to any runtime that renders a chat template and applies output bounds, not one implementation."
+        "Not this: the check measured the wrong text, so passing it proves nothing about the request that is actually sent.",
+        "Correct: the count must be taken on the templated prompt, which is 8,210 tokens here and exceeds the limit.",
+        "Not this: a 32-token output cap does not change the prompt count; 8,150 + 32 would still leave the 60 template tokens uncounted.",
+        "Not this: temperature is a sampling setting sent beside the prompt and has no effect on how many tokens the prompt contains."
       ],
       "reasonNotes": [
-        "Not this: a token cap and stop-token IDs are computed against specific text; templated text is longer and structurally different from raw text.",
-        "Correct: the diagram bounds the already-templated prompt so the bounds match what is actually sent, which this reversed order breaks.",
-        "Not this: nothing in the lesson ties this ordering mistake to a guaranteed server-side rejection.",
-        "Not this: the diagram's stage order is general guidance, not tied to one specific runtime's implementation."
+        "Not this: temperature and the output cap are request settings, not part of the prompt text that gets counted.",
+        "Not this: a chat template adds role markers and stop-token IDs; it does not remove tokens.",
+        "Correct: the limit applies to the templated prompt, so the length check must count the tokens the template adds.",
+        "Not this: the context window holds the prompt and the answer together, so the prompt counts against it."
       ],
       "source": {
         "moduleId": "hosting-labs",
@@ -10786,7 +10928,7 @@
       "bloom": "evaluate",
       "question": "Decide what to do before running docker compose up.",
       "scenario": "Dev has set WEBUI_SECRET_KEY and run docker compose config --quiet, which printed nothing. Dev then filters the rendered file to see the published ports. The ollama service shows no host_ip line, while the open-webui service shows host_ip 127.0.0.1.",
-      "scenarioCode": "docker compose config | grep -E \"host_ip|published|target\"\n#       target: 11434\n#       published: \"11434\"\n#       host_ip: 127.0.0.1\n#       target: 8080\n#       published: \"3000\"",
+      "scenarioCode": "docker compose config | grep -E \"host_ip|published|target\"\n# ollama service, its one ports entry:      target: 11434, published: \"11434\"   (no host_ip line)\n# open-webui service, its one ports entry:  host_ip: 127.0.0.1, target: 8080, published: \"3000\"",
       "options": [
         "Start it, because the quiet check printing nothing already proves the ports are safe",
         "Fix the ollama port line to bind 127.0.0.1 first, then check again",
@@ -10815,6 +10957,91 @@
         "sectionId": "open-webui-compose-lab",
         "objective": 1
       }
+    },
+    {
+      "id": "fm2611b-ollama-parallel-context-cache",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "An Ollama server for the 7B lab model (57,344 bytes of cache per token) is changed from the defaults to 4 parallel requests with an 8,192-token context. Using the rule that memory scales with parallel requests times context length, how many gigabytes (decimal, 1 GB = 10^9 bytes) does the cache need? Give it to two decimal places.",
+      "answer": {
+        "value": 1.88,
+        "tolerance": 0.02,
+        "unit": "GB"
+      },
+      "explanation": "4 parallel requests × 8,192 tokens = 32,768 token slots. 32,768 × 57,344 bytes = 1,879,048,192 bytes, which is about 1.88 GB. At the defaults (1 request, 4,096 tokens) the cache is about 0.23 GB, so the two settings together make it eight times larger, before the model file is counted.",
+      "source": {
+        "moduleId": "hosting-labs",
+        "sectionId": "ollama-hosting-lab",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-llama-key-and-tunnel-scenario",
+      "type": "scenario",
+      "level": "stretch",
+      "bloom": "evaluate",
+      "question": "Decide whether this plan keeps the lab server within the course boundary.",
+      "scenario": "A learner starts llama-server with --api-key and the key in LLAMA_API_KEY, then uses a tunnel service to make port 8080 reachable from a friend’s house. The learner reasons that the key makes this safe, and tests it by calling /health without a key and seeing it answer.",
+      "options": [
+        "It is safe, because the key means no request can succeed without it",
+        "It stays out of scope: a tunnel republishes the port to the internet, one shared key over plain HTTP is not a shared-deployment design, and /health answering without a key is by design",
+        "It is safe as long as the key is at least 8 characters long",
+        "It is fine because /health answering proves the key is not being checked, so nothing is exposed"
+      ],
+      "answer": 1,
+      "reasons": [
+        "A key on one endpoint removes all risk from publishing the port",
+        "The course keeps lab servers on loopback; a key is one control, and shared access needs the reverse proxy, encryption, and per-user rules from the safety contract",
+        "A longer key turns a tunnel into a reverse proxy",
+        "The /health endpoint is the only path a stranger could reach"
+      ],
+      "reasonAnswer": 1,
+      "explanation": "A tunnel turns “only this machine can reach it” into “anyone with the address can try it”. The README documents that /health needs no key, so seeing it answer proves nothing about the key; test the key on /v1/models instead. The lab’s safe design stays on loopback, and shared access needs a reverse proxy, encryption, and per-user rules.",
+      "optionNotes": [
+        "Not this: a key is one control; the tunnel still exposes the port, the traffic is not encrypted, and /health stays public.",
+        "Correct: tunnels are out of scope for an unauthenticated lab server, and a single key is not a shared-deployment design.",
+        "Not this: key length does not change what a tunnel exposes.",
+        "Not this: /health is public by design, so its answering says nothing about whether other paths check the key."
+      ],
+      "reasonNotes": [
+        "Not this: the key protects the paths it covers; it does not make publishing the port safe.",
+        "Correct: this is the course boundary, stated in the safety contract and the llama.cpp lab.",
+        "Not this: a reverse proxy is a separate program that adds encryption and per-user rules; a longer key is not one.",
+        "Not this: other paths such as /v1 are reachable too; /health is only the public one."
+      ],
+      "source": {
+        "moduleId": "hosting-labs",
+        "sectionId": "llama-cpp-hosting-lab",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-vllm-key-covers-some-paths",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A team starts vLLM with --api-key and publishes its port only on 127.0.0.1. A reviewer asks whether the key protects every path of the server. What does the lesson say?",
+      "options": [
+        "Yes, the key protects every path of the server, including the metrics path and the tokenizer path",
+        "No, the key covers only some paths, so keep the port on loopback and use an allowlisting proxy for shared use",
+        "No, because vLLM ignores --api-key whenever it runs inside a Docker container on the same host",
+        "Yes, but only if --gpu-memory-utilization is also set to a value below one"
+      ],
+      "answer": 1,
+      "misconception": "A learner might assume an API key protects an entire server rather than a defined set of paths.",
+      "explanation": "The vLLM security page, read on 15 November 2026, says the key applies only to paths under /v1, /v2, /inference, and /cohere, and lists others such as /metrics and /tokenize as needing no key. A key is therefore not the whole fence: keep the published port on loopback and front a shared server with a proxy that allows only the intended paths.",
+      "source": {
+        "moduleId": "hosting-labs",
+        "sectionId": "vllm-other-hosting-paths",
+        "objective": 3
+      },
+      "optionNotes": [
+        "Not this: the documentation lists paths such as /metrics as needing no key.",
+        "Correct: the key covers only some paths, so loopback plus an allowlisting proxy is the safe shape.",
+        "Not this: --api-key works with or without Docker.",
+        "Not this: --gpu-memory-utilization is a memory setting and has nothing to do with the key."
+      ]
     }
   ];
 
@@ -10968,7 +11195,7 @@
         1,
         3
       ],
-      "explanation": "The lesson hashes the model file and records manifest fields, then confirms the test result, then stops the servers, and finally repeats the inspection commands to confirm the expected ports no longer listen. Checking the shutdown result has to come after stopping, and stopping has to come after the evidence that describes what was actually running is captured.",
+      "explanation": "The lesson hashes the model file and records manifest fields, then confirms the test result, then stops the servers, and finally repeats the inspection commands to confirm the expected ports no longer listen. Checking the shutdown result has to come after stopping, and stopping has to come after the evidence that describes what was actually running is captured. Hashing the file and running the tests are both read-only evidence steps and could swap places; the order that cannot change is stopping the servers before checking that their ports closed.",
       "source": {
         "moduleId": "first-local-program",
         "sectionId": "hardware-track-evidence",
@@ -10997,7 +11224,7 @@
         "Because Pi re-verifies hashes on every single request rather than once at download time"
       ],
       "reasonAnswer": 1,
-      "explanation": "The lesson pairs no-models-autoload with the router so an unreviewed model cannot load automatically, and it keeps the server on 127.0.0.1 throughout the practical. Dropping the flag risks an unintended model loading, and binding to 0.0.0.0 removes the loopback boundary the lesson relies on instead of adding any legitimate access; neither the jinja templating flag nor Pi's one-time hash check at download time depend on the bind address.",
+      "explanation": "The lesson pairs no-models-autoload with the router so an unreviewed model cannot load automatically, and it keeps the server on 127.0.0.1 throughout the practical. Dropping the flag risks an unintended model loading, and binding to 0.0.0.0 removes the loopback boundary the lesson relies on instead of adding any legitimate access; the jinja templating flag does not depend on the bind address, and nothing in the lesson says Pi re-verifies the model hash (you take the SHA-256 yourself).",
       "source": {
         "moduleId": "first-local-program",
         "sectionId": "hardware-ui-harness-bridge",
@@ -11013,7 +11240,7 @@
         "Not this: these two flags change what loads and who can connect, not just logging output.",
         "Correct: no-models-autoload blocks an unrequested load, and 127.0.0.1 keeps the router reachable only from this machine.",
         "Not this: the jinja templating flag works regardless of which address the server is bound to.",
-        "Not this: Pi's hash check happens once at download time, not on every single request."
+        "Not this: nothing in the lesson says Pi hashes the model at all; the learner records the SHA-256 themselves."
       ]
     },
     {
@@ -11328,7 +11555,7 @@
       "type": "multi-select",
       "level": "expert",
       "bloom": "evaluate",
-      "question": "Ending a lab session, which of these actions match the lesson's guidance for a routine, non-destructive stop that keeps data you meant to preserve? Select all that apply.",
+      "question": "Ending a lab session, which of these belong in the lesson's evidence-and-shutdown sequence for a routine, non-destructive stop that keeps data you meant to preserve? Select all that apply.",
       "options": [
         "Stop foreground servers with Ctrl+C, then run ollama stop and docker compose down",
         "Repeat ollama ps and confirm the expected ports no longer listen",
@@ -11529,7 +11756,7 @@
       "type": "multiple-choice",
       "level": "core",
       "bloom": "apply",
-      "question": "A one-time task needs an in-session debugger and browser control with no additional extensions installed. Comparing the two harnesses' documented default surfaces as of the lesson's 2026-10-03 check, which statement is accurate?",
+      "question": "A one-time task needs an in-session debugger and browser control with no additional extensions installed. Comparing the two harnesses' documented tool surfaces as of the lesson's 2026-10-03 check, which statement is accurate?",
       "options": [
         "Pi already includes a debugger and browser tool by default, so no extension is needed at all",
         "Neither harness documents a debugger or browser tool; both require an external MCP server regardless of harness choice",
@@ -11551,6 +11778,87 @@
         "sectionId": "local-harness-lab",
         "objective": 3
       }
+    },
+    {
+      "id": "fm2611b-diff-needs-a-commit",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A learner creates src/summarize.js and test/summarize.test.js in a new Git folder, never commits, lets Pi edit src/summarize.js, and runs git diff -- src/summarize.js. It prints nothing. What explains this, and what should have been done?",
+      "options": [
+        "Pi made no changes to the file, so ask it to repeat the edit and run the diff again",
+        "The files were never committed, so Git calls them untracked and has nothing to compare; commit the starter first",
+        "git diff only works on files that are longer than one hundred lines of source code",
+        "The tests passed, so Git reports an empty diff by definition after every green run"
+      ],
+      "answer": 1,
+      "misconception": "A learner might believe an empty git diff means no change, when untracked files never appear in it.",
+      "explanation": "Git can only show what changed since a saved state. Until the starter files are committed, every file is untracked and git diff prints nothing, so the reviewed diff the lab relies on does not exist. After git add and git commit, git status --short shows M src/summarize.js and git diff shows the added lines.",
+      "source": {
+        "moduleId": "first-local-program",
+        "sectionId": "local-harness-capstone",
+        "objective": 1
+      },
+      "optionNotes": [
+        "Not this: the empty diff is explained by the missing commit, not by Pi doing nothing.",
+        "Correct: untracked files never appear in git diff, so commit the starter first.",
+        "Not this: git diff has no minimum file length.",
+        "Not this: passing tests say nothing about what git diff prints."
+      ]
+    },
+    {
+      "id": "fm2611b-oversized-request-policy",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A server started with an 8,192-token window receives a prompt of about 12,000 tokens. The lab says context shift is off by default. Which result matches the lab’s success check?",
+      "options": [
+        "A 200 reply that answers a silently shortened prompt and gives no sign that anything was cut",
+        "A 400-class error naming the context size, or a 200 reply whose usage.prompt_tokens shows the cut",
+        "The server restarts itself with a larger window so that the whole prompt fits",
+        "The prompt waits in a queue until the server has enough free memory to take it"
+      ],
+      "answer": 1,
+      "misconception": "A learner might expect a server to always accept any prompt and quietly truncate it.",
+      "explanation": "With context shift off, the server should not quietly slide its window, so an oversized request should be refused with an error naming the context size. If a build answers anyway, usage.prompt_tokens shows how much was kept, and recording which behaviour you saw is the point of the check.",
+      "source": {
+        "moduleId": "first-local-program",
+        "sectionId": "first-lab",
+        "objective": 4
+      },
+      "optionNotes": [
+        "Not this: a silent cut with no sign of it is exactly what the check exists to catch.",
+        "Correct: an error naming the context size, or a visible cut in usage.prompt_tokens, is the readable outcome.",
+        "Not this: a server does not resize its own window while running.",
+        "Not this: the lab describes no queue for oversized prompts."
+      ]
+    },
+    {
+      "id": "fm2611b-format-check-parse-failure",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "In the format check, node check-json.mjs prints \"SyntaxError: Unexpected token\" while parsing reply.choices[0].message.content. What does this most likely mean, and what should the learner do with the “Template tested” gate?",
+      "options": [
+        "The reply was not pure JSON, such as a sentence or code fences were added; read it, fix the cause, leave the gate unset",
+        "The server is down, so the learner should set the gate anyway and move on to the next step",
+        "curl is out of date and must be reinstalled before any JSON reply can be parsed",
+        "The 8,192-token window is too large; lower it and then set the gate straight away"
+      ],
+      "answer": 0,
+      "misconception": "A learner might set a checklist gate as soon as the server answers, without checking the reply parses.",
+      "explanation": "A parse error on the message content means the model returned something other than a bare JSON object, which a wrong chat template or a small model often causes. The gate stays unset until a run prints two keys and two numbers.",
+      "source": {
+        "moduleId": "first-local-program",
+        "sectionId": "first-lab",
+        "objective": 4
+      },
+      "optionNotes": [
+        "Correct: the content was not pure JSON, so read it and fix the cause before setting the gate.",
+        "Not this: a down server would fail at curl before any parse, and the gate must not be set on a failed check.",
+        "Not this: curl delivered the reply; the problem is its content.",
+        "Not this: the window size is unrelated to a JSON parse error."
+      ]
     }
   ];
 
