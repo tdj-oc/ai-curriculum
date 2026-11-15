@@ -31,9 +31,10 @@ test('typography uses system stacks only, a serif reading column measured in ch,
   assert.match(css, /--serif: Charter, [^;]*serif;/);
   assert.match(css, /--sans: [^;]*sans-serif;/);
   assert.match(css, /--mono: ui-monospace, [^;]*monospace;/);
-  assert.match(css, /--measure: \d+ch;/, 'the reading measure is set in characters');
+  assert.match(css, /\.module-view \{ --measure: \d+ch;/, 'the reading measure is set in characters of the reading face');
+  assert.match(css, /@property --measure \{ syntax: "<length>"; inherits: true;/, 'the measure resolves once so sans blocks share the serif column width');
   assert.match(css, /\.prose \{ max-width: var\(--measure\);/);
-  assert.match(css, /\.module-view \{ font: 1\.125rem\/1\.6 var\(--serif\);/, 'lesson prose is set in the serif reading stack at 18 px');
+  assert.match(css, /\.module-view \{ --measure: \d+ch; font: 1\.125rem\/1\.6 var\(--serif\);/, 'lesson prose is set in the serif reading stack at 18 px');
   assert.doesNotMatch(css, /letter-spacing:\s*-/, 'no negative tracking');
   for (const match of css.matchAll(/\{([^{}]*text-transform:\s*uppercase[^{}]*)\}/g)) {
     const size = match[1].match(/font(?:-size)?:[^;]*?(\d*\.?\d+)(px|rem)/);
