@@ -1,7 +1,7 @@
 [
   { "id": "json-two-fields", "prompt": "Return only: {\"sessions\":3,\"totalMinutes\":75}", "expect": { "type": "json", "keys": ["sessions", "totalMinutes"] } },
-  { "id": "exact-string", "prompt": "Return the exact string dual-gpu-ready.", "expect": { "type": "contains", "value": "dual-gpu-ready" } },
-  { "id": "arithmetic", "prompt": "What is 6 times 7? Reply with only the number.", "expect": { "type": "contains", "value": "42" } },
-  { "id": "json-id-field", "prompt": "Return only this JSON object with no other text: {\"id\":\"T-100\"}", "expect": { "type": "json", "keys": ["id"] } },
-  { "id": "one-word-reply", "prompt": "Reply with the lowercase word ready and nothing else.", "expect": { "type": "contains", "value": "ready" } }
+  { "id": "exact-string", "prompt": "Return the exact string dual-gpu-ready.", "expect": { "type": "equals", "value": "dual-gpu-ready" } },
+  { "id": "arithmetic", "prompt": "What is 6 times 7? Reply with only the number.", "expect": { "type": "equals", "value": "42" } },
+  { "id": "json-id-field", "prompt": "Return only this JSON object with no other text: {\"id\":\"T-100\"}", "expect": { "type": "json", "keys": ["id"], "stripFence": true } },
+  { "id": "one-word-reply", "prompt": "Reply with the lowercase word ready and nothing else.", "expect": { "type": "equals", "value": "ready" } }
 ]
