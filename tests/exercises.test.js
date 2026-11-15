@@ -318,3 +318,69 @@ test('run-eval --threshold sets the pass rate needed for exit code 0', async () 
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('run-eval scores strictly: equals, regex, fenced JSON, think blocks, truncation, and unknown types', async () => {
+  const http = require('node:http');
+  const { spawn } = require('node:child_process');
+  const script = path.join(root, 'exercises', 'eval-skeleton', 'run-eval.mjs');
+  const shipped = JSON.parse(fs.readFileSync(path.join(root, 'exercises', 'eval-skeleton', 'cases.json'), 'utf8'));
+  let reply = { content: '' };
+  const server = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ choices: [{ message: { content: reply.content }, finish_reason: reply.finish || 'stop' }] }));
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'run-eval-strict-'));
+  const run = (cases, content, finish) => new Promise((resolve) => {
+    reply = { content, finish };
+    const file = path.join(dir, 'cases.json');
+    fs.writeFileSync(file, JSON.stringify(cases));
+    const child = spawn(process.execPath, [script, '--endpoint', `http://127.0.0.1:${server.address().port}/v1/chat/completions`, '--cases', file]);
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => { stdout += chunk; });
+    child.stderr.on('data', (chunk) => { stderr += chunk; });
+    child.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+  const one = (expect) => [{ id: 'c', prompt: 'x', expect }];
+  try {
+    // The shipped one-word case must reject a reply that only contains the word.
+    const wordCase = shipped.filter((c) => c.id === 'one-word-reply');
+    assert.equal((await run(wordCase, 'Sure, not ready at all')).status, 1);
+    assert.equal((await run(wordCase, ' ready\n')).status, 0);
+    const numberCase = shipped.filter((c) => c.id === 'arithmetic');
+    assert.equal((await run(numberCase, '142')).status, 1, '42 inside 142 is not an exact answer');
+    assert.equal((await run(numberCase, '42')).status, 0);
+    // contains still means "appears somewhere".
+    assert.equal((await run(one({ type: 'contains', value: 'ready' }), 'Sure, not ready at all')).status, 0);
+    // regex, with and without flags.
+    assert.equal((await run(one({ type: 'regex', value: '^ready$' }), 'ready')).status, 0);
+    assert.equal((await run(one({ type: 'regex', value: '^ready$' }), 'not ready')).status, 1);
+    assert.equal((await run(one({ type: 'regex', value: '^ready$', flags: 'i' }), 'READY')).status, 0);
+    // A fenced JSON reply fails by default and passes only when the case opts in.
+    const fenced = '```json\n{"id":"T-100"}\n```';
+    assert.equal((await run(one({ type: 'json', keys: ['id'] }), fenced)).status, 1);
+    assert.equal((await run(one({ type: 'json', keys: ['id'], stripFence: true }), fenced)).status, 0);
+    assert.equal((await run(one({ type: 'json', keys: ['id'], stripFence: true }), 'Sure! Here is the JSON: {"id":"T-100"}')).status, 1, 'friendly text is still a failure');
+    assert.equal((await run(one({ type: 'json', keys: ['id'] }), '[1,2]')).status, 1, 'an array has no keys');
+    // A thinking block is removed before scoring, so it can neither pass nor break a case.
+    assert.equal((await run(one({ type: 'equals', value: 'ready' }), '<think>the word is ready, I think</think>\nready')).status, 0);
+    assert.equal((await run(one({ type: 'contains', value: 'secret' }), '<think>secret</think>no')).status, 1);
+    // A reply cut off by the cap fails with a readable reason.
+    const cut = await run(one({ type: 'contains', value: 'ready' }), 'ready', 'length');
+    assert.equal(cut.status, 1);
+    assert.match(cut.stdout, /FAIL c: \(truncated at max_tokens 200/);
+    // A malformed case file is a setup error, not a silent failure.
+    const bad = await run(one({ type: 'exact', value: 'x' }), 'x');
+    assert.equal(bad.status, 2);
+    assert.match(bad.stderr, /expect\.type of equals, contains, regex, json/);
+    const badRegex = await run(one({ type: 'regex', value: '(' }), 'x');
+    assert.equal(badRegex.status, 2);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
