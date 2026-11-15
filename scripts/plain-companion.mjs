@@ -54,6 +54,7 @@ export function formatAudit(found) {
   list('Stale entries (the lesson changed since the entry was stamped)', found.stale, (item) => `${item.id} "${item.title}": basedOn ${item.basedOn}, lesson now ${item.current}; ${stampHint(item.id)}`);
   list('Shape problems', found.shape, (item) => `${item.id}: ${item.problems.join('; ')}`);
   list('Readability problems (mean <= 16 words, no sentence over 28, plain text only)', found.readability, (item) => `${item.id}: ${item.problems.join('; ')}`);
+  list('Module intros over the same readability limits', found.introReadability, (item) => `${item.id}: ${item.problems.join('; ')}`);
   list('Lessons with an interactive lab or a learner-run command block but no askFirst note', found.askFirst);
   return out.join('\n');
 }

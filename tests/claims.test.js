@@ -270,7 +270,7 @@ function interfaceStrings(source) {
 }
 
 test('the application interface copy obeys the same claims policy as the course text', () => {
-  const files = ['app.js', 'lms-adapters.js', 'index.html'];
+  const files = ['app.js', 'lms-adapters.js', 'index.html', 'course-data-plain-companion.js'];
   const violations = [];
   for (const filename of files) {
     const source = fs.readFileSync(path.join(root, filename), 'utf8');

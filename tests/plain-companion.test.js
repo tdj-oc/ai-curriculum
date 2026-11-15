@@ -68,6 +68,13 @@ test('4. companion text is readable plain text (mean <= 16 words, no sentence ov
   assert.deepEqual(problems, [], `Readability problems (shorten or split the sentences; write numbers so the naive splitter is fair):\n  ${show(problems)}`);
 });
 
+test('module intros meet the same readability limits as entries', async () => {
+  const { auditCompanion } = await lib();
+  const found = auditCompanion(loadAll(false).LOCAL_AI_COURSE);
+  const problems = found.introReadability.map((item) => `${item.id}: ${item.problems.join('; ')}`);
+  assert.deepEqual(problems, [], `Module intros to shorten (two or three short sentences):\n  ${show(problems)}`);
+});
+
 test('the shared sentence splitter and readability rule behave as documented', async () => {
   const { splitSentences, countWords, readabilityProblems } = await lib();
   assert.deepEqual(splitSentences('One two. Three 0.5 four? Yes!'), ['One two', 'Three 0', '5 four', 'Yes']);
@@ -143,8 +150,11 @@ const FIXTURE_COURSE = `window.LOCAL_AI_COURSE = { modules: [
 function writerEntry(extra) {
   return { plain: ['This is a short paragraph.', 'Here is another short one.'], analogy: { picture: 'A school timetable.', maps: [['period', 'step'], ['bell', 'signal']], breaks: 'A timetable is fixed; this is not.' }, words: [['term', 'a plain meaning']], ...extra };
 }
+const fixtureDirs = [];
+test.after(() => { for (const dir of fixtureDirs) fs.rmSync(dir, { recursive: true, force: true }); });
 function makeFixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plain-companion-'));
+  fixtureDirs.push(dir);
   fs.writeFileSync(path.join(dir, 'persona-data.js'), 'window.AI_CURRICULUM_PERSONAS = { profiles: [] };\n');
   for (const file of COURSE_FILES.slice(1, -1)) fs.writeFileSync(path.join(dir, file), '/* fixture */\n');
   fs.writeFileSync(path.join(dir, 'course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Original lesson.'));

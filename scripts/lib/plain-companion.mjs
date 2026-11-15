@@ -154,7 +154,7 @@ export function stampHint(id) {
 export function auditCompanion(course, companionSource) {
   const companion = (course && course.plainCompanion) || { modules: {} };
   const fingerprint = course.sectionFingerprint;
-  const found = { duplicates: [], missingIntro: [], missing: [], orphans: [], stale: [], shape: [], readability: [], askFirst: [] };
+  const found = { duplicates: [], missingIntro: [], missing: [], orphans: [], stale: [], shape: [], readability: [], introReadability: [], askFirst: [] };
   const known = new Map(course.modules.map((module) => [module.id, module]));
   for (const module of course.modules) {
     const ids = module.sections.map((section) => section.id);
@@ -162,8 +162,9 @@ export function auditCompanion(course, companionSource) {
     const record = companion.modules[module.id];
     if (!record || !isText(record.intro)) found.missingIntro.push(module.id);
     else {
-      const introProblems = readabilityProblems({ plain: [record.intro] });
-      if (introProblems.length) found.readability.push({ id: module.id + ' (intro)', problems: introProblems });
+      // Beyond the spec's per-entry rule: the module intro is measured with the same splitter and limits.
+    const introProblems = readabilityProblems({ plain: [record.intro] });
+      if (introProblems.length) found.introReadability.push({ id: module.id, problems: introProblems });
     }
     for (const section of module.sections) {
       const id = module.id + '/' + section.id;
