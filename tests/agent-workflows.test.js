@@ -91,8 +91,42 @@ test('shared persona search includes learner and professional lenses from browse
 
   assert.equal(product.persona.name, 'Product manager');
   assert.equal(teenager.persona.id, 'teenager');
-  assert.ok(product.matches.some((match) => match.moduleId === 'local-service-capstone' || match.moduleId === 'evaluation-regressions'));
+  // The release-focused modules must rank at the top, not merely appear somewhere in five results.
+  assert.ok(['local-service-capstone', 'evaluation-regressions', 'observability-cost'].includes(product.matches[0].moduleId), 'a product manager asking about latency and release should land on a release-oriented module first');
+  assert.ok(product.matches.slice(0, 3).some((match) => match.moduleId === 'local-service-capstone' || match.moduleId === 'evaluation-regressions'));
   assert.ok(teenager.matches.some((match) => match.moduleId === 'sampling' || match.moduleId === 'mental-model'));
+});
+
+test('search ignores filler words and understands plain-language questions', async () => {
+  const { searchCourse } = await import(pathToFileURL(searchScript).href);
+  const ids = (query, persona = 'first-time-learner', limit = 8) => Array.from(searchCourse({ root, persona, query, limit }).matches, (match) => match.moduleId + ':' + match.sectionId);
+
+  // Filler words never score: adding them must not change which lessons match or their order.
+  assert.deepEqual(ids('how is the kv cache size'), ids('kv cache size'));
+  assert.deepEqual(ids('what are the temperature'), ids('temperature'));
+  const matched = searchCourse({ root, query: 'how is the kv cache size' }).matches.flatMap((match) => match.matchedTerms);
+  for (const filler of ['how', 'is', 'the']) assert.ok(!matched.includes(filler), filler + ' must not count as a matched term');
+
+  const expectations = [
+    ['how much can the model remember', ['context-memory', 'kv']],
+    ['how much does it cost', ['observability-cost']],
+    ['what graphics card do I need', ['hardware', 'hardware-lanes']],
+    ['how do I make the model smaller', ['quantization']],
+    ['temperature probability', ['sampling']]
+  ];
+  for (const [query, modules] of expectations) {
+    const top = searchCourse({ root, query, limit: 3 }).matches.map((match) => match.moduleId);
+    assert.ok(top.some((moduleId) => modules.includes(moduleId)), `"${query}" should reach ${modules.join(' or ')} in the top three, got ${top.join(', ')}`);
+  }
+});
+
+test('the selected lens changes search ranking, including between two learner lenses', async () => {
+  const { searchCourse } = await import(pathToFileURL(searchScript).href);
+  const order = (persona, query) => searchCourse({ root, persona, query, limit: 30 }).matches.map((match) => match.moduleId + ':' + match.sectionId + ':' + match.score).join('|');
+  for (const query of ['remember', 'private', 'cost']) {
+    assert.notEqual(order('first-time-learner', query), order('teenager', query), `"${query}" should rank differently for first-time-learner and teenager`);
+    assert.notEqual(order('first-time-learner', query), order('security-reviewer', query));
+  }
 });
 
 test('publication workflow verifies and allowlists the complete static Pages site', () => {

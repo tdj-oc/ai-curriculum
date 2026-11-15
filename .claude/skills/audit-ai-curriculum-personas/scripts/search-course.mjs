@@ -52,6 +52,8 @@ function loadPersonaCatalog(root) {
   }
   return {
     aliases: { ...(catalog.aliases || {}) },
+    searchGroups: catalog.searchGroups,
+    rankSections: catalog.rankSections,
     personas: Object.fromEntries(catalog.profiles.map((profile) => [profile.id, profile]))
   };
 }
@@ -79,21 +81,6 @@ function normalize(value) {
   return value.toLocaleLowerCase('en').replace(/[^\p{L}\p{N}.+#/-]+/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 
-function termsFor(query) {
-  return [...new Set(normalize(query).split(' ').filter((term) => term.length > 1))];
-}
-
-function occurrences(text, term) {
-  if (!term) return 0;
-  let count = 0;
-  let offset = 0;
-  while ((offset = text.indexOf(term, offset)) !== -1) {
-    count += 1;
-    offset += term.length;
-  }
-  return count;
-}
-
 function excerpt(text, needles) {
   const normalizedText = normalize(text);
   let offset = -1;
@@ -107,57 +94,42 @@ function excerpt(text, needles) {
   return (start > 0 ? '…' : '') + text.slice(start, end).trim() + (end < text.length ? '…' : '');
 }
 
-function search(course, persona, query, limit) {
-  const queryTerms = termsFor(query);
-  const normalizedPhrase = normalize(query);
-  const signalTerms = persona.signals.map(normalize);
-  const results = [];
-
+function search(course, persona, query, limit, catalog) {
+  // Ranking lives in persona-data.js (rankSections) so the browser search box and this script agree.
+  const queryTerms = catalog.searchGroups(query).map((group) => group.label);
+  const entries = [];
+  const sources = [];
   for (const module of course.modules) {
     for (const section of module.sections) {
-      const title = module.title + ' ' + section.title;
       const sectionGroup = (module.sectionGroups || []).find((group) => (group.sections || []).includes(section.id));
-      const text = plainText({
-        moduleTitle: module.title,
-        summary: module.summary,
-        objectives: module.objectives,
-        sectionGroup,
-        section,
-        takeaways: module.takeaways,
-        resources: module.resources
-      });
-      const normalizedTitle = normalize(title);
-      const normalizedText = normalize(text);
-      const matchedTerms = queryTerms.filter((term) => normalizedText.includes(term));
-      if (queryTerms.length && matchedTerms.length === 0) continue;
-
-      let score = 0;
-      if (normalizedPhrase && normalizedText.includes(normalizedPhrase)) score += 40;
-      for (const term of queryTerms) {
-        score += Math.min(occurrences(normalizedText, term), 8) * 5;
-        if (normalizedTitle.includes(term)) score += 15;
-      }
-      const matchedSignals = signalTerms.filter((term) => normalizedText.includes(term));
-      score += Math.min(matchedSignals.length, 8);
-
-      if (!queryTerms.length && matchedSignals.length === 0) continue;
-      results.push({
-        moduleNumber: module.number,
+      const context = plainText({ moduleTitle: module.title, summary: module.summary, objectives: module.objectives, takeaways: module.takeaways });
+      const text = plainText({ sectionGroup, section, resources: module.resources });
+      const table = section.table || {};
+      entries.push({
         moduleId: module.id,
-        moduleTitle: module.title,
-        sectionId: section.id,
-        sectionTitle: section.title,
-        score,
-        matchedTerms,
-        personaSignals: matchedSignals.slice(0, 6),
-        excerpt: excerpt(text, queryTerms.length ? queryTerms : signalTerms)
+        title: (section.title + ' ' + ((sectionGroup && sectionGroup.title) || '')).toLocaleLowerCase('en'),
+        context: context.toLocaleLowerCase('en'),
+        terms: [...(table.headers || []), ...(table.rows || []).flat()].map((cell) => plainText(cell).toLocaleLowerCase('en')),
+        text: text.toLocaleLowerCase('en')
       });
+      sources.push({ module, section, text: context + ' ' + text });
     }
   }
-
-  return results
-    .sort((left, right) => right.score - left.score || left.moduleNumber - right.moduleNumber)
-    .slice(0, limit);
+  return catalog.rankSections(entries, query, persona).slice(0, limit).map((hit) => {
+    const { module, section, text } = sources[hit.index];
+    const needles = queryTerms.length ? hit.matched : persona.signals.map(normalize);
+    return {
+      moduleNumber: module.number,
+      moduleId: module.id,
+      moduleTitle: module.title,
+      sectionId: section.id,
+      sectionTitle: section.title,
+      score: Math.round(hit.score * 10) / 10,
+      matchedTerms: hit.matched,
+      personaSignals: hit.signals.slice(0, 6),
+      excerpt: excerpt(text, needles.length ? needles : queryTerms)
+    };
+  });
 }
 
 function renderText(report) {
@@ -193,7 +165,7 @@ export function searchCourse({ root, persona = 'first-time-learner', query = '',
     persona: { id: personaId, name: profile.name, lens: profile.lens },
     query,
     searchedFiles: [personaFile, ...courseFiles],
-    matches: search(loadCourse(repositoryRoot), profile, query, limit)
+    matches: search(loadCourse(repositoryRoot), profile, query, limit, catalog)
   };
 }
 

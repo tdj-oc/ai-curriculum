@@ -1585,7 +1585,9 @@
       instruction: function () { return 'Choose one answer.'; },
       incomplete: 'Choose an option before checking.',
       render: function (question, qIndex, moduleId) {
-        return '<div class="quiz-options">' + question.options.map(function (option, optionIndex) { return quizOptionMarkup(moduleId, qIndex, '', optionIndex, option, 'radio', question.optionNotes && question.optionNotes[optionIndex]); }).join('') + '</div>';
+        // Some multiple-choice questions carry a situation the stem refers to; show it before the options.
+        var situation = question.scenario ? '<div class="quiz-scenario"><p>' + escapeHtml(question.scenario) + '</p>' + (question.scenarioCode ? '<pre><code>' + escapeHtml(question.scenarioCode) + '</code></pre>' : '') + '</div>' : '';
+        return situation + '<div class="quiz-options">' + question.options.map(function (option, optionIndex) { return quizOptionMarkup(moduleId, qIndex, '', optionIndex, option, 'radio', question.optionNotes && question.optionNotes[optionIndex]); }).join('') + '</div>';
       },
       read: function (fieldset) { var checked = $('.quiz-options input:checked', fieldset); return checked ? Number(checked.value) : undefined; },
       restore: function (fieldset, question, value) { var input = $('.quiz-options input[value="' + value + '"]', fieldset); if (input) input.checked = true; },
@@ -2278,7 +2280,16 @@
     var entry = searchIndex.get(key);
     if (!entry) {
       var raw = searchableSectionText(module, section).replace(/\s+/g, ' ').trim();
-      entry = { raw: raw, lower: raw.toLowerCase() };
+      var groupContext = groupForSection(module, section.id);
+      var table = section.table || {};
+      entry = {
+        raw: raw, lower: raw.toLowerCase(),
+        // Fields used by AI_CURRICULUM_PERSONAS.rankSections (persona-data.js): title, module context, term-table cells, lesson text.
+        title: (section.title + ' ' + (groupContext ? groupContext.group.title : '')).toLowerCase(),
+        context: [module.title, module.summary, module.eyebrow].concat(module.objectives || []).join(' ').toLowerCase(),
+        terms: (table.headers || []).concat((table.rows || []).flat()).map(function (cell) { return String(cell).toLowerCase(); }),
+        text: raw.toLowerCase()
+      };
       searchIndex.set(key, entry);
     }
     return entry;
@@ -2307,24 +2318,32 @@
     };
   }
   function searchCourseEntries(query) {
+    // Ranking lives in persona-data.js so this box and the repository search script behave the same:
+    // stopwords never score, title and term-table hits outweigh body hits, body hits are damped by lesson
+    // length, learner phrases map to course vocabulary, and the selected lens adds its signals.
     var profile = selectedProfile();
-    var stopWords = new Set(['a', 'an', 'and', 'are', 'do', 'does', 'for', 'how', 'in', 'is', 'of', 'the', 'to', 'what', 'why']);
-    var rawWords = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
-    var words = rawWords.filter(function (word) { return !stopWords.has(word); });
-    if (!words.length) words = rawWords;
-    return modules.reduce(function (results, module) {
+    var catalog = window.AI_CURRICULUM_PERSONAS;
+    var candidates = [];
+    modules.forEach(function (module) {
       moduleSteps(module).forEach(function (step) {
         if (step.type === 'quiz') return;
         var entry = indexedSectionText(module, step.section);
-        var text = entry.lower;
-        if (!words.length || words.every(function (word) { return text.includes(word); })) {
-          var recommendedIndex = profile ? (profile.recommendedModules || []).indexOf(module.id) : -1;
-          var signalMatches = profile ? (profile.signals || []).filter(function (signal) { return text.includes(String(signal).toLowerCase()); }).length : 0;
-          results.push({ module: module, step: step, recommended: recommendedIndex >= 0, snippet: words.length ? searchSnippet(entry, words) : '', personaScore: (recommendedIndex >= 0 ? 1000 - recommendedIndex : 0) + signalMatches });
-        }
+        candidates.push({ module: module, step: step, entry: entry, rank: { moduleId: module.id, title: entry.title, context: entry.context, terms: entry.terms, text: entry.text } });
       });
-      return results;
-    }, []).sort(function (left, right) { return right.personaScore - left.personaScore || left.module.number - right.module.number || left.step.sectionIndex - right.step.sectionIndex; });
+    });
+    var snippetWords = catalog.searchGroups(query).reduce(function (all, group) { return all.concat(group.alternatives); }, []);
+    if (!snippetWords.length) {
+      // No query (the empty command palette): list lessons in course order, lens-recommended modules first.
+      return candidates.map(function (candidate) {
+        var index = profile ? (profile.recommendedModules || []).indexOf(candidate.module.id) : -1;
+        return { module: candidate.module, step: candidate.step, recommended: index >= 0, snippet: '', personaScore: index >= 0 ? 1000 - index : 0 };
+      }).sort(function (left, right) { return right.personaScore - left.personaScore || left.module.number - right.module.number || left.step.sectionIndex - right.step.sectionIndex; });
+    }
+    return catalog.rankSections(candidates.map(function (candidate) { return candidate.rank; }), query, profile).map(function (hit) {
+      var candidate = candidates[hit.index];
+      var recommendedIndex = profile ? (profile.recommendedModules || []).indexOf(candidate.module.id) : -1;
+      return { module: candidate.module, step: candidate.step, recommended: recommendedIndex >= 0, snippet: snippetWords.length ? searchSnippet(candidate.entry, snippetWords) : '', personaScore: hit.score };
+    });
   }
   function resultMarkup(result, className, index) {
     var profile = selectedProfile();

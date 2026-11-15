@@ -314,6 +314,12 @@ export function itemFor(module, question) {
     conditions = [built.condition];
   }
 
+  if (type !== 'scenario' && question.scenario) {
+    // Non-scenario types (some multiple-choice questions) can still carry a situation the stem refers to.
+    const situation = `  <p>${xmlEscape(question.scenario)}</p>\n` + (question.scenarioCode ? `  <pre>${xmlEscape(question.scenarioCode)}</pre>\n` : '');
+    bodyInner = situation + bodyInner;
+  }
+
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<qti-assessment-item xmlns="${QTI_NS}" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="${QTI_NS} ${QTI_XSD}" identifier="${identifier}" title="${xmlEscape(question.id)}" adaptive="false" time-dependent="false" label="${xmlEscape(label)}">`,
