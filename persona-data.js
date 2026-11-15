@@ -12,8 +12,155 @@
     'performance-engineering-profiling', 'local-service-capstone'
 ];
 
+  // Search support shared by the browser search box and the repository search script, so both rank
+  // the same way. `search` is plain serializable data: filler words that never count as matches, and a
+  // learner-vocabulary map from everyday phrases to the terms the lessons actually use.
+  var searchData = {
+    stopWords: ['a', 'about', 'an', 'and', 'are', 'as', 'at', 'be', 'but', 'by', 'can', 'could', 'do', 'does', 'for', 'from', 'get', 'how', 'i', 'if', 'in', 'into', 'is', 'it', 'its', 'make', 'me', 'model', 'models', 'much', 'many', 'my', 'of', 'on', 'or', 'should', 'so', 'that', 'the', 'their', 'then', 'there', 'they', 'this', 'to', 'up', 'was', 'we', 'what', 'when', 'where', 'which', 'who', 'why', 'will', 'with', 'would', 'you', 'your'],
+    synonyms: {
+      'remember': ['context window', 'memory', 'kv cache', 'context'],
+      'forget': ['context window', 'memory', 'kv cache', 'context'],
+      'make things up': ['hallucination', 'grounding', 'citation', 'parametric knowledge'],
+      'made up': ['hallucination', 'grounding', 'citation', 'parametric knowledge'],
+      'wrong answers': ['hallucination', 'grounding', 'evaluation'],
+      'private': ['local', 'loopback', 'privacy', 'data leaves'],
+      'privacy': ['local', 'loopback', 'private', 'data leaves'],
+      'offline': ['local', 'loopback', 'privacy'],
+      'fast enough': ['tokens per second', 'latency', 'time to first token'],
+      'fast': ['tokens per second', 'latency', 'time to first token'],
+      'slow': ['tokens per second', 'latency', 'time to first token'],
+      'model file': ['gguf', 'weights', 'checkpoint'],
+      'download': ['checksum', 'gguf', 'weights'],
+      'talk to it': ['chat', 'prompt', 'chat template'],
+      'chatbot': ['chat', 'prompt', 'chat template', 'assistant'],
+      'conversation': ['chat', 'prompt', 'context window'],
+      'cost': ['price', 'electricity', 'budget'],
+      'cheap': ['price', 'electricity', 'budget'],
+      'graphics card': ['gpu', 'vram'],
+      'laptop': ['ram', 'vram', 'hardware'],
+      'password': ['api key', 'secret', 'credential', 'authentication'],
+      'api key': ['secret', 'credential', 'authentication'],
+      'safe': ['security', 'least privilege', 'prompt injection'],
+      'hack': ['security', 'prompt injection', 'least privilege'],
+      'smaller': ['quantization', 'parameters'],
+      'shrink': ['quantization', 'parameters'],
+      'training': ['fine-tuning', 'lora', 'gradient'],
+      'terminal': ['command', 'shell', 'command line'],
+      'my documents': ['rag', 'retrieval', 'embedding', 'chunk'],
+      'broken': ['troubleshooting', 'error', 'health check'],
+      'not working': ['troubleshooting', 'error', 'health check']
+    }
+  };
+
+  function searchNormalize(value) {
+    return String(value || '').toLowerCase().replace(/[^a-z0-9.+#/\-\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // Turns a query into groups. A group is the set of alternative strings that count as one idea.
+  function searchGroups(query) {
+    var stop = {};
+    searchData.stopWords.forEach(function (word) { stop[word] = true; });
+    var text = ' ' + searchNormalize(query) + ' ';
+    var groups = [];
+    Object.keys(searchData.synonyms).sort(function (a, b) { return b.length - a.length; }).forEach(function (key) {
+      if (text.indexOf(' ' + key + ' ') === -1) return;
+      text = text.replace(' ' + key + ' ', ' ');
+      groups.push({ label: key, alternatives: [key].concat(searchData.synonyms[key]) });
+    });
+    var words = text.split(' ').filter(function (word) { return word && word.length > 1; });
+    // A query made only of filler words still searches for those words rather than returning nothing.
+    var meaningful = words.filter(function (word) { return !stop[word]; });
+    if (!meaningful.length && !groups.length) meaningful = words;
+    meaningful.forEach(function (word) {
+      var alternatives = [word];
+      if (word.length > 3 && /s$/.test(word)) alternatives.push(word.slice(0, -1));
+      groups.push({ label: word, alternatives: alternatives });
+    });
+    return groups;
+  }
+
+  function isWordChar(character) { return /[a-z0-9]/.test(character || ''); }
+
+  // Counts occurrences that start at a word boundary, so "ai" does not match "said" but "token" matches "tokens".
+  function searchCount(text, term) {
+    var count = 0;
+    var offset = text.indexOf(term);
+    var short = term.length <= 3;
+    while (offset !== -1) {
+      if (!isWordChar(text.charAt(offset - 1)) && (!short || !isWordChar(text.charAt(offset + term.length)))) count += 1;
+      offset = text.indexOf(term, offset + term.length);
+    }
+    return count;
+  }
+
+  // entries: [{ moduleId, title, context, terms, text }] with lowercase strings (title = the lesson title,
+  // context = the module title, summary and objectives, terms = an array of table cells such as primer
+  // definitions, text = the lesson itself). Returns the matching
+  // entries as [{ index, score, matched, signals }], best first. Stopwords never score; a hit in a title or
+  // a term table outweighs a body hit; body hits are damped by lesson length so a long lab does not beat a
+  // short definition just by being long; the selected lens adds its signals and recommended modules.
+  function rankSections(entries, query, profile) {
+    var groups = searchGroups(query);
+    var signals = profile && profile.signals ? profile.signals.map(searchNormalize) : [];
+    var recommended = profile && profile.recommendedModules ? profile.recommendedModules : [];
+    var totalLength = 0;
+    entries.forEach(function (entry) { totalLength += entry.text.length; });
+    var averageLength = totalLength / Math.max(1, entries.length);
+    var counted = entries.map(function (entry) {
+      return groups.map(function (group) {
+        // The learner's own word counts fully; a synonym from the map counts for 60 percent.
+        var title = 0, context = 0, count = 0;
+        var cells = {};
+        group.alternatives.forEach(function (alternative, alternativeIndex) {
+          var weight = alternativeIndex === 0 ? 1 : 0.6;
+          if (searchCount(entry.title, alternative)) title = Math.max(title, weight);
+          if (searchCount(entry.context, alternative)) context = Math.max(context, weight);
+          (entry.terms || []).forEach(function (cell, cellIndex) { if (searchCount(cell, alternative)) cells[cellIndex] = Math.max(cells[cellIndex] || 0, weight); });
+          count += weight * Math.min(searchCount(entry.text, alternative), 12);
+        });
+        var termCells = 0;
+        Object.keys(cells).forEach(function (cellIndex) { termCells += cells[cellIndex]; });
+        return { title: title, context: context, terms: termCells, count: count, hit: title > 0 || context > 0 || termCells > 0 || count > 0 };
+      });
+    });
+    var inverse = groups.map(function (group, groupIndex) {
+      var documents = counted.filter(function (row) { return row[groupIndex].hit; }).length;
+      return Math.log(1 + entries.length / (1 + documents));
+    });
+    // Whole-phrase bonus uses the meaningful words only, so filler words cannot change the ranking.
+    var phrase = groups.map(function (group) { return group.label; }).join(' ');
+    var needed = Math.max(1, Math.ceil(groups.length * 0.6));
+    var results = [];
+    entries.forEach(function (entry, index) {
+      var row = counted[index];
+      var matched = [];
+      var score = 0;
+      groups.forEach(function (group, groupIndex) {
+        var hit = row[groupIndex];
+        if (!hit.hit) return;
+        matched.push(group.label);
+        var tf = hit.count / (hit.count + 1.2 * (0.25 + 0.75 * entry.text.length / averageLength));
+        score += inverse[groupIndex] * (hit.title * 10 + Math.min(hit.terms, 3) * 2 + hit.context * 2 + 8 * tf);
+      });
+      if (groups.length) {
+        if (matched.length < needed) return;
+        var coverage = matched.length / groups.length;
+        score *= coverage * coverage;
+        if (groups.length > 1 && entry.text.indexOf(phrase) !== -1) score += 6;
+      }
+      var matchedSignals = signals.filter(function (signal) { return signal && searchCount(entry.text, signal) > 0; });
+      score += Math.min(matchedSignals.length, 6) * 1 + (recommended.indexOf(entry.moduleId) !== -1 && profile && recommended.length < 30 ? 2 : 0);
+      if (!groups.length && !matchedSignals.length) return;
+      results.push({ index: index, score: score, matched: matched, signals: matchedSignals });
+    });
+    return results.sort(function (left, right) { return right.score - left.score || left.index - right.index; });
+  }
+
   window.AI_CURRICULUM_PERSONAS = {
     version: 1,
+    search: searchData,
+    searchGroups: searchGroups,
+    rankSections: rankSections,
     groups: [
       { id: 'learning', label: 'Learning the field' },
       { id: 'building', label: 'Building and operating systems' },

@@ -95,7 +95,7 @@ test('each route renders one lesson, followed by the quiz, with compact part con
   assert.match(app, /class="lesson-part-context"><span>Part/);
   assert.match(app, /class="lesson-progress-track" role="progressbar"/);
   assert.match(app, /stepRoute\(result\.module, result\.step\)/, 'search results must open the matching lesson');
-  assert.match(app, /var stopWords = new Set/, 'question-like searches should ignore filler words');
+  assert.match(app, /rankSections\(/, 'question-like searches should use the shared ranking that ignores filler words');
   assert.match(css, /\.lesson-page-body > \.content-section \{ margin:0; \}/);
   assert.match(css, /\.module-view:not\(\.is-quiz-page\) #nextModule/);
   assert.doesNotMatch(app, /function renderLessonSections/);

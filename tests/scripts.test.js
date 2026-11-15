@@ -66,6 +66,27 @@ test('validate-quiz-bank CLI prints usage, emits a JSON report, and rejects an u
 
 // --- export-quiz-bank ------------------------------------------------------
 
+test('every export format carries the scenario of a multiple-choice question that has one', async () => {
+  const quizModule = await import(pathToFileURL(path.join(root, 'scripts', 'export-quiz-bank.mjs')).href);
+  const qtiModule = await import(pathToFileURL(path.join(root, 'scripts', 'export-qti.mjs')).href);
+  const question = {
+    id: 'demo-mc-scenario', type: 'multiple-choice', level: 'core', question: 'Which rung fits?',
+    scenario: 'The laptop has 8 GB of RAM in total.', scenarioCode: 'free -h', options: ['Small', 'Large'], answer: 0,
+    explanation: 'Small fits.', source: { moduleId: 'demo', sectionId: 's', objective: 0, route: '#/module/demo/lesson/s' }
+  };
+  const module = { id: 'demo', number: 1, title: 'Demo' };
+  const entries = [{ module, question }];
+  const markdown = quizModule.toMarkdown(entries, { answerKey: false });
+  assert.match(markdown, /Situation: The laptop has 8 GB of RAM in total\./);
+  assert.match(markdown, /free -h/);
+  assert.match(markdown, /a\. Small/);
+  assert.match(quizModule.toGift(entries), /The laptop has 8 GB of RAM in total\. Which rung fits\?/);
+  assert.match(qtiModule.itemFor(module, question).xml, /<p>The laptop has 8 GB of RAM in total\.<\/p>/);
+  // Questions without a scenario must not gain a Situation line.
+  const plain = quizModule.toMarkdown([{ module, question: { ...question, scenario: undefined, scenarioCode: undefined } }], { answerKey: false });
+  assert.doesNotMatch(plain, /Situation:/);
+});
+
 test('export-quiz-bank CLI writes json, gift, and markdown to a temp directory and fails closed on bad arguments', () => {
   const scriptPath = path.join(root, 'scripts', 'export-quiz-bank.mjs');
   const tmp = mkTmp('export-quiz-bank-');

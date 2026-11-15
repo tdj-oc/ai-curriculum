@@ -78,3 +78,24 @@ test('every lens declares which quiz levels it presents and only the instructor 
     assert.equal(Boolean(profile.quizAnswerKey), profile.id === 'instructor-editor', `${profile.id} must not reveal the answer key`);
   }
 });
+
+test('search data is serializable and shared by the browser search and the repository script', () => {
+  const { catalog } = loadData();
+  const data = JSON.parse(JSON.stringify(catalog.search));
+  assert.ok(data.stopWords.includes('how') && data.stopWords.includes('it') && data.stopWords.includes('my'));
+  for (const [phrase, terms] of Object.entries(data.synonyms)) {
+    assert.equal(phrase, phrase.toLowerCase());
+    assert.ok(Array.isArray(terms) && terms.length > 0 && terms.every((term) => typeof term === 'string'));
+  }
+  for (const phrase of ['remember', 'make things up', 'private', 'fast enough', 'model file', 'talk to it', 'cost']) assert.ok(data.synonyms[phrase], `missing learner phrase: ${phrase}`);
+
+  // Stopwords make no group; a phrase from the map becomes one group that also searches its course terms.
+  assert.deepEqual([...catalog.searchGroups('how is the kv cache for my it').map((group) => group.label)], ['kv', 'cache']);
+  const groups = catalog.searchGroups('how do I make things up');
+  assert.deepEqual([...groups.map((group) => group.label)], ['make things up']);
+  assert.ok(groups[0].alternatives.includes('hallucination'));
+
+  const source = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(source, /AI_CURRICULUM_PERSONAS/);
+  assert.match(source, /rankSections\(/, 'the in-app search must use the shared ranking');
+});

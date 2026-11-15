@@ -111,7 +111,7 @@ export function toGift(entries) {
     } else {
       body = `{${feedback}}\n// Expected: ${giftEscape(correctText(question))}`;
     }
-    const stem = type === 'scenario' ? `${giftEscape(question.scenario)} ${giftEscape(question.question)}` : giftEscape(question.question);
+    const stem = question.scenario ? `${giftEscape(question.scenario)} ${giftEscape(question.question)}` : giftEscape(question.question);
     blocks.push(`${title}${stem}\n${body}`);
   }
   return blocks.join('\n\n') + '\n';
@@ -119,6 +119,12 @@ export function toGift(entries) {
 
 function optionLines(question) {
   const type = questionType(question);
+  // A scenario-type question prints its own situation below; any other type that carries a scenario
+  // (some multiple-choice questions do) needs it printed too or the stem is unanswerable.
+  if (type !== 'scenario' && question.scenario) {
+    const code = question.scenarioCode ? '\n\n   ```\n' + question.scenarioCode.split('\n').map((line) => '   ' + line).join('\n') + '\n   ```\n' : '\n';
+    return `   Situation: ${question.scenario}${code}${optionLines({ ...question, scenario: undefined, scenarioCode: undefined })}`;
+  }
   if (type === 'multiple-choice' || type === 'multi-select') return question.options.map((option, index) => `   ${String.fromCharCode(97 + index)}. ${option}`).join('\n');
   if (type === 'ordering') return question.options.map((option, index) => `   ${index + 1}. ${option}`).join('\n') + '\n   (Arrange into the correct order.)';
   if (type === 'matching') return `   Left: ${question.options.left.join(' | ')}\n   Right: ${question.options.right.join(' | ')}`;
