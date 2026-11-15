@@ -31,6 +31,7 @@ Personas are review lenses, not fictional biographies. Select them from the lear
 - Is every command, symbol, and unit explained without assuming programming experience?
 - Are the numbers small enough to check with school arithmetic?
 - Does the project keep network access, private data, downloads, and cleanup bounded?
+- Does the lesson's plain-language companion entry say the same things as the lesson, with an analogy that states where it stops working, and an ask-first note where the learner installs or runs something?
 
 ## university-student
 

@@ -17,15 +17,30 @@ The document loads these files in order:
 9. course-data-flow-examples.js attaches concrete traces to diagrams and validates them.
 10. course-data-resources.js attaches curated optional primary and official sources to each module.
 11. course-data-quiz-bank.js is the sole source of each module's knowledge-check questions; module definitions in every earlier file carry only an empty `quiz: []` placeholder until this file assigns `module.quiz` from the bank. It also sets `module.quizPresented` (how many questions one attempt shows) and defines `course.quizDraw`, the deterministic per-attempt draw from the larger pool that app.js and the validator share; see `docs/QUIZ-POOL.md`.
-12. app.js renders and operates the interface.
+12. course-data-plain-companion.js defines `course.sectionFingerprint`, `course.plainCompanionText`, and `course.plainCompanion`, the plain-language companion (one entry per lesson); see the contract below.
+13. app.js renders and operates the interface.
 
 Tests and scripts that load the course must use the same order in a VM sandbox with a window object.
 
 ## Learning-lens contract
 
-`persona-data.js` is the sole persona catalog for the browser and repository search tool. A learning lens may select a canonical subset of modules, alter emphasis, rank search results, or replace a few foundation pages with complete term recaps. It must not clone lesson bodies or create alternative progress IDs.
+`persona-data.js` is the sole persona catalog for the browser and repository search tool. A learning lens may select a canonical subset of modules, alter emphasis, rank search results, or replace a few foundation pages with complete term recaps. It must not clone lesson bodies or create alternative progress IDs. The plain-language companion (below) is the one sanctioned parallel text: it is a short paraphrase with an analogy, not a second copy of the lesson, it never replaces the lesson (the full lesson always follows it on the same page), and the repository mechanically detects when it drifts from the lesson it paraphrases.
 
 “Full course — no learning lens” is the permanent default: every module and full explanation is visible. Changing lenses is reversible, never clears progress, stays only in local storage, and always offers a route back to the complete course and full explanations. Recommended paths preserve canonical module order. Accessibility remains universal rather than an optional selectable lens.
+
+## Plain-language companion contract
+
+`course-data-plain-companion.js` holds `course.plainCompanion = { version, audience, modules: { <module-id>: { intro, sections: { <section-id>: entry } } } }`. Each entry has `basedOn` (8-hex fingerprint), `plain` (2-5 paragraphs), `analogy` (`picture`, `maps` as 2-5 `[in the picture, in the lesson]` pairs, `breaks`), and optional `words` (0-5 pairs), `tryIt`, and `askFirst`. All strings are plain text; app.js escapes them.
+
+Why a parallel text is safe here:
+
+- **Pairing is enforced, not hoped for.** `course.sectionFingerprint(section)` is FNV-1a over the loaded lesson's title, body, table, callout, equations, lab, and `reviewedAt`. `tests/plain-companion.test.js` fails when any lesson lacks an entry, an entry has no lesson, or an entry's `basedOn` differs from the lesson's current fingerprint.
+- **Re-stamping is a reviewed act.** `node scripts/plain-companion.mjs stamp <module-id>/<section-id>` (or `--module <id>`) rewrites only the named `basedOn` values, in place. There is no stamp-all. `stale` prints each stale entry beside the current lesson text; `check` lists missing, orphan, stale, shape, readability, and ask-first problems.
+- **Readability is a product requirement.** Mean sentence length at most 16 words and no sentence over 28, using the one splitter in `scripts/lib/plain-companion.mjs`; no HTML or entities.
+- **Safety boundaries travel with it.** Lessons with an interactive lab or a learner-run command block need an `askFirst` note.
+- **Progress, routes, and quizzes are untouched.** The companion has no ids of its own and no stored state.
+
+Rendering: a lens whose profile has `plainCompanion: 'open'` (the teenager lens) gets an open section above the lesson followed by a "The full lesson" divider; every other lens and the full course get the same text in a closed `<details>`. On the primer step the module `intro` leads. Print routes leave it out. Search indexes the companion as a separate lower-weight field (`plain` in `rankSections`), counted fully for the `open` lens. `node scripts/plain-companion.mjs import <dir> --fingerprints <json>` assembled the file once from writers' per-module JSON; after that the file is maintained by hand.
 
 ## Module contract
 

@@ -25,7 +25,7 @@ function guidedStudyIsoDuration(minutes) {
 
 function loadCourse() {
   const sandbox = { window: {} };
-  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js']) {
+  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js']) {
     const source = fs.readFileSync(path.join(root, filename), 'utf8');
     vm.runInNewContext(source, sandbox, { filename });
   }
@@ -212,7 +212,8 @@ test('application selectors and script order agree with the static shell', () =>
   assert.ok(html.indexOf('course-data-math-notes.js') < html.indexOf('course-data-flow-examples.js'));
   assert.ok(html.indexOf('course-data-flow-examples.js') < html.indexOf('course-data-resources.js'));
   assert.ok(html.indexOf('course-data-resources.js') < html.indexOf('course-data-quiz-bank.js'));
-  assert.ok(html.indexOf('course-data-quiz-bank.js') < html.indexOf('app.js'));
+  assert.ok(html.indexOf('course-data-quiz-bank.js') < html.indexOf('course-data-plain-companion.js'));
+  assert.ok(html.indexOf('course-data-plain-companion.js') < html.indexOf('app.js'));
   assert.doesNotMatch(html, /<(?:script|link)[^>]+(?:src|href)=["']https?:/i, 'course must not require remote assets');
 });
 

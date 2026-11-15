@@ -110,7 +110,9 @@ function search(course, persona, query, limit, catalog) {
         title: (section.title + ' ' + ((sectionGroup && sectionGroup.title) || '')).toLocaleLowerCase('en'),
         context: context.toLocaleLowerCase('en'),
         terms: [...(table.headers || []), ...(table.rows || []).flat()].map((cell) => plainText(cell).toLocaleLowerCase('en')),
-        text: text.toLocaleLowerCase('en')
+        text: text.toLocaleLowerCase('en'),
+        // Same companion text as the browser search (course.plainCompanionText in course-data-plain-companion.js).
+        plain: (course.plainCompanionText ? course.plainCompanionText(module.id, section.id) : '').toLocaleLowerCase('en')
       });
       sources.push({ module, section, text: context + ' ' + text });
     }

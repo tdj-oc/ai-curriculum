@@ -18,6 +18,7 @@ var PRECACHE = [
   'course-data-flow-examples.js',
   'course-data-resources.js',
   'course-data-quiz-bank.js',
+  'course-data-plain-companion.js',
   'app.js',
   'lms-adapters.js'
 ];

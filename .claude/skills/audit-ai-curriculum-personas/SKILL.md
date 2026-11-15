@@ -27,6 +27,8 @@ Available IDs are:
 
 The browser offers ten selectable learning lenses. `accessible-mobile-learner` is an audit-only lens because accessibility is a requirement for every path, not a mode learners should have to opt into. “Full course — no learning lens” is the browser default and is not a persona: it retains all modules and full explanations.
 
+The teenager lens opens each lesson with its plain-language companion entry (`course-data-plain-companion.js`); the search tool indexes that text too, at full weight for the teenager lens and lower weight for the others, just as the browser does. When auditing for that lens, read the companion entry and the full lesson together and check that they say the same things.
+
 Do not invent demographic traits. A persona is a set of goals, prior knowledge, constraints, and questions.
 
 ## 2. Search the complete course
