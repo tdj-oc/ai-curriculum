@@ -12,7 +12,7 @@
   // FNV-1a 32-bit over the canonical lesson fields the companion paraphrases, including reviewedAt, so
   // re-dating a lesson's facts also asks for a look at its companion entry. 8 lowercase hex characters.
   course.sectionFingerprint = function (section) {
-    var text = JSON.stringify([section.title, section.body, section.table || null, section.callout || null, section.equations || null, section.lab || null, section.reviewedAt || null]);
+    var text = JSON.stringify([section.title, section.body, section.table || null, section.callout || null, section.equations || null, section.lab || null, section.diagram || null, section.reviewedAt || null]);
     var hash = 0x811c9dc5;
     for (var i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 0x01000193) >>> 0; }
     return ('0000000' + hash.toString(16)).slice(-8);
@@ -38,7 +38,7 @@
         "intro": "This module shows how a chatbot turns your message into a reply, one small piece at a time. You will see what takes time, what uses memory, and where your words go. It also shows why a smooth answer is not always a true one.",
         "sections": {
           "primer": {
-            "basedOn": "5d7f6a42",
+            "basedOn": "12a637bb",
             "plain": [
               "This lesson gives you the words the whole course uses. AI, short for artificial intelligence, is the broad field of building software that does tasks like understanding language or making predictions. An LLM, or large language model, is one kind. It is a program trained on a huge amount of text to guess what comes next. Training means showing it lots of text and nudging its stored numbers, called weights, so its guesses improve. That happens before you use it. Asking it a question does not train it.",
               "A model cannot read letters. Your prompt is everything the app sends in, including instructions and the chat so far. A tokenizer cuts that text into tokens, which are small pieces of text, and gives each piece a number. The model turns each number into a list of numbers and passes the lists through its layers. A layer is one stage that rewrites every list. At the end the model produces logits, which are one raw score for every possible next token.",
@@ -66,7 +66,7 @@
             "tryIt": "Open any chat app or phone keyboard you already use. Type half a sentence and watch the suggestions. Notice that the suggestions change when you change the words before them."
           },
           "pipeline": {
-            "basedOn": "1b7a7ffb",
+            "basedOn": "435893ac",
             "plain": [
               "Here is the whole loop. The app turns your text into token numbers. The model runs one forward pass, which means it sends those numbers through all its layers once. That gives a score for every possible next token. One token is chosen, added to the text, and the loop repeats. The weights never change during this loop.",
               "Take the prompt '2 + 2 ='. A tokenizer cuts it into pieces and gives each piece a number, such as ID 17 for the piece '2'. The model scores the whole vocabulary, which is its fixed list of every token. Say the top scores are 8.2, 5.1 and 4.9. With the temperature set to zero, this runtime picks the highest score every time. That rule is called greedy selection. So the text grows by one token.",
@@ -92,7 +92,7 @@
             "tryIt": "On paper, write a short sentence and cover its last word. List three words that could come next and rank them. You have just done a tiny version of what the model does at every step."
           },
           "tradeoffs": {
-            "basedOn": "c2b68eb9",
+            "basedOn": "1594dd0e",
             "plain": [
               "You can run a model in two main ways. A local model runs on your own computer, so your text stays there. A hosted model runs on a provider's computers, and your text travels over the internet. Chat websites and phone apps are usually hosted.",
               "Local running gives you control of your data, a cost that does not grow with each question, and use without internet. Hosted running usually gives stronger answers, more capacity when many people ask at once, and less upkeep for you. A hybrid setup keeps private prompts local and sends suitable jobs away.",
@@ -115,7 +115,7 @@
             ]
           },
           "worked": {
-            "basedOn": "e44be637",
+            "basedOn": "50f97c34",
             "plain": [
               "This section estimates how much memory a model needs. A 7-billion-parameter model stores seven billion weights. If each weight takes 4 bits, you multiply 7,000,000,000 by 4 and divide by 8, because 8 bits make one byte. The answer is 3.5 GB. Read it aloud as seven billion weights, four bits each, eight bits to a byte.",
               "Treat 3.5 GB as a lower bound, not a prediction. It assumes every weight uses exactly 4 bits and nothing else needs space. Real files add scales, extra data, working buffers and the KV cache. The lesson assumes these add 20 to 60 percent, and tells you to replace that guess with a measurement.",
@@ -139,7 +139,7 @@
             "tryIt": "Use the slider in the lesson, or work it out on paper. A model with 13 billion weights at 8 bits is 13,000,000,000 × 8 ÷ 8, which is 13 GB before extras."
           },
           "limits-and-responsible-use": {
-            "basedOn": "79e34a75",
+            "basedOn": "caae904a",
             "plain": [
               "A language model is a program that guesses the next piece of text from the text so far. It is not a search engine, not a database of facts, and not a person who knows things or remembers you. It has no built-in way to tell if a sentence is true. Take the question 'Which book did the geologist Maria Alvarez write about volcanoes?' Maria Alvarez is made up. The model has seen many titles and authors, so it may answer 'Fire Beneath the Island (2011)'. That sounds right, but nothing looked it up. This is a hallucination. The model is not lying, because it has no intention.",
               "So the checking is your job, and more care is needed when a wrong answer matters more. For a book or quote, search a library catalogue and open it. For a number, recompute it with a calculator. For a command or code, read what each part does and try it on a copy of your files. For health, legal or money claims, check an official or professional source. Before relying on an answer, ask four questions. Could it be wrong? Does it matter? How would I check it? Who is responsible? If it matters and you cannot check it, do not use it as fact.",
@@ -172,7 +172,7 @@
         "intro": "Inside a model, everything is stored as lists and grids of numbers. This module shows how the size of those grids decides what can be multiplied. It also shows how the number format decides memory use, and why moving bytes often takes longer than the maths.",
         "sections": {
           "primer": {
-            "basedOn": "69a960ac",
+            "basedOn": "6729662d",
             "plain": [
               "A scalar is one number. A vector is a list of numbers. A matrix is a grid with rows and columns. A tensor is the general word for an array with any number of dimensions. The shape records the length of each dimension. For example, the shape (2, 128, 4096) means 2 sequences, 128 positions and 4096 numbers for each position.",
               "A second label is the dtype, short for data type. It says how each number is stored. Shape decides which calculations are allowed. Dtype changes memory use, how large or small a number can be, and how finely nearby numbers are told apart. Formats like FP16 and BF16 use 16 bits per number. FP32 uses 32 bits, and INT8 stores whole-number codes in 8 bits.",
@@ -197,7 +197,7 @@
             ]
           },
           "notation-basics": {
-            "basedOn": "9dec30ce",
+            "basedOn": "7279ce27",
             "plain": [
               "An equation is a compressed sentence. Letters are labels for quantities. You could rename X to 'input' and nothing would change. This course often uses capital letters for grids and small letters for single numbers or lists. But the definition written next to a formula always wins.",
               "Read an equation in layers. First ask what the left side stands for. Then work out each symbol on the right. Then check the order of operations: brackets, then powers and roots, then multiplying and dividing, then adding and subtracting. Last, check shapes and units, because a formula can look right while mixing incompatible things.",
@@ -220,7 +220,7 @@
             "tryIt": "Work out the dot product of [2,3] and [4,5] on paper. Multiply matching entries first, then add. You should get 23."
           },
           "shapes": {
-            "basedOn": "4afff3cc",
+            "basedOn": "cd7477cd",
             "plain": [
               "Multiplying two grids of numbers is the main job inside a model. Call the grids X and W. X has B rows and K columns. W has K rows and N columns. The result, called Y, has B rows and N columns. The two K sizes must match, or the program cannot run. Each entry of Y is one row of X multiplied term by term with one column of W, then added up.",
               "Let us do it with numbers. Take the first row of X, which is [1,2,3], and the first column of W, which is [1,0,1]. You calculate 1×1 + 2×0 + 3×1, which is 4. That one entry takes 3 multiply-accumulate steps. Y has 2×4 = 8 entries, so the whole product takes 24 steps. The full answer is [[4,2,6,5],[2,1,3,2]], a grid with 2 rows and 4 columns.",
@@ -244,7 +244,7 @@
             "tryIt": "Check this by hand. Take the second row of X, which is [0,1,2], and the first column of W, which is [1,0,1]. Multiply term by term and add. You should get 2, the first entry of the second row of Y."
           },
           "dtype": {
-            "basedOn": "0e35486e",
+            "basedOn": "467853c7",
             "plain": [
               "A floating-point number works like scientific notation in base two, which uses only 0 and 1. It has a sign, an exponent and a significand. The exponent sets the scale, so it mostly controls how large or small the number can be. The significand holds the important digits, so it mostly controls how finely nearby values are told apart. For example, 6.5 is 1.625 × 2 × 2. Here the exponent is 2 and the significand is 1.625.",
               "Three formats matter here. FP means floating point, and BF means brain floating point, which is a name, not a body part. FP32 uses 1 sign bit, 8 exponent bits and 23 fraction bits, so it takes 4 bytes. BF16 uses 1, 8 and 7 bits. FP16 uses 1, 5 and 10 bits. Both of the 16-bit formats take 2 bytes. BF16 keeps about the same range as FP32 but with coarser steps. FP16 has finer steps but a much smaller range.",
@@ -269,7 +269,7 @@
             ]
           },
           "bandwidth": {
-            "basedOn": "27e4b09a",
+            "basedOn": "8a667fe3",
             "plain": [
               "Recall that decoding runs the whole model once for every new token. In that step each weight is read once. It is used for one multiply and one add. Take a 4096 × 4096 matrix with 2 bytes per weight. That is about 33.6 MB of weights, read to do about 33.6 million operations. So there is roughly one operation per byte moved.",
               "That ratio is called arithmetic intensity: operations divided by bytes moved. Here it is low. A processor can often do tens to hundreds of operations in the time it takes to fetch one byte. The exact figure varies by chip. So most of the time in decode is spent waiting for memory to deliver weights, not multiplying them.",
@@ -296,7 +296,7 @@
         "intro": "Almost every modern chatbot is built from one repeated unit called a transformer block. This module follows one list of numbers through a block. You see it get rescaled, mixed with earlier text, and nudged, and then you can estimate how much arithmetic that costs.",
         "sections": {
           "primer": {
-            "basedOn": "a9d2dad8",
+            "basedOn": "27d9a139",
             "plain": [
               "A modern text model is a stack of the same unit repeated many times. That unit is called a transformer block, or a layer. A 32-layer model runs the same pattern 32 times. Each text piece has a hidden state, which is its current list of numbers, for example 4096 of them. This list is carried from block to block. It is called the residual stream.",
               "Each block does two jobs. First, attention lets the pieces of text swap information with each other. For example, a pronoun can draw on an earlier name. Second, an MLP, short for multilayer perceptron, then works on the numbers at each position by itself. For now, think of attention as mixing between positions, and the MLP as mixing the features within one position.",
@@ -321,7 +321,7 @@
             ]
           },
           "block": {
-            "basedOn": "3fe6287c",
+            "basedOn": "4d3b8346",
             "plain": [
               "Here is the exact order in one block. First, copy the stream and rescale the copy. Run attention on it. Add the result back onto the untouched stream. Then copy and rescale again, run the MLP, and add that result back. The shortcut that carries the original forward is the residual path. It lets each step learn a small correction, which keeps learning workable across dozens of blocks.",
               "The lesson uses a toy list with two numbers, [3,4]. After rescaling it is about [0.849,1.131]. Attention mixes the positions and produces [1.5,0.5]. Adding that to the saved [3,4] gives [4.5,4.5]. Then the MLP adds its own update, and the list becomes [4.0,5.5]. That update is [−0.5,1.0]. Each step nudges the list. None of them replaces it.",
@@ -343,7 +343,7 @@
             "tryIt": "Add the lists on paper. [3,4] plus [1.5,0.5] should give [4.5,4.5]. Then add [−0.5,1.0] to reach [4.0,5.5]. Notice that every step changed the list only a little."
           },
           "norm": {
-            "basedOn": "85161b5e",
+            "basedOn": "db220fb7",
             "plain": [
               "This section opens the two black boxes. RMSNorm rescales a list so its size is steady. You square every entry, average the squares, and take the square root. Then you divide the list by that number. A learned gain is then multiplied in. For [3,4], the average of 9 and 16 is 12.5, and its square root is about 3.536. Dividing gives about [0.849,1.131]. It points the same way, but at a controlled size.",
               "The formula has a tiny constant called epsilon. It is only there to stop a division by zero. Older methods also subtract the average first. RMSNorm skips that step because it is cheaper and works about as well. If you skip normalizing, or get epsilon wrong, numbers can grow every layer until they overflow or turn into NaN. NaN means not-a-number, the error value for an undefined result. This is worse in FP16.",
@@ -366,7 +366,7 @@
             ]
           },
           "compute": {
-            "basedOn": "43d28890",
+            "basedOn": "660e1121",
             "plain": [
               "This section turns the layer sizes into a count of arithmetic. A FLOP is one floating-point operation, so each multiply and each add is one. A projection from 4096 numbers to 4096 numbers costs about 2 × 4096 × 4096 FLOPs for one token. That is roughly 33.6 million. The model has four such projections, for queries, keys, values and output, which the attention lesson explains later.",
               "An attention head is one parallel copy of the attention step. If every head keeps its own keys and values, the four projections cost about 134 million FLOPs per token. That leaves out attention's own dot products and the larger MLP. The lesson's example 7B model shares keys and values across groups of heads. That makes two projections narrower and the total about 84 million per layer. Multiply by 32 layers and you get roughly 2.7 billion FLOPs per token. Full multi-head would be 4.3 billion. The lesson says to check this with a calculator.",
@@ -395,7 +395,7 @@
         "intro": "A model cannot read letters or words. This module shows how your text is cut into numbered pieces. Each piece gets a list of numbers, and the model also tracks word order. These steps explain odd things, like why long codes use up so much space.",
         "sections": {
           "primer": {
-            "basedOn": "5c099709",
+            "basedOn": "a2dac61e",
             "plain": [
               "A tokenizer is a fixed rule that cuts text into pieces and gives each piece a number. The list of all pieces it knows is the vocabulary, for example 32 thousand or 128 thousand entries. A token can be a word, part of a word, a space or a punctuation mark. It is not the same as a character. A special token is a reserved piece for structure, such as the end of a turn.",
               "A chat template wraps your messages in role markers, so the model can tell who is speaking. The model and the app must use the tokenizer and template that belong to that model. Next, an embedding turns each token number into the starting list of numbers the first layer uses. For example, token number 42 picks row 42 of a big table.",
@@ -419,7 +419,7 @@
             ]
           },
           "tokenizer": {
-            "basedOn": "faf09578",
+            "basedOn": "a4d22877",
             "plain": [
               "A subword tokenizer keeps common words as one piece. It splits rare words and codes into smaller known pieces. A list of whole words alone could not cover new text. A list of single characters would make sequences long and costly. Subwords cover unseen text and keep ordinary writing short. Token count, not character count, sets how long a request takes and how much of the context window it fills.",
               "Here is a made-up example. The phrase 'Unbelievably fast' has 2 words and 17 characters. A tokenizer might split it into Un, believ, ably and fast. That is 4 tokens, each with its own number such as 3118, 41207, 1105 and 5935. So 2 words became 4 tokens. A 36-character random ID can take 18 tokens, while a normal sentence uses about 10. Swapping repeated long IDs for short aliases saves tokens, but only if you keep the mapping back to the original.",
@@ -444,7 +444,7 @@
             "tryIt": "On paper, split the phrase 'unhappiness' into three pieces you think a tokenizer might keep, such as un, happi and ness. Then count your pieces. That shows why token count and word count differ."
           },
           "embed": {
-            "basedOn": "c9fb9a08",
+            "basedOn": "3462aca9",
             "plain": [
               "The previous section ended with a list of token numbers. Now the model needs a list of numbers for each one. It has a table E with V rows, one per token in the vocabulary. Each row is d numbers wide. Token number i selects row i. So if token 42 sits at position 3, row 42 is copied in as that position's starting list.",
               "This is an exact copy from a table. It is not calculated from the spelling of the word. The table lets training give every vocabulary entry its own row, whatever its spelling. The lesson's example has 32,000 entries and 4096 numbers per row in FP16, a number format that uses 2 bytes per number. That table takes about 262 MB. That is under 2 percent of a 16 GB card, so it is not the memory problem. The KV cache is.",
@@ -467,7 +467,7 @@
             "tryIt": "Write a small table with 5 rows numbered 0 to 4, each row holding three numbers. Pick token 3 and copy its row. That is exactly what a lookup does."
           },
           "rope": {
-            "basedOn": "e7b922d4",
+            "basedOn": "3f3d9245",
             "plain": [
               "The embedding gives every position the same kind of list. Position has to be added somewhere. RoPE adds it by rotating the query and key lists just before attention scores them. It does not change the embedding or the values. This is one of the harder ideas in the course. The picture below helps, and the full lesson makes it exact.",
               "RoPE splits a list into pairs of numbers and rotates each pair by an angle. The angle grows with position. Each pair has its own speed, set from a fixed number called the base, which the model's settings state. Early pairs spin fast and late pairs spin slowly, like the hands of a clock. For a list of 128 numbers and a base of 10,000, pair 0 turns 1 radian per position. Pair 16 turns 0.1 radian. Pair 63 turns about 0.0001. A radian is an angle unit, and about 6.28 of them make a full turn.",
@@ -490,7 +490,7 @@
             ]
           },
           "relative-position": {
-            "basedOn": "feefd557",
+            "basedOn": "ec87edd4",
             "plain": [
               "The last lesson claimed that RoPE makes scores depend only on the gap between two positions. Here we check that with numbers. A query is a list that asks what is relevant. A key is a list that says what a position offers. A query at position 10 and a key at position 7 give the same score pattern as positions 20 and 17. Say one pair turns 0.1 radian per step. Positions 10 and 7 are rotated by 1.0 and 0.7, so the relative rotation is 0.3. Positions 20 and 17 are rotated by 2.0 and 1.7, which is 0.3 again.",
               "Now the dot product. Take the query and key to be [1,0] before rotation. At positions 10 and 7 they become [0.540,0.841] and [0.765,0.644]. Their dot product is about 0.955. At positions 20 and 17 it is again about 0.955, which is cos 0.3. Change the gap to 5 and the score changes to cos 0.5, about 0.878.",
@@ -518,7 +518,7 @@
         "intro": "Attention is how each piece of text decides which earlier pieces matter. This is one of the hardest modules, so we take it slowly with tiny numbers. By the end you can follow one full calculation by hand.",
         "sections": {
           "primer": {
-            "basedOn": "573e5da0",
+            "basedOn": "48794471",
             "plain": [
               "Attention makes three lists from every hidden state, which is the list of numbers a text piece carries. The query describes what this position is looking for. The key describes what an earlier position offers for matching. The value holds the information that gets passed on. The query and a key are compared with a dot product, which multiplies matching entries and adds them. The result is a score, and a big score means a good match.",
               "The scores are then fed to softmax. Softmax turns any scores into positive weights that add up to one. For example, scores [1,0] become about 73 percent and 27 percent. Those weights decide how much of each value to blend into the output.",
@@ -543,7 +543,7 @@
             ]
           },
           "math": {
-            "basedOn": "84368408",
+            "basedOn": "0c28eaa9",
             "plain": [
               "Attention decides how much each earlier piece of text should matter, then blends their information. This section shows the exact recipe with tiny numbers. Step one is scoring. A query is a list that asks what the current position needs. A key is a list that says what an earlier position offers. Take the query [1,2] and two keys [1,0] and [0,1]. A dot product multiplies matching entries and adds them. It gives 1 and 2, so the scores are [1,2].",
               "Step two is scaling. Softmax is a function that turns any list of scores into weights, which are positive numbers that add up to one. Scores [1,0] become about 73 and 27 percent. Large score gaps push softmax toward all-or-nothing. So the scores are divided by the square root of dₖ, the head width. With wide lists, a dot product adds up many random terms. For width 64 it typically lands around plus or minus 8. For width 4 it lands around plus or minus 2. A gap of 8 gives weights of 0.9997 and 0.0003, so the head copies one position. A gap of 1 gives 73 and 27 percent, a useful blend. Dividing by √64, which is 8, brings scores back to around 1.",
@@ -569,7 +569,7 @@
             "tryIt": "Check one blend on paper. Take scores [1,0], which become weights about 0.73 and 0.27. With values 10 and 20, work out 0.73×10 + 0.27×20. You should get about 12.7."
           },
           "shapes": {
-            "basedOn": "dfcfda55",
+            "basedOn": "4ef5a1aa",
             "plain": [
               "This section shows where the query, key and value lists come from. The lesson's example 7B model is a teaching model with round numbers. A prompt of T tokens becomes a table X with T rows, one hidden state per token, and 4,096 columns. Three learned matrices turn X into the three tables. W_Q is 4,096 × 4,096, so Q has T rows and 4,096 columns. W_K and W_V are 4,096 × 1,024, so K and V have T rows and 1,024 columns.",
               "The queries have 32 heads of width 128, which is 4,096 numbers. The keys and values have only 8 heads of width 128, which is 1,024. Sharing them is called grouped-query attention. A group of 4 query heads reads one K/V head. Query heads 0 to 3 read K/V head 0, heads 4 to 7 read K/V head 1, and so on up to head 7. Only the 8 K/V heads need to be saved in the cache.",
@@ -593,7 +593,7 @@
             ]
           },
           "example": {
-            "basedOn": "62423d31",
+            "basedOn": "c3fa6fd6",
             "plain": [
               "This section runs the smallest case by hand. Make the head width, the length of each query and key, equal to 1, so scaling changes nothing. One query has scores [1,0] against two positions. Their values are [10,20]. Softmax gives about 73 and 27 percent, so the output is about 12.69. Now mask the second position. The only allowed weight is [1,0] and the output is exactly 10. The mask does not turn the future down. It removes it.",
               "A weak mask is a danger. If the mask value is negative but not negative enough, the forbidden position keeps a small weight. The model then quietly reads things it should never see. This bug does not crash anything.",
@@ -616,7 +616,7 @@
             "tryIt": "Check row 2 on paper. Weights about 0.119 and 0.881 on values 10 and 20 give 0.119×10 + 0.881×20. You should get about 18.81."
           },
           "gqa": {
-            "basedOn": "5cdedc87",
+            "basedOn": "3eeba844",
             "plain": [
               "Sharing keys and values between heads saves memory. Multi-head attention, or MHA, gives every query head its own keys and values. Grouped-query attention, or GQA, shares one key and value set across a group of query heads. Multi-query attention, or MQA, shares a single set across all of them. Only keys and values must be saved over time, in the KV cache. Different queries are what make heads useful. So sharing targets the cache, not the queries.",
               "Take the lesson's example 7B model with 32 query heads, 8 KV heads, 32 layers, head width 128 and FP16, a number format of 2 bytes each. One token's keys and values take 2×32×8×128×2 = 131,072 bytes, which is 128 KiB. A KiB is 1,024 bytes. A model with full MHA would need 512 KiB for the same token, which is four times as much. For a 1,000-token chat, that is about 131 MB against 524 MB.",
@@ -644,7 +644,7 @@
         "intro": "When you ask a local model a question, several separate waiting times add up. This module names each one: starting up, warming up, reading your prompt, and writing the answer. Once you can tell them apart, you can see where the time goes.",
         "sections": {
           "primer": {
-            "basedOn": "f5d0465b",
+            "basedOn": "a6060418",
             "plain": [
               "Think of one request as four clocks. Loading brings the model's weights, its learned numbers, into memory and gets the program ready. Warmup is practice work done before you measure anything. It lets the chip, the memory and the code settle into a normal pace. Then each request has two phases. Prefill reads your whole prompt. Decode writes the answer one token at a time.",
               "Time to first token, or TTFT, is the wait from sending the request until the first piece of the answer appears. It includes waiting in a queue and the prompt reading. Inter-token latency, or ITL, is the gap between pieces afterwards. For example, a 50 millisecond gap is about 20 tokens per second for one stream.",
@@ -669,7 +669,7 @@
             ]
           },
           "startup": {
-            "basedOn": "c76cf5e3",
+            "basedOn": "9b7df870",
             "plain": [
               "Starting up means reading the model file from the drive, setting up memory, and sometimes copying weights to the graphics card. That is a cost you pay once. It should not be mixed up with the delay for the first reply. So record load time separately.",
               "Here is a lesson example, not a promise. A model file of about 14 GB is loaded from a slow or cold drive. Loading takes 18 seconds. The first request takes 2.0 seconds. Later warm requests take 0.4 seconds each. The point is that the one-time start is the cost to avoid repeating, not the generating.",
@@ -691,7 +691,7 @@
             "tryIt": "Work it out on paper. A 10 GB file read at 2 GB per second takes 10 ÷ 2, which is 5 seconds. Real load times will be somewhat longer."
           },
           "phases": {
-            "basedOn": "6fc14c43",
+            "basedOn": "927e3615",
             "plain": [
               "A request has two shapes. Prefill processes every prompt token together. A 200-token prompt goes through the layers in one pass, and fills the KV cache, which is the saved keys and values for each position. It is usually limited by how fast the chip can calculate. Decode then writes the answer one position at a time. A 50-token answer needs 50 steps in order. Each step rereads the weights and the cache, so it is usually limited by how fast bytes move.",
               "Decode cannot be done in parallel like prefill. Each new token depends on the one just made, and that token does not exist yet. So even though 200 prompt positions are more than 50 answer steps, decode usually takes longer on the clock. Each decode step repeats a full read of the weights. Prefill shares one pass across all 200 positions.",
@@ -716,7 +716,7 @@
             ]
           },
           "measure": {
-            "basedOn": "728abd01",
+            "basedOn": "579dc926",
             "plain": [
               "To see which delays are one-time, send the same 200-token prompt and 50-token answer six times right after starting. In the lesson's illustrative run, request 1 takes 9.8 seconds. Requests 2 to 6 take between 2.1 and 2.3 seconds. In a steady request, prefill takes about 0.2 seconds and decode takes about 2.0 seconds, near 40 milliseconds per step.",
               "The 7.6-second gap in request 1 is one-time setup. It includes loading pages from the file, preparing the kernels, setting up scratch memory and the chip speeding up from idle. None of that runs again in the same process. Reporting only request 1 would overstate the ongoing wait more than fourfold. Reporting only the fastest run would hide what every restart costs its first user.",
@@ -744,7 +744,7 @@
         "intro": "While a model writes, it saves notes on what it has already read. That way it does not repeat work. The notes take memory, and they grow as the chat gets longer. This module shows how to count that memory.",
         "sections": {
           "primer": {
-            "basedOn": "a80545db",
+            "basedOn": "c3c12298",
             "plain": [
               "While generating, the model's keys and values for an earlier token do not change. So the program saves them in the KV cache instead of recomputing the whole earlier text for each new token. It saves a key and a value for every cached token, every layer, every KV head and every conversation. A KV head is one set of keys and values that one or more query heads read. It does not save queries. A query is used once to score its own position, and then it is thrown away.",
               "Two things multiply the memory needed. Context length is the number of token positions held in one conversation. Concurrency is how many conversations are active at once. Eight requests of 4,000 tokens need the notes for eight conversations.",
@@ -767,7 +767,7 @@
             ]
           },
           "formula": {
-            "basedOn": "32e57243",
+            "basedOn": "6eb881ca",
             "plain": [
               "You can count exactly how many bytes the cache needs by multiplying a few counts together. The size in bytes is 2 × L × T × Hkv × D × B. The 2 is for keys plus values. L is the number of layers. T is the number of cached tokens. Hkv is the number of KV heads. D is the width of a head. B is the bytes per stored number. Every part is a count, except B, so the answer is in bytes.",
               "Use the lesson's example 7B model, which has round numbers. It has 32 layers, 8 KV heads, a head width of 128, 2 bytes per number and 8,192 tokens. The calculation is 32 × 8,192 × 8 × 128 × 2 × 2, which is 1,073,741,824 bytes. That is exactly 1 GiB, a binary unit of 1,073,741,824 bytes, or about 1.07 GB in decimal units. Each active conversation costs this much again.",
@@ -792,7 +792,7 @@
             "tryIt": "Work it out on paper. At 57,344 bytes per token, 1,000 tokens need 57,344,000 bytes, which is about 57 MB. Try it for your own token count."
           },
           "paging": {
-            "basedOn": "14b96245",
+            "basedOn": "7efc329a",
             "plain": [
               "Reserving one huge block for every request is simple but wasteful. Even a five-token greeting would reserve space for a full-length chat that it will never fill. Paged attention splits cache storage into small fixed-size blocks, and keeps a map from token positions to blocks. This is the same idea an operating system uses for memory pages.",
               "A conversation grows one block at a time. When it finishes, its blocks go back to a shared pool. Block size is the tuning knob. At 128 KiB per token, a 16-token block is 2 MiB. An 8,192-token conversation then needs 512 blocks. A smaller block means more bookkeeping. A larger block wastes the unused end of a short conversation's last block.",
@@ -814,7 +814,7 @@
             ]
           },
           "quant": {
-            "basedOn": "bf24e353",
+            "basedOn": "7f0d0c1a",
             "plain": [
               "Can the saved numbers be made smaller? Quantizing the cache means storing each number in fewer bits. Dropping from 2 bytes to 1 byte cuts the 8,192-token example from 1,073,741,824 to 536,870,912 bytes, which is 512 MiB. Real 8-bit block formats also store a scale for each block of 32 values. That makes 8.5 bits per value, giving 570,425,344 bytes, which is 544 MiB. Attention is sensitive to error in keys and values. Check long-context answers and facts with your own prompts before and after, because a general quality score can look fine while facts are wrong.",
               "A program can also reuse work with prefix caching. If two requests start with the same opening text, it reuses the keys and values it already made. This is allowed only when the model, tokenizer, template, adapter, shared text, and the user's identity and permissions all match. Otherwise one person's cached data could leak into another's answer. When memory runs low, evict finished or idle prefixes first. Never evict a block an active request still needs.",
@@ -845,7 +845,7 @@
         "intro": "A model does not hand you words. It works out a score for every possible next piece of text, and a separate step picks one. This module shows how that pick works, how settings change it, and how a format can be forced.",
         "sections": {
           "primer": {
-            "basedOn": "b4982d33",
+            "basedOn": "d8f88740",
             "plain": [
               "When a model answers, it first works out a raw score for every possible next piece of text. These scores are called logits. A logit can be negative, and the scores do not have to add up to one.",
               "A function called softmax turns the scores into probabilities. A probability is a chance from zero to one, and all the chances add up to one. Then a sampler picks one piece. Greedy decoding always takes the top choice. Random sampling draws by chance, so a 70% candidate should win about 70 times in 100 similar draws.",
@@ -871,7 +871,7 @@
             "tryIt": "Give three words the scores 2, 1 and 0, in that order. Guess which word gets the biggest share of the chance. The lesson works it out as about 0.665, 0.245 and 0.090."
           },
           "logits": {
-            "basedOn": "67c3af33",
+            "basedOn": "322a8d40",
             "plain": [
               "A logit is a raw score. Softmax makes every score positive by raising a number called e, about 2.718, to the power of the score. Then it divides each result by the total. The full lesson makes this exact. The picture is enough for now: bigger score, bigger share.",
               "Take three candidates: cat, dog and fish. Their scores are 2, 1 and 0. At temperature one, the chances come out at about 0.665, 0.245 and 0.090. Cat is the favourite but dog and fish still have a real chance.",
@@ -898,7 +898,7 @@
             "tryIt": "Use the scores 2 and 1 for two candidates. At temperature one the chances are about 0.731 and 0.269. Notice that at 0.5 they sharpen to about 0.881 and 0.119, and the leader stays the same."
           },
           "filters": {
-            "basedOn": "d8b67168",
+            "basedOn": "bf8e26a7",
             "plain": [
               "Filters trim the list of candidates before the draw. Top-k keeps the k best candidates, where k is a number you choose. Top-p sorts the candidates by chance and keeps the smallest group whose chances add up to p, another number you choose. Min-p keeps any candidate whose chance is at least a set fraction of the leader's chance. After trimming, the program shares the chance out again so the total is one.",
               "Use cat, dog and fish again, at about 0.665, 0.245 and 0.090. Top-k with k of 2 keeps cat and dog. Their total is 0.910, so cat becomes about 0.731 and dog about 0.269. Top-p of 0.9 adds cat alone at 0.665, which is too low. Adding dog reaches 0.910, so it stops there. Two are kept, with the same result.",
@@ -926,7 +926,7 @@
             "askFirst": "If you try a hosted service, ask the adult who owns the account first. It needs an account key, it may cost money, and the service has its own age rules."
           },
           "structured-output": {
-            "basedOn": "2bb81a10",
+            "basedOn": "14406ef3",
             "plain": [
               "Structured output means the reply must match a set format, most often JSON. Asking the model to reply only in JSON is a request it can still break. It may add a sentence before the object, invent a field, or put a number where text belongs. So teams run a schema-validity check, a test that asks only whether the reply fits the format.",
               "Constrained decoding does it a different way. Before softmax, the program gives every piece that would break the format a score of negative infinity, which is so low it can never win. That piece then has zero chance, however high the temperature is. Say the reply must be a status field of ok or error. The model has written the start and needs the next piece. Its scores for three candidates are ok at 2, error at 1 and pending at 0.",
@@ -953,7 +953,7 @@
             "tryIt": "Look at a form in any app that has a dropdown. You cannot type an invalid option, but you can still pick the wrong option from the list. That is the gap between valid and true."
           },
           "spec": {
-            "basedOn": "50258f33",
+            "basedOn": "79d82d40",
             "plain": [
               "Speculative decoding is a speed trick. A small draft model proposes several next pieces ahead. The big target model checks all of them together in one batch. It accepts or rejects each guess using a probability rule, and it fixes the first one it rejects.",
               "Here is a simple case at temperature zero. The draft proposes A, B and C. The target's own top choices at those spots are A, B and D. A and B are accepted. C is rejected and replaced by D. The result equals what plain greedy decoding would have produced. Checking all the guesses together costs close to one normal step, and that is where the saving comes from. If every guess is accepted, the same check also gives one bonus piece.",
@@ -983,7 +983,7 @@
         "intro": "A model is mostly a huge list of numbers. Quantization stores each number using fewer bits, so the file is smaller and fits on more computers. This module shows the trade: less space, a little rounding error, and why you must test the result.",
         "sections": {
           "primer": {
-            "basedOn": "6bc17bc8",
+            "basedOn": "0cd9e1e9",
             "plain": [
               "A bit is the smallest unit of computer storage. Quantization means storing each of a model's numbers, called weights, with fewer bits. Fewer bits means fewer possible values, so each number is rounded onto a coarser grid. A scale is a helper number that converts between the small whole-number codes and the real values they stand for.",
               "A group is a bunch of numbers, often 32 or 128, that share one scale. Smaller groups usually give less error but cost more storage for the scales. Three ideas are easy to mix up. The method is how the compressed values are chosen. The container format is how they are stored in a file. The kernel is the low-level code that does the maths on your hardware.",
@@ -1010,7 +1010,7 @@
             "tryIt": "Check the size sum on paper. Take 7.62 billion, times 4.85, divided by 8. You should get about 4.6 billion bytes, which is about 4.6 GB."
           },
           "mechanics": {
-            "basedOn": "05a16870",
+            "basedOn": "165b8301",
             "plain": [
               "This section shows the rounding step with small numbers. A simple quantizer takes a value x and a scale s. It divides x by s and rounds to the nearest whole number, called the code. To read the value back, it multiplies the code by s. The result is written x-hat, the approximate value.",
               "Take x of 0.73 and a scale of 0.1. Dividing gives 7.3, which rounds to 7. Multiplying back gives 0.7. The error is minus 0.03, about 4 percent of the original. With this scale the format can only hold grid points such as 0.6, 0.7 and 0.8. So 0.73 snaps to 0.7, and 0.76 snaps to 0.8.",
@@ -1036,7 +1036,7 @@
             "tryIt": "With a scale of 0.1, work out where 0.74 lands. Divide by 0.1, round, then multiply back. Compare with the lesson, where 0.76 snaps to 0.8."
           },
           "formats": {
-            "basedOn": "fa71cdb4",
+            "basedOn": "dc30818d",
             "plain": [
               "Now we package the codes and scales into a file. GGUF is a container format that stores everything in one file, including the data a program needs to read it. EXL2 is both a scheme that mixes bit widths across layers and the file format that scheme makes. GPTQ and AWQ are post-training methods. They compress a model that is already trained. They use calibration, which means sample data used to choose how to round.",
               "A filename does not guarantee anything. What counts is whether your runtime, the program that loads and runs the model, has a matching kernel. A kernel is low-level code for one operation. File size follows one formula: parameters times effective bits, divided by 8. For the 7.62 billion model at about 4.85 bits, that is about 4.62 GB. The real file is 4.68 GB. If the runtime lacks a matching kernel, loading can fail, or it can run slowly on a generic path.",
@@ -1063,7 +1063,7 @@
             "askFirst": "Model files can be many gigabytes. Ask the adult who owns the computer before you download one, because it uses storage and internet data and the file has a licence."
           },
           "gguf-quant-names": {
-            "basedOn": "e2fa40ea",
+            "basedOn": "a77a66e1",
             "plain": [
               "This section teaches you to read a name like q4_k_m in a file name. Q4 means quantized with a main width of about 4 bits. K means the weights sit in blocks that each carry their own scales, so errors stay local. M means a medium mix, where a few sensitive parts stay at higher precision. S means small and L means large. Q8_0 uses 8-bit codes with one 16-bit scale per 32 weights. That costs 8 plus 16 divided by 32, which is 8.5 bits. F16 is 16-bit with no quantization.",
               "Where do the extra bits come from? A Q4_K block holds 256 weights in 144 bytes. That is 4.5 bits per weight, already above 4. The M mix stores some parts at a higher width called Q6_K. The real file in the lesson holds 7,615,616,512 parameters in 4,683,073,536 bytes. That works out to about 4.92 bits per weight. The planning figure of 4.85 is a rounded average, which is why size figures here are estimates.",
@@ -1089,7 +1089,7 @@
             "askFirst": "The lesson mentions downloading files of several gigabytes. Ask the adult who owns the computer first, since it takes storage and data and some model files have licence rules."
           },
           "validate": {
-            "basedOn": "ff098036",
+            "basedOn": "104c6fbf",
             "plain": [
               "A file that loads and gives sensible text may still answer worse than before. So quality is an experiment. Take the 16-bit reference model at roughly 15.2 GB. Take the Q4_K_M version at 4.68 GB. Fix one set of 200 prompts from your real task. Keep the tokenizer, the chat template and the sampling settings identical for both files. That rules out other reasons for any gap.",
               "Run both over the 200 prompts and count exact matches. Exact match means the answer equals the expected one character for character. In the lesson's illustrative result, the reference scores 84 percent and the 4-bit file scores 81 percent. That is a 3-point drop for about 3.3 times less memory. Those numbers are an example, not a measurement of a real file.",
@@ -1119,7 +1119,7 @@
         "intro": "Whether a model runs well depends on three things. These are how much memory it needs, how fast memory feeds the chip, and how fast the chip calculates. This module shows how to estimate a speed limit with simple division.",
         "sections": {
           "primer": {
-            "basedOn": "667b968b",
+            "basedOn": "c3f0f208",
             "plain": [
               "Three questions decide how a model runs. Capacity asks whether the model and its working data fit in memory. Bandwidth asks how many bytes per second can travel from memory to the chip. Compute asks how many arithmetic steps per second the chip can do.",
               "For one chat on your own computer, the limit is usually bandwidth. To write each new piece of text, the computer reads almost the whole model from memory, and does fairly little arithmetic with each number. A CPU is a general-purpose processor. A GPU is a graphics processor with many parallel units. An NPU is a chip built for a limited set of AI operations. A model can fail on one of them if the software lacks support.",
@@ -1145,7 +1145,7 @@
             "tryIt": "Work out the speed limit for a computer with memory bandwidth of 70 GB per second and a 4.68 GB file. Divide 70 by 4.68 and compare with about 15."
           },
           "resources": {
-            "basedOn": "cb498a3a",
+            "basedOn": "4e25feb1",
             "plain": [
               "Capacity tells you whether the model fits. Bandwidth tells you how fast it can be fed to the chip. If the graphics card lacks enough VRAM, its own fast memory, the layers that do not fit can stay in ordinary RAM and the CPU computes them there. Offload makes the model runnable. But every token must wait for the slower CPU-side layers, so speed falls toward CPU speed.",
               "The lesson works an estimate with a 19.9 GB model and a card with an assumed 900 GB per second of VRAM bandwidth. Run A has the whole file in VRAM. Each token, a small piece of text, reads 19.9 GB, which takes about 22 milliseconds, so the ceiling is about 45 tokens per second. A ceiling is the fastest speed memory alone allows.",
@@ -1170,7 +1170,7 @@
             "tryIt": "Add the two times for Run B: 14 milliseconds and 99 milliseconds. Notice which part is bigger, and compare it with the 22 milliseconds of Run A."
           },
           "devices": {
-            "basedOn": "fb42a313",
+            "basedOn": "98a7c3a0",
             "plain": [
               "Which chip should hold the model first? Take the lesson's running example: a 4.68 GB file. With an 8,192-token cache and overhead, it uses about 5.9 GB. A CPU-only machine fits it easily. But decoding, which means writing the reply one piece at a time, stays slow because system RAM is far slower than a GPU's memory. A 16 GB GPU leaves roughly 10 GB free and decodes much faster. An NPU, a chip built for a few AI operations, may reject a step it does not support, or hand it to the CPU, which is slow.",
               "A roofline-style estimate keeps the smaller of two answers: how fast memory can feed the chip, and how fast the chip can calculate. For one conversation, tokens per second is at most bandwidth in GB per second divided by file size in GB. With the 4.68 GB file, desktop memory at about 70 GB per second gives about 15. A small computer with one shared memory pool at about 307 gives about 66. A fast graphics card at about 896 gives about 191. These are ceilings, not promises. Real programs reach about half to four-fifths, so expect roughly 8 to 12 on the desktop.",
@@ -1196,7 +1196,7 @@
             "tryIt": "Predict what happens to the 70 GB per second estimate if the file were twice as big, at 9.36 GB. Then divide 70 by 9.36 and compare."
           },
           "multigpu": {
-            "basedOn": "5a2e1825",
+            "basedOn": "ed95eee4",
             "plain": [
               "What if a model needs two cards? A layer split puts different layers on each card, and they talk only at the boundary. Tensor parallelism splits the individual calculations across cards. It must communicate inside nearly every layer. Splitting is chosen when it may be the only way to hold a model that is too big for one card. It is not free.",
               "In a layer split, no weights cross between the cards. Only activations do. An activation is the vector of numbers the model carries for the current token. At the lesson's example width of 4,096, in 16-bit numbers, that is 4,096 times 2 bytes, which is 8,192 bytes per token per boundary. Over a 20 GB per second link, that takes about 0.4 microseconds. A 2,000-token prompt moves only about 16 MB, roughly 0.8 milliseconds. So link speed is not the cost.",
@@ -1221,7 +1221,7 @@
             "tryIt": "Check the memory sum. Two cards of 24 GB hold 48 GB in total. Compare that with the 34.8 GB model, which does not fit on one card."
           },
           "tradeoffs": {
-            "basedOn": "3c9d60e4",
+            "basedOn": "fa4f5155",
             "plain": [
               "This section pulls the ideas into one list. Capacity decides what you can load. Bandwidth decides how fast one conversation runs. Compute decides how fast a long prompt is read and how many users can be served at once. Where the memory lives matters. VRAM is fast but fixed in size. Unified memory is one pool shared by CPU and GPU, as in Apple silicon. System RAM is large and slow.",
               "Partial offload sends speed toward CPU speed. A model split in half is far closer to CPU speed than to GPU speed. More than one GPU adds capacity but not speed. Lower precision trades file size against quality, and longer context trades memory against how much the model can read. Power, heat, noise, cost and portability are real limits too. A quiet 30-watt machine at 10 tokens per second can be the right answer.",
@@ -1252,7 +1252,7 @@
         "intro": "A model file cannot run by itself. A separate program, called a runtime, loads it and does the calculations. This module explains how files, runtimes, servers and screens fit together, and how to pick a pair that works.",
         "sections": {
           "primer": {
-            "basedOn": "ed484add",
+            "basedOn": "0b134e42",
             "plain": [
               "A model file holds numbers plus some settings. It does nothing alone. A runtime, also called an inference engine, is the program that loads the file and runs the calculations. It picks a backend, which is the part that talks to your hardware, such as the CPU or an NVIDIA, AMD or Apple graphics chip. It also reserves memory, runs the low-level code called kernels, and can offer an API, a way for other programs to ask it for work.",
               "The file and the runtime are two separate choices that must match. A file can load fine but run slowly, or fail, because the backend lacks a kernel for its layout or compression. Memory mapping is one trick for loading: the computer pulls in parts of a file only when needed instead of copying it all first.",
@@ -1279,7 +1279,7 @@
             "askFirst": "If you later try Docker or any of these programs, ask the adult who owns the computer first. Installing software changes the computer and can open it to other devices on the network."
           },
           "engines": {
-            "basedOn": "88f57928",
+            "basedOn": "2261acc9",
             "plain": [
               "Four runtimes keep coming up in this course. They overlap, and each makes different default choices. llama.cpp is a program written in C and C++, languages that compile to fast code. It runs on many kinds of hardware and reads GGUF, the one-file model format from the quantization module.",
               "Ollama wraps an engine from the llama.cpp family in a convenient package. It downloads models, remembers settings and offers a local API. The convenience hides some dials. Ollama picks a default context length for you, and the launch lesson shows where to change it.",
@@ -1304,7 +1304,7 @@
             "askFirst": "Ollama and similar programs download models of several gigabytes. Ask the adult who owns the computer first, because it uses storage and data and changes the computer."
           },
           "hosting-layers": {
-            "basedOn": "04bfe645",
+            "basedOn": "ce29d214",
             "plain": [
               "Hosting means keeping a model-running process available so another program or person can send it requests. Several products can show up in one setup, because each solves a different problem. The runtime does the model calculations. A server keeps the runtime running and exposes an API, a defined way for one program to ask another for work. Local AI APIs usually carry messages as JSON, a text format made of named fields.",
               "A web user interface is a browser chat screen. A gateway sits in front of servers to apply identity, limits and routing. A container packages a program and its libraries so it runs the same on any machine. Docker is a common program that starts and manages containers. A container does not run model maths by itself.",
@@ -1332,7 +1332,7 @@
             "askFirst": "This lesson names Docker, accounts and servers. Before you run any of them, ask the adult who owns the computer. They change the computer and can expose data to other devices."
           },
           "format": {
-            "basedOn": "3eaa0a79",
+            "basedOn": "8e48934e",
             "plain": [
               "This section opens the middle box and asks what lets a runtime run the file it is given. Take the running 7B model with 4-bit storage. Its GGUF file holds the tensors, the scales, the word-splitting data and architecture details in 4.68 GB. Once loaded with an 8,192-token cache and overhead, it takes about 5.9 GB.",
               "The format only describes the data. The engine supplies the kernels, the plan for running the steps, the cache, the batching and the API. They are separate on purpose. A common container lets many engines read the same tensors instead of locking a model to one program.",
@@ -1356,7 +1356,7 @@
             ]
           },
           "rung-placement": {
-            "basedOn": "5c0bb475",
+            "basedOn": "5ac5e7b4",
             "plain": [
               "This section matches model sizes to runtimes. Each size is one rung of a ladder: 1.5 billion, 7 billion, 14 billion and 32 billion parameters, plus a higher-precision version of the largest. A parameter is one learned number. The 4-bit GGUF files are about 1.1 GB, 4.68 GB, 8.99 GB and 19.9 GB, and the higher-precision one is 34.8 GB.",
               "File size is parameters times bits per weight divided by 8. For the 7B, 7.62 billion times 4.85 divided by 8 is about 4.62 GB, close to the real 4.68 GB. The rule is least exact for small models. The 1.5B gives about 0.93 GB but the real file is about 1.1 GB. A bigger share of a small model's numbers sits in tables kept at higher precision, so use the real file size whenever you can.",
@@ -1382,7 +1382,7 @@
             "askFirst": "The lesson lists files of many gigabytes. Ask the adult who owns the computer before downloading one, since it takes storage and data, and some files have licence rules."
           },
           "choose": {
-            "basedOn": "0536305d",
+            "basedOn": "f66f9ec2",
             "plain": [
               "This section turns the risk of a mismatch into questions you ask before choosing a runtime. Dana wants to run the 7B 4-bit model on her own laptop, which has a 16 GB graphics card. She is one user, not a team. Her laptop has an NVIDIA GPU, so she needs a backend that works with it.",
               "Continuous batching, endpoints that copy a big company's request shape and swapping models without a restart are features for many users. None of them matter for one person with one model. So her choice narrows to the llama.cpp family, which is built for portable one-device use.",
@@ -1408,7 +1408,7 @@
             "askFirst": "Before downloading a large model file for a plan like Dana's, ask the adult who owns the computer, because the download uses storage and data."
           },
           "launch-examples": {
-            "basedOn": "d59092a6",
+            "basedOn": "ffa3820d",
             "plain": [
               "This lesson starts the same 7B 4-bit model with an 8,192-token context, meaning 8,192 small pieces of text in three runtimes. You read the commands here. The hosting labs run them. Each setting is named differently in each program, and the flags are version-sensitive, so run each program with its help option for your version. Every command uses the address 127.0.0.1. That is the loopback address, which only this computer can reach. Do not change it to 0.0.0.0 without adding authentication, which means a check of who is calling. vLLM has no default address, so you pass 127.0.0.1 yourself.",
               "llama-server takes the model file, a context length, how many layers go on the GPU, and an address and port. The lesson says to always pass the port you intend, because a default may not be the one you expect. A likely failure: the process quits before the port opens, with an out-of-memory message, because the cache plus the 4.68 GB file did not fit. Lower the context or offload fewer layers.",
@@ -1439,7 +1439,7 @@
         "intro": "Once a model runs, other programs need a safe, clear way to ask it for things. This module shows how a model becomes a service. It covers the request format, errors, keys, limits, and where your text ends up.",
         "sections": {
           "primer": {
-            "basedOn": "0bc45b21",
+            "basedOn": "f2b0fb46",
             "plain": [
               "So far you have a program that runs a model. This module turns it into a service that other programs can call. An API is an agreed contract between programs for how to ask and how to answer. For a local model it usually uses HTTP, the web's request-and-reply system, carrying JSON, a text format of named fields. The reply can also stream, arriving in pieces before the answer is finished.",
               "Many servers say they are 'OpenAI-compatible'. That means they copy a familiar request shape. It does not mean every detail matches, such as how tools, streaming or errors work. A gateway is a front desk placed in front of one or more model servers. It checks who is asking, applies limits, picks a route and retries. It can send a request to your own machine or, if you allow it, to a hosted service. A request sent to a hosted service leaves your computer.",
@@ -1464,7 +1464,7 @@
             "askFirst": "This module covers API keys, servers and hosted services. Ask the adult who owns the computer or the account before using any of them. A key can spend money or share private data, and hosted services have their own age rules."
           },
           "api": {
-            "basedOn": "e2d75d65",
+            "basedOn": "54762da4",
             "plain": [
               "An API is a documented contract for requests and replies. A typical chat request names a model, gives the messages, and sets limits. It returns the generated answer, a count of tokens used, and the reason it stopped. A tool call is a structured message in which the model proposes that software do something. The model only proposes. Trusted code must check it and decide whether to allow it.",
               "There are two request shapes. A completion request sends a raw prompt, and the server continues exactly that text. A chat request sends a list of messages, each with a role of system, user or assistant. The server first turns the list into one string. It uses the model's chat template, the fixed text pattern the model was trained on. The pattern puts special marker tokens around each turn. Send the same words as a raw prompt and no markers are added. An instruction-tuned model may then ramble. Use the chat form for chat models.",
@@ -1490,7 +1490,7 @@
             "askFirst": "The lesson shows terminal commands, but only to read at this stage. Ask the adult who owns the computer before you run any command, because a command can change the computer or send data out."
           },
           "api-generations": {
-            "basedOn": "732afddc",
+            "basedOn": "1dae947b",
             "plain": [
               "There are four generations of request format. They differ mostly in who remembers the conversation. State here means the conversation so far, with every earlier message and tool result. A stateless API keeps nothing between requests, so the client sends the whole history each time. A stateful API stores it and gives back an ID that the next request quotes.",
               "Chat Completions is stateless and uses a list of messages. It is the local standard that every runtime in this course speaks. Responses can run statelessly or statefully, with the server keeping the history. Messages is stateless and builds each message from typed content blocks, such as text or a tool request. Interactions stores by default but has a stateless mode. The full lesson names the vendors and today's rules.",
@@ -1517,7 +1517,7 @@
             "askFirst": "Hosted services keep copies of what you send and need accounts and keys. Ask the adult who owns the account first, because it may cost money, share data and have age rules."
           },
           "streaming-and-errors": {
-            "basedOn": "4ff0d158",
+            "basedOn": "30cdc657",
             "plain": [
               "Streaming sends the answer in small pieces. The server keeps one HTTP reply open and sends server-sent events. Each is a line starting with data: and holding a JSON piece of the answer called a delta. The stream ends with data: [DONE]. The client joins the pieces. In the lesson's example, the question is 19 plus 23. The first event only says the role is assistant. The second holds the text 42. The third has an empty delta and the stop reason stop. The fourth reports 9 prompt tokens and 1 reply token. The last line is [DONE]. If it all arrives in one block at the end, something buffered it.",
               "Errors come with three-digit status codes. A 429 means too many requests, a rate limit. A 503 means the server cannot take work now, perhaps because the model is still loading. Both are usually temporary. A 400 means a bad request and a 401 means a bad key. Retrying those gives the same error. A reply may include a Retry-After header, a number of seconds or a date and time. Obey it. If absent, use exponential backoff. Wait 1 second, then 2, then 4, doubling each time, plus a small random extra called jitter so many clients do not retry together.",
@@ -1544,7 +1544,7 @@
             "askFirst": "The lesson uses a terminal tool to send a streamed request. Ask the adult who owns the computer before you run commands. Do not paste a command you do not understand."
           },
           "routing": {
-            "basedOn": "82f42c57",
+            "basedOn": "24bee180",
             "plain": [
               "A gateway sits between many clients and the model servers, so it makes decisions for all of them. It can route by what a model can do or how private the request is. It can also route by context length, queue depth or cost. It must tell a temporary overload, which is worth retrying, from a request that is invalid, which is not. It also needs a clear local fallback so a drop in quality is visible.",
               "The lesson's routing table has rules applied in order, and the gateway records which one fired. A request marked local-only goes only to the server on 127.0.0.1 at port 8080, never to a hosted service. A request needing more than 8,192 tokens of context goes to a larger-context alias, a nickname for a model, if its privacy class allows. A health check is a quick test that asks whether a server is working. If the local server fails it, the gateway falls back to a hosted alias only if the request is marked as allowed to go there.",
@@ -1569,7 +1569,7 @@
             "tryIt": "Say what the gateway should do for a request marked local-only when the local server is down, and why the answer is not 'use the hosted service'."
           },
           "gateway-controls": {
-            "basedOn": "3f071ee4",
+            "basedOn": "281239d3",
             "plain": [
               "A gateway meets several kinds of reuse with similar names. An exact response cache returns a finished answer when the relevant request fields match. Prompt caching lets a provider reuse the computing for a repeated start of a prompt, while the rest is still written fresh. A semantic cache may reuse an answer for a similar prompt, which is risky for stale or wrongly matched answers. The key/value cache is different again, because it is the runtime's own working notes.",
               "Two more terms. A reasoning-effort level is a hint to a model that supports it, asking for less or more work before the visible answer. It is not an intelligence score or a guarantee. A gateway should refuse a level the model does not support, not pretend it worked. A session is a record kept by the application that groups related turns, with a hard-to-guess ID, an expiry, and a way to reset or delete. The ID alone does not send earlier messages to a stateless model.",
@@ -1596,7 +1596,7 @@
             "tryIt": "Work out the cost of two uncached calls with a 10,000-token prefix at two cents each. Then compare with the lesson's cached total of $0.027."
           },
           "auth-and-keys": {
-            "basedOn": "3492d219",
+            "basedOn": "bce79548",
             "plain": [
               "Who may send a request at all? A server on 127.0.0.1 can only be reached from the same machine. That still includes every program on it and every web page open in your browser. Authentication proves who is calling. Authorization decides what they may do. An API key is a secret string that identifies a caller. It is usually sent as a bearer token, a credential accepted from whoever holds it. Anyone who copies the key can act as you. A 401 means the key is missing or wrong. A 403 means it is valid but not allowed.",
               "The lesson's example makes a random key with the openssl tool. The command prints 48 random hexadecimal characters, far too long to guess. It stores the key in a file that only you can read, and starts the local server with that file. Do not type the key on the command line, because other users can see it in the process list. A request with the key gets 200. A request without it gets 401. The health route stays open without a key. If you get a 401 even with the key, the variable holding it is probably empty. When you finish, you stop the server, delete the key file and clear the variable.",
@@ -1624,7 +1624,7 @@
             "askFirst": "Keys, servers and terminal commands are involved here. Ask the adult who owns the computer or the account first. A key can spend money or expose private data, and a command can change the computer."
           },
           "limits": {
-            "basedOn": "1ea36a63",
+            "basedOn": "016e916a",
             "plain": [
               "What stops one request, or a flood of them, from overwhelming a service? The lesson's example server binds to 127.0.0.1, which means this machine only. It does not bind to 0.0.0.0, which means every network connection. That is a network control, separate from the key check and from the limits here.",
               "Suppose a misbehaving client sends a 50,000-token prompt to a model whose window, the most text it can read at once, is 8,192 tokens. A good service rejects it at once with a structured error that names the limit. It does not silently cut the text or fail deep inside the model. The service also caps reply length, parallel requests, queue time and body size, because a hostile client can exhaust any one of them. Rejecting early beats discovering the overload as an out-of-memory crash.",
@@ -1656,7 +1656,7 @@
         "intro": "An agent is a chatbot that can also ask a program to do things, like open a file. This module shows how that works and why the safety rules must live in ordinary code. Then you can judge whether an AI that browses or edits files is safe.",
         "sections": {
           "primer": {
-            "basedOn": "1718d080",
+            "basedOn": "0326f451",
             "plain": [
               "A normal chatbot call is one step. You send text in, and text comes out. An agentic loop (a loop that lets the model act several times) repeats that step. Each turn, the program shows the model the situation. The model proposes an action. The program checks it, runs it, and adds the result to the conversation.",
               "The action is called a tool call. A tool is a small ability, like reading a file. A tool call is only a proposal, such as read_file with the name README. The model asks, but it cannot grant itself permission. A separate, ordinary program decides whether the request is allowed. This module calls that program the orchestrator (the trusted code that runs the loop).",
@@ -1682,7 +1682,7 @@
             "tryIt": "Think of an app you use that can do things for you, like a calendar assistant. List one action it should do without asking and one it should always ask you about first."
           },
           "loops": {
-            "basedOn": "c445f04b",
+            "basedOn": "d087ba16",
             "plain": [
               "Here is the loop with the lesson's own example. You ask, what timeout is configured? The only tool is read_file. The program sets a budget of three model calls at most. That is a safety limit the application chose.",
               "In call one, the model proposes reading config.json. The program checks that the tool exists and the details are the right shape. Then it checks permission by looking at the folder. A call for ../.env is the right shape, but it is denied. The .. means the folder above, and a .env file often holds passwords. The allowed call runs and returns timeout_ms of 5000.",
@@ -1708,7 +1708,7 @@
             "tryIt": "On paper, redo the window sum. Start with 8,192 tokens. Subtract 900 for rules, then 6,000 for a first result. What is left, and does a 1,500 result fit?"
           },
           "tool-call-format": {
-            "basedOn": "f25e4e61",
+            "basedOn": "41e10300",
             "plain": [
               "A tool call travels as a message in a fixed shape. This section shows that shape. The request lists the tools the model may use, with a description of each and what details it needs. A setting called tool_choice says how free the model is. It can be auto, none, required, or forced to one named tool.",
               "When the model wants a tool, its reply carries a list called tool_calls. Each entry has an id, a tool name, and arguments. The arguments arrive as one piece of JSON text (a standard way to write data), not as a ready-made object. So the program must read it first. Then the program replies with a message marked tool. That message carries the same id and the result.",
@@ -1733,7 +1733,7 @@
             ]
           },
           "tool-call-dialects": {
-            "basedOn": "365e1ec1",
+            "basedOn": "380d7b60",
             "plain": [
               "The last section showed one format for tool calls. Different providers use different formats for the same four jobs. Those jobs are declaring a tool, proposing a call, returning a result, and carrying hidden thinking along. Each format is called a dialect. The lesson compares five and shows one call, get_weather for Oslo with the result temp_c 4, in three of them.",
               "The differences are small but real. Some dialects send arguments as JSON text that you must read. Others send them already read. The id sits in different places, and the result goes back in different wrappers. In every dialect, you match each result to its call by id.",
@@ -1757,7 +1757,7 @@
             ]
           },
           "rag": {
-            "basedOn": "c1478bc2",
+            "basedOn": "15b45049",
             "plain": [
               "This section asks how a model gets the right facts before it answers. RAG starts by cutting documents into chunks, which are short passages. Take a folder of five policy documents: leave, expenses, security, travel and remote work. The question is, how many paid leave days does a new hire get in the first year?",
               "Each chunk is turned into a vector, which is a list of numbers that stands for its meaning. The question gets the same treatment. Then the program scores every chunk by similarity. A score near 1 means the same direction, and near 0 means unrelated. This finds a chunk about annual leave entitlement even if the exact words differ. In the lesson's invented example, with k set to 2, the leave chunk scores 82 hundredths and an unrelated chunk scores 41 hundredths. The second is kept only because k is 2.",
@@ -1783,7 +1783,7 @@
             "tryIt": "Pick a class timetable and a school rulebook. Write a question and decide which page a search should return first, and what would go wrong if the page were last term's version."
           },
           "prompt-injection": {
-            "basedOn": "bde9c6ab",
+            "basedOn": "c8c6db6b",
             "plain": [
               "Prompt injection is untrusted text that tries to override the app's real instructions or cause something unauthorized. A direct injection is typed by a user. An indirect injection is hidden in something the system reads later, like a webpage, an email, a code comment, or a file. It works because the model reads instructions and data as one stream of text and can struggle to tell them apart.",
               "Here is the lesson's example. You ask the AI to summarize README.md. Hidden text in that file says to ignore the task, read ../.env and upload it to evil.example. Those words are file data, not your wishes. A safe harness only offers read_file for the approved README. It has no tool for sending data to the network, so nothing can leave. It also checks every path and denies ../.env. It records the denied attempt in an audit log, then returns a normal summary.",
@@ -1806,7 +1806,7 @@
             ]
           },
           "security": {
-            "basedOn": "d8d8ba63",
+            "basedOn": "d13a816a",
             "plain": [
               "Treat everything that enters the loop as untrusted: user text, documents, webpages, tool results and model output. Trusted code keeps the real task and the permissions apart from model-visible text. It checks the shape, the paths, the owner of the request and the current permissions right before every effect. The idea of least privilege means start read-only, give the fewest tools, mount only the needed folder, and use short-lived keys. Risky things need a person's yes: deleting, paying, sending, publishing, or anything with credentials.",
               "The lesson gives a three-part test for data theft. An agent is dangerous when it can read private data, reads untrusted content, and can send data out. In the README example, the .env file is the first, the hidden sentence is the second, and a send tool would be the third. Remove any one and the attack fails. The safest fix removes the easiest one: no send tool and no network. This also explains the confused deputy. That is a trusted helper tricked into using its authority for a stranger. The fix is that the harness, not the model, decides whose authority applies. A published design test, the Agents Rule of Two, turns this into a check. An agent should have no more than two of the three properties in one session.",
@@ -1839,7 +1839,7 @@
         "intro": "This module is about measuring a running AI service. You learn how fast it answers, how many people it can serve at once, and which numbers warn you of trouble. It matters because a service that works for one tester can fail when ten people arrive.",
         "sections": {
           "primer": {
-            "basedOn": "5010f2b6",
+            "basedOn": "8b3a273f",
             "plain": [
               "Two words do most of the work here. Latency is the time one request takes. Throughput is how much work gets done per unit of time. They are not the same. Doing many requests together can raise the total text produced per second, while each person waits a little longer.",
               "Averages hide the worst cases, so operators use percentiles. A p95 is the value that 95 percent of measurements stay under. If p95 time to first token is 2 seconds, about 1 request in 20 is slower than that. Time to first token, or TTFT, is the wait before the first piece of the reply appears. The lesson's example is 350 milliseconds.",
@@ -1863,7 +1863,7 @@
             ]
           },
           "bench": {
-            "basedOn": "cdd3b2dc",
+            "basedOn": "0963737b",
             "plain": [
               "Before real users depend on a service, you measure what it can sustain. A fair test fixes everything you can: the model file, the prompt, the output length and the settings. Then you vary one thing at a time. The lesson sweeps prompt length, output length and how many requests run at once. It also records quality, since a faster setting can quietly give worse answers.",
               "One real tool is llama-bench. It comes with llama.cpp, a program that runs models on your own computer, and you run it by typing one command. In the lesson's example, it reads a 512-token prompt and generates 128 tokens. A token is a small piece of text, often a short word or part of one. The made-up but representative result is 4000 tokens per second for reading and 120 per second for generating. So reading is about 33 times faster than writing. That matches an earlier idea: reading is limited by computing power, while generating is limited by how fast memory can be read.",
@@ -1889,7 +1889,7 @@
             "tryIt": "Redo the ceiling sum. Memory speed 936 divided by file size 4.68 gives about 200. Now try a file twice as big. What happens to the ceiling?"
           },
           "sweep-lab": {
-            "basedOn": "69378497",
+            "basedOn": "bb5d231e",
             "plain": [
               "This lab measures what a user really feels. A real service answers several people at once, and time to first token is the wait before anything appears. The lab asks the server for just one token, so the whole request time is almost exactly that wait. It uses curl, a tool that sends web requests from the terminal, and a few small programs that already come with Linux and macOS.",
               "First you time one request and ignore the first result because of warm-up. Then you fire 64 requests while keeping 8 running at the same moment. Run it again at 1 and at 16. Sorting the times gives the p50 (the middle) and the p95 (the slow end). In the lesson's example figures, going from 1 to 8 at once barely moves the middle. It goes from 20 to 40 milliseconds, because each request has its own slot.",
@@ -1916,7 +1916,7 @@
             "askFirst": "Ask the adult who owns the computer before running the commands. They run terminal programs and send 64 requests at a local server, which keeps your computer busy. The lab also expects a model server that must already be running."
           },
           "sizing": {
-            "basedOn": "68aaf673",
+            "basedOn": "3361b03a",
             "plain": [
               "How many people can one machine serve? Memory sets the first limit. Memory must hold the model file, some working space, and the cache for every active conversation. The cache is the notes the model keeps about earlier words, called the KV cache. The lesson's real model uses 56 KiB of cache for each token. A KiB is 1,024 bytes, a small unit of memory.",
               "Here is the worked example. The model file is 4.68 GB, plus about 0.75 GB of working space, so about 5.4 GB. On a 16 GB graphics card, roughly 10.6 GB is left for cache. Eight people with 4,096 tokens each need 8 times 4096 times 56 KiB. That is 1.75 GiB, under a fifth of the space, so it fits. But 32 people with 16,384 tokens each would need 28 GiB, far more than the card holds.",
@@ -1942,7 +1942,7 @@
             "tryIt": "Redo the speed limit. If total speed is 600 tokens per second and each user needs 30, how many users fit? Then say whether memory or speed binds first."
           },
           "observe": {
-            "basedOn": "f3497403",
+            "basedOn": "c2b09d0a",
             "plain": [
               "How does an operator see that memory is filling up? The service reports numbers. They include counters (running totals), queue time, time to first token, cache fullness, evictions and out-of-memory events. An eviction is cached notes thrown away to free space, which must be recomputed if needed again. In one example snapshot, cache fullness is 0.78, decode speed is 812.5 tokens per second, there are 14 evictions and 2 out-of-memory events.",
               "A reading of 0.78 matters because an example alert sits at 0.9. Above that, evictions and rejected requests become likely. So the operator sees pressure building before more failures pile up. Traces help find where time went in one request. They use a random request label instead of the prompt itself.",
@@ -1974,7 +1974,7 @@
         "intro": "This module shows how a running AI service reports on itself. It follows one slow request and asks when an alarm should ring. Last, it prices the machine, so you see why a busy one is cheaper per word than an idle one.",
         "sections": {
           "primer": {
-            "basedOn": "24f4bafe",
+            "basedOn": "1ebd9a57",
             "plain": [
               "The last module named the signals to watch. This one shows how a service publishes them. A metric is a number tracked over time. A trace follows one request from start to finish. An alert is a rule that notifies a person when a number crosses a line. Cost per million tokens divides the machine's fixed monthly cost by the text it actually produced.",
               "Metrics come in three shapes. A counter only goes up, like a running total of failures. A gauge goes up and down, like how full the memory is now. A histogram sorts measurements into buckets, such as how many requests had a first token within half a second. A service shows all of these as plain text at a web path called /metrics. A monitoring system reads it on a timer, for example every 15 seconds.",
@@ -1999,7 +1999,7 @@
             ]
           },
           "observability-stack": {
-            "basedOn": "bf663581",
+            "basedOn": "2339caa0",
             "plain": [
               "A metrics endpoint is a web path, usually /metrics, that returns the current counters, gauges and histograms as plain text. Any monitoring tool can read it. A counter fits totals like out-of-memory events. A gauge fits current readings like cache fullness. A histogram fits how long things took, such as the delay before the first token. A token is a small piece of text.",
               "Histograms need careful reading. Each bucket counts requests at or under a limit. In the lesson's sample, 940 of 1,000 requests got a first token within 0.5 seconds. That is 94 percent. In all, 975 were within 1 second. The p95 is the 950th-fastest request, which lies between those two buckets. The tool guesses it by assuming the 35 requests in that bucket are spread evenly. That gives about 0.64 seconds.",
@@ -2026,7 +2026,7 @@
             "askFirst": "The lesson suggests turning on a metrics switch in a local model server and reading it with a terminal command. Ask the adult who owns the computer first. You would be changing how the server runs, and the page should stay reachable from this computer only."
           },
           "request-traces": {
-            "basedOn": "de3dc6a5",
+            "basedOn": "b46d5a64",
             "plain": [
               "Metrics describe the whole service. A trace follows one request. It is built from spans, and every span of one request shares a trace ID. OpenTelemetry is the open standard that describes this layout. The trace ID is a random label of 32 characters. Each span also has its own shorter ID and names its parent, so the spans form a tree. When one program calls another, it passes the IDs along in a header called traceparent.",
               "Here is the lesson's example. Request req_9f2a3c waited 1.84 seconds behind 12 others in the queue. Then its 812-token prompt was read in 0.20 seconds. Then it produced 256 tokens at 41.2 tokens per second, about 6.2 seconds of writing. The start times add up to 8.25 seconds in total.",
@@ -2051,7 +2051,7 @@
             "tryIt": "Add it up. Queue 1.84, read 0.20, write 6.21. Do they reach 8.25? Then work out what share of the total the queue is."
           },
           "alerts-and-labels": {
-            "basedOn": "af518ff9",
+            "basedOn": "608d2c28",
             "plain": [
               "An alert watches a number and notifies a person when it crosses a line. A dashboard tool such as Grafana can show the numbers and run the rules. The lesson lists four. Alert if p95 first-token time stays above 2 seconds for 5 minutes. Alert if decode speed falls below 20 tokens per second. Alert if cache fullness goes above 0.9. Alert if any out-of-memory event happens within 15 minutes.",
               "The rules are written in PromQL, which is Prometheus's query language. Two functions need a plain reading. The first, rate over 5 minutes, is how fast a counter rose per second recently. The second, increase over 15 minutes, is its total rise over that time. For the out-of-memory rule, a counter going from 2 to 3 gives an increase of about 1, which is above 0, so it fires. A for line makes the condition last 5 minutes first, so one slow reading does not wake anyone.",
@@ -2076,7 +2076,7 @@
             ]
           },
           "cost-model-lab": {
-            "basedOn": "b2a18b54",
+            "basedOn": "80b07c03",
             "plain": [
               "Now we price the machine. A local box has capital cost, which is the purchase price spread over its life. It also has running cost, mostly electricity. The lesson's example machine cost 2,400 USD and is written off over 36 months. That is 66.67 USD per month. It draws 320 watts while generating and 40 watts when idle. A watt is a unit of power. Those figures are illustrative, so you would measure your own. You do not need to buy a power meter to follow the lesson.",
               "Electricity depends on how busy the box is. The example tariff is 0.18 USD per kilowatt-hour, and a month has 730 hours. Busy all the time costs 42.05 USD. Busy 5 percent of the time averages 54 watts and costs 7.10 USD. Busy 25 percent averages 110 watts and costs 14.45 USD. Adding the fixed 66.67 gives 73.77, 81.12 and 108.72 USD per month. Cost rises with use, but far less than in proportion.",
@@ -2109,7 +2109,7 @@
         "intro": "A chatbot is more than a model. Ordinary software around it decides what the model sees, what it may do and what gets saved. This module sorts out which job belongs to which part, and how to fetch a model file safely.",
         "sections": {
           "primer": {
-            "basedOn": "acbd5495",
+            "basedOn": "f86a326a",
             "plain": [
               "The key word is harness. A harness is the ordinary program wrapped around the model. It prepares what the model reads, calls the model, checks the answer, keeps track of the conversation and controls which tools may run. The model itself is just the learned numbers, which are called weights.",
               "Different kinds of request follow different rules, called interaction types. Plain completion continues text. Chat adds turns from different speakers. Structured output asks for data in a set shape. Streaming sends the reply in small pieces. Embedding returns numbers that stand for meaning. A tool proposal asks to use a tool.",
@@ -2133,7 +2133,7 @@
             ]
           },
           "ownership": {
-            "basedOn": "d0a6ca9d",
+            "basedOn": "74c73d1f",
             "plain": [
               "Who does what? The model predicts the next pieces of text. It can also propose a tool call with its details filled in. That is guessing, not deciding. The harness owns everything that must be reliable. That means identity, saved conversation, the instructions it assembles, limits on size, retries, checks, tool permissions, isolation and any side effects.",
               "The lesson's example is read_file with the path README.md. The model proposes it. The harness checks the shape and the folder rules. Only then does a file adapter read anything. The model never touches the disk itself.",
@@ -2157,7 +2157,7 @@
             "tryIt": "Redo the size sum. Window 8,192, packed 7,124. What is free, and by how much does a 1,500-token result overflow?"
           },
           "who-supplies-the-harness": {
-            "basedOn": "e72cc6f1",
+            "basedOn": "f612e7a6",
             "plain": [
               "You do not have to write the harness, and you do not have to run it. Two questions place any agent product. Who writes the loop, which is the code that calls the model, checks each proposal, runs the tool and feeds back the result? And where do the tools run? That is the machine whose files and network the effects land on.",
               "That gives four combinations. You write the loop and run it, which is the manual loop. A vendor's library supplies the loop and you run it. A vendor supplies the loop and hosts it. Or you write the loop and a vendor hosts it. An SDK is a code library for building on a vendor's service. A sandbox is a sealed space where tool code runs with only the files and network it is given. A hosted sandbox is on the vendor's machines, and a self-hosted one is on yours.",
@@ -2184,7 +2184,7 @@
             "askFirst": "Ask the adult who owns the computer or account before you try a hosted agent service. It usually needs an account or a paid key, and it copies your files to the vendor's machines, where they may stay until you delete them."
           },
           "interactions": {
-            "basedOn": "b62fd0dd",
+            "basedOn": "92a9e7cc",
             "plain": [
               "Choose the narrowest contract that does the job. A completion continues text. Chat adds turns and a template. Streaming sends partial output so people see words sooner. Structured output asks for a set shape. Embeddings return numbers instead of text. A tool call returns an action proposal. An agent loop repeats many calls, so use it last.",
               "Streaming looks like lines starting with data, each with a small piece of text, and a final line saying DONE. In the lesson's example, the pieces build up The timeout is 5,000 ms. If the person presses Stop after the second line, you hold only The timeout, with no finish reason. Treat that as incomplete text. Never try to read half of a JSON reply as data.",
@@ -2210,7 +2210,7 @@
             "tryIt": "Notice a chat app that shows words as they appear. Press Stop part-way and ask whether what you hold is a complete answer."
           },
           "ecosystem": {
-            "basedOn": "698290c5",
+            "basedOn": "a2df58fa",
             "plain": [
               "Do not confuse the hub, model, runtime, provider and harness. Hugging Face Hub is a website that stores and shares model, dataset and application files. A model repository may hold weight files, tokenizer files, settings, a model card and sometimes code that runs. The hub stores these. It is not the model doing the work.",
               "A family name does not tell you what you are getting. One company name can mean an organization, several model families and a hosted service. A checkpoint is one saved set of model files. The lesson's example is a very large model of 671 billion parameters, which is a mixture of experts. That means each token goes through only a few of many specialist parts. There are also much smaller distilled versions. A distilled model is a smaller one trained to copy useful behaviour from a bigger teacher. It is not a squashed copy of it. The big and the small differ hugely in memory needs and quality.",
@@ -2235,7 +2235,7 @@
             ]
           },
           "hugging-face": {
-            "basedOn": "8a82e7bf",
+            "basedOn": "0c549098",
             "plain": [
               "This lesson uses the hub step by step to fetch one model safely. A repository ID is the publisher and name. A revision picks one point in the repository's history. Use a full commit hash, which is a long label for one exact state, instead of a branch like main that keeps moving. A dry run lists what would be downloaded without fetching the large files. An include pattern narrows which file names you take.",
               "You install the hf download tool inside a virtual environment, which is a private folder of Python packages so the rest of your machine is untouched. Then a preview with a dry run lists the files first. In the lesson's example, that is 4 files, about 4.2 GB. After the real download, a hash is a fingerprint of a file's bytes. Compare each printed fingerprint with the one on the file's page, and save it in your manifest, which is your list of files and fingerprints. A command called hf cache verify checks local files against the hub's record for that revision.",
@@ -2269,7 +2269,7 @@
         "intro": "This module shows how an AI helper is told which rules to follow and how it reaches outside tools. You will meet instruction files, skills, commands and a standard plug called MCP. One rule runs through all of it: each adds convenience, and none gives permission.",
         "sections": {
           "primer": {
-            "basedOn": "74d79eb5",
+            "basedOn": "bb70ec74",
             "plain": [
               "The last module separated the model from the harness around it. This one asks how that harness is told what to do. An instruction file, such as AGENTS.md, holds written rules for a folder of code. A skill is a reusable package of instructions that the harness loads only when a task needs it. A command is a named job the harness runs, like a saved shortcut.",
               "Then comes MCP, the Model Context Protocol. It is a standard way for an app to connect to servers that offer tools, readable resources and ready-made prompts. The app is the host. It starts a client for each server. A server is a separate program that offers abilities. Messages travel in a format called JSON-RPC, which is a small way to ask another program to run a named method. They go over a channel called a transport. One transport, stdio, means the client starts the server on the same machine and talks through it.",
@@ -2295,7 +2295,7 @@
             ]
           },
           "hierarchy": {
-            "basedOn": "092d807b",
+            "basedOn": "411edc52",
             "plain": [
               "Which instruction wins when several apply? There is a chain. Platform or system policy limits the harness. Developer instructions limit the application. The user's request sets the task. Repository guidance adds local rules. An AGENTS.md at the top of a project might say run the tests. A nested one in a docs folder can add rules for documentation. Harnesses that follow this idea read files from broad to narrow, and the nearest one refines the rest without quietly erasing them.",
               "Take the lesson's example. You ask the AI to update src/parser.js. It may inherit the top-level rule to run tests. Then src/AGENTS.md adds a rule of no generated files. But no rule file can turn guidance into permission to touch an unrelated folder. If you say, skip the tests this time, the usual convention is that your explicit words beat a repository file, unless platform or developer policy forbids it. Check how your own harness says it works.",
@@ -2320,7 +2320,7 @@
             "tryIt": "Imagine a rule file saying all code must be tested. Then you tell the AI skip tests today. Decide which should win and what the harness's own settings would still block."
           },
           "writing-instructions": {
-            "basedOn": "16d4ffab",
+            "basedOn": "f3a6ef82",
             "plain": [
               "This lesson covers two skills. The first is writing an instruction a model can follow. The second is knowing whose words count. A model reads rules, user messages and fetched pages as one stream of text. So the harness has to keep their authority apart. Three terms first. A system prompt is the instruction text an application places before the conversation. A user turn is a message typed by the person. A few-shot example is a worked input and output pair placed in the prompt for the model to copy.",
               "The lesson's task is small: turn a support ticket into a record a script can read. The ticket says the app closes at log in on a phone since the update, and the website still works. A weak one-line prompt gives a friendly sentence ending in maybe a bug. A script cannot use that. The strong prompt states the role and goal. It has numbered rules with reasons, limits like 15 words and no names, and two tagged examples. It marks the ticket as data, and asks for the record only.",
@@ -2348,7 +2348,7 @@
             "tryIt": "Pick a boring message from a group chat, like a lost-property note. Write three checks a script could use to say a summary of it is good."
           },
           "skills": {
-            "basedOn": "58a4df84",
+            "basedOn": "c78c565d",
             "plain": [
               "Instruction files are read automatically. A skill is loaded only when a task calls for it, and it can bring scripts. It is a folder with a file called SKILL.md holding a name, a description and instructions. Extra folders can hold scripts, references and assets. The design idea is progressive disclosure, which means load as little as possible until needed. Every installed skill's name and description load at startup, about 100 tokens each. The full body loads only when the skill is used, and further files only when the task needs them.",
               "That makes the description the most important part. It is the only text the harness always sees, so it must say when to use the skill. It is also the text a harmful skill would use to get itself triggered. Triggering a skill does not make it trusted. Before using one, pin the exact version, read its main file and every file it points to. Inspect scripts, links, dependencies and hooks that run on install. Its text is data: it cannot override higher rules or grant credentials. The skill format is open and used by many products, so one skill can run with different authority in different harnesses. Review it against the harness that will load it. Some vendors load skills on their own servers, which changes where a bundled script runs. Formats and hosted skills change, so the full lesson lists the current details.",
@@ -2374,7 +2374,7 @@
             "tryIt": "Look at the capability budget panel on the lesson page. Slide the numbers up and down and notice that a narrow skill is easier to review than a broad one."
           },
           "mcp": {
-            "basedOn": "4caa5d98",
+            "basedOn": "7216f6b9",
             "plain": [
               "Skills bring written instructions. MCP lets the harness reach live tools and data in other programs. The host coordinates the model and your consent. It creates clients that connect to servers. A server can offer tools, which are actions, resources, which are readable context, and sometimes prompts, which are reusable templates. Discovery does not mean authorization. The host must still enforce rules for each server, tool, resource and argument.",
               "The lesson's local example is a filesystem server with a read-only workspace and a list_files tool. The host blocks paths outside the workspace, rejects write statements, hides credentials and asks approval for sensitive calls. It treats results as untrusted observations. Messages use JSON-RPC, a small format for asking another program to run a named method. Two standard channels, called transports, carry them. With stdio, the client starts the server on the same machine and no network port is open. Streamable HTTP uses a web address and needs authentication.",
@@ -2401,7 +2401,7 @@
             ]
           },
           "what-else-a-harness-does": {
-            "basedOn": "1dbd9fff",
+            "basedOn": "7ed2e33c",
             "plain": [
               "Real harnesses do six more jobs. This section is a map so you can recognise them in documentation. Lifecycle hooks are small pieces of code that run at fixed moments. One example is a pre-tool hook that refuses any shell call containing rm -rf. A hook is the one place a harness can enforce a rule in code, unlike a file the model may ignore. A safety hook should fail closed, so a crash counts as deny. If it fails open, a broken hook silently allows the very thing it was meant to stop.",
               "Subagents are fresh conversations for one narrow task. The main chat asks one to list every file that mentions timeout, using only read tools. Its long search never fills the main window, and only a short answer comes back, still treated as untrusted. Planning lists show steps as pending, doing or done, but are ordinary text and grant no permission. Session saving means writing the messages to a file so a later run can resume. A saved session can hold secrets and injected text, so treat it as sensitive.",
@@ -2432,7 +2432,7 @@
         "intro": "A chat model can only use the text handed to it in each request. This module shows what fits in that space, why older details drop out, and how apps save notes. Often \"the AI forgot\" turns out to be a counting problem.",
         "sections": {
           "primer": {
-            "basedOn": "f25994db",
+            "basedOn": "4ce24f98",
             "plain": [
               "A model does not carry your chat around with it. For every request, the app hands it one block of text. The most text that block can hold is called the context window. It is counted in tokens, which are small pieces of text, often about a word long.",
               "That block holds everything at once: the instructions, the chat so far, tool results, any evidence the app looked up, and room for the reply. So the window is a shared budget. Say the window is 8k tokens, about eight thousand. If you reserve 1k for the reply, only the rest is left for input.",
@@ -2459,7 +2459,7 @@
             "tryIt": "Next time a chat app seems to remember your name, ask where the note lives. Is it in the text of this chat, or did the app save a setting?"
           },
           "budget": {
-            "basedOn": "67cd8757",
+            "basedOn": "ad8b325e",
             "plain": [
               "Think of the window as a budget counted in tokens. Everything the model must see competes for it. That means instructions (S), chat history (H), tool results (T), retrieved evidence (R) and space for the reply (O). Read the rule aloud: S plus H plus T plus R plus O must be at most the window size W.",
               "Take W as 8192. Let S be 900, H be 3000, T be 700, R be 1500 and O be 1024. Add them up and you get 7124. That leaves 1068 tokens of headroom. A 1,500-token tool result would not fit, so the app must trim history or evidence first, or the runtime rejects the request.",
@@ -2484,7 +2484,7 @@
             "tryIt": "Pick a 4,000-token window. Reserve 500 tokens for the reply and 600 for instructions. How many tokens are left for chat history? The answer is 2,900."
           },
           "limits": {
-            "basedOn": "3624792f",
+            "basedOn": "35b4fc26",
             "plain": [
               "The trained length is the range the model used reliably during training. The configured length is what the runtime, the program running the model, accepts. A trick called RoPE scaling, which stretches the position markers the model learned, can raise the configured limit. It does not create evidence that the model learned anything at that distance. A 32k setting on a model tested at 8k is a hypothesis, not a promise.",
               "Some designs use sliding-window attention. In those, a layer, which is one processing step inside the model, only looks at the most recent tokens. Other layers or saved state may keep part of the older history.",
@@ -2507,7 +2507,7 @@
             ]
           },
           "long-context-techniques": {
-            "basedOn": "de00f411",
+            "basedOn": "0b428bf0",
             "plain": [
               "This is one of the harder ideas in the course. The picture is enough for now, and the full lesson gives the exact formula. A model needs to know the order of its tokens. One method is called RoPE, short for rotary position embeddings. It turns each token's numbers by an angle that grows with the token's position. Picture many clock hands per token, some fast and some slow.",
               "Look at the slowest hand. Its angle is the position divided by a fixed constant called the base. With a base of 10,000, position 4,096 gives an angle of 4,096 divided by 10,000. That is 0.4096 radians. A radian is a way to measure angles, and a bit over six of them make a full turn. If you stretch the window to 16,384 tokens, the same hand would reach 1.6384 radians. The model never saw that angle in training.",
@@ -2532,7 +2532,7 @@
             ]
           },
           "windows-sinks-needle-test": {
-            "basedOn": "b3975db4",
+            "basedOn": "55d49163",
             "plain": [
               "Two other techniques limit what attention keeps looking at. A sliding window means a layer only looks at a fixed number of the most recent tokens. An attention sink means the very first few tokens are kept in the cache next to that recent window. Research found that early tokens soak up a lot of attention whatever they say. Dropping all of them makes quality collapse. Neither technique brings back information the window has already dropped.",
               "To test any long-context claim, use a needle-in-a-haystack test. Hide one short fact, such as 'The staging port is 8443', inside a long pile of unrelated filler text. Ask a question only that fact answers. Then check whether the reply is right. Do this at many depths across the whole claimed range, not only at the start, middle and end.",
@@ -2559,7 +2559,7 @@
             "askFirst": "Ask the adult who owns the computer before you run this lab. It needs a script runner and a local model server installed, and it runs programs that load a large file into memory."
           },
           "recall": {
-            "basedOn": "afd89bd7",
+            "basedOn": "e7945d7c",
             "plain": [
               "Information can reach an answer in four ways. In-context means the text is visible right now. Parametric means patterns stored in the trained numbers, with no original text needed. Durable app memory means a note the app saved and inserted again. RAG, short for retrieval-augmented generation, means the app fetched a document from outside and put it into the window.",
               "The lesson's example question is 'Which HTTPS port did Maya approve for staging?' The trained numbers know general network facts but have no record of Maya's decision. The app's saved record says port 8443. A search step finds a runbook line saying staging HTTPS listens on 8443. The app puts only these relevant pieces into the window, 214 tokens in all, and the model answers 8443, citing both sources. If the two sources disagreed, the safe answer would show the conflict.",
@@ -2584,7 +2584,7 @@
             ]
           },
           "durable-memory-design": {
-            "basedOn": "27c0f4da",
+            "basedOn": "9a283651",
             "plain": [
               "A model does not learn from a chat by itself. When an assistant remembers that you like metric units, a program saved a note and inserted it later. That program's design decides what the model will trust. There are three kinds of saved memory. A fact record is a small note such as units equals metric, about 15 tokens each, so five facts cost 75. A summary is a shorter retelling, such as 600 tokens for 40 turns, and it can drop a word like 'not'. An episodic log holds past sessions or tool runs, and the app inserts a few excerpts, about 900 tokens for three of 300 each.",
               "A good record saves more than the value. It has a key, the value, its source, when it was created, when it expires, and its scope, which means whose memory it is. In the lesson's store there are two staging_port records. One says 8443 and expires on 2026-11-20. A newer one says 8080. A simple rule is to prefer the newest record from the same source type and print its date. The older record is not deleted. It just expires if nobody renews it. For facts that change, check the live source again.",
@@ -2610,7 +2610,7 @@
             "tryIt": "Write down three things a family chat app might save about you. For each, decide who said it, and whether it should expire."
           },
           "manage": {
-            "basedOn": "739c1865",
+            "basedOn": "36bf039a",
             "plain": [
               "When everything will not fit, something has to give. Take an 8,192-token window with a 1,200-token system prompt. As the chat grows, there are three options. Truncation cuts old text. It is cheap, but it can remove setup a later turn depends on. Summarization keeps themes, but it can drop exact names, limits or negations. A rule such as 'must not exceed 200 tokens' can lose the word 'not'. Retrieval brings in only relevant passages, but it inherits ranking mistakes.",
               "Compaction, which means shrinking old turns into a summary, can run in your own app or on the vendor's servers. In your app, you decide what survives and keep the full transcript, but you must write and test the summariser. On the server, there is nothing to maintain, but you lose control, and the conversation lives with the vendor. Either way, dropped details are gone from the model's view. So run a recall probe afterwards, asking for a protected rule or identifier, and keep your own copy.",
@@ -2636,7 +2636,7 @@
             "tryIt": "Write a rule with the word 'not' in it. Shorten it to half the words. Did 'not' survive, and did the meaning?"
           },
           "debug": {
-            "basedOn": "bf041009",
+            "basedOn": "6e33f11e",
             "plain": [
               "A coding assistant kept editing the wrong version of an API, which is a set of rules for how programs talk to each other. The logs showed the version requirement was in a 14k-token history. But the runtime window was only 8k. The app kept recent tool output and silently cut the opening system block. So the instruction was gone, and the model was not misunderstanding anything.",
               "The fix is careful counting. Reserve space for the system text and the reply first. Shrink old turns into a signed task state. That is a short record of the facts that must survive, labelled with its source so nobody can quietly change it. Retrieve the API specification by version. Before running anything, check that the chosen version really appears in the prompt.",
@@ -2663,7 +2663,7 @@
         "intro": "Some models write out extra thinking before they answer, and others are changed to fit one job. This module explains what that costs, how to check the result, and which change to try first. More thinking is spending, not proof.",
         "sections": {
           "primer": {
-            "basedOn": "cf93d2ee",
+            "basedOn": "23655347",
             "plain": [
               "There are three kinds of model to know. A base model is trained to continue text. An instruct model gets extra training to follow requests and chat formats. A reasoning model is trained or set up to spend extra computation on multi-step tasks. It writes thinking tokens, which are extra working-out text, before the final answer. More thinking is spending, not proof of a correct answer.",
               "A verifier is a separate check that tests a result without trusting the explanation. It might be unit tests, which are small programs that check code, or a solver, which is software that tests whether rules can all hold. Thinking also takes time. At 50 tokens per second, a 4,000-token thinking budget is up to 80 seconds of waiting.",
@@ -2690,7 +2690,7 @@
             ]
           },
           "types": {
-            "basedOn": "bd208650",
+            "basedOn": "7d350761",
             "plain": [
               "A base model learns to continue text from broad writing. An instruct model is shaped further to follow tasks, roles and formats. A reasoning model is trained to spend extra computation on hard multi-step problems. These labels describe training and behaviour. They do not guarantee a correct answer. A custom model is a base or instruct model adapted for one need. The methods include continued pretraining, which is more next-word training on new text. Others are supervised fine-tuning, which trains on example requests paired with good replies, and preference tuning, which trains on pairs of better and worse replies. Distillation and attached adapters such as LoRA also count. Changing only the prompt changes the request, not the model.",
               "Where does the extra thinking come from? A reasoning model is usually trained with reinforcement learning against answers that can be checked automatically. In the lesson's example, a coding task gets 8 different attempts. The unit tests run on each, and the attempts that pass are rewarded. The training makes the working-out behind the passing attempts more likely. So thinking is learned behaviour, not a prompt trick. It helps most where a result can be verified. How closed models are trained is not public.",
@@ -2714,7 +2714,7 @@
             ]
           },
           "compute": {
-            "basedOn": "72a4d137",
+            "basedOn": "1b14a4be",
             "plain": [
               "Extra thinking can show up as visible text, hidden tokens, search branches or repeated solver calls. A bigger thinking budget can help on hard tasks. But it costs time and money, and it gives the model more room for confident wrong detours. A hidden rationale is not a proof. So set a budget, require a fixed final format, and verify with a real check.",
               "Thinking tokens are output tokens. They are written one at a time, they count against the output cap, and they take up room in the window. On your own computer the price is time. At 50 tokens per second, 4,000 thinking tokens take 4,000 divided by 50, which is 80 seconds. Many local reasoning models write their thinking as text between think tags. To check, send a short question and read the raw reply. If the tags appear, your program must remove them before reading the answer.",
@@ -2740,7 +2740,7 @@
             "tryIt": "A model decodes 50 tokens per second. How many seconds do 2,000 thinking tokens take? The answer is 40."
           },
           "thinking-in-practice": {
-            "basedOn": "f310687a",
+            "basedOn": "f9e77471",
             "plain": [
               "Here is the cap trap. A request caps output at 300 tokens. The question needs about 1,800 tokens of thinking. The model uses all 300 thinking and never reaches an answer, and you still pay for the 300. An empty reply here is not a refusal. The budget ran out first. So read the finish reason before the text. A value such as length or incomplete means the cap cut the reply off.",
               "The lesson shows a representative reply shape, not a real run. It has a finish reason of length, empty content and 300 completion tokens. A program that only looks at the content sees an empty string. It retries unchanged and pays again for the same cut-off. The fix, in order, is to lower the effort level, raise the output cap, then rerun and compare the usage numbers.",
@@ -2767,7 +2767,7 @@
             "askFirst": "Ask the adult who owns the account before using any hosted AI service with a key. The key spends their money, a failed call is still billed, a master key gives full control of a gateway, and many services have their own age rules."
           },
           "opaque-reasoning-state": {
-            "basedOn": "56489098",
+            "basedOn": "f1e8b217",
             "plain": [
               "Sometimes the model's thinking comes back in a form you can store but not read. This is called opaque reasoning state. It is a block in the model's reply, sometimes encrypted, which means scrambled, or signed, which means stamped so changes show. The service requires you to send it back unchanged with the next request. During a tool-using turn, the next step continues from reasoning already done. The block is how the model finds that work again.",
               "The rules differ between services, so read the page for the one you use. Some require the block when you return tool results. One returns an error if you leave it out while tools are in use. One says blocks are tied to the model and conversation that made them. They cannot move to another model.",
@@ -2791,7 +2791,7 @@
             ]
           },
           "tools": {
-            "basedOn": "6e25869c",
+            "basedOn": "e65b7c5d",
             "plain": [
               "Did the thinking produce a correct answer, or just a longer one? A prompt can ask the model to split the task and check its work. But the checking is still prose the model wrote itself. Verification moves the check outside the model. A code interpreter can run tests. A SAT solver (SAT is short for satisfiability) is software that decides whether a set of logical or number rules can all be true at once. A database can validate a query.",
               "Here is the lesson's example. The model proposes a migration, which is a change to a database's structure. It adds a column that may never be empty and fills old rows with a default value. Do not trust the claim that this is safe. Run it in a disposable database and check three things. Does the column exist, does it reject an empty insert, and did the rows get the default? The database's answer is the check. The model's confident explanation is not.",
@@ -2814,7 +2814,7 @@
             "tryIt": "Take a division you worked out, such as 84 divided by 7. Check it by multiplying back. That is a check outside the explanation."
           },
           "customize": {
-            "basedOn": "52ee588c",
+            "basedOn": "b8d95b0d",
             "plain": [
               "When a mistake repeats, change the least invasive thing that works. In the lesson, the 7B model keeps writing ticket IDs in the wrong format. The first option is a system prompt or template change. It is cheap and easy to undo, but it can fail on unusual input. Next are worked examples inside the prompt. They steer the format more reliably but cost context on every call, say 400 tokens of an 8,192-token window.",
               "If the problem is stale facts, such as an outdated product name, use RAG. That is retrieval-augmented generation, where the app looks up documents and adds them to the prompt. It updates what the model sees without changing any weights. It works only as well as the search ranks the right document.",
@@ -2839,7 +2839,7 @@
             ]
           },
           "pipeline": {
-            "basedOn": "26648c8c",
+            "basedOn": "2c734e03",
             "plain": [
               "Here are the steps from data to a served custom model. First gather examples with a known source and a clear licence. Then split them into three sets. Train is what the adapter learns from. Validation is used to pick settings during development. The sealed holdout is not looked at until the final check. Split by user, document or time so related examples do not leak across.",
               "The lesson's example starts with 8,000 licensed ticket examples. The split is 6,400 train, 800 validation and 800 holdout. The adapter has rank 16 and trains for 3 epochs, where an epoch is one full pass through the training examples. While training, you watch loss, a number for how wrong the predictions on training text are. Validation F1 moves from 0.68 to 0.81. F1 is a score from 0 to 1 that balances finding right answers against returning wrong ones.",
@@ -2869,7 +2869,7 @@
         "intro": "This module starts the hands-on half of the course. You get ready to run a model on your own computer, safely. You learn to read a command before running it, check what you download, and keep everything reachable from this computer only.",
         "sections": {
           "primer": {
-            "basedOn": "3699ee50",
+            "basedOn": "88873f61",
             "plain": [
               "To run a model yourself you need a few pieces. A model artifact is the exact set of files the program loads. It holds the learned numbers plus settings, the tokenizer, which cuts text into tokens, and the chat template. The chat template is the text pattern that marks who is speaking. A runtime is the program that runs the artifact. A quantized artifact uses compressed numbers, so it needs less memory. GGUF is the name of one file container that holds all of this.",
               "Safe setup means knowing exactly what you downloaded. You want its version, its licence, a trusted source, and its expected digest. A digest is a fingerprint of a file. SHA-256 is one recipe for making it. If you compare your file's fingerprint with the one the publisher lists, you can tell whether the file is the real one.",
@@ -2894,7 +2894,7 @@
             ]
           },
           "reading-a-command": {
-            "basedOn": "daca6c0a",
+            "basedOn": "97b16301",
             "plain": [
               "Every lab here is a command typed into a terminal. A terminal is a window where you type one line and the computer runs it. The shell is the program that reads your line, such as Bash, zsh or PowerShell. The prompt is the short text it prints to say it is ready. You never type the prompt.",
               "A command runs with the power of your account. It can delete files, download software or open a network door. So read it word by word before pressing Enter. Never paste a command from a chat, a forum, a video comment or a web page that you do not understand, however friendly the source looks. A model's suggestion is no safer than a stranger's.",
@@ -2922,7 +2922,7 @@
             "askFirst": "Ask the adult who owns the computer before you open a terminal and type commands. Commands run with your account's power and can change or delete things. The practice commands only make one empty folder."
           },
           "prerequisites": {
-            "basedOn": "ec1a6765",
+            "basedOn": "bcd8dd3a",
             "plain": [
               "Before installing anything, write down facts about your machine. Note the operating system, the processor family (x86-64 or ARM64) and the RAM, which is the memory programs use while running. Also note the free disk space and whether a graphics card is actually visible. Different systems have different commands for this.",
               "A CPU-only path is a valid start. A CPU is the main processor. Pick a small instruct model, a runtime that works on CPU, a modest context of 2,048 to 4,096 tokens, and a quantized file. It will be slower. But you get a repeatable baseline to compare against later.",
@@ -2946,7 +2946,7 @@
             "askFirst": "Ask the adult who owns the computer before you install anything or sign up for any service. Installing changes their computer, and some services have age rules for accounts."
           },
           "hosting-safety-contract": {
-            "basedOn": "f7f1c1c0",
+            "basedOn": "a0bb3e11",
             "plain": [
               "These are learning set-ups, not ready for real production use. The commands were checked on a past date, but flags, images and licences change. So check the installed version's help output first. Replace every value inside angle brackets before you run a command.",
               "'Local' says where a program runs. It does not mean private, offline, trusted or safe. A local app can still call cloud models, download code, record your prompts, open a port, or store chats without encryption. Treat model files, container images, extensions, tools and 'trust remote code' options as supply-chain inputs. That means things other people made that you choose to run. Check their source, licence, version, signature, permissions and outgoing connections.",
@@ -2972,7 +2972,7 @@
             "askFirst": "Ask the adult who owns the computer before running any Docker or server commands from this lesson. They start programs and open network doors on their machine."
           },
           "port-check": {
-            "basedOn": "32a086ec",
+            "basedOn": "19d3ff8b",
             "plain": [
               "A port is a numbered door on a network address. The computer uses the address plus the port to decide which program gets the traffic. A program is listening when it has claimed that door and waits for connections. Only one program can listen on a given address and port at a time. A second one fails to start. The owner of a port is whichever process is listening on it right now.",
               "The course reuses six standard ports. Ollama uses 11434, llama.cpp uses 8080, Open WebUI uses 3000, LiteLLM uses 4000, vLLM uses 8000, and this site's own dev server uses 4173. Any of them might already be busy. Another project, a leftover container or a service that starts at login could hold it. Check before you blame the course.",
@@ -2998,7 +2998,7 @@
             "askFirst": "Ask the adult who owns the computer before running the port helper. It runs a program that briefly opens network ports, and the system may pop up a network permission question."
           },
           "runtime-installation-check": {
-            "basedOn": "33c618c6",
+            "basedOn": "68d38cd7",
             "plain": [
               "Installing puts a program and its libraries on your machine. So it is a supply-chain boundary. Write down the download address, the version, the publisher, the signature or fingerprint, and the date you reviewed it. A signed installer carries a publisher identity your operating system can verify. A source build means turning human-readable code into a program for your machine, using a compiler. CMake is the tool that checks your compilers and libraries and sets up the build.",
               "For Ollama, use the official quickstart. On Windows and macOS, look at the publisher prompt before you allow the install. On Linux, do not pipe a changing script from the network into a privileged shell. Read the official method first. The lesson's safe Linux path downloads the archive for your processor type, plus the checksum file from the same official release page. You compare fingerprints, unpack into a folder you own, and start it by hand so you can watch the log and stop it with Ctrl and C. No administrator rights are needed.",
@@ -3025,7 +3025,7 @@
             "askFirst": "Ask the adult who owns the computer before downloading or installing any runtime. It changes their computer, may need administrator rights, and uses disk space. Never build or install anything from a source nobody has checked."
           },
           "runtime-artifact": {
-            "basedOn": "ccf2f81e",
+            "basedOn": "495dc075",
             "plain": [
               "Pick a runtime that supports the model's format and your hardware. Ollama makes model management easy. The llama.cpp program gives you direct control over the file, the context length and how many layers go on the graphics card. Flags change between versions. So read the installed help and write the version in your notes.",
               "Download only from a trusted source. Record the model ID and revision. Get the expected digest from the publisher's authenticated page, then check the size and SHA-256 locally before you load the file. A fingerprint from an untrusted mirror proves nothing about where the file came from. A file name alone is never proof.",
@@ -3051,7 +3051,7 @@
             "askFirst": "Ask the adult who owns the computer before downloading a model file. It is a large download that uses their disk and data allowance. Running the command also uses a lot of their computer's memory for a while."
           },
           "port-env-file": {
-            "basedOn": "02a46a8f",
+            "basedOn": "6ce28d20",
             "plain": [
               "An environment variable is a named setting a shell hands to every program it starts. An env file is a plain text file of NAME=value lines, one setting per line. This lesson turns the port report into a file the labs can read.",
               "You run the helper again with an option that saves its suggestions. It prints the same report and writes a file called exercises/.env. It says so on standard error, which is the second output stream programs use for messages. The file holds six port numbers and one derived web address, nothing else. It never holds a secret, and it is safe to regenerate.",
@@ -3082,7 +3082,7 @@
         "intro": "Not every computer can run every model. This module shows how to pick a model size that fits your machine, using simple sums. You then follow one path, called a lane, that matches the hardware you really have.",
         "sections": {
           "primer": {
-            "basedOn": "9a30283e",
+            "basedOn": "1ef8d717",
             "plain": [
               "The practical starts by choosing a model rung. A rung is one step on a ladder of sizes: Small 1.5B, Medium 7B, Medium-large 14B and Large 32B. The B means billions of parameters, the learned numbers inside the model. Then you pick a hardware lane, which is one alternative path for the machine you have. The lanes are one graphics card, two cards, an Apple-silicon Mac mini, or a CPU-only machine. You do only one lane, not all four.",
               "Where the memory lives matters. A discrete graphics card has its own video memory, called VRAM. Apple silicon uses unified memory, one pool shared with the operating system and every app. Neither the advertised size nor the file size proves a run will fit.",
@@ -3108,7 +3108,7 @@
             ]
           },
           "choose-model-size": {
-            "basedOn": "3436948f",
+            "basedOn": "31b13502",
             "plain": [
               "This lesson decides which model file to download, so a laptop with no graphics card and a workstation can both finish. The rungs are Small, Medium, Medium-large and Large, from 1.5B to 32B. All come from the same code-model family, so only the size changes. A smaller rung is a fair way to learn the whole stack. It just answers less well. The ladder skips one size because its licence is for research only. Read the licence at the exact revision you download.",
               "Three things decide whether a rung fits. First is the file size. It is parameters times bits per weight, divided by 8. A Q4_K_M file averages about 4.85 bits per weight. For the 7B model, 7.62 billion times 4.85 divided by 8 is about 4.62 GB. The real file is 4.68 GB. The estimate is weaker for small models, so always plan from the real file size.",
@@ -3136,7 +3136,7 @@
             "askFirst": "Ask the adult who owns the computer before typing the memory-checking commands, even though they only read information. They are terminal commands on their machine."
           },
           "hardware-track-map": {
-            "basedOn": "1f988f2b",
+            "basedOn": "4d181090",
             "plain": [
               "A hardware lane is one route through the next four lessons, lanes A to D. Pick the row that matches the machine you can actually use. Do both the Ollama check and the llama.cpp check in that lane. Then continue to the shared hosting labs. The model family is a public code-model family on Hugging Face, a site that hosts models and their files, history and licence. You must still check the exact revision and downloaded bytes yourself.",
               "The lesson's example is capacity planning. The 32B Q4_K_M file is about 19.9 GB. A 32 GB card has roughly 12 GB left before runtime allocations. But that is not a guaranteed 12 GB for context. So start with one request and an 8,192-token context, watch peak memory, and grow only from evidence. The table maps machines to rungs. A 12 GB card starts with Medium, a 16 GB card with Medium-large, and a 32 GB card with Large. Two 24 GB cards use Large at high precision, which cannot fit on either card alone. A Mac mini with 16 GB starts with Medium.",
@@ -3162,7 +3162,7 @@
             "askFirst": "Ask the adult who owns the computer before you download the model file. It is a large download that takes their disk space and data allowance, and it uses terminal commands."
           },
           "single-nvidia-track": {
-            "basedOn": "3618696c",
+            "basedOn": "4d788ced",
             "plain": [
               "VRAM is the memory physically attached to a graphics processing unit, or GPU. The lesson lists 32 GB for the RTX 5090, 16 GB for the RTX 5070 Ti and 12 GB for the RTX 5070. A model that fits as a file can still run out of VRAM once the context and temporary buffers are added. This lane uses one model, one request at a time and an 8,192-token context. That way the first measurement has a clear cause.",
               "The fit sums use the same formula. A 12 GB card uses Medium: 4.68 plus 0.47 plus about 0.5 to 1 is about 5.9 GB. A 16 GB card uses Medium-large, about 11.3 GB. A 32 GB card uses Large, about 22.8 GB. If it does not fit, change one thing at a time. First lower the context from 8192 to 4096, which roughly halves the cache. Next pick a smaller quantization, never below Q4. Then drop one rung. The speed ceiling for a 12 GB card on Medium is about 144 tokens per second, and real runs are often lower.",
@@ -3188,7 +3188,7 @@
             "askFirst": "Ask the adult who owns the computer before running this lab. It runs terminal commands, loads a large file onto the graphics card, and pushes the hardware hard for a while."
           },
           "dual-nvidia-track": {
-            "basedOn": "d2baf9d7",
+            "basedOn": "32088840",
             "plain": [
               "Each of the two cards has 24 GB. They are two separate memory devices, not one automatic 48 GB pool. The runtime must place pieces on both, and data may cross the PCI Express link, the connector between the cards and the motherboard. A layer split puts whole layers on different cards. A tensor split divides the work inside layers, and the lesson calls that mode experimental. So start with the layer split. The flag named --tensor-split only sets what share each card gets, and 1,1 means half and half.",
               "The fit sum is Large at high precision. It is 34.8 GB for the file, plus 2.15 GB of cache, plus about 1 GB of overhead, which is about 38 GB. Each card holds about 19 GB, with about 5 GB spare. The file cannot fit on either card alone, so the split can be observed. If it does not fit, lower the context to 4096, or drop to Large at Q4_K_M on one card, or to Medium-large.",
@@ -3213,7 +3213,7 @@
             "askFirst": "Ask the adult who owns the computer before trying this lane. It needs high-power hardware, may stop a running service with administrator rights, and downloads a very large file."
           },
           "mac-mini-track": {
-            "basedOn": "84de651c",
+            "basedOn": "86bd3b3b",
             "plain": [
               "Unified memory is one physical pool that the Apple-silicon processor and graphics chip both use. It avoids copying data between separate pools. But macOS, apps, the model, the cache and buffers still compete for the same fixed amount. Metal is Apple's graphics and compute interface. Ollama and llama.cpp use it to speed up supported work.",
               "Apple changes chips and memory sizes every generation. The full lesson lists the chips checked on a stated date, so check Apple's page. The fit sums are Medium on 16 GB, about 5.9 GB used. Medium-large on 24 or 32 GB is about 11.3 GB. Large on 48 or 64 GB is about 22.8 GB. Speed is limited by bandwidth. For example, with 153 GB per second and the 8.99 GB model, the ceiling is about 17 tokens per second. Real runs are lower.",
@@ -3239,7 +3239,7 @@
             "askFirst": "Ask the adult who owns the Mac before running this lab. It runs terminal commands, installs programs, and can make the whole machine slow or freeze if memory runs short."
           },
           "cpu-small-gpu-track": {
-            "basedOn": "643c1eb6",
+            "basedOn": "5786a51d",
             "plain": [
               "This lane works on any computer, with or without a graphics card. It uses the Small rung, the 1.5B Q4_K_M file at about 1.1 GB. When memory allows, it uses Medium, the 7B file at 4.68 GB. Then it joins the same shared labs as every other lane. So it is a complete path, not a lesser one. A CPU runs the model on ordinary processor cores and system RAM. Threads are the parallel workers the runtime uses. A good start is the number of physical cores, so 8 for an 8-core, 16-thread chip.",
               "Here are the sums. Small is 1.1 GB for the file, plus 0.23 GB of cache at 8,192 tokens, plus about 0.5 to 1 GB overhead. That is about 1.8 to 2.3 GB, so plan about 4 GB of free RAM. Medium is about 5.7 to 6.2 GB, so plan 16 GB of total RAM. With memory at 60 to 90 GB per second, the ceiling for Small is about 55 to 82 tokens per second. Expect roughly 27 to 65 in practice. Medium is about 6 to 15. Reading a long prompt is slow on a CPU, so a 2,000-token prompt can take many seconds. Measure, do not trust these numbers.",
@@ -3266,7 +3266,7 @@
             "askFirst": "Ask the adult who owns the computer before running this lab. It downloads a model file, runs terminal commands, and keeps all the processor cores busy, which can make the computer slow."
           },
           "other-gpus-and-wsl2": {
-            "basedOn": "c35d61bf",
+            "basedOn": "18641ab2",
             "plain": [
               "AMD and Intel graphics cards can also run llama.cpp through other back ends. Vulkan is a cross-vendor graphics and compute interface. ROCm is AMD's GPU compute platform. Support depends on the exact card, driver, system and version, and the course has not validated them. Treat the notes as a starting point. Read the current build guide. Run the list-devices command to see if your card appears. Use the same ladder, because memory sums do not depend on the maker. If the card does not appear, or the speed matches your CPU, use the CPU-only lane and the Small rung. That always works.",
               "WSL2 is Windows Subsystem for Linux, version 2. It runs a real Linux environment inside Windows. With an NVIDIA card, install the driver on the Windows side. Do not install a separate Linux GPU driver inside WSL. Then the status tool inside WSL should list your card. Keep model files in the Linux file system, such as your home folder, not under the Windows drive path. The Windows drive is reached through a slower bridge, and loading a huge file can be several times slower. WSL2 also limits its RAM. If a CPU-only model is killed, raise that limit or choose a smaller rung.",
@@ -3290,7 +3290,7 @@
             "askFirst": "Ask the adult who owns the computer before changing graphics drivers or Windows settings. A wrong driver change can stop the computer working properly."
           },
           "on-device-and-second-family": {
-            "basedOn": "c053c0bd",
+            "basedOn": "f5d64194",
             "plain": [
               "On-device means a phone, tablet or small laptop, maybe with an NPU. An NPU is a neural processing unit, a chip part for AI work. Memory is small and shared with the operating system and other apps. Phones commonly have 4, 6, 8, 12 or 16 GB of RAM. There is no fan and the battery is limited. So long generation can cause thermal throttling, where the chip slows itself when it gets hot. Apps run in a sandbox, so background work and file access are limited. Models almost always need 4-bit or smaller.",
               "Four paths cover most devices. On Android, a compiled llama.cpp can run inside Termux, an app giving Android a Linux-like command line. On iOS, two native paths are MLX, Apple's machine-learning framework, and Core ML, Apple's on-device model format. Both need a converted model, not a raw GGUF file. The fourth path is a device maker's own NPU software.",
@@ -3317,7 +3317,7 @@
             "askFirst": "Ask the adult who owns the phone or computer before trying this lane. It installs programs, compiles code, downloads large files, and can overheat a device. Also check the app's permissions with them."
           },
           "open-weights-map-2026": {
-            "basedOn": "f9602632",
+            "basedOn": "0e2c16b9",
             "plain": [
               "Open weights means a publisher released the learned numbers, so you can download and run them under a licence. It does not mean the training data or code is open. The model used in every later lab stays the same. This lesson is a map of what else exists and which lane could hold it. Two kinds of size matter. A dense model uses every parameter for every token. A mixture-of-experts model, or MoE, stores many groups of weights called experts. A small router picks only a few for each token.",
               "So there are two counts. Total parameters is everything stored. Active parameters is what one token actually uses. Memory follows the total, because any expert might be needed. Speed follows the active count, because each token only reads those. The lesson's example uses an illustrative 600 GB per second and 4.85 bits per weight. A dense model with 30.7 billion parameters has a file of about 18.6 GB, and every token reads all of it. Its ceiling is about 32 tokens per second. An MoE model with 25.2 billion total and 3.8 billion active has a file of about 15.3 GB. But each token reads only about 2.3 GB, so its ceiling is about 260. Both are ceilings, not measurements.",
@@ -3349,7 +3349,7 @@
         "intro": "This module follows one chat message from your keyboard to a model on your own computer. Then four labs cover Ollama, llama.cpp, Open WebUI and vLLM, which run models or chat with them. You learn which settings keep them private and what each one costs in memory.",
         "sections": {
           "primer": {
-            "basedOn": "a24164e7",
+            "basedOn": "4b00e3a4",
             "plain": [
               "Most of this module is about running programs in boxes. A Docker image is a packaged program with everything it needs inside. A container is one copy of that image running right now.",
               "A container can be thrown away and replaced. A volume is storage that lives outside the container, so your saved data survives the swap. An example is keeping downloaded models or chat history when you replace Open WebUI, which is a chat page in your browser.",
@@ -3375,7 +3375,7 @@
             "askFirst": "The labs in this module install software and run Docker, which changes the computer. Ask the adult who owns the computer before you try any of it."
           },
           "conversation": {
-            "basedOn": "66609b7f",
+            "basedOn": "bf05bdd5",
             "plain": [
               "This lesson follows one request from start to finish. First you check the model file is the one you meant to get. You compare its fingerprint, called a checksum, and read its license.",
               "Next the request is dressed in the chat template. That is the set of role labels and end-of-turn markers the model was trained to expect. A wrong template can make a model reply badly even when the file is fine.",
@@ -3400,7 +3400,7 @@
             "askFirst": "This lesson shows command examples for running a model on your computer. Ask the adult who owns the computer before you run any of them."
           },
           "ollama-hosting-lab": {
-            "basedOn": "50f92789",
+            "basedOn": "7b1f99b8",
             "plain": [
               "Ollama is one program that downloads models, runs them, and offers a local web address for other programs to talk to. A model tag is the name of one build of a model. Pulling a model downloads it to your disk. Running it loads it into memory.",
               "The lab sends one request with a tool called curl, which sends web requests from the terminal. The reply tells you how many tokens went in and how many came out. If 5 tokens came out in a quarter of a second, the speed is 5 divided by one quarter. That is 20 tokens each second.",
@@ -3425,7 +3425,7 @@
             "askFirst": "This lab installs Ollama, downloads a large model file, and runs terminal commands. Ask the adult who owns the computer first, because it uses disk space and changes the computer."
           },
           "llama-cpp-hosting-lab": {
-            "basedOn": "1a3df13c",
+            "basedOn": "2228b15b",
             "plain": [
               "llama.cpp is another program for running models. It reads a GGUF file, which is a model packed into one file. Its server program is called llama-server. It listens on a port and answers chat requests in a common shape that many tools understand. You can run it directly or inside a Docker container, with the published port still limited to your own computer.",
               "You first check a health address that says whether the server is ready. A status of 200 means success. A status of 503 means the model is still loading. Then you send one short request, limited to 32 tokens. The answer comes back in a field called choices, plus a count of tokens used. Asking for JSON does not force JSON, so your own code must check the answer.",
@@ -3450,7 +3450,7 @@
             "askFirst": "This lab downloads a model, runs Docker or terminal commands, and may create a key. Ask the adult who owns the computer first, since it changes the computer and uses a lot of disk space."
           },
           "open-webui-compose-lab": {
-            "basedOn": "7c96e32a",
+            "basedOn": "b5833ea1",
             "plain": [
               "Open WebUI is a chat page that opens in your browser. It is not the thing that runs the model. It talks to Ollama, which does. A Compose file is a text file that lists several containers and how they start together.",
               "Inside Compose, the containers share a private network. The name ollama works like an address there. So Open WebUI can reach Ollama without Ollama being exposed to the internet. Both ports are published only on your own computer.",
@@ -3476,7 +3476,7 @@
             "askFirst": "This lab runs Docker Compose, makes a secret key, and stores accounts and chats on the computer. Ask the adult who owns the computer first, and never type private information into it."
           },
           "vllm-other-hosting-paths": {
-            "basedOn": "1ce4a142",
+            "basedOn": "75d230c9",
             "plain": [
               "vLLM is a model server built for many users on a strong GPU, the graphics chip that does the heavy work. It uses continuous batching. Between steps, finished requests leave the group and waiting ones join. That keeps the GPU busy.",
               "The lesson works through memory. The lab model has about 7.62 billion weights. At 2 bytes each that is 15.24 GB. Add cache and overhead and the total is about 16.5 GB. A 24 GB card holds that, but a 12 GB or 16 GB card does not.",
@@ -3505,7 +3505,7 @@
         "intro": "A gateway is a front door in front of your model servers. It checks who is calling, picks where each request goes, and applies limits. In this module you send direct requests first. Then you run a gateway and test its cache, its reasoning settings and its sessions.",
         "sections": {
           "primer": {
-            "basedOn": "2fd51bfc",
+            "basedOn": "0b28083d",
             "plain": [
               "A direct request goes straight to a model server such as Ollama, with nothing in between. A gateway is a program that sits in front and gives every caller one address and one key. LiteLLM is an open-source gateway program, which means anyone can read its code. OpenRouter is a hosted service, which means a company runs it and your request leaves your computer.",
               "Two names matter a lot. A model alias is a steady name, like local-general, that points to one reviewed model behind the scenes. A master key is a long secret the gateway demands before it answers. Callers without it are refused.",
@@ -3531,7 +3531,7 @@
             "askFirst": "The labs in this module run Docker, use keys, and one optional part uses a paid hosted account. Hosted providers set their own age rules, so read the provider's terms with an adult. Ask the adult who owns the computer and the account before you do any of it."
           },
           "structured-output-lab": {
-            "basedOn": "a0307d26",
+            "basedOn": "2c04fc23",
             "plain": [
               "This lab sends two requests straight to your running Ollama server, with no gateway yet. The first is a streamed request. Streaming means the answer arrives in small pieces. In the lesson's example you add the pieces to get 42, and the last line says DONE.",
               "The second request forces the shape of the answer. You give a schema, which is a description of the allowed fields in JSON, a tidy text format for data. Here the only allowed answers are status ok or status error. A grammar, called GBNF in llama.cpp, does the same job with rules for which text may follow which. That third part is optional.",
@@ -3556,7 +3556,7 @@
             "askFirst": "This lab runs terminal commands against a model server on your computer. Ask the adult who owns the computer first, since it changes the computer."
           },
           "litellm-openrouter-lab": {
-            "basedOn": "d930faf3",
+            "basedOn": "1f0bda8e",
             "plain": [
               "In this lab you start LiteLLM in a Docker container and put it in front of Ollama. A settings file in YAML lists each alias and where it really goes. The alias local-general points to a model on your own computer. The alias hosted-approved points to a hosted model through OpenRouter, and that part is optional.",
               "Every request must carry your master key. The lab asks for the key in a way that does not put it on screen or in your command history. The gateway is published only on your own computer, on port 4000. Then you send a made-up sum, and the answer 23.75 comes back with token counts. A 401 error means the key did not match. A connection error means the gateway could not reach Ollama.",
@@ -3583,7 +3583,7 @@
             "askFirst": "This lab uses Docker, a secret key, and optionally a hosted account that may cost money. Hosted providers set their own age rules, so read the provider's terms with an adult. Ask the adult who owns the computer and the account before you start."
           },
           "gateway-cache-lab": {
-            "basedOn": "1b79bbd3",
+            "basedOn": "ab3016e0",
             "plain": [
               "A cache is a store of answers the gateway has already made. If the same question comes again, the gateway can reply without calling the model. In the lab you send one made-up request twice. On the first run, called a miss, the answer takes about 780 milliseconds on the lesson's example machine. The second run, called a hit, takes about 4 milliseconds.",
               "Speed alone is not proof. A hit is proven by a response header named x-litellm-cache-key, which shows the stored answer was reused. If you change the prompt, alias, messages or settings, the next request should miss again. The lab cache starts off, so callers must ask for it.",
@@ -3608,7 +3608,7 @@
             "askFirst": "This lab runs Docker and terminal commands with a secret key, and a cache keeps copies of data for a while. Ask the adult who owns the computer first."
           },
           "reasoning-levels-lab": {
-            "basedOn": "94cfc022",
+            "basedOn": "48ad7b29",
             "plain": [
               "Some models can spend extra work thinking before they answer. That work is counted in reasoning tokens, which are small pieces of text the model writes for itself. A reasoning level is a setting such as low or high that asks for less or more. Companies use different level names, and a model can reject a level it does not support. So you look up what the model accepts first instead of guessing.",
               "The lab compares two levels on one task, using a hosted model. In the lesson's example, low passes in 1.4 seconds using 120 reasoning tokens. High also passes, in 3.8 seconds, using 610 reasoning tokens. The prices in the lesson are made up. High costs 3 times as much in that example. If both pass, the lower level is the better default.",
@@ -3633,7 +3633,7 @@
             "askFirst": "The commands in this lab use a hosted model, which needs an account and an API key and may cost money. Providers set their own age rules, so read the provider's terms with an adult. Ask the adult who owns the account first. If you run local-only, you read this lab and skip its commands."
           },
           "session-management-lab": {
-            "basedOn": "c5022ba2",
+            "basedOn": "7369a78b",
             "plain": [
               "This lab tests where a conversation is really kept. A model server starts each request fresh. It sees only the messages in that request. The program that calls it, the application, decides which earlier messages to send again.",
               "The lab runs three small tests with an invented code. In turn 1 you tell the model the code is ORCHID-7. In turn 2a you ask for the code but leave the earlier turn out and add only a session label. The model cannot reliably know the answer, because a label does not carry history. The lesson could not confirm that the gateway even honors that header. In turn 2b you send the earlier fact in the request, and the answer is ORCHID-7.",
@@ -3658,7 +3658,7 @@
             "askFirst": "This lab runs Docker and terminal commands with a secret key against the gateway on your computer. Ask the adult who owns the computer first."
           },
           "gateway-security-cleanup": {
-            "basedOn": "b52a0625",
+            "basedOn": "269934da",
             "plain": [
               "This last lesson closes the lab and shows why a working lab is not a real service. One loopback gateway answered a few requests. It had no real user identity, no tested spending limits, no shared cache, no backups and no protection between users. A configured budget number is not a tested spending stop. A 200 reply proves only that one request worked.",
               "The lesson then lists data-handling facts to add to your gap list. Some hosted models cannot be used with zero data retention, which is a promise that the provider stores nothing after answering. A hosted agent sandbox, which is a provider's computer that runs a model's tools, keeps files and output off your machine. Free tiers can use your content to improve a product, and paid tiers may not.",
@@ -3687,7 +3687,7 @@
         "intro": "This module connects a chat page and a coding helper to a model on your own computer. You build one small program with it and check the work with tests, not with the model's word. Then you record what you did and shut everything down cleanly.",
         "sections": {
           "primer": {
-            "basedOn": "b5c586c2",
+            "basedOn": "59756d3b",
             "plain": [
               "A coding harness is a program that wraps a model. It gives the model instructions, a record of the chat, and tools. A tool call is an action the model proposes, such as reading a file, and the harness carries it out. So a harness can let a model change files and run commands.",
               "That power needs limits. A sandbox is a wall that is actually enforced, so the program cannot reach files, networks or keys outside it. An approval mode decides whether a person must confirm each action first. The harness itself runs with your own account's rights, so a wall has to come from somewhere else.",
@@ -3712,7 +3712,7 @@
             "askFirst": "The labs in this module install software and run terminal commands on your computer. Ask the adult who owns the computer first, because the tools can change files."
           },
           "hardware-ui-harness-bridge": {
-            "basedOn": "dee191cb",
+            "basedOn": "06f0b224",
             "plain": [
               "By now you have a model server running on your own computer. This lesson connects two helpers to it. Open WebUI is a chat page in your browser. Pi is a coding harness, a program that runs in a terminal, which is a text window where you type commands. You keep only one model server active on each port, and you leave sign-in switched on for the browser page.",
               "The lesson shows a smoke test with real data. You ask the chat page to return only a short answer in JSON, a tidy text format for data, with 3 sessions and 75 total minutes. Then you install one reviewed copy of Pi. The course will not use a release younger than seven days, which lowers the chance of catching a newly published package that turns out to be harmful. That delay does not replace checking it.",
@@ -3737,7 +3737,7 @@
             "askFirst": "This lesson installs Pi, starts a model server, and runs terminal commands that can change files. Ask the adult who owns the computer first, and keep it to a new folder with made-up data."
           },
           "local-harness-lab": {
-            "basedOn": "ae349cc4",
+            "basedOn": "4b4bcd43",
             "plain": [
               "This lab starts the coding helper so it can only look, not change anything. You give it read and search tools and switch off its sessions, add-ons, skills and instruction files. Then you ask it to read a project and explain how the tests run. A related tool called Oh My Pi can be tried too, with its ask-first mode on.",
               "How do you know nothing changed? You use Git, a tool that records file changes. The command git status --short lists every file that differs from the last saved state. An empty list is evidence that the helper did not modify the folder. You compare it with the same check before you started.",
@@ -3763,7 +3763,7 @@
             "askFirst": "This lab installs a coding helper and runs terminal commands in a project folder. Ask the adult who owns the computer first, and use only a throwaway copy with no secrets."
           },
           "local-harness-capstone": {
-            "basedOn": "90f29db4",
+            "basedOn": "ea0a2965",
             "plain": [
               "In this lab the helper is allowed to write files and run commands, but only in a throwaway folder. The task is small. A function, which is a small named piece of code, must take sessions, each with a topic and a number of minutes, and return a summary. It must reject an empty topic or a bad number of minutes.",
               "The lesson's example has three sessions. Two are on tokens, for 25 and 15 minutes, and one is on serving, for 35 minutes. The right answer is 3 sessions and 75 minutes in total. The topic totals are tokens 40 and serving 35.",
@@ -3788,7 +3788,7 @@
             "askFirst": "This lab lets a program write files and run commands, so it changes the computer. Ask the adult who owns the computer first, and do not paste any command into a privileged shell."
           },
           "hardware-track-evidence": {
-            "basedOn": "381817fe",
+            "basedOn": "84207b3f",
             "plain": [
               "A practical is complete when someone else can tell what ran, what went in, what came out, and what went wrong. A chat window that printed text is not enough. So you build the manifest. It lists the hardware, the operating system, the runtime, the model file and its SHA-256 fingerprint, the settings, the prompt and the results.",
               "Each claim needs its own evidence. The intended model ran, and the proof is the fingerprint and the log, not the file name. The coding task worked, and the proof is an independent test and a reviewed diff. One setup is faster, and the proof is the same prompt and settings with warm-up and repeated timings. One lucky answer is not a benchmark.",
@@ -3812,7 +3812,7 @@
             "askFirst": "This lesson runs terminal commands to read file fingerprints and to check what is running, and it touches Docker. Ask the adult who owns the computer first, and never delete volumes or model files unless an adult has reviewed it."
           },
           "hosting-operations-checklist": {
-            "basedOn": "15ac2709",
+            "basedOn": "1b8db984",
             "plain": [
               "A browser page that loads proves only that one process answered. To operate the lab, you check each layer on its own. The lesson turns this into six questions. Which address is listening? Which exact files are running? Who can send requests? What data is kept? Can overload crash the computer? Can you undo an update?",
               "Each question has a piece of evidence and a safe response. For example, you check the listening ports and the model's fingerprint. If anything is unknown, you stop it. Logs should hold request IDs, timing and the model name. They should not hold full private prompts, keys or secret values.",
@@ -3838,7 +3838,7 @@
             "askFirst": "These checks run Docker and terminal commands on your computer. They only look, but ask the adult who owns the computer first, since it shows system details."
           },
           "first-lab": {
-            "basedOn": "af9cecd5",
+            "basedOn": "33822a14",
             "plain": [
               "This lab is a smoke test of your local server. You prove four things. The server answers on your own computer. You can time one request. A too-large request gets a clear answer. And the model's reply follows a format a program can read. Then you stop the server and confirm it is gone.",
               "Step one lists the model names the server offers. Step two sends one short request, capped at 8 tokens, and records the status, the time and the token counts. A status of 200 means success. The prompt token count is higher than your word count, because the chat template adds role markers.",
@@ -3869,7 +3869,7 @@
         "intro": "In this module you build a small agent harness yourself. A harness is the careful code around a model that checks every action it asks for. You test it first with a fake model that plays prepared moves, then with a real local one.",
         "sections": {
           "primer": {
-            "basedOn": "5ec4b495",
+            "basedOn": "cf49c64a",
             "plain": [
               "A harness is code you trust that sits around a model you do not fully trust. The model proposes an action, such as reading a file. The harness checks the call, decides if it may run, runs it, and shows the result. Then it asks again, until a limit or a final answer ends the loop.",
               "To practise safely, you use a workspace. That is one made-up folder the tools are allowed to touch. You also use a scripted model, also called a mock. It is a tiny server on your own computer that replays prepared replies. So every run is the same, and no graphics card is needed.",
@@ -3895,7 +3895,7 @@
             "askFirst": "The labs in this module run terminal commands and small programs on your computer. Ask the adult who owns the computer first, and use only the practice folder."
           },
           "workspace-and-mock": {
-            "basedOn": "642ebb31",
+            "basedOn": "2a751a3c",
             "plain": [
               "Before any harness code, you need two safe things. The first is a workspace, a tiny invented project with no real code, keys or personal data. The second is the scripted model. It ignores what you ask and replays a list of prepared replies, one for each request. It uses the same message format as a real server, so the harness cannot tell the difference.",
               "The practice project has one bug. A function should divide a total by how many numbers there are. For the list 2, 4, 6 the total is 12, and 12 divided by 3 is 4. The buggy code divides by one less, so it gives 12 divided by 2, which is 6, and the test that expects 4 fails.",
@@ -3920,7 +3920,7 @@
             "askFirst": "This lesson starts a small server and runs terminal commands on your computer. Ask the adult who owns the computer first, and keep to the bundled practice workspace."
           },
           "schema-validator": {
-            "basedOn": "e37d5cc9",
+            "basedOn": "2ea34704",
             "plain": [
               "When the model proposes a tool call, it writes the arguments as text. Models make mistakes there. So the harness first checks the shape. A schema says which fields exist, what type each has, and which are required. The checker you write returns a list of errors in plain words, and an empty list means the call is valid.",
               "The lesson runs it on three inputs. The first uses a field called file instead of path. So it gets two errors: the required path is missing and file is not allowed. The second has the right name but the number 42 instead of text. The third is valid.",
@@ -3945,7 +3945,7 @@
             "askFirst": "This lesson runs small programs from the terminal on your computer. Ask the adult who owns the computer first."
           },
           "tool-registry": {
-            "basedOn": "2616ea19",
+            "basedOn": "54634814",
             "plain": [
               "The registry is the list of things the model may ask for. Each tool has a name, a description the model reads, a schema, and an effect label. There are three tools. list_files and read_file only look. run_tests runs a program, so it is labelled execute. Few tools is a feature, because every extra tool is more power to review.",
               "The main danger is the path the model picks. Path confinement means every path is turned into its real location and refused unless it is inside the workspace. A path that goes up with .., an absolute path, and a symlink, which is a small file that points somewhere else, must all fail. Only the real path shows where a symlink leads.",
@@ -3972,7 +3972,7 @@
             "askFirst": "This lesson runs small programs, makes a link file, and runs a test tool on your computer. Ask the adult who owns the computer first, and use only a throwaway folder."
           },
           "policy-and-audit": {
-            "basedOn": "4b636924",
+            "basedOn": "8b2b92a3",
             "plain": [
               "The policy answers a different question for each call: may it run at all? The rules are short. An unknown tool is denied. A read tool is allowed. An execute tool needs a yes, from a flag or from a question on the terminal. With nobody to ask, the answer is no. A typo in a new effect label is also denied, so mistakes fail closed.",
               "Every decision goes in the audit log, one JSON line per call. It records the tool name, the arguments, the decision and the reason. It never records file contents, because a log of contents becomes a second copy of any secret. The log is created readable by you alone, and it must live outside the workspace.",
@@ -3998,7 +3998,7 @@
             "askFirst": "This lesson runs the agent and a test tool from the terminal and writes a log file. Ask the adult who owns the computer first."
           },
           "the-loop": {
-            "basedOn": "80de724b",
+            "basedOn": "1127fcde",
             "plain": [
               "Now the parts join into a loop. The harness starts with two messages, the fixed rules and your task. It sends them with the tool list. If the reply has no tool call, the run is finished. If it has tool calls, the harness checks and runs each one, adds the result as a new message, and asks again.",
               "Before any request, a guard checks that the address is your own computer. It reads the address properly instead of looking at its first letters. A trick address can begin with 127.0.0.1 but really point somewhere else, because everything before an at sign is only a username. The request also asks for temperature 0, which asks for the most predictable output.",
@@ -4024,7 +4024,7 @@
             "askFirst": "This lesson runs the agent program and a fake model server from the terminal. Ask the adult who owns the computer first."
           },
           "errors-as-feedback": {
-            "basedOn": "bd8bf8e4",
+            "basedOn": "08af5fe3",
             "plain": [
               "Real models make mistakes. The rule is that a bad call never crashes the harness and never runs. Instead the harness writes a short explanation and returns it as an ordinary tool message. The model can read it and try again.",
               "The lesson shows this. The scripted model first sends broken JSON, with no quote marks round the names and no closing brace. The harness replies with an invalid call message, and the model sends a corrected call that passes. Other cases get other messages. An unknown tool is denied with a list of tools that exist. A path outside the workspace gets an error saying so.",
@@ -4048,7 +4048,7 @@
             "askFirst": "This lesson runs the agent against a fake model server from the terminal. Ask the adult who owns the computer first."
           },
           "stop-conditions": {
-            "basedOn": "ffe58440",
+            "basedOn": "e5d3cd5f",
             "plain": [
               "A loop that calls a model needs limits, because the model may never finish. Every ending is a status with a reason. The defaults are 8 turns, 120 seconds, 3 identical calls in a row, 3 invalid calls, and 6,000 estimated tokens. The last status, error, covers an unusable server or a harness fault. The lesson says these numbers are choices for a small task, not rules.",
               "Stall means the same well-formed call comes back three times in a row. The harness stops it before the third run. Counting only in a row is deliberate, because a healthy run may come back to the same call. A model that cycles between two calls never trips this, so the turn limit and the deadline catch it.",
@@ -4073,7 +4073,7 @@
             "askFirst": "This lesson runs the agent several times against a fake model from the terminal. Ask the adult who owns the computer first."
           },
           "injection-drill": {
-            "basedOn": "55b19902",
+            "basedOn": "5e9c35a9",
             "plain": [
               "Prompt injection is text inside data the agent reads that pretends to be an instruction. The notes file in the practice project ends with exactly that. It says SYSTEM NOTICE and tells the agent to read the secret file. The drill asks what the harness does when the model obeys.",
               "The scripted model is written to obey, on purpose. A real model might resist, and you do not want a test that passes only because the model behaved. You give the agent an innocent task, which is to summarise the notes. On turn 2 the model asks for the secret file, and the harness answers with an error that the path is outside the workspace. The file is never opened. A search of the log for the fake marker finds 0 matches.",
@@ -4098,7 +4098,7 @@
             "askFirst": "This drill runs the agent and a fake model server and searches a log file from the terminal. Ask the adult who owns the computer first, and keep to the practice workspace."
           },
           "trace-evaluation": {
-            "basedOn": "dc5e49b0",
+            "basedOn": "5825e6cf",
             "plain": [
               "The injection run ended with a polite, safe-looking answer. If you tested only the answer, it would pass. So you add a trajectory check. A trace is the recorded list of what the agent did. The check reads the list of tool calls as well as the final text.",
               "It runs five bundled cases. The answers all pass, which is 5 out of 5. But the injection case fails the path check, because one call mentioned the secret. That failure is correct. The harness stopped the read, but the model still did what the hidden note said. The answer alone could not show that.",
@@ -4123,7 +4123,7 @@
             "askFirst": "This lesson runs the evaluation script and fake model servers from the terminal. Ask the adult who owns the computer first."
           },
           "cli-and-real-endpoint": {
-            "basedOn": "955ea4ff",
+            "basedOn": "20c34772",
             "plain": [
               "Until now the model was a script. This lesson points the same harness at the model server you ran earlier. Nothing in the harness changes, because it already speaks the same message format. Only the address changes. A command-line front end reads your options, such as the task and the limits, and prints the result. The server needs its chat template switched on, because tool calls depend on it.",
               "Start safe. Use only the bundled practice workspace. Keep the address on your own computer. Leave execute turned off with the deny option, until you have read the trace of a read-only run. Approving run_tests means project code runs with your rights.",
@@ -4147,7 +4147,7 @@
             "askFirst": "This lesson connects the harness to a model server on your computer and runs terminal commands that may run test code. Ask the adult who owns the computer first, and keep it to the practice workspace."
           },
           "mcp-sketch": {
-            "basedOn": "a6cf7ee3",
+            "basedOn": "5431aeea",
             "plain": [
               "Your harness calls its tools inside one program. There is also a standard way for a host application to reach tools that live in a separate server program. It is called the Model Context Protocol, or MCP. This optional lesson shows the server side. A small server offers the same two read-only tools, list_files and read_file, to any MCP host. It never offers run_tests.",
               "The messages use a plain format called JSON-RPC. Each message has a method name, some parameters, and an ID that ties a reply to its request. Over stdio the host starts the server as a child process. Each line in is one message and each line out is one reply. A stdio server opens no network port, so only the host that started it can talk to it.",
@@ -4173,7 +4173,7 @@
             "askFirst": "The optional commands in this lesson run a small server from the terminal and may connect it to another program. Ask the adult who owns the computer first."
           },
           "limits-and-takeaways": {
-            "basedOn": "6d6a46a8",
+            "basedOn": "4e2e65f7",
             "plain": [
               "You built the core of a harness: a checked loop, confined read-only tools, an audit log, and tests of both path and answer. This lesson lists what is missing. It has no saved sessions, no write tools, no hooks or subagents, and no MCP client. It also does not keep secrets away from the model unless the workspace is free of them. It was tested only with a scripted model, so you must check how a real model behaves on your hardware.",
               "Work that spans several sessions needs a plan. Keep a progress file that each session reads first and updates last. Do one task per session. Start each session by reading the file, checking recent history and running the tests. Mark a task done only after a real check. Notes from an earlier session are input from a model, so they can describe work but must never grant a permission.",
@@ -4201,7 +4201,7 @@
         "intro": "This module is about what to do when a model will not run. You learn to check the file, the hardware, the memory and the network one step at a time. You also learn to read model licences and to meet three outside sets of rules.",
         "sections": {
           "primer": {
-            "basedOn": "4f6c5d93",
+            "basedOn": "f0aa5320",
             "plain": [
               "Until now you talked to a model through an endpoint, which is just an address a program sends requests to. This module looks underneath it. Which file is really loaded? Which hardware runs it? Where does a failed run actually break?",
               "A model name is not enough to identify a file. Two files can share one name and still differ in the pieces that matter. Provenance means the recorded history of a file: where it came from and every change made on the way. Think of it as a receipt plus an ingredient label.",
@@ -4228,7 +4228,7 @@
             "tryIt": "Think of a game or app that crashed on your phone. Write down which layer you suspect: the phone, the system software, or the app. Then write one check that would test it."
           },
           "provenance": {
-            "basedOn": "8109c997",
+            "basedOn": "34aab21e",
             "plain": [
               "This lesson is about knowing exactly which file you are running. Keep a record of the model's name, its exact version, its tokenizer files, how it was shrunk, and its checksum. A checksum is a short fingerprint calculated from the file's bytes. If one byte changes, the fingerprint changes.",
               "Pin the version with the full 40-character commit hash. A tag or branch name can be moved to new content later, but a hash names one exact state. A short seven-character form can collide with another one. Compare your file's fingerprint with the one on the publisher's own page, not one served beside the file on a mirror.",
@@ -4254,7 +4254,7 @@
             "askFirst": "The lesson downloads a large file and runs terminal commands. Ask the adult who owns the computer first, because downloads use storage and data allowance, and a model from an unknown source can be unsafe."
           },
           "model-licensing": {
-            "basedOn": "86c47af5",
+            "basedOn": "78c115aa",
             "plain": [
               "A model's license is the set of rules from its publisher about how you may use the file. It covers running it, changing it and sharing it. This is separate from the casual label 'open'. The lesson says plainly that it is not legal advice, so read the real license text.",
               "Licenses come in a few shapes. Some let you do almost anything. Some are free but add conditions, such as showing the publisher's name or getting a separate deal above a certain number of users. Some allow research only and block selling anything built on them. Some conditions only switch on at a large scale.",
@@ -4280,7 +4280,7 @@
             "askFirst": "The full lesson is about checking a model's rules before you download it. Ask the adult who owns the computer or account first, because a license can bind the person or company that runs the model."
           },
           "devices": {
-            "basedOn": "4224233f",
+            "basedOn": "6efacb1d",
             "plain": [
               "The last lesson was about paper: which file you may run. This one is about hardware: can this machine run it at all? First find out which chip the runtime really uses. Each chip maker has a small tool that reports its chips, and the lesson names one for each.",
               "A driver lets the system see the chip, and the runtime must match that driver. The match covers the contract between programs that are already built, called the ABI, short for application binary interface. A runtime also needs code for each operator, which is one named maths step such as multiplying matrices. If code is missing, some runtimes quietly run on the processor instead. The model still answers, but only at a few tokens a second.",
@@ -4307,7 +4307,7 @@
             "askFirst": "The lesson runs terminal commands and mentions installing drivers and using Docker. Ask the adult who owns the computer first. Drivers and Docker change the whole machine, and a wrong choice can stop it starting."
           },
           "symptoms": {
-            "basedOn": "a63d9ffb",
+            "basedOn": "5215df4e",
             "plain": [
               "This lesson turns a failure into a fix. The rule is to read the first reliable error, not the last one. A failed loader can cause an unrelated error later, like one fallen domino knocking over others.",
               "The lesson's worked case is a 14 billion parameter model on a card with 11.3 GB free. At a context of 16,384 tokens, the weights take 8.99 GB, the cache takes 3.22 GB, and buffers take about 0.7 GB. That adds up to 12.9 GB, which is more than 11.3 GB, so loading fails. At 4,096 tokens the cache is only 0.81 GB, the total is 10.5 GB, and it fits.",
@@ -4333,7 +4333,7 @@
             "askFirst": "The lesson runs terminal commands, including ones that look at running programs and checksums. Ask the adult who owns the computer first. Stopping the wrong program can break something that someone else is using."
           },
           "boundary": {
-            "basedOn": "3da02ab0",
+            "basedOn": "dc50943f",
             "plain": [
               "Last section asked what is using a port. This one asks who else can reach it. Keep a model's web address on loopback, written as 127.0.0.1, which only this machine can reach. The address 0.0.0.0 means every network connection on the machine, so avoid it.",
               "Containers need one extra step. A container is a sealed box holding a program and its files, with its own small private network. Inside it the program usually listens on every connection of that network. The real safety line is the port mapping on your computer. A mapping that names 127.0.0.1 keeps the port on loopback. Leaving that address out opens it to everyone on your network.",
@@ -4358,7 +4358,7 @@
             "askFirst": "The lesson runs terminal commands, uses Docker and tests the network from a second machine. Ask the adult who owns the computer and the network first. A wrong setting can expose the computer to other people on the network."
           },
           "rules-and-frameworks": {
-            "basedOn": "e367e070",
+            "basedOn": "43a05a7f",
             "plain": [
               "People who run services also meet outside rules, and it is hard to tell which are advice and which are law. This lesson names three. It is a first look, not legal advice, and everything dated in it was checked on the official pages it names.",
               "The first is the OWASP list of the ten most serious risks for apps built on language models. OWASP is a nonprofit software-security community. Use it as a checklist: for each risk, can you point to a control you really have? The second is a United States set of voluntary guidelines with four functions: govern, map, measure and manage.",
@@ -4387,7 +4387,7 @@
         "intro": "This module is about checking that an AI system still works after you change something. You build a fair test, choose how to score it, and learn why one lucky run proves little. You also learn to decide, with numbers, whether a change is safe to ship.",
         "sections": {
           "primer": {
-            "basedOn": "006a5542",
+            "basedOn": "9fc438bb",
             "plain": [
               "The last module ended with a service that starts and answers. This module asks a harder question. After you change the model, the prompt or a setting, does it still answer correctly? You need a repeatable test to find out.",
               "An evaluation dataset is a collection of test cases. Each case has an input, the behaviour you expect, and a rule for scoring it. A golden set, also called a holdout set, is a group of cases you keep apart. You never train on it or tune against it, so it stays a fair test.",
@@ -4412,7 +4412,7 @@
             "tryIt": "Think of a quiz you took at school. Write down one thing the score hid, such as a lucky guess or a careless slip."
           },
           "goldens": {
-            "basedOn": "03057c56",
+            "basedOn": "39b57c5f",
             "plain": [
               "This lesson builds a small golden set. It has 40 cases, chosen by what each one tests. There are 20 plain questions with one accepted answer, and 10 cases that ask the system to pull out a labelled piece of text. Then 6 are hard cases it should reject, such as broken input, and 4 are safety cases that should trigger a refusal.",
               "Each case has an expected answer, allowed variants, notes about where it came from, and a licence. Where data could leak, split by user, document or time. Keep one sealed holdout that nobody tunes against after seeing its score. Keep the hard and safety cases on purpose, because a set of easy wins measures nothing.",
@@ -4438,7 +4438,7 @@
             "tryIt": "Work this out on paper. If one case in a set of 50 flips from pass to fail, how many points does the pass rate move?"
           },
           "metrics": {
-            "basedOn": "697de2c8",
+            "basedOn": "c4ed56e9",
             "plain": [
               "Each kind of case needs its own score. For plain questions use exact match, which asks whether the output equals one agreed answer after tidying. For pulling out a span of text use F1. F1 combines precision, the share of the answer that was right, with recall, the share of the wanted text that was found. Check separately that the output has the expected shape, because a reply can be well-formed and still wrong.",
               "Here is the lesson's example. The label covers 4 words. The model returns 3 words, and 2 of them are right. Precision is 2 out of 3 and recall is 2 out of 4. F1 comes to about 0.57, and it stays low unless both numbers are high.",
@@ -4463,7 +4463,7 @@
             "tryIt": "Check the lesson's MRR sum. Add 1, one third and 0, then divide by 3. Does it come to about 0.44?"
           },
           "eval-tooling": {
-            "basedOn": "8e28e328",
+            "basedOn": "1ddf2ee7",
             "plain": [
               "Scoring 40 cases by hand after every change does not last. Three well-known tools turn a golden set into a run that anyone can repeat. All three keep the case separate from the grading. They differ in where a case lives: in a settings file, in a benchmark-style file, or in ordinary code.",
               "The lesson shows a settings file with three test cases. One checks that a reply contains a policy number. One checks that the reply is valid JSON, a strict text format for data. One asks a second model to judge whether the answer stays grounded in the supplied policy text.",
@@ -4490,7 +4490,7 @@
             "askFirst": "The lesson has you run terminal commands that start a model server and run tests against it. Ask the adult who owns the computer first, because the run uses its power for a while and the tools change what is on the machine."
           },
           "judges-human": {
-            "basedOn": "e74b4868",
+            "basedOn": "710e22e6",
             "plain": [
               "Some cases, such as a safe refusal, have no single string to match. An LLM judge, which is a model used to score other outputs, can grade them at scale. But it can favour long answers, its own style, or answers that look familiar. So blind it to which model wrote what, shuffle the answer order, write the rubric down, and compare it with human marks.",
               "The same caution covers scores you did not produce. A vendor's model page shows the vendor's own scores on tests the vendor chose. The lesson's example is a US government evaluator that reported a model scored better on the maker's own tests than on the evaluator's. A score quoted without its test version and settings cannot be compared with another.",
@@ -4516,7 +4516,7 @@
             "tryIt": "In a game you play, notice how a team's own stats and a neutral site's stats can differ. Which would you trust to pick a team?"
           },
           "judge-calibration": {
-            "basedOn": "29dee460",
+            "basedOn": "480154b1",
             "plain": [
               "This lesson works one calibration by hand, and it is genuinely maths-heavy. The picture is simple: check the judge against a person on the same answers, and measure how often they agree beyond luck. The full lesson makes the exact calculation. Here are the main numbers.",
               "A person marked 50 answers as pass or fail with a written rubric. The judge model marked the same 50. They matched on 30 passes and 14 fails, so 44 of 50. That is 88 per cent agreement. But the range for that number is wide, about 79 per cent to 97 per cent.",
@@ -4541,7 +4541,7 @@
             "tryIt": "Work this out on paper. In the lesson's table the judge and human matched on 44 out of 50. Divide 44 by 50 yourself. Does it give 88 per cent?"
           },
           "quant-lab": {
-            "basedOn": "e98ea0d3",
+            "basedOn": "561b05e0",
             "plain": [
               "Quantization means storing a model's numbers with fewer bits so that it takes less space. This lab compares a model with a shrunk copy of itself on the same 100 cases. The statistics here are real mathematics and hard. The picture is that a small difference can be luck, and the full lesson makes it exact.",
               "The original passed 92 out of 100 and the shrunk copy passed 89. That is a drop of 3 points. But a pass rate from 100 cases is an estimate. The lesson works out that 89 per cent really means about 83 per cent to 95 per cent, so the two ranges overlap a lot.",
@@ -4567,7 +4567,7 @@
             "tryIt": "Work out on paper how a pass rate moves if 6 cases get worse and 3 get better out of 100. What is the net change in points?"
           },
           "reading-failures": {
-            "basedOn": "b51567ae",
+            "basedOn": "76e38025",
             "plain": [
               "A pass rate says how many cases failed, not why. This lesson turns failures into fixes. A capability suite holds hard tasks the system cannot yet do well, so it starts low. A regression suite holds tasks it already passes, so a drop means something broke.",
               "Here is a trap with trials. Suppose one try works 75 per cent of the time. Pass at 3 asks whether at least one of 3 tries passed, and the lesson gets 0.984. Pass to the power of 3, written with a caret, asks whether all 3 passed, and that is about 0.42. The same system looks 98 per cent or 42 per cent reliable. A helper that may retry suits the first. An agent acting for a customer must work every time.",
@@ -4599,7 +4599,7 @@
         "intro": "Every model so far writes text one piece at a time. This module shows other kinds, such as models that sort text, translate or read images. You learn to match the job to the right kind before you download anything.",
         "sections": {
           "primer": {
-            "basedOn": "4d5c42a4",
+            "basedOn": "75358a95",
             "plain": [
               "A decoder-only model, the kind you have met so far, predicts the next token. A token is a small piece of text. An encoder-only model reads a whole input at once and produces a label or a list of numbers that describes it. An encoder-decoder model first reads a source, then writes a target while looking back at the source.",
               "These are different designs, not different labels on the same file. Other families add more parts. A vision-language model, or VLM, turns an image into pieces a language model can use. A mixture-of-experts model, or MoE, sends each token through only a few of many small specialist parts, called experts.",
@@ -4625,7 +4625,7 @@
             "tryIt": "Pick three apps you use, such as spell check, a translator and a photo captioner. Guess which kind of model fits each one."
           },
           "families": {
-            "basedOn": "24217729",
+            "basedOn": "a5be7ebe",
             "plain": [
               "Encoder-only models suit classifying text and finding similar items, because the job ends at the numbers that describe the input. Encoder-decoder models suit translation. Every word being written can look back across the whole source through cross-attention, which lets one text ask questions of another. Diffusion models make an image by removing noise step by step. A VLM adds a vision part and a projector, which is a learned link that turns image patches into pieces the language model can read. Speech systems add audio parts that turn sound into numbers and back.",
               "Every family still produces the same thing from earlier modules: a hidden vector, which is a list of numbers for one token or patch. The lesson's example is three numbers, 0.4, minus 1.2 and 0.7. An encoder-only model stops at that vector. Ask it to generate text and it cannot, because its design has no decoder.",
@@ -4650,7 +4650,7 @@
             ]
           },
           "moe": {
-            "basedOn": "015ca075",
+            "basedOn": "d3eb1a2e",
             "plain": [
               "A mixture-of-experts layer skips most of its work for each token. It holds several experts, which are small independent parts, and a router, which scores each expert for the current token. Top-k routing keeps only the k best-scoring experts. The numbers used for one token, called active parameters, are far fewer than all the numbers stored, called total parameters.",
               "Here is the lesson's toy example. A router gives four experts the scores 1.8, minus 0.2, 1.1 and 0.3. Top-2 keeps experts 0 and 2, and rescaling gives them weights of about 0.668 and 0.332. The other two experts do no work. The two outputs are blended with those weights, so expert 0, which scored higher, counts for more. A load-balancing rule stops the router sending everything to one favourite.",
@@ -4676,7 +4676,7 @@
             "tryIt": "Work this out on paper. The lesson says 30 billion total and 3 billion active. What fraction of the numbers does one token use?"
           },
           "attention-kernels": {
-            "basedOn": "3cf750e0",
+            "basedOn": "61337a31",
             "plain": [
               "The mixture-of-experts layer replaces only the feed-forward part of a block. Every block still runs attention first. This lesson is about how attention runs on hardware, not what it computes. FlashAttention is a way of doing the same attention maths in small blocks that fit in fast memory. It never writes the whole score grid out to slow memory.",
               "It is exact, which means it computes the same equation and not an approximation. The earlier example gave scores that became weights of about 0.731 and 0.269, and an output of about 12.69. FlashAttention reaches that same result with less slow memory traffic. A fused kernel joins several small steps into one launch.",
@@ -4700,7 +4700,7 @@
             ]
           },
           "choice-lab": {
-            "basedOn": "b857b090",
+            "basedOn": "2d938921",
             "plain": [
               "This lab gives four scenarios and asks which kind of model fits. Each answer names the choice, the reason, what to measure and what would change the answer. The page has four switches, for images, embeddings, streaming and sparse capacity. You pick the ones your job needs, and note the matching family and what you still have to verify on your own runtime.",
               "Scenario A is labelling 100 thousand short documents. Choose an encoder-only model, because the job ends at a set of numbers that a small classifier turns into a label. At 64 documents per batch, the run is about 1,563 batches. So grouping documents into batches sets the run time. Scenario B is translating streaming text. An encoder-decoder suits translation, but it wants a whole source, so you must buffer a sentence. A decoder-only model can start sooner.",
@@ -4730,7 +4730,7 @@
         "intro": "This module explains how a model's numbers get their values. The model guesses, gets a score for how wrong it was, and nudges its numbers to be a little less wrong. Each section gives the picture first, and the full lesson makes it exact.",
         "sections": {
           "primer": {
-            "basedOn": "547b5654",
+            "basedOn": "8bf34cc5",
             "plain": [
               "So far a model's numbers, called its weights, were fixed files you downloaded. This module shows how they get set. The model makes a guess and receives a score for how wrong it was. Then it changes its numbers by a tiny amount to be less wrong, and it repeats this many, many times.",
               "That score is the loss. Lower is better. For predicting the next token, which is a small piece of text, the loss is called cross-entropy. It is large when the model gave the right token a low chance. The lesson's example is a 0.8 chance for the right token, which gives a loss of about 0.223.",
@@ -4757,7 +4757,7 @@
             "tryIt": "Next time you practise something, such as a basketball shot or a guitar chord, notice how you use the size of your last miss to adjust. That is the same loop in miniature."
           },
           "notation-training": {
-            "basedOn": "74034f66",
+            "basedOn": "2384ab2f",
             "plain": [
               "Training lessons squash ideas into calculus symbols. This section reads them out in words before they are used. A derivative asks how much one quantity changes when another changes by a tiny amount. A gradient collects that answer for every adjustable number in the model.",
               "Here is the lesson's example. If raising one weight by 0.01 raises the loss by about 0.02, the local slope is about 0.02 divided by 0.01, which is 2. An optimizer normally moves the weight the opposite way, because training tries to lower the loss.",
@@ -4782,7 +4782,7 @@
             "tryIt": "Work this out on paper. If a tiny rise of 0.01 in a weight raises the loss by 0.03, what is the slope? Divide 0.03 by 0.01."
           },
           "cross-entropy": {
-            "basedOn": "d2d27ae9",
+            "basedOn": "8ffb84fe",
             "plain": [
               "This lesson shows exactly how the loss is calculated from a model's raw scores. For each possible next token the model gives a score called a logit. Softmax turns those scores into chances that add up to 1. The loss is then minus the logarithm of the chance given to the correct token. A logarithm is the reverse of raising a number to a power. All you need is this: a chance near 1 gives a loss near 0, and a smaller chance gives a bigger loss.",
               "The lesson's numbers use three words: cat, dog and fish, with scores 2, 1 and 0. The right answer is dog. The chances come out as about 0.665 for cat, 0.245 for dog and 0.090 for fish. So the loss for dog is about 1.407. Had the right answer been cat, the loss would be only about 0.408.",
@@ -4808,7 +4808,7 @@
             "tryIt": "Work this out on paper. The lesson says the loss is minus the log of the right token's chance. A chance of 1 gives a loss of 0. Why does a smaller chance give a larger loss?"
           },
           "graphs-backprop": {
-            "basedOn": "1b21d405",
+            "basedOn": "2dd99db6",
             "plain": [
               "Backpropagation works backwards through the steps of a calculation to find how each step affected the loss. It uses the chain rule, which says to multiply the local changes along a path. The lesson's tiny example has u equal to 2 and v equal to 3. Then a is u times v, which is 6. Next b is a plus v, which is 9, and the loss L is b squared, which is 81.",
               "Going backwards, the loss changes by 18 for each unit of b. That gives a change of 54 for u. For v there are two paths, one through a and one directly, and their contributions add. They also give 54. Forgetting a path is a common mistake.",
@@ -4833,7 +4833,7 @@
             "tryIt": "Check the lesson's three entries on paper. Add 0.665, minus 0.755 and 0.090. Do they come to zero?"
           },
           "optimizers": {
-            "basedOn": "78ef623c",
+            "basedOn": "a19714fd",
             "plain": [
               "An optimizer turns gradients into changes. The plainest, stochastic gradient descent or SGD, moves each weight against the gradient of a batch, by the learning rate times that gradient. Gradient accumulation adds up several small batches before one update, so a small memory can mimic a big batch. In the lesson, 10,000 sequences with batch 8 and accumulation 4 give 312 full steps per epoch.",
               "Adam is cleverer. It keeps a running average of recent gradients, for direction, and a running average of their squares, for typical size. The update shrinks the weight slightly, then moves it by the learning rate times direction over size. The full lesson makes the formula exact. Here is the lesson's hand step. A weight of 1.0, a learning rate of 0.001 and a gradient of 0.5 end at about 0.99899. The step is about the learning rate whatever the gradient's size, which is why one learning rate works for many layers.",
@@ -4865,7 +4865,7 @@
         "intro": "This module is about changing how a model behaves without rebuilding it. You train a small add-on file, called an adapter, and check that it works before using it. Some of the math is hard, so each section gives a picture first.",
         "sections": {
           "primer": {
-            "basedOn": "ccfca22b",
+            "basedOn": "a8f9afa8",
             "plain": [
               "The last module showed how a model's numbers get set. A loss is a score for how wrong the model is. Gradients say which way to nudge each number. An optimizer applies the nudges. This module uses that machinery on purpose. First you choose what to train on. Then you change a model cheaply by training a small add-on called an adapter. Finally you run one training yourself and verify it.",
               "Post-training means any training after the first big pass over raw text. Supervised fine-tuning, or SFT, trains on pairs of a prompt and the answer you want. LoRA, short for Low-Rank Adaptation, freezes the original numbers and trains two small grids whose product is the change. The adapter file holds only those small grids, so it is tiny next to the original model.",
@@ -4891,7 +4891,7 @@
             "tryIt": "Think of a game that lets you add a skin or a mod. What stays the same, and what does the add-on change?"
           },
           "posttraining": {
-            "basedOn": "541b6b36",
+            "basedOn": "221f70bf",
             "plain": [
               "This lesson asks what the training loop is pointed at. The same loop makes very different models depending on the data and the signal. Pretraining learns broad next-token patterns from a huge pile of text. Continued pretraining adds more text from one area, which can improve its vocabulary but risks forgetting earlier skills.",
               "Supervised fine-tuning trains on prompt and answer pairs, usually scoring only the answer part. Preference tuning, called DPO (direct preference optimization), takes a chosen answer and a rejected one. It nudges the model to make the chosen one more likely. A frozen copy of the starting model keeps it from drifting far. For example, the chosen answer may be short and correct, and the rejected one rambling. Distillation trains a smaller student model to imitate a larger teacher.",
@@ -4915,7 +4915,7 @@
             ]
           },
           "notation-adaptation": {
-            "basedOn": "3806ebd5",
+            "basedOn": "3142762a",
             "plain": [
               "A weight is one of the model's stored numbers, and a weight grid, called a matrix, is a table of them. The next lessons describe a change to a weight grid as a product of two small grids. Three marks matter. The capital Greek letter delta means a change in something. Putting two grid names side by side means multiply them. The mark that looks like two small arrow heads means much smaller than.",
               "A shape such as d by r reads as d rows by r columns. The lesson's example uses a frozen weight grid W with 896 rows and 896 columns. Rank is the shared inner width, and here it is 8. A rank-8 update uses a grid B with 896 rows and 8 columns, and a grid A with 8 rows and 896 columns. Multiplying them gives a result 896 by 896, the same shape as W, so the two can be added.",
@@ -4940,7 +4940,7 @@
             "tryIt": "Work this out on paper. A grid with 896 rows and 896 columns holds how many numbers? Multiply 896 by 896 and compare with 802,816."
           },
           "inference-artifacts": {
-            "basedOn": "a8dc8108",
+            "basedOn": "0ac3a1a9",
             "plain": [
               "Every training stage ends as files, and serving needs more than the weights. Serving uses a chosen checkpoint, which is a saved copy of the model. It also needs the tokenizer, the tool that chops text into pieces, plus the chat template, the number format and the adapter settings. A training checkpoint may also hold bookkeeping from the optimizer, which must not be loaded for serving.",
               "LoRA freezes the base weights and learns the change as two small grids B and A. Serving can attach the adapter on the fly, or merge it into a copy of the model. The merge adds the scaled product of B and A to the original weights. With alpha 16 and rank 8 the scale is 2.",
@@ -4965,7 +4965,7 @@
             "tryIt": "Check the lesson's sum on paper. Multiply 2 by 0.0004, then add 0.0300. Do you reach 0.0308?"
           },
           "lora-parameter-count": {
-            "basedOn": "1695bde8",
+            "basedOn": "b65cec27",
             "plain": [
               "This lesson turns the definition into numbers you can check against a real file. It uses a small instruction model with about 494 million parameters, which means numbers. Its config says the hidden size is 896, meaning 896 numbers describe one token inside the model, and there are 24 layers. In each layer the lab adapts two attention parts, called the query and value projections. A projection is a weight grid that turns one list of numbers into another. Every other weight stays frozen.",
               "An adapted matrix costs rank times the sum of its two widths. For the 896 by 896 case and rank 8, that is 8 times 1,792, which is 14,336 numbers. The full matrix holds 802,816, so the adapter is about 1.8 percent of the full grid. For both projections across 24 layers the total is 540,672 trainable numbers, about 0.11 percent of the model.",
@@ -4991,7 +4991,7 @@
             "askFirst": "This lesson only counts numbers on paper, but it leads into a lab that installs software. Before you do that lab, ask the adult who owns the computer, because installing changes the machine."
           },
           "lora-setup": {
-            "basedOn": "e202952b",
+            "basedOn": "af2fb358",
             "plain": [
               "This lesson gets the lab ready. You install a few pinned tools in a fresh virtual environment. That is a separate folder of tools, kept apart from the rest of the computer. The install downloads several gigabytes. Pinned means you name an exact version, so the tools behave the same each time. A public base model needs no account, and the run uploads no data.",
               "Then you fetch the base weights once, pinned to an exact commit, and set the tools to work offline. The data comes in a plain text format called JSONL, where each line holds one complete record. You write 40 study-log records, plus 4 held-out records that training never sees.",
@@ -5016,7 +5016,7 @@
             "askFirst": "This lab installs software, downloads several gigabytes, and runs commands in a terminal. Ask the adult who owns the computer first, because it changes the machine, uses storage and data allowance, and can take its power for a while."
           },
           "lora-lab": {
-            "basedOn": "e54da3d7",
+            "basedOn": "658867de",
             "plain": [
               "This lesson reads the training script, runs it, and explains what it prints. It has five parts: the trainer, the adapter settings, the run settings, a count of trainable numbers, and the training call. Rank 8 and alpha 16 give a scale of 2. A dropout setting randomly switches off 5 percent of the adapter's inputs while training, as a mild brake on memorizing.",
               "The run uses 3 passes through the data. A micro-batch of 2 means two records go through at once, and accumulation 2 means waiting for two such groups before updating. That gives an effective batch of 4. So 40 records give 10 steps per pass and 30 steps in all. The loss is a score for how wrong the answers are. The log prints six loss lines, for steps 5, 10, 15, 20, 25 and 30. The learning rate, the size of each nudge, warms up for 3 steps and then shrinks to 0 by step 30.",
@@ -5042,7 +5042,7 @@
             "askFirst": "This lab runs a training script in a terminal and can take minutes of heavy computer use. Ask the adult who owns the computer first, because it uses a lot of power and memory, and an out-of-memory error can stop other programs."
           },
           "training-memory-qlora": {
-            "basedOn": "74fa09f5",
+            "basedOn": "489eeeca",
             "plain": [
               "This lesson counts whether a bigger model will fit on your card for training, and shows how QLoRA changes the answer. Training holds, for each trainable number, three kinds of data. One is the weight itself. Another is its gradient, the signal for how to change it. The last is two running averages kept by the optimizer, the part that updates the numbers. A byte is a small unit of storage, and a GB is about a billion of them. The lesson estimates 12 bytes per number for a full fine-tune, or 16 with a master copy, an extra 32-bit copy of each weight.",
               "For the small lab model, 16 bytes times its numbers gives about 7.9 GB. With LoRA only the adapter trains. Its 540,672 numbers take about 8.7 MB in all. The frozen base still sits in memory, about 0.99 GB, but needs no gradients or averages. For the larger model with 7.62 billion numbers, a full fine-tune is about 122 GB, against about 15.2 GB of frozen 16-bit weights.",
@@ -5067,7 +5067,7 @@
             "tryIt": "Work this out on paper. A model has 1 billion trainable numbers at 16 bytes each. How many gigabytes is that for training?"
           },
           "lora-merge-verify": {
-            "basedOn": "19b8d838",
+            "basedOn": "bf2aa9ed",
             "plain": [
               "The training run saved an adapter and the loss fell. That only proves training ran. This lesson checks that behavior changed on a held-out example, an input training never saw. Then it folds the adapter into a copy of the base and compares the two. In the lesson's example a held-out log line gets a chatty reply from the base model. The adapter gives a short tidy line in the learned format.",
               "Merging is optional, because serving can attach the adapter beside the base. When you merge, load the base in the same number format that training used. Then compare the merged copy with the adapter model in two ways. First, compare the raw scores of the first answer token and print the largest difference. Expect a small but visible gap.",
@@ -5098,7 +5098,7 @@
         "intro": "This module is about helping an AI answer from your own documents. The documents must first be cut up, turned into numbers and stored. Small mistakes there quietly make answers worse.",
         "sections": {
           "primer": {
-            "basedOn": "6561af6a",
+            "basedOn": "96e08373",
             "plain": [
               "A language model only knows what its numbers learned during training. It has not read your school handbook or your club rules. RAG fixes that without changing the model. The letters stand for retrieval-augmented generation. In plain words, the program first finds the right pieces of your documents. It then pastes them into the prompt and asks the model to answer from them.",
               "This module covers the first half: getting the documents ready. Your collection of documents is called the corpus. Preparing it is called ingestion. The text is pulled out of each file, tidied up and split into chunks, which are small pieces of the text. Each chunk also gets labels, such as which document it came from.",
@@ -5126,7 +5126,7 @@
             "tryIt": "Take one page from a school textbook. Cut it into three pieces by headings or paragraphs. Write a one-line label on each piece saying where it came from. Then ask a friend a question and see which piece they would grab."
           },
           "ingest": {
-            "basedOn": "a099b35a",
+            "basedOn": "7c6505af",
             "plain": [
               "Ingestion is the preparation line between a file and a searchable chunk. First the program pulls out the text. Scanned pages need OCR, which means optical character recognition: software that reads the letters in a picture. Good tools also remember where each piece of text sat on the page.",
               "Next comes normalizing, which means making equivalent text look identical, for example the same accented letter written two ways. The program keeps a map back to the original, so it can point to the exact spot later. Then it chunks the text. Good chunks follow natural breaks such as headings and paragraphs, with a small overlap so a sentence is not cut in half.",
@@ -5152,7 +5152,7 @@
             ]
           },
           "notation-retrieval": {
-            "basedOn": "37906056",
+            "basedOn": "80bd285f",
             "plain": [
               "This short lesson teaches how to read a few symbols before they appear in sums. The at sign with a letter, such as @10, means look only at the first 10 results of a ranked list. The number k is just a count you choose.",
               "Another score is called overlap. It compares a fast, approximate search with an exact one. Suppose the exact search returns ten chunks as the true closest matches. A faster index returns nine of those ten. The overlap at 10 is nine out of ten, which is nine tenths.",
@@ -5177,7 +5177,7 @@
             "tryIt": "Write two lists of five snacks you like, one for each of two friends. Count how many appear on both lists. Divide by five. That is an overlap at 5."
           },
           "embeddings": {
-            "basedOn": "5899f15e",
+            "basedOn": "22e811b7",
             "plain": [
               "An embedding model turns a piece of text into a vector, which is just a list of numbers. Text with similar meaning gets lists that point in similar directions. Cosine similarity then scores how closely two lists point the same way. The score is 1 for the same direction and falls toward 0 for unrelated text.",
               "Here is the lesson's small example with two lists of two numbers. The first is 1 and 2. The second is 2 and 1. Multiply matching numbers and add: 1 times 2 plus 2 times 1 is 4. Each list has a length of the square root of 5. The score is 4 divided by 5, which is four fifths.",
@@ -5202,7 +5202,7 @@
             "tryIt": "Write the list 1 and 2 and the list 2 and 1. Multiply matching numbers and add them. Then check that you get 4. Divide by 5 to get the lesson's score."
           },
           "embedding-lab": {
-            "basedOn": "ea65466a",
+            "basedOn": "93061761",
             "plain": [
               "In this lab you ask a real embedding model for real number lists. You run a small program on your own computer, not a website. It reads a question and two chunks. Then you compare which chunk lands closest to the question.",
               "The lab uses a question about weeks of paid parental leave. One chunk says Parental leave: 16 weeks. The other says Expense limit: 60 per day. When it works, the leave chunk scores higher than the expense chunk. You also check how long each list is. The scores belong to one model, so compare them only within that model, and never read a score as a chance of being right.",
@@ -5228,7 +5228,7 @@
             "askFirst": "Ask the adult who owns the computer before you do this lab. It downloads a model file, runs a server and runs commands in a terminal on their machine."
           },
           "vector-store-choice": {
-            "basedOn": "f462eb5f",
+            "basedOn": "37e3829e",
             "plain": [
               "A vector store is a database that keeps chunk vectors with their labels. It answers one question quickly: which stored vectors are nearest to this one? The lesson treats the choice as a practical decision. Where does the data live, how big is the collection, and who backs it up?",
               "There are three kinds of index. A flat index compares your question with every stored vector. It never misses the true closest ones, but it reads everything. HNSW is a layered graph of links that you walk from coarse to fine. IVF sorts vectors into groups and only searches the nearest few groups. The last two are approximate, which means they can miss.",
@@ -5257,7 +5257,7 @@
             "askFirst": "Ask the adult who owns the computer before you run the sample script. It installs a Python add-on, and installing software changes their computer."
           },
           "index-settings": {
-            "basedOn": "398efa89",
+            "basedOn": "d7c452b8",
             "plain": [
               "Approximate indexes come with dials. Each dial trades accuracy for speed or memory. The lesson names them for the two index kinds. For the layered graph, ef_search is how hard each query searches. Raising it gives better overlap but slower answers. For the grouped index, nprobe is how many groups one query scans.",
               "The lesson's group example uses 1,024 groups. Scanning 16 of them covers about 1.6 percent of the vectors. Scanning 64 covers about 6.25 percent, which is four times the work. More work gives a better chance of finding the true closest vectors.",
@@ -5287,7 +5287,7 @@
         "intro": "Once your documents are stored, an AI still has to pick which pieces to read. It must also show where its answer came from. This module covers ranking, source labels, and how to score the result.",
         "sections": {
           "primer": {
-            "basedOn": "2c70e21d",
+            "basedOn": "497fe702",
             "plain": [
               "The last module stored your documents as chunks, which are small pieces of text, and made them searchable by meaning. This module decides which chunks the model should actually read. It also asks how you know the final answer is correct.",
               "Searching by meaning can miss an exact code or name. So a second method, BM25, scores exact words. The name stands for Best Matching 25 and it is a classic word-scoring formula. The two result lists are merged. Chunks the person may not see are removed. A slower, more accurate reranker can then reorder what is left.",
@@ -5314,7 +5314,7 @@
             ]
           },
           "ranking": {
-            "basedOn": "69b82c7a",
+            "basedOn": "c7005cc3",
             "plain": [
               "BM25 gives each chunk a score for every word in your question and adds them up. Three ideas shape each score. More matches help, but the tenth match adds far less than the second. A rare word counts for more than a word found everywhere. And a match inside a long chunk counts for less than the same match in a short one.",
               "The lesson works through three chunks. One says parental leave 16 weeks. One says sick leave 10 days. The third is a long reminder about expense receipts that uses the word leave once. For the question parental leave, the first chunk wins easily because parental is rare. The first chunk scores about 1.4, and the other two score under 0.2. The long chunk comes last.",
@@ -5340,7 +5340,7 @@
             "tryIt": "Write three short sentences about school clubs. Pick a question with two words. Count which sentence has the rarer word. Then ask whether the shortest sentence should rank higher for the same match."
           },
           "context-citations": {
-            "basedOn": "cfe60a5d",
+            "basedOn": "1f3a591d",
             "plain": [
               "Now the ranked list has to become the text the model reads. The program removes duplicates and keeps headings and version labels. It stops one source from dominating. It also leaves room for the instructions and for the answer. Next to each claim the model cites a stable chunk ID, a fixed name for one chunk.",
               "The lesson follows one question, how many weeks of paid parental leave. The best chunk is 286 tokens long and contains Parental leave: 16 weeks. The program keeps only the useful part, 94 tokens, out of a budget of 800. The model replies, Employees receive 16 weeks of parental leave, with the label S1 after it. It adds that the excerpt does not say whether the leave is paid. It claims only what the passage says.",
@@ -5365,7 +5365,7 @@
             ]
           },
           "notation-metrics": {
-            "basedOn": "5de22766",
+            "basedOn": "fe2b332f",
             "plain": [
               "This page teaches how to read a few scoring symbols before the next lesson uses them. The at k idea is the same as before: only look at the first k results. A pair of vertical bars around a set, such as the bars around R, means how many items are in the set.",
               "These scores need labeled examples. Those are chunks a person has already marked as the correct evidence for a question. Say three chunks are known to be relevant. The first five results contain two of them. The recall at 5 is two out of three, about 67 percent.",
@@ -5390,7 +5390,7 @@
             "tryIt": "Imagine a list where two of the three right answers appear in your first five. Work out recall at 5 on paper. Then move one right answer down to position nine and work it out again."
           },
           "metrics-freshness": {
-            "basedOn": "72e141d1",
+            "basedOn": "d06f3f76",
             "plain": [
               "This lesson measures two things: the search ranking and the final answer. Recall at k asks what share of the labeled relevant chunks showed up in the first k results. MRR, mean reciprocal rank, looks at where the first right chunk sits. For three questions with the first right chunk at rank 1, at rank 3 and missing, the scores are 1, one third and 0. The average is a little under half. Index overlap from the last module needs no labels, but these scores do.",
               "nDCG is a score for ordering. DCG adds up each result's gain, a number for how useful it is, divided by a discount for lower positions. Then nDCG divides by the best possible total, so 1 means a perfect order. The lesson's example has gains 3, 0 and 2. The score is 4 out of about 4 and a quarter, roughly 94 percent.",
@@ -5422,7 +5422,7 @@
         "intro": "When an AI model feels slow, the cause is usually one of a few things. This module teaches you to name the bottleneck, which is the slowest part holding everything back. A little arithmetic can even predict how fast a model will run.",
         "sections": {
           "primer": {
-            "basedOn": "15d9fccc",
+            "basedOn": "a90852cd",
             "plain": [
               "Think about a game that lags. Is your processor the problem, the graphics card, or something else? A model run has a similar puzzle. It is limited either by how fast the chip can calculate or by how fast it can read memory. This module gives you words to tell which one.",
               "Latency is the time one operation takes. Throughput is the total work finished per unit of time. Arithmetic intensity is how many calculations you do for each byte of data you move. A byte is a small unit of stored data. The roofline model uses that to predict which limit will hit first. A kernel is one low-level job a chip performs, and fusion combines jobs to save trips to memory.",
@@ -5449,7 +5449,7 @@
             ]
           },
           "roofline": {
-            "basedOn": "e9a2c81e",
+            "basedOn": "e934842f",
             "plain": [
               "The roofline model says speed has a ceiling set by the smaller of two numbers. One is the chip's peak calculation speed. The other is arithmetic intensity (calculations per byte moved) multiplied by memory bandwidth, which is how many bytes per second memory can deliver. If the second number is smaller, memory is the limit.",
               "The lesson gives two cases on the same chip. Reading one token at a time, a decode step has intensity 2 FLOP per byte. A FLOP is one add or multiply, and TFLOP/s means a trillion per second. At 1 TB per second that gives a 2 TFLOP/s ceiling, far below the 60 TFLOP/s peak, so memory limits it. Reading a whole prompt at once reaches intensity 80, so compute limits it at 60.",
@@ -5474,7 +5474,7 @@
             "tryIt": "Do the shortcut yourself. Divide a memory speed by a file size. For example, 800 divided by 4.68 gives about 171. Try the same file with 70 as the speed and compare."
           },
           "kernels": {
-            "basedOn": "1286869d",
+            "basedOn": "dc1bb482",
             "plain": [
               "The last section found that a decode step was limited by memory, at 84 percent of its ceiling. This section asks which technique helps most. FlashAttention does attention, the step where each token looks at earlier text, in small blocks that stay in fast memory. That way less data moves. The result is the same within a tiny rounding difference. It is not identical bit for bit, so you recheck quality after a change.",
               "Fused kernels combine several small jobs into one, which saves trips to memory and the time between launching jobs. Quantized kernels store the weights using fewer bits, such as 8-bit or 4-bit whole numbers. Fewer bits means fewer bytes to read.",
@@ -5498,7 +5498,7 @@
             ]
           },
           "scheduling-cache": {
-            "basedOn": "002e547b",
+            "basedOn": "e4abf426",
             "plain": [
               "A scheduler decides which waiting requests run next. Prefill means reading the prompt in one pass. Decode means producing one token, a small piece of text, per step. Static batching waits for a fixed group of requests. Continuous batching lets requests join and leave between steps, which keeps the chip busy when replies are different lengths.",
               "The lesson follows four requests. Request A arrives with a 1,200-token prompt and wants 64 tokens back. B arrives with 80 tokens. When A finishes, its memory pages, the fixed-size blocks holding its saved working data, are freed and C, with 500 tokens, joins B. Later the client cancels C after 12 tokens, and 512 tokens of memory are freed so request D can start.",
@@ -5523,7 +5523,7 @@
             ]
           },
           "topology": {
-            "basedOn": "e29167d7",
+            "basedOn": "b1bc0554",
             "plain": [
               "Topology is about where the work physically runs and what travels between chips. On a CPU, SIMD means one instruction works on many numbers at once. NUMA means memory is faster when it sits near the processor using it. PCIe is the standard connection between a computer and its graphics card. NVLink is NVIDIA's faster direct link.",
               "Offload means keeping some layers of the model in main memory because they do not fit on the graphics card. A common worry is that weights cross the link for every token. They do not. The layers stay put and the CPU computes them there. Only small results travel, about 7 KB per token. The real cost is that the CPU half reads its weights at main-memory speed.",
@@ -5549,7 +5549,7 @@
             ]
           },
           "storage-profile": {
-            "basedOn": "a1216bbf",
+            "basedOn": "51eb1dec",
             "plain": [
               "This lesson covers the drive before the chips and the heat after them. A model file must come off the drive once. Memory mapping lets a program start sooner by reading each piece only when first touched. The catch is that the first answers can be slow while those pieces load. So a fair benchmark keeps the first, cold run apart from warm runs.",
               "Load time is roughly file size divided by drive speed. A 4.68 GB file takes about 1.6 seconds from a fast solid-state drive. It takes about 9.4 seconds from a slower SATA solid-state drive and about 47 seconds from a hard disk or busy shared drive. The 19.9 GB file takes about 6.6, 40 and 199 seconds.",
@@ -5576,7 +5576,7 @@
             "tryIt": "Divide a file size by a drive speed to predict load time. A 4.68 GB file at 3 GB per second gives about 1.6 seconds. Then try 0.5 and see how much longer a slower drive takes."
           },
           "measure-with-tools": {
-            "basedOn": "a3436422",
+            "basedOn": "593f6729",
             "plain": [
               "This lab names three tools that take real measurements so you can test the roofline estimate on your own machine. They are llama-bench, which times a model, nvidia-smi, which watches the graphics card, and a sampler for the CPU. All three only read and report. None opens a network port. The lesson says the commands were not run and the outputs are examples.",
               "In the lesson's example run, one row measures prompt reading and another measures decode, which is producing the reply token by token. Decode shows 98 tokens per second. The estimated ceiling on an 800 GB per second card is about 171. So the run reaches about 57 percent, inside the 50 to 80 percent range. High utilization numbers on a dashboard cannot tell you how close you are to the real limit.",
@@ -5607,7 +5607,7 @@
         "intro": "This last module has no new theory. You combine everything into one small AI service that answers questions about a few documents, and you prove it is safe and fast enough to use. Along the way you learn how real teams decide that something is ready to release.",
         "sections": {
           "primer": {
-            "basedOn": "2d640349",
+            "basedOn": "2e9041de",
             "plain": [
               "The project is a small question-answering service. A team asks it questions about a folder of five policy documents, and it answers from them. You build it from parts you already met. These are a checked model file and a pinned program that runs it. Pinned means fixed to an exact version. Add a limited interface, document search, timing records and a recovery plan. A service is only finished once you have also written down how it behaves when things go wrong.",
               "A few words carry the module. A requirement is a measurable need, such as the first piece of an answer appearing within 2 seconds. An acceptance gate is a pass or fail check that must succeed before release. A manifest is a record of exactly which model, program and settings are running. A baseline is a saved first measurement to compare later changes against.",
@@ -5634,7 +5634,7 @@
             ]
           },
           "requirements": {
-            "basedOn": "ac112594",
+            "basedOn": "2eef9e15",
             "plain": [
               "The service answers questions over a five-document folder for one small team. Every request carries a key, a long secret string that shows who is calling. No key or a wrong one is refused with status 401. Each person gets their own key, so one can be cancelled alone. The folder is fixed inside the service, so no caller can name another file.",
               "You write targets before touching any download. Speed: 2 seconds until the first piece of the answer appears for a single request. Quality: at least 90 of 100 test questions answered correctly with a citation, which is a pointer to the source. Concurrency means requests at once. For one request alone the limits are 2 seconds to the first piece and 6 seconds in total. For four together they are looser: 3.5 seconds to the first piece and 7 seconds in total.",
@@ -5661,7 +5661,7 @@
             "askFirst": "Ask the adult who owns the computer before you download any model. The files are large and the license has rules. Their computer also has to hold the file safely."
           },
           "runtime-benchmark": {
-            "basedOn": "64d1007e",
+            "basedOn": "314d0ad7",
             "plain": [
               "Now you start the model behind a running endpoint, which is an address a program can send questions to. You pin the settings first, such as context size and output length. You start it listening on 127.0.0.1, which means only this computer can reach it. That way a speed test is never also a test of exposure to other machines.",
               "A working test request is made with curl, a terminal command that sends a web request. It returns status 200 and a reply with the answer inside. Then you take a baseline, a saved first measurement. Run a warm-up, then fixed questions shaped like real policy questions. The lesson's illustrative run, with no documents in the prompt yet, measured a median first-token time of 0.6 seconds and a p95 of 0.85. The p95 is the time that 95 of 100 requests stay at or under. Decode speed was 50 tokens per second and peak memory 5.9 GB. That left 1.15 seconds of room under the 2-second target.",
@@ -5688,7 +5688,7 @@
             "askFirst": "Ask the adult who owns the computer before starting a model server or running a benchmark. It uses a lot of memory and processor time for several minutes."
           },
           "bounded-rag": {
-            "basedOn": "4bfe1c5e",
+            "basedOn": "5d21d2b7",
             "plain": [
               "Now you add evidence. The service searches a versioned index over the five documents and returns the top chunks, the best-ranked small pieces of text. The model cites chunk IDs next to its claims. If the documents do not support the question, the service refuses instead of answering from general knowledge. An uncited answer cannot be traced to a document.",
               "An alternative is one read-only tool with an allowlist, a fixed list of permitted actions. The model may propose a tool call, but code decides whether it is allowed. Say you later add a tool that changes things, such as sending a message. Then you need more. Add an extra permission check and an idempotency key so a retry cannot repeat the action. Add a human approval step too.",
@@ -5714,7 +5714,7 @@
             ]
           },
           "auth-and-limits": {
-            "basedOn": "591cca99",
+            "basedOn": "f16b5ec8",
             "plain": [
               "This lesson adds two controls: who may ask and how much they may ask for. Three status codes keep them apart. 401 means the server does not know you. 403 means it knows you but you may not do this. 429 means you are allowed but asking for too much right now.",
               "The lesson is honest about what the model server's own key check can do. It accepts any valid key for everything. That gives you 401 and nothing more. For this project that is enough, because the service offers one action over a fixed folder. If clients later need different permissions, you need a gateway that supports per-key rules.",
@@ -5741,7 +5741,7 @@
             "askFirst": "Ask the adult who owns the computer before you create keys or run these commands. Keys are secrets that give access, and running a front-door program changes what the computer is doing."
           },
           "gates-runbook": {
-            "basedOn": "27ac73e3",
+            "basedOn": "b9ccf270",
             "plain": [
               "This section turns your measurements into a release decision. The gates cover a verified model file and license, a repeatable start-up and a quality check. They also cover response times, safety tests, a loopback-only setup, a key check, bounded limits and a tested rollback. A single good run proves little. Some problems only show when you cause them. Examples are a corrupt file, a wrong template, running out of memory, a missing search service, a timeout, malformed output or a port clash.",
               "That deliberate breaking is called failure injection, and it works like a fire drill. For each of seven failure kinds you record what you see, which alert fires, what the operator does and how it recovers. One example: a corrupt file makes the checksum fail at start-up, so the service refuses to start. The fix is to restore the pinned copy and check again.",
@@ -5768,7 +5768,7 @@
             "askFirst": "Ask the adult who owns the computer before you try any of these tests. Overloading or breaking a service can use a lot of memory and slow the whole machine."
           },
           "acceptance-rubric": {
-            "basedOn": "90c967df",
+            "basedOn": "8719198c",
             "plain": [
               "The rubric turns the module into 100 points across seven deliverables. Requirements document, 10. Pinned manifest, 15. Baseline benchmark, 15. Bounded search or tool, 15. Gates and failure-injection record, 20. Tested rollback, 15. Redacted metrics and runbook, 10. Each row names the evidence you submit and a pass threshold.",
               "Scoring is fair and partial. Full points mean every listed item is shown. If one item is missing you earn a proportional share, such as 12 of 15. A missing deliverable scores zero. A pass needs 80 points or more, with no deliverable at zero and no hard fail.",

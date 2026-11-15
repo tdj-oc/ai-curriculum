@@ -245,7 +245,7 @@ export function renderCompanionSource(modules) {
     '  // FNV-1a 32-bit over the canonical lesson fields the companion paraphrases, including reviewedAt, so',
     '  // re-dating a lesson\'s facts also asks for a look at its companion entry. 8 lowercase hex characters.',
     '  course.sectionFingerprint = function (section) {',
-    '    var text = JSON.stringify([section.title, section.body, section.table || null, section.callout || null, section.equations || null, section.lab || null, section.reviewedAt || null]);',
+    '    var text = JSON.stringify([section.title, section.body, section.table || null, section.callout || null, section.equations || null, section.lab || null, section.diagram || null, section.reviewedAt || null]);',
     '    var hash = 0x811c9dc5;',
     '    for (var i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 0x01000193) >>> 0; }',
     "    return ('0000000' + hash.toString(16)).slice(-8);",

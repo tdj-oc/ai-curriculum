@@ -31,11 +31,14 @@ const show = (list, limit = 40) => list.slice(0, limit).join('\n  ') + (list.len
 
 test('fingerprint matches the reference FNV-1a vectors', () => {
   const course = loadAll(false).LOCAL_AI_COURSE;
-  assert.equal(course.sectionFingerprint({ title: 't', body: 'b' }), 'bfe8ccc4');
-  assert.equal(course.sectionFingerprint({ title: '', body: '' }), '40915f06');
-  assert.equal(course.sectionFingerprint({ title: 'Ä€😀', body: '<p>x</p>', reviewedAt: '2026-11-15' }), '3420c457');
+  assert.equal(course.sectionFingerprint({ title: 't', body: 'b' }), '0221b335');
+  assert.equal(course.sectionFingerprint({ title: '', body: '' }), '501b124f');
+  assert.equal(course.sectionFingerprint({ title: 'Ä€😀', body: '<p>x</p>', reviewedAt: '2026-11-15' }), '31dda95e');
   const section = course.modules[0].sections[1];
   assert.notEqual(course.sectionFingerprint(section), course.sectionFingerprint({ ...section, reviewedAt: '2099-01-01' }), 're-dating a lesson must change its fingerprint');
+  const withDiagram = course.modules.flatMap((module) => module.sections).find((candidate) => candidate.diagram);
+  assert.ok(withDiagram, 'the course has at least one lesson with a diagram');
+  assert.notEqual(course.sectionFingerprint(withDiagram), course.sectionFingerprint({ ...withDiagram, diagram: { ...withDiagram.diagram, edited: true } }), 'editing a diagram or its data trace must change the fingerprint, because companion entries quote numbers from traces');
 });
 
 test('1. every lesson has a companion entry, every module an intro, and there are no orphans or duplicates', async () => {

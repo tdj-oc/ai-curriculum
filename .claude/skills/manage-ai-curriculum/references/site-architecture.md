@@ -34,7 +34,7 @@ Tests and scripts that load the course must use the same order in a VM sandbox w
 
 Why a parallel text is safe here:
 
-- **Pairing is enforced, not hoped for.** `course.sectionFingerprint(section)` is FNV-1a over the loaded lesson's title, body, table, callout, equations, lab, and `reviewedAt`. `tests/plain-companion.test.js` fails when any lesson lacks an entry, an entry has no lesson, or an entry's `basedOn` differs from the lesson's current fingerprint.
+- **Pairing is enforced, not hoped for.** `course.sectionFingerprint(section)` is FNV-1a over the loaded lesson's title, body, table, callout, equations, lab, diagram (with its data trace), and `reviewedAt`. `tests/plain-companion.test.js` fails when any lesson lacks an entry, an entry has no lesson, or an entry's `basedOn` differs from the lesson's current fingerprint.
 - **Re-stamping is a reviewed act.** `node scripts/plain-companion.mjs stamp <module-id>/<section-id>` (or `--module <id>`) rewrites only the named `basedOn` values, in place. There is no stamp-all. `stale` prints each stale entry beside the current lesson text; `check` lists missing, orphan, stale, shape, readability, and ask-first problems.
 - **Readability is a product requirement.** Mean sentence length at most 16 words and no sentence over 28, using the one splitter in `scripts/lib/plain-companion.mjs`; no HTML or entities.
 - **Safety boundaries travel with it.** Lessons with an interactive lab or a learner-run command block need an `askFirst` note.
