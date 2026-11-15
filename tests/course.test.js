@@ -278,7 +278,7 @@ test('gateway practical separates cache layers, reasoning controls, and applicat
   const serving = course.modules.find((module) => module.id === 'serving');
   const gateway = course.modules.find((module) => module.id === 'gateway-labs');
   assert.deepEqual(Array.from(serving.sections, (section) => section.id), [
-    'primer', 'api', 'api-generations', 'streaming-and-errors', 'routing', 'gateway-controls', 'limits'
+    'primer', 'api', 'api-generations', 'streaming-and-errors', 'routing', 'gateway-controls', 'auth-and-keys', 'limits'
   ], 'serving keeps concepts only');
   assert.deepEqual(Array.from(gateway.sections, (section) => section.id), [
     'primer', 'structured-output-lab', 'litellm-openrouter-lab', 'gateway-cache-lab',
