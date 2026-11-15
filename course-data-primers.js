@@ -257,7 +257,9 @@
         ['Metric', 'Numeric time-series measurement suitable for aggregation.', 'Queue depth or KV-cache occupancy.'],
         ['Log', 'Discrete event record with structured fields.', 'Request failed with backend_oom and an opaque ID (a random label that says nothing about the user or the prompt).'],
         ['Trace', 'Linked timing spans that follow one request across components.', 'Gateway → queue → prefill → stream.'],
-        ['SLO / admission control', 'Service-level objective / policy deciding whether new work may enter.', 'Reject early when p95 or memory headroom would violate the target.']
+        ['SLO / admission control', 'Service-level objective / policy deciding whether new work may enter.', 'Reject early when p95 or memory headroom would violate the target.'],
+        ["Slot / parallel sequences","One request a server can work on at the same time. A server with 8 slots runs 8 requests together and holds the others until one finishes.","llama-server -np 8 gives 8 slots; vLLM’s --max-num-seqs plays the same role."],
+        ["Readiness check / health check","A request that asks whether a server can take work now; a liveness check only asks whether the process is running.","GET /health returns 503 while the model loads and 200 when it is ready."]
       ]
     },
     'observability-cost': {
