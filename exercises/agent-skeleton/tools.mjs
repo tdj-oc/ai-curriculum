@@ -64,7 +64,7 @@ function runNodeTests(root, timeoutMs, maxChars) {
     child.stdout.on('data', collect);
     child.stderr.on('data', collect);
     const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeoutMs);
-    child.on('error', (error) => { clearTimeout(timer); resolve(`could not start the test runner: ${error.message}`); });
+    child.on('error', (error) => { clearTimeout(timer); resolve(`could not start the test runner (${error.code ?? 'unknown error'})`); });
     child.on('close', (code) => {
       clearTimeout(timer);
       const header = timedOut ? `the tests were stopped after ${timeoutMs} ms` : `test runner exit code: ${code}`;
@@ -113,7 +113,9 @@ export function createTools(workspace, options = {}) {
         if (info.nlink > 1) throw new ToolError(`${args.path} has more than one hard link, so it is refused`);
         if (info.size > limits.maxFileBytes) throw new ToolError(`${args.path} is ${info.size} bytes; the limit is ${limits.maxFileBytes}`);
         const offset = args.offset ?? 0;
-        const text = (await fs.promises.readFile(file, 'utf8')).slice(offset);
+        const whole = await fs.promises.readFile(file, 'utf8');
+        if (offset > 0 && offset >= whole.length) return `(nothing at offset ${offset}: the file has ${whole.length} characters)`;
+        const text = whole.slice(offset);
         return clip(text, limits.maxResultChars, `; call read_file with offset ${offset + limits.maxResultChars} to continue`);
       }
     },

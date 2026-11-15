@@ -2,8 +2,8 @@
 // TEACHING SKETCH of a Model Context Protocol (MCP) server over stdio. Not production code.
 // It exposes the same read-only tools (list_files, read_file) that tools.mjs defines.
 //
-// Specification followed: MCP revision 2026-07-28 (the "latest" revision at modelcontextprotocol.io,
-// read on 2026-10-03), plus the older 2025-11-25 "initialize" handshake for clients that still use it.
+// Specification followed: MCP revision 2026-07-28 (the "current" revision at modelcontextprotocol.io,
+// read on 2026-10-03, re-checked on 2026-11-15), plus the older 2025-11-25 "initialize" handshake.
 // MCP changes quickly: re-check the current revision and your host's (client's) supported
 // versions before relying on any of this. The sections cited are Versioning, stdio, Tools, and _meta.
 //

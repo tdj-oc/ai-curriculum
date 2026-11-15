@@ -430,6 +430,7 @@ test('read_file can continue a long file with offset, and only read_file suggest
     assert.match(await read.run({ path: 'long.txt' }), /\[truncated: 150 more characters; call read_file with offset 100 to continue\]$/);
     assert.match(await read.run({ path: 'long.txt', offset: 100 }), /^b{100}\n\[truncated: 50 more characters; call read_file with offset 200 to continue\]$/);
     assert.equal(await read.run({ path: 'long.txt', offset: 200 }), 'c'.repeat(50));
+    assert.equal(await read.run({ path: 'long.txt', offset: 250 }), '(nothing at offset 250: the file has 250 characters)');
     assert.match(validate(read.parameters, { path: 'long.txt', offset: -1 })[0], /at least 0/);
     for (let i = 0; i < 30; i++) fs.writeFileSync(path.join(tmp, `file-${String(i).padStart(2, '0')}.txt`), '');
     assert.doesNotMatch(await createTools(tmp, { maxResultChars: 50 }).get('list_files').run({}), /offset/);
@@ -493,8 +494,8 @@ test('agent.mjs reports bad options in one line instead of a stack trace', async
     [['--task', 'x', '--endpoint', 'http://127.0.0.1:9/v1/chat/completions', '--audit', '/nonexistent-folder/a.jsonl'], /--audit folder does not exist/],
     [['--task', 'x', '--endpoint', 'http://127.0.0.1:9/v1/chat/completions', '--workspace', '/nonexistent-folder'], /--workspace folder does not exist/],
     [['--task', 'x', '--endpoint', 'http://127.0.0.1:9/v1/chat/completions', '--audit', path.join(dir, 'workspace', 'audit.jsonl')], /must not be inside the workspace/],
-    [['--task', '--trace'], /--task needs a value/],
-    [['--task'], /--task needs a value/]
+    [['--endpoint', 'http://127.0.0.1:9/v1/chat/completions', '--task', '--trace'], /--task needs a value/],
+    [['--endpoint', 'http://127.0.0.1:9/v1/chat/completions', '--task'], /--task needs a value/]
   ];
   for (const [args, message] of cases) {
     const run = await runNode(['agent.mjs', ...args]);
