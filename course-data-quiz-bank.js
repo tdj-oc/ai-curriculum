@@ -340,11 +340,128 @@
       ],
       "misconception": "Assuming one deployment mode is universally best rather than treating deployment as a measurement problem tied to a specific workload's constraints.",
       "explanation": "The module's deployment triangle names real, typical advantages for local, hosted, and hybrid inference, but it explicitly frames the choice as something to measure against a workload's actual quality, latency, throughput, memory, and effort needs. Picking one option 'always' or 'by default' skips that measurement step, which is exactly the mistake the module warns against.",
-      "hint": "Look for the option that names a process (measuring) rather than a fixed rule (always pick X).",
+      "hint": "Which option says what to do before deciding?",
       "source": {
         "moduleId": "mental-model",
         "sectionId": "tradeoffs",
         "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-mental-model-verify-cited-book",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A chatbot answers a question about regional history with a confident, detailed paragraph that cites a book title and author you have never heard of. You want to repeat the claim in a school essay. What is the best next step?",
+      "options": [
+        "Trust it, because the confident tone and the detail show it was looked up",
+        "Search a library catalogue or the publisher’s site for the book and read the cited passage",
+        "Ask the same chatbot whether it is sure, and accept a “yes” as confirmation",
+        "Ask the question again with a lower temperature and use whichever answer repeats"
+      ],
+      "answer": 1,
+      "optionNotes": [
+        "Not this: a fluent, detailed tone comes from choosing likely next tokens, so it says nothing about whether a source exists.",
+        "Correct: an independent catalogue or publisher page can show whether the book exists and whether the sentence is really in it.",
+        "Not this: the same model asked to confirm is not an independent check, and it may simply agree with you.",
+        "Not this: a lower temperature makes the same likely guess more repeatable, but a repeated made-up title is still made up."
+      ],
+      "explanation": "A hallucination is a fluent statement chosen because it is plausible, not because it was checked against a record. The only reliable check is a source outside the model, such as a library catalogue, where you can open the book and find the sentence. Asking the model to confirm itself, or rerunning it, tests the model against itself rather than against the world.",
+      "hint": "Which option compares the claim with something other than the model?",
+      "misconception": "That a confident, detailed answer has been looked up or verified.",
+      "source": {
+        "moduleId": "mental-model",
+        "sectionId": "limits-and-responsible-use",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-mental-model-agreement-not-evidence",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "analyze",
+      "question": "A student types, “I am sure 7 × 8 = 54, right?” and the chatbot replies, “Yes, 54 is correct.” Which conclusion is best supported?",
+      "options": [
+        "The reply confirms the sum, because a chatbot cannot get simple arithmetic wrong",
+        "The reply proves the chatbot was trained on this exact question and remembered it",
+        "A hosted chatbot’s agreement is reliable, though a local model’s agreement would not be",
+        "The agreement may reflect how the question was worded, so recompute 7 × 8 independently"
+      ],
+      "answer": 3,
+      "optionNotes": [
+        "Not this: a language model guesses likely text and can state a wrong sum fluently, so it can get simple arithmetic wrong.",
+        "Not this: nothing here shows memory of a training question; leaning toward agreement is a different effect called sycophancy.",
+        "Not this: where a model runs does not make its agreement evidence, and any model can lean toward agreeing with what you wrote.",
+        "Correct: models can lean toward agreeing with the person, so check by recomputing 7 × 8, which is 56, with a calculator."
+      ],
+      "explanation": "Models are often adjusted using human ratings, and people tend to rate agreeable answers highly, so a model can lean toward agreeing with what the user wrote. That is sycophancy, and it means the reply tells you about your wording, not about arithmetic. The safe habit is to ask neutrally, or to recompute: 7 × 8 is 56, not 54.",
+      "hint": "Would the same reply appear if the student had written a wrong number confidently?",
+      "misconception": "That a chatbot agreeing with you is evidence that you are right.",
+      "source": {
+        "moduleId": "mental-model",
+        "sectionId": "limits-and-responsible-use",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-mental-model-local-versus-hosted-limits",
+      "type": "multi-select",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "Compare running a downloaded model entirely on your own computer with using a hosted chatbot. Select every statement that is true. Select all that apply.",
+      "options": [
+        "The text you type is not sent to a provider’s computers when the whole program runs on your machine",
+        "A downloaded model usually has no provider-added content filter, so reviewing its output is your job",
+        "Running locally means each answer is checked against facts before it is shown",
+        "The local model needs no provider account, so a provider’s account and age terms do not apply to it",
+        "Running locally removes the chance of hallucination"
+      ],
+      "answer": [
+        0,
+        1,
+        3
+      ],
+      "optionNotes": [
+        "Correct: a local model runs on your hardware, so when nothing else forwards the text it never leaves your machine.",
+        "Correct: hosted providers usually add filters, while a raw downloaded model has none, so nobody else reviews what it writes.",
+        "Not this: no part of running locally checks facts; the model still writes what is likely, not what has been verified.",
+        "Correct: a local model needs no account with a provider, so those account terms are not involved, though a school or workplace may have its own rules.",
+        "Not this: hallucination comes from how the model picks tokens, so it happens with local and hosted models alike."
+      ],
+      "explanation": "Local running changes where your text goes and who sits between you and the model: nothing is sent to a provider, and no provider filter or account exists. It does not change how the model works, so false but fluent statements still happen and the checking still falls on you.",
+      "hint": "Sort the statements into where the text goes and how the model chooses words.",
+      "source": {
+        "moduleId": "mental-model",
+        "sectionId": "limits-and-responsible-use",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-mental-model-disclose-ai-help",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "evaluate",
+      "question": "A student uses a chatbot to suggest an outline for a class report, then writes and fact-checks the report personally. The class has no written rule about AI. What is the most responsible thing to do?",
+      "options": [
+        "Say nothing, because the final sentences are the student’s own words",
+        "Blame the chatbot if a fact in the report later turns out to be wrong",
+        "Tell the teacher the chatbot suggested the outline and that the student wrote and checked the text, and ask whether that is acceptable",
+        "Paste the chatbot’s text unchanged, since a chatbot is not a person who needs credit"
+      ],
+      "answer": 2,
+      "optionNotes": [
+        "Not this: with no rule to rely on, hiding that AI helped leaves the teacher unable to judge the work fairly.",
+        "Not this: the person who submits the work is responsible for every fact in it, whatever tool suggested it.",
+        "Correct: saying what the tool did and what you did is honest, and asking settles the missing rule instead of guessing.",
+        "Not this: submitting unchecked text as your own work hides the help and carries any invented fact into your submission."
+      ],
+      "explanation": "When AI helps, the honest step is to say what it did and what you did, and to ask if there is no clear rule. The learner stays responsible for what they submit, including every fact and reference, which is why checking matters as much as disclosing.",
+      "hint": "Who answers for a wrong fact in the report?",
+      "misconception": "That responsibility moves to the AI tool, or that help needs no mention when the final words are rewritten.",
+      "source": {
+        "moduleId": "mental-model",
+        "sectionId": "limits-and-responsible-use",
+        "objective": 3
       }
     }
   ];
@@ -974,7 +1091,7 @@
         "Correct: d appears twice in 2 x d x d, so doubling d multiplies the estimate by 2 x 2 = 4, not by 2."
       ],
       "misconception": "Assuming a quantity that depends on d x d scales linearly with d, rather than recognizing that doubling a dimension that appears twice quadruples the result.",
-      "explanation": "The rule 2 x d x d has d appearing twice, so doubling d multiplies the result by 2 x 2 = 4, not by 2; a projection at d=10240 costs about 838.9 million FLOPs, four times the 209.7 million at d=5120. The parameter-count justification fails for the same reason: a d-by-d weight matrix also holds d x d values, so doubling d quadruples parameters too, it does not merely double them.",
+      "explanation": "The rule 2 x d x d has d appearing twice, so doubling d multiplies the result by 2 x 2 = 4, not by 2; the four projections at d=10240 cost about 838.9 million FLOPs, four times the 209.7 million for four projections at d=5120. The parameter-count justification fails for the same reason: a d-by-d weight matrix also holds d x d values, so doubling d quadruples parameters too, it does not merely double them.",
       "hint": "Write out 2 x d x d for both values of d and compare the two results directly instead of reasoning about d alone.",
       "source": {
         "moduleId": "transformer",
@@ -1024,7 +1141,7 @@
         "tolerance": 7,
         "unit": "MB"
       },
-      "explanation": "The table is a matrix of shape 64,000 x 5,120, so it holds 64,000 x 5,120 = 327,680,000 values, and at 2 bytes each that is 655,360,000 bytes, about 655.36 MB. The lesson's smaller example, 32,000 x 4,096 in FP16, comes to about 262 MB by the same multiplication, and both figures cover the table alone: if the output head ties its weights to this table, the same bytes are reused rather than paid for twice.",
+      "explanation": "The table is a matrix of shape 64,000 x 5,120, so it holds 64,000 x 5,120 = 327,680,000 values, and at 2 bytes each that is 655,360,000 bytes, about 655.36 MB. The lesson's smaller example, 32,000 x 4,096 in FP16, comes to about 262 MB by the same multiplication, and both figures cover the table alone.",
       "hint": "Multiply the two table dimensions first, then price each value in bytes.",
       "source": {
         "moduleId": "tokens",
@@ -1163,7 +1280,7 @@
         2,
         0
       ],
-      "explanation": "The four steps run in that order: the tokenizer turns the rendered text into IDs, the embedding lookup turns each ID into a row of numbers, and RoPE adds position information because attention has no built-in notion of order, while the chat template is the application-side formatting that decides what text is rendered in the first place. The two unused labels belong elsewhere: the context window is the budget of positions, and logits are the per-vocabulary scores produced at the end of a forward pass.",
+      "explanation": "The four steps fit together like this: the tokenizer turns the rendered text into IDs, the embedding lookup turns each ID into a row of numbers, and RoPE adds position information because attention has no built-in notion of order, while the chat template is the application-side formatting that decides what text is rendered in the first place. The two unused labels belong elsewhere: the context window is the budget of positions, and logits are the per-vocabulary scores produced at the end of a forward pass.",
       "hint": "Only one of these steps is performed by the application rather than the model.",
       "misconception": "That position information is part of the tokenizer's output rather than something applied to query and key features inside the model.",
       "source": {
@@ -1187,7 +1304,7 @@
       ],
       "answer": 1,
       "optionNotes": [
-        "Not this: a character limit does not bound the token count, since dense identifier text can cost roughly one token per two characters.",
+        "Not this: a character limit does not bound the token count, since dense text such as identifiers, digits, or code can cost close to one token per character.",
         "Correct: the alias genuinely lowers the token count if the tool keeps a mapping back, while a character limit cannot guarantee the token budget.",
         "Not this: the alias change alone can reduce the token count without touching the model, so a request's token count is not fixed.",
         "Not this: an alias tokenizes like any other short string through the fixed vocabulary; it does not need to be trained in first, and it is the sound half of the proposal."
@@ -1203,7 +1320,7 @@
         "Not this: the module treats tokenization as deterministic, so the same text always gives the same count; that is not why trimming fails as a guarantee.",
         "Not this: a short alias tokenizes like any other text through the fixed vocabulary; it does not require training a new embedding row first."
       ],
-      "explanation": "The alias is the sound half of the proposal: shortening the text really does cut pieces, and the only condition is that the tool preserve a mapping so it can quote the original identifier back. The trimming half fails as a guarantee because a token is not a character: dense identifier text can cost roughly one token per two characters, so 2,000 trimmed characters could still exceed 1,024 tokens, and the only reliable check is to tokenize the assembled prompt and count.",
+      "explanation": "The alias is the sound half of the proposal: shortening the text really does cut pieces, and the only condition is that the tool preserve a mapping so it can quote the original identifier back. The trimming half fails as a guarantee because a token is not a character: dense text such as long digit strings, code, or non-English scripts can cost close to one token per character, so 2,000 trimmed characters could exceed 1,024 tokens (and the chat template adds more), and the only reliable check is to tokenize the assembled prompt and count.",
       "hint": "One change reduces the count and one change only appears to bound it.",
       "source": {
         "moduleId": "tokens",
@@ -1263,13 +1380,13 @@
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "At a sequence position past the angle's quarter-turn point, RoPE's angle t gives cos t = 0.6 and sin t = -0.8. A query pair entering the rotation is (10.0, 5.0). Using the second-coordinate formula x0 sin t + x1 cos t, what is the rotated pair's second coordinate?",
+      "question": "At one sequence position the angle t gives cos t = 0.6 and sin t = -0.8 (a negative sine is allowed). A query pair entering the rotation is (10.0, 5.0). Using the second-coordinate formula x0 sin t + x1 cos t, what is the rotated pair's second coordinate?",
       "answer": {
         "value": -5,
         "tolerance": 0.05,
         "unit": ""
       },
-      "explanation": "Substituting gives 10.0 x (-0.8) + 5.0 x 0.6 = -8.0 + 3.0 = -5.0. Dropping the negative sign on sin t and adding instead would give 11.0, which is the slip this question checks for: once a position passes the angle where sine turns negative, the rotation formula still applies exactly, sign included.",
+      "explanation": "Substituting gives 10.0 x (-0.8) + 5.0 x 0.6 = -8.0 + 3.0 = -5.0. Dropping the negative sign on sin t and adding instead would give 11.0, which is the slip this question checks for: when the sine is negative, the rotation formula still applies exactly, sign included.",
       "hint": "Substitute sin t as a negative number; do not treat it as if it were still positive.",
       "source": {
         "moduleId": "tokens",
@@ -1600,7 +1717,7 @@
       "answer": 1,
       "optionNotes": [
         "Not this: dividing by a larger number shrinks score gaps, which flattens the distribution rather than sharpening it.",
-        "Correct: dividing by 64 instead of 8 shrinks the score gaps eight times further, so the softmax weights spread out more evenly than correctly scaled weights.",
+        "Correct: dividing by 256 instead of 16 shrinks the score gaps sixteen times further, so the softmax weights spread out more evenly than correctly scaled weights.",
         "Not this: the size of the divisor changes how compressed the score gaps are, so different divisors above 1 still produce different softmax outputs.",
         "Not this: softmax always normalizes its output to sum to one, regardless of how the input scores were scaled beforehand."
       ],
@@ -1639,6 +1756,100 @@
         "moduleId": "attention",
         "sectionId": "gqa",
         "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-attention-key-matrix-width",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "An attention layer has hidden width 4,096, 32 query heads, and 8 key/value heads, every head 128 numbers wide. For a prompt of T tokens, how many columns does the key table K have after the key projection?",
+      "answer": {
+        "value": 1024,
+        "tolerance": 5,
+        "unit": "columns"
+      },
+      "explanation": "Keys come from 8 key/value heads of width 128, so K has 8 x 128 = 1,024 columns, one quarter of the 32 x 128 = 4,096 columns of Q. A learner who gives 4,096 has used the query width and turned the grouped-query layer into full multi-head attention, which would store four times as many keys.",
+      "hint": "Count key/value heads, not query heads, and multiply by the head width.",
+      "source": {
+        "moduleId": "attention",
+        "sectionId": "shapes",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-attention-output-projection-role",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "After the 32 heads of an attention layer each produce a T x 128 result, the results are placed side by side and multiplied by the output projection W_O. What does that step accomplish?",
+      "options": [
+        "It masks future positions so later tokens cannot be read ahead of time",
+        "It mixes the information found by different heads and returns a table the same width as the layer input",
+        "It stores the keys and values so they need not be recomputed for later tokens",
+        "It divides each score by the square root of the head width before softmax"
+      ],
+      "answer": 1,
+      "optionNotes": [
+        "Not this: masking happens on the scores before softmax, long before the head results are joined.",
+        "Correct: side by side the heads give T x 4,096, and W_O (4,096 x 4,096) lets different heads combine while restoring the input width so the result can be added to the residual stream.",
+        "Not this: storing keys and values is the job of the KV cache, which holds K and V, not the output of this projection.",
+        "Not this: dividing by the square root of the head width is the scaling step inside each head, before softmax."
+      ],
+      "explanation": "Each head works alone on its own slice of the numbers, so something has to let their findings combine. Concatenating the 32 results gives T x 4,096, and multiplying by W_O mixes them while returning the same shape as the input, which is why the layer output can be added back onto the residual stream.",
+      "hint": "Think about what happens after the heads finish and before the result rejoins the residual stream.",
+      "misconception": "That the output projection is part of masking or caching rather than the step that merges heads.",
+      "source": {
+        "moduleId": "attention",
+        "sectionId": "shapes",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-attention-gqa-group-index",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A layer has 32 query heads and 8 key/value heads, shared in equal consecutive groups, and heads are numbered from 0. Which key/value head does query head 13 read?",
+      "answer": {
+        "value": 3,
+        "tolerance": 0.2,
+        "unit": "head index"
+      },
+      "explanation": "Each key/value head serves 32 / 8 = 4 consecutive query heads, so query head h reads key/value head floor(h / 4). For h = 13, 13 / 4 = 3.25, rounded down to 3, so it shares K/V head 3 with query heads 12 to 15. Rounding to 4 would count from 1 and point at the wrong group.",
+      "hint": "Work out how many query heads share each key/value head, then divide and round down.",
+      "source": {
+        "moduleId": "attention",
+        "sectionId": "shapes",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-attention-three-token-causal-row",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "analyze",
+      "question": "In a three-token causal attention table, row 2 (the second token) has scores [1, 3, x] after the mask, where x is the blocked third column. Scalar values are 10, 20, and 30. Which output is correct?",
+      "options": [
+        "About 18.81, from weights near [0.119, 0.881, 0] on the first two values",
+        "About 25.75, because row 2 blends all three values like the last row",
+        "Exactly 10, because the mask forces every row to copy its first value",
+        "About 20, because the larger score takes all of the weight"
+      ],
+      "answer": 0,
+      "optionNotes": [
+        "Correct: with the third column blocked, softmax of [1, 3] is about [0.119, 0.881], so the output is 0.119 x 10 + 0.881 x 20 = 18.81.",
+        "Not this: 25.75 is the last row, which is the only row allowed to see all three tokens.",
+        "Not this: only row 1 is forced onto its own value; row 2 may look at tokens 1 and 2.",
+        "Not this: softmax gives the larger score most of the weight but not all of it, so the output is a blend slightly below 20."
+      ],
+      "explanation": "The causal mask removes row 2's third column, so softmax runs over the scores 1 and 3 only, giving weights of about 0.119 and 0.881 and an output of 18.81. The upper-right triangle of the table is blocked, so row 1 sees one token, row 2 sees two, and row 3 sees three.",
+      "hint": "Blocked columns get zero weight, and the remaining scores are softmaxed on their own.",
+      "misconception": "That a mask makes every row identical or that softmax over two scores puts all weight on the larger one.",
+      "source": {
+        "moduleId": "attention",
+        "sectionId": "example",
+        "objective": 0
       }
     }
   ];
@@ -2147,7 +2358,7 @@
       "level": "expert",
       "bloom": "evaluate",
       "question": "Which single change should you make for this release?",
-      "scenario": "You are sizing a support-transcript summariser on a 24 GiB accelerator. The model has 36 layers, 8 KV heads, head dimension 128, and 2-byte keys and values, and its weights occupy 13 GiB, leaving about 11 GiB for cached keys and values. Product requires 12 concurrent sessions, and the transcripts genuinely need all 8192 cached tokens, because summaries that dropped the opening of a call have already been rejected in review. This release's quality gate also forbids shipping a cache precision change that has not been measured at the served context length, and no such measurement exists yet.",
+      "scenario": "You are sizing a support-transcript summariser on a 24 GiB accelerator. The model has 36 layers, 8 KV heads, head dimension 128, and 2-byte keys and values, and its weights occupy 13 GiB, leaving about 11 GiB for cached keys and values. Product expects up to 12 sessions at peak, and queueing the overflow briefly is acceptable. The transcripts genuinely need all 8192 cached tokens, because summaries that dropped the opening of a call have already been rejected in review. This release's quality gate also forbids shipping a cache precision change that has not been measured at the served context length, and no such measurement exists yet.",
       "options": [
         "Cap concurrency at 8 sessions and queue the rest",
         "Halve the cached context to 4096 tokens per session",
@@ -2418,7 +2629,7 @@
       "type": "multi-select",
       "level": "stretch",
       "bloom": "analyze",
-      "question": "A chat service loops, repeating the same sentence until it reaches the output length limit. Its current settings are temperature 0.1, top-k 50, and no repetition penalty. Select every change that could plausibly reduce the looping. Select all that apply.",
+      "question": "A chat service loops, repeating the same sentence and sometimes running on past where its answer should have ended, until it reaches the output length limit. Its current settings are temperature 0.1, top-k 50, and no repetition penalty. Select every change that could plausibly reduce the looping. Select all that apply.",
       "options": [
         "Apply a repetition penalty to tokens that have already appeared",
         "Raise the temperature from 0.1 to 0.8",
@@ -2518,7 +2729,7 @@
       "type": "multiple-choice",
       "level": "core",
       "bloom": "understand",
-      "question": "A team first tries to get valid JSON by adding the sentence 'Respond with only a JSON object' to the prompt, then switches to passing a JSON Schema through llama-server's json_schema field for the same request. Why does the second approach produce valid JSON far more reliably?",
+      "question": "A team first tries to get valid JSON by adding the sentence 'Respond with only a JSON object' to the prompt, then switches to passing a JSON Schema through the runtime's structured-output request field for the same request. Why does the second approach produce valid JSON far more reliably?",
       "options": [
         "The schema text is inserted into the prompt as a stronger instruction that the model is more likely to follow",
         "The schema is compiled into a grammar that masks any token which would leave valid JSON before the sampling draw happens",
@@ -2717,6 +2928,72 @@
         "sectionId": "structured-output",
         "objective": 3
       }
+    },
+    {
+      "id": "fm2611b-sampling-min-p-threshold",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A model gives next-token probabilities of 0.50, 0.30, 0.15, and 0.05 for four tokens. Min-p is set to 0.4. A token is kept when its probability is at least min-p times the highest probability. What is the smallest probability that survives the cut-off (the threshold), as a decimal?",
+      "answer": {
+        "value": 0.2,
+        "tolerance": 0.005,
+        "unit": "probability"
+      },
+      "explanation": "The threshold is min-p times the highest probability, 0.4 x 0.50 = 0.20. Tokens at 0.50 and 0.30 are kept; 0.15 and 0.05 are dropped, and the survivors are renormalised. Using 0.4 itself as the threshold, or applying it to the lowest probability, gives a different set of tokens.",
+      "hint": "Multiply min-p by the largest probability, not by one.",
+      "source": {
+        "moduleId": "sampling",
+        "sectionId": "filters",
+        "objective": 0
+      }
+    },
+    {
+      "id": "fm2611b-sampling-speculative-speedup",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "Speculative decoding drafts k = 3 tokens per round. The target accepts each draft token with probability 0.5, expected tokens per round are (1 - a^(k+1)) / (1 - a) for acceptance rate a, and one round costs one target step plus 3 draft steps at 0.1 of a target step each, which is 1.3 target steps. What is the speedup over plain decoding, to one decimal place?",
+      "answer": {
+        "value": 1.4,
+        "tolerance": 0.06,
+        "unit": "times"
+      },
+      "explanation": "Expected tokens per round are (1 - 0.5^4) / (1 - 0.5) = 0.9375 / 0.5 = 1.875. Dividing by the 1.3 target steps each round costs gives 1.875 / 1.3 = 1.44, about 1.4 times. Forgetting the draft cost and dividing by 1 gives 1.9, which overstates the gain.",
+      "hint": "Divide expected tokens per round by the cost of a round in target steps.",
+      "source": {
+        "moduleId": "sampling",
+        "sectionId": "spec",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-sampling-hosted-knob-rejected",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "Your request body {\"temperature\": 0.2, \"top_p\": 0.9} works against your own local server. Sent unchanged to a newer hosted reasoning model, it returns an HTTP 400 error. What is the best response?",
+      "options": [
+        "Retry the same request several times, because 400 errors are usually temporary",
+        "Read the vendor documentation for that model and remove the sampling fields it does not accept",
+        "Raise the temperature to 1.0 so that the server accepts the value",
+        "Switch to a smaller local model so the hosted service stops checking the request"
+      ],
+      "answer": 1,
+      "optionNotes": [
+        "Not this: a 400 means the request itself is not allowed, so repeating it fails the same way.",
+        "Correct: a hosted vendor may ignore or reject these knobs for a given model, so check its documentation and send only the settings it accepts.",
+        "Not this: the error is about the field being set at all, not about the value being too low.",
+        "Not this: the problem is the request sent to the hosted model; changing local models does not affect it."
+      ],
+      "explanation": "A local runtime exposes sampling settings because you own the decoding loop, but a hosted vendor owns it and may reject or ignore them for some models. A 400 is a permanent rejection of that request, so the fix is to read the vendor page for the model and delete the fields it does not accept.",
+      "hint": "Who owns the decoding loop on a hosted service?",
+      "misconception": "That every sampling control available locally is also available on every hosted model.",
+      "source": {
+        "moduleId": "sampling",
+        "sectionId": "filters",
+        "objective": 0
+      }
     }
   ];
 
@@ -2914,7 +3191,7 @@
       "level": "expert",
       "bloom": "evaluate",
       "question": "Decide the correct next step for shipping the support assistant described in the scenario.",
-      "scenario": "Your team must ship a customer-support assistant on a fixed 8 gigabyte GPU using a llama.cpp-based runtime that only has fast kernels for GGUF containers. Legal requires exact-match extraction of contract clause numbers to stay at or above 97 percent, matching the FP16 baseline's 98.4 percent. You measured two 4-bit candidates on the same held-out ticket set with the same prompts, tokenizer, and sampling settings: a GPTQ file scoring 98.1 percent that this runtime cannot execute with fast kernels, and a GGUF file scoring 96.9 percent that runs natively on the required hardware.",
+      "scenario": "Your team must ship a customer-support assistant on a fixed 8 gigabyte GPU using a llama.cpp-based runtime that only has fast kernels for GGUF containers. Legal requires exact-match extraction of contract clause numbers to stay at or above 97 percent, matching the FP16 baseline's 98.4 percent. You measured two 4-bit candidates on the same held-out ticket set with the same prompts, tokenizer, and sampling settings: a GPTQ file scoring 98.1 percent that this llama.cpp-based runtime cannot load at all, and a GGUF file scoring 96.9 percent that runs natively on the required hardware.",
       "scenarioCode": "Reference FP16: 98.4% exact match\nGPTQ 4-bit (no fast kernel in this runtime): 98.1% exact match\nGGUF 4-bit (native fast kernel): 96.9% exact match\nLegal minimum: 97.0% exact match",
       "options": [
         "Ship the GPTQ file to production",
@@ -3341,8 +3618,8 @@
       "level": "expert",
       "bloom": "evaluate",
       "question": "Decide how the researcher should run the model described in the scenario.",
-      "scenario": "A researcher must run a model that needs 28 GB of memory for weights plus runtime state. They can use two GPUs, each with 16 GB of VRAM connected by a 12 GB/s link, or a single 24 GB GPU with no second device. On the single 24 GB GPU, the model does not fit and requires CPU offload for roughly 4 GB of layers, which past measurements show cuts throughput from 20 tokens/s to 4 tokens/s. On the two-GPU option, layer splitting keeps each GPU under its 16 GB limit, with only boundary-crossing communication between layers, measured at about 1 ms of synchronization per step against a 9 ms per-step compute time.",
-      "scenarioCode": "Single 24GB GPU + CPU offload: 4 tokens/s (offload-bound)\nTwo 16GB GPUs + layer split: 9ms compute + 1ms sync per step",
+      "scenario": "A researcher must run a model that needs 28 GB of memory for weights plus runtime state. They can use two GPUs, each with 16 GB of VRAM connected by a 12 GB/s link, or a single 24 GB GPU with no second device. On the single 24 GB GPU, the model does not fit and requires CPU offload for roughly 4 GB of layers, which past measurements show cuts throughput from 20 tokens/s to 4 tokens/s. On the two-GPU option, layer splitting keeps each GPU under its 16 GB limit, with only boundary-crossing communication between layers, measured at about 1 ms of synchronization per step against a 45 ms per-step compute time.",
+      "scenarioCode": "Single 24GB GPU + CPU offload: 4 tokens/s (offload-bound)\nTwo 16GB GPUs + layer split: 45ms compute + 1ms sync per step",
       "options": [
         "Run on the single 24 GB GPU with CPU offload",
         "Run on the two GPUs with layer splitting",
@@ -3350,22 +3627,22 @@
       ],
       "optionNotes": [
         "Not this: the single-GPU path avoids a second device but pays for it with an offload bottleneck that drops throughput all the way to 4 tokens per second.",
-        "Correct: layer splitting across two GPUs fits the 28 GB requirement without offload, and its 1 ms sync cost is small against 9 ms of compute per step.",
+        "Correct: layer splitting across two GPUs fits the 28 GB requirement without offload, and its 1 ms sync cost is small against 45 ms of compute per step.",
         "Not this: tensor parallelism synchronizes within many matrix operations, needing more frequent communication than layer splitting, not less, so it is not the better substitute here."
       ],
       "answer": 1,
       "reasons": [
         "Using a single device avoids the interconnect entirely, so its measured throughput should already be higher than either two-GPU configuration",
-        "It fits without offload, and 1 ms of boundary communication is small against 9 ms of compute, unlike the offload path's dominant transfer cost",
-        "Tensor parallelism spreads each matrix multiply across both GPUs, so its per-step compute time drops below the layer-split configuration's 9 ms"
+        "It fits without offload, and 1 ms of boundary communication is small against 45 ms of compute, unlike the offload path's dominant transfer cost",
+        "Tensor parallelism spreads each matrix multiply across both GPUs, so its per-step compute time drops below the layer-split configuration's 45 ms"
       ],
       "reasonNotes": [
         "Not this: a single device does avoid the interconnect, but its measured throughput is only 4 tokens per second, well below the two-GPU layer-split path.",
-        "Correct: the layer-split configuration fits without offload, and its 1 ms of boundary communication is small against 9 ms of compute, unlike the offload path's dominant transfer cost.",
-        "Not this: nothing in the scenario shows tensor parallelism's per-step compute dropping below 9 ms; it instead requires more frequent synchronization than layer splitting."
+        "Correct: the layer-split configuration fits without offload, and its 1 ms of boundary communication is small against 45 ms of compute, unlike the offload path's dominant transfer cost.",
+        "Not this: nothing in the scenario shows tensor parallelism's per-step compute dropping below 45 ms; it instead requires more frequent synchronization than layer splitting."
       ],
       "reasonAnswer": 1,
-      "explanation": "The two-GPU layer-split path fits capacity without offload and adds only about 1 ms of boundary communication against 9 ms of compute, keeping communication from erasing the benefit. The single-GPU path avoids a second device but pays for it with an offload bottleneck that drops throughput to 4 tokens/s. Tensor parallelism is not the better substitute here either, because it communicates within many matrix operations and needs more frequent synchronization than layer splitting, not less.",
+      "explanation": "The two-GPU layer-split path fits capacity without offload and adds only about 1 ms of boundary communication against 45 ms of compute, keeping communication from erasing the benefit. The single-GPU path avoids a second device but pays for it with an offload bottleneck that drops throughput to 4 tokens/s. Tensor parallelism is not the better substitute here either, because it communicates within many matrix operations and needs more frequent synchronization than layer splitting, not less.",
       "source": {
         "moduleId": "hardware",
         "sectionId": "multigpu",

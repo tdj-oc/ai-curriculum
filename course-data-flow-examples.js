@@ -17,11 +17,11 @@
     scenario: 'Illustrative next-token trace for the prompt “2 + 2 =”. Token IDs and scores vary by model; the transformation is what matters.',
     order: [0, 1, 2, 3, 4],
     steps: [
-      { input: 'User types: “2 + 2 =”', action: 'The application preserves the text as a Unicode string and places it in the selected chat template.', output: 'Rendered prompt: <user>2 + 2 =</user>', note: 'The model cannot consume characters directly; this string is still application data.' },
+      { input: 'User types: “2 + 2 =”', action: 'The application keeps the text as a plain string and places it inside the chat template, a fixed wrapper that marks who is speaking (module 4 shows a real one).', output: 'Rendered prompt: <user>2 + 2 =</user>', note: 'The model cannot consume characters directly; this string is still application data.' },
       { input: '“2 + 2 =”', action: 'An illustrative tokenizer splits the string into known pieces and maps each piece to an integer vocabulary ID.', output: 'pieces=[“2”,“ +”,“ 2”,“ =”] → ids=[17,489,17,284]', note: 'These IDs are deliberately illustrative. A different tokenizer can produce different pieces and numbers.' },
-      { input: 'ids=[17,489,17,284]', action: 'The runtime looks up embeddings, executes the transformer layers, and stores key/value state for the four prompt positions.', output: 'last hidden=[0.12,−0.44,…]; KV positions=4', note: 'The hidden vector has thousands of values; the preview shows only two.' },
+      { input: 'ids=[17,489,17,284]', action: 'The runtime looks up each ID’s starting list of numbers (its embedding; module 4), passes those lists through the model’s stacked layers (module 3), and stores each position’s key and value lists (the cache from the primer) for the four prompt positions.', output: 'last hidden=[0.12,−0.44,…]; KV positions=4', note: 'The hidden vector (a position’s list of numbers after the layers) has thousands of values; the preview shows only two.' },
       { input: 'last hidden=[0.12,−0.44,…]', action: 'The output projection produces one raw score, called a logit, for every vocabulary item.', output: 'top logits={“ 4”:8.2,“ 3”:5.1,“ four”:4.9}', note: 'A logit is a score, not yet a probability or selected word.' },
-      { input: 'top logits + API setting temperature=0', action: 'This runtime treats zero as a special request for greedy selection: choose the highest-scoring token instead of making a weighted random draw.', output: 'chosen id=19 → “ 4”; text becomes “2 + 2 = 4”', note: 'Temperature changes how concentrated candidate probabilities are; literal division by zero is undefined, so exact temperature=0 behavior is an API contract. Module 8 shows the numbers.' }
+      { input: 'top logits + request setting temperature=0', action: 'This runtime treats zero as a special request for greedy selection (always take the highest-scoring token): choose it instead of making a weighted random draw.', output: 'chosen id=19 → “ 4”; text becomes “2 + 2 = 4”', note: 'Temperature changes how concentrated candidate probabilities are; literal division by zero is undefined, so exact temperature=0 behavior is an API contract (an API is a defined way for one program to ask another for work; modules 11 and 12). Module 8 shows the numbers.' }
     ]
   });
 
@@ -39,13 +39,13 @@
   });
 
   attach('lifecycle', 'phases', {
-    scenario: 'One process loads an illustrative 4.1 GB model, warms it, then answers a four-token prompt with a three-token response.',
+    scenario: 'One process loads an illustrative 4.1 GB model (a made-up size, not the 4.68 GB lab file of module 9), warms it, then answers a four-token prompt with a three-token response. The first response token comes out of prefill, so decode adds only two more.',
     order: [0, 1, 2, 3],
     steps: [
       { input: 'artifact=local-7b-q4.gguf (4.1 GB)', action: 'Read metadata and weights, select kernels, and allocate persistent runtime buffers.', output: 'weights resident; startup=2.2 s; VRAM used=4.8 GB', note: 'This cost is normally paid once per process, not once per generated token.' },
       { input: 'dummy request: 32 prompt tokens + 1 output token', action: 'Touch memory pages, compile or cache kernels, and let clocks reach a representative state.', output: 'warmup=180 ms; request excluded from benchmark', note: 'Warmup makes later measurements describe steady-state work.' },
-      { input: 'prompt ids=[101,42,77,9]', action: 'Process all four prompt positions together and populate their KV-cache entries.', output: 'KV positions=4; prefill=12 ms', note: 'Prefill is parallel across prompt positions and contributes to time to first token.' },
-      { input: 'cached positions=4; max_output=3', action: 'Generate one new token per iteration, append its KV state, then repeat.', output: 'tokens=[“Paris”,“.”,“<eos>”]; gaps=[28,27,29] ms', note: 'Decode is serial across output positions even though each step uses parallel tensor kernels.' }
+      { input: 'prompt ids=[101,42,77,9]', action: 'Process all four prompt positions together and populate their KV-cache entries.', output: 'KV positions=4; prefill=12 ms; first token “Paris” chosen from the prefill output', note: 'Prefill is parallel across prompt positions and contributes to time to first token.' },
+      { input: 'cached positions=4; first token “Paris” already produced; max_output=3', action: 'Feed the latest token through the model, append its KV state, choose the next token, then repeat.', output: 'tokens=[“Paris”,“.”,<eos>]; decode gaps=[28,27] ms', note: 'Two decode steps follow the prefill, one per remaining token; the end-of-sequence marker <eos> counts as the third output token. Decode is serial across output positions even though each step uses parallel tensor kernels.' }
     ]
   });
 
