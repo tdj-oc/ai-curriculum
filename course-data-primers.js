@@ -785,6 +785,10 @@
       ["Structured output","Generation constrained to match a predefined format, most often JSON, instead of free-form prose.","A ticket-classifier response that must always look like {\"status\": \"ok\"}."],
       ["JSON Schema","A JSON document that declares the required fields, types, and allowed values another piece of JSON must have.","{\"type\":\"object\",\"required\":[\"status\"],\"properties\":{\"status\":{\"enum\":[\"ok\",\"error\"]}}} rejects any document missing status or giving it a number."],
       ["Grammar (output format)","A list of rules saying which text may follow which; the runtime turns it into a check that decides, at each step, which next pieces keep the output legal.","A grammar for a status object allows {\"status\":\"ok\"} and rejects Sure, here you go."],
+      ["Min-p","Keep only tokens whose probability is at least a set fraction of the top token’s probability, then renormalise.","Min-p 0.2 with a top probability of 0.665 keeps tokens at or above 0.133."],
+      ["Presence / frequency penalty","Penalties that subtract from a logit: a fixed amount if the token appeared at all (presence), or an amount for each time it appeared (frequency).","Frequency penalty 0.5 on a token seen 3 times subtracts 1.5 from its logit."],
+      ["Parser","Code that reads text and rejects it if the format is broken.","A JSON parser rejects “Sure, the status is ok” because it is not JSON."],
+      ["Acceptance rate","In speculative decoding, the chance that the target model accepts a draft token.","An acceptance rate of 0.8 means about 8 in 10 draft tokens are kept."],
       ["Speculative decoding","Draft several tokens cheaply, then verify/correct them with the target model.","Accepting four draft tokens can replace four serial target steps."]
     ].forEach(function (row) { if (!table.rows.some(function (r) { return r[0] === row[0]; })) table.rows.push(row); });
   }());

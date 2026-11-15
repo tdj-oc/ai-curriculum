@@ -2629,7 +2629,7 @@
       "type": "multi-select",
       "level": "stretch",
       "bloom": "analyze",
-      "question": "A chat service loops, repeating the same sentence until it reaches the output length limit. Its current settings are temperature 0.1, top-k 50, and no repetition penalty. Select every change that could plausibly reduce the looping. Select all that apply.",
+      "question": "A chat service loops, repeating the same sentence and sometimes running on past where its answer should have ended, until it reaches the output length limit. Its current settings are temperature 0.1, top-k 50, and no repetition penalty. Select every change that could plausibly reduce the looping. Select all that apply.",
       "options": [
         "Apply a repetition penalty to tokens that have already appeared",
         "Raise the temperature from 0.1 to 0.8",
@@ -2729,7 +2729,7 @@
       "type": "multiple-choice",
       "level": "core",
       "bloom": "understand",
-      "question": "A team first tries to get valid JSON by adding the sentence 'Respond with only a JSON object' to the prompt, then switches to passing a JSON Schema through llama-server's json_schema field for the same request. Why does the second approach produce valid JSON far more reliably?",
+      "question": "A team first tries to get valid JSON by adding the sentence 'Respond with only a JSON object' to the prompt, then switches to passing a JSON Schema through the runtime's structured-output request field for the same request. Why does the second approach produce valid JSON far more reliably?",
       "options": [
         "The schema text is inserted into the prompt as a stronger instruction that the model is more likely to follow",
         "The schema is compiled into a grammar that masks any token which would leave valid JSON before the sampling draw happens",
@@ -2927,6 +2927,72 @@
         "moduleId": "sampling",
         "sectionId": "structured-output",
         "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-sampling-min-p-threshold",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A model gives next-token probabilities of 0.50, 0.30, 0.15, and 0.05 for four tokens. Min-p is set to 0.4. A token is kept when its probability is at least min-p times the highest probability. What is the smallest probability that survives the cut-off (the threshold), as a decimal?",
+      "answer": {
+        "value": 0.2,
+        "tolerance": 0.005,
+        "unit": "probability"
+      },
+      "explanation": "The threshold is min-p times the highest probability, 0.4 x 0.50 = 0.20. Tokens at 0.50 and 0.30 are kept; 0.15 and 0.05 are dropped, and the survivors are renormalised. Using 0.4 itself as the threshold, or applying it to the lowest probability, gives a different set of tokens.",
+      "hint": "Multiply min-p by the largest probability, not by one.",
+      "source": {
+        "moduleId": "sampling",
+        "sectionId": "filters",
+        "objective": 0
+      }
+    },
+    {
+      "id": "fm2611b-sampling-speculative-speedup",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "Speculative decoding drafts k = 3 tokens per round. The target accepts each draft token with probability 0.5, expected tokens per round are (1 - a^(k+1)) / (1 - a) for acceptance rate a, and one round costs one target step plus 3 draft steps at 0.1 of a target step each, which is 1.3 target steps. What is the speedup over plain decoding, to one decimal place?",
+      "answer": {
+        "value": 1.4,
+        "tolerance": 0.06,
+        "unit": "times"
+      },
+      "explanation": "Expected tokens per round are (1 - 0.5^4) / (1 - 0.5) = 0.9375 / 0.5 = 1.875. Dividing by the 1.3 target steps each round costs gives 1.875 / 1.3 = 1.44, about 1.4 times. Forgetting the draft cost and dividing by 1 gives 1.9, which overstates the gain.",
+      "hint": "Divide expected tokens per round by the cost of a round in target steps.",
+      "source": {
+        "moduleId": "sampling",
+        "sectionId": "spec",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-sampling-hosted-knob-rejected",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "Your request body {\"temperature\": 0.2, \"top_p\": 0.9} works against your own local server. Sent unchanged to a newer hosted reasoning model, it returns an HTTP 400 error. What is the best response?",
+      "options": [
+        "Retry the same request several times, because 400 errors are usually temporary",
+        "Read the vendor documentation for that model and remove the sampling fields it does not accept",
+        "Raise the temperature to 1.0 so that the server accepts the value",
+        "Switch to a smaller local model so the hosted service stops checking the request"
+      ],
+      "answer": 1,
+      "optionNotes": [
+        "Not this: a 400 means the request itself is not allowed, so repeating it fails the same way.",
+        "Correct: a hosted vendor may ignore or reject these knobs for a given model, so check its documentation and send only the settings it accepts.",
+        "Not this: the error is about the field being set at all, not about the value being too low.",
+        "Not this: the problem is the request sent to the hosted model; changing local models does not affect it."
+      ],
+      "explanation": "A local runtime exposes sampling settings because you own the decoding loop, but a hosted vendor owns it and may reject or ignore them for some models. A 400 is a permanent rejection of that request, so the fix is to read the vendor page for the model and delete the fields it does not accept.",
+      "hint": "Who owns the decoding loop on a hosted service?",
+      "misconception": "That every sampling control available locally is also available on every hosted model.",
+      "source": {
+        "moduleId": "sampling",
+        "sectionId": "filters",
+        "objective": 0
       }
     }
   ];
