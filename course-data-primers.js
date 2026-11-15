@@ -462,7 +462,10 @@
         ['Bounded service', 'Endpoint with explicit input, output, time, memory, queue, and authority limits.', 'Reject a request over the context or concurrency cap.'],
         ['Health / readiness', 'Process-liveness check / ability-to-serve check.', 'Alive process may still be unready while weights load.'],
         ['Rollback', 'Return to a previously verified artifact and configuration.', 'Drain traffic (stop sending new requests), load prior digest, run smoke checks (quick tests that the basics still work), reopen.'],
-        ['Runbook', 'Operator procedure for expected failures and recovery.', 'Steps for OOM, corrupt artifact, or retriever outage.']
+        ['Runbook', 'Operator procedure for expected failures and recovery.', 'Steps for OOM, corrupt artifact, or retriever outage.'],
+        ['401 / 403 / 429', 'Status codes: the caller is unknown (no or wrong key) / known but not allowed / known and allowed but asking too much right now.', 'No key gets 401; a fifth simultaneous request when four are allowed gets 429.'],
+        ['Egress', 'Outbound network connections the service makes to other machines.', 'The capstone allows none except to the local model server on 127.0.0.1.'],
+        ['Hard-fail gate', 'A check that fails the capstone whatever the point total, such as a secret in the logs or a missing key check.', 'An 88-point submission whose logs contain a key still fails.']
       ]
     },
     'learning-loss-gradients-adaptation': {
@@ -480,7 +483,10 @@
         ['Batch / accumulation', 'Examples processed together / summing gradients across microbatches before an update.', '8 examples × 4 accumulation steps gives effective batch 32.'],
         ['Microbatch', 'A memory-sized part of a batch that goes through one forward and backward pass before the gradients are summed.', 'Accumulate four microbatches of 8 examples, then take one optimizer step.'],
         ['Epoch / learning rate', 'One dataset pass / update step-size control.', 'Three epochs expose each example roughly three times.'],
-        ['Training checkpoint', 'A saved copy of everything needed to resume training: weights, optimizer moments, schedule position, random state, and data position.', 'Saving at an optimizer-step boundary lets a resumed run continue with the same learning rate and the same next batch.']
+        ['Training checkpoint', 'A saved copy of everything needed to resume training: weights, optimizer moments, schedule position, random state, and data position.', 'Saving at an optimizer-step boundary lets a resumed run continue with the same learning rate and the same next batch.'],
+        ['Logit gradient (p − y)', 'For softmax followed by cross-entropy, the gradient at each logit is its probability minus its target (1 for the correct token, 0 for the others).', 'Logits [2, 1, 0] with target dog give probabilities [0.665, 0.245, 0.090] and gradient [0.665, −0.755, 0.090].'],
+        ['Gradient clipping', 'Shrinking the whole gradient by limit ÷ norm when its length exceeds a limit, so one odd batch cannot cause a huge update; the direction is unchanged.', 'A gradient [3, 4] has length 5; with limit 1.0 it becomes [0.6, 0.8].'],
+        ['Loss scaling / master copy', 'Multiplying the loss by a large factor so tiny 16-bit gradients do not round to zero / a 32-bit copy of each weight where updates are applied, because 16-bit weights would round tiny updates away.', 'Near 1.0, bfloat16 values are 0.0078 apart, so a 0.001 update disappears without a 32-bit master copy.']
       ]
     },
     'adapting-models-lora': {
@@ -497,7 +503,10 @@
         ['Gradient checkpointing', 'Recomputing selected intermediate values during the backward pass instead of storing them, trading extra compute for lower memory.', 'A training library may enable it by default so activations of a long record do not fill the GPU.'],
         ['QLoRA / NF4', 'LoRA trained on top of a frozen base stored in 4 bits / a 4-bit number format (4-bit NormalFloat) commonly used for that frozen base.', 'A 7.62 billion-parameter base drops from about 15.2 GB at 16 bits to roughly 3.8 to 4.8 GB, an estimate.'],
         ['Held-out prompt', 'An example deliberately kept out of training so the same input can be compared before and after adaptation.', 'Four study-log records in held-out.jsonl that the trainer never reads.'],
-        ['Merge', 'Folding an adapter’s update into a copy of the base weights so the served model needs no adapter file.', 'Applying W\' = W + (alpha/r) times B times A and saving the result to a new directory.']
+        ['Merge', 'Folding an adapter’s update into a copy of the base weights so the served model needs no adapter file.', 'Applying W\' = W + (alpha/r) times B times A and saving the result to a new directory.'],
+        ['LoRA starting state', 'A starts as small random numbers and B starts as all zeros, so the adapter changes nothing before training and the first step updates B.', 'The loss at step 0 equals the base model’s loss.'],
+        ['Safetensors header', 'The JSON text at the start of a .safetensors file that lists each tensor’s name, number format, shape, and byte range.', 'A 96-tensor adapter has a header of about 12 KB, so the file is about 2,175,168 bytes, not 2,162,688.'],
+        ['Held-out loss / master copy', 'Loss measured on records training never saw, used to tell learning from memorizing / the 32-bit copy of each weight that mixed-precision training keeps for updates (4 extra bytes per parameter).', 'Training loss falling while held-out loss rises means memorizing; the master copy makes full fine-tuning 16 bytes per parameter, not 12.']
       ]
     },
     'rag-ingestion-grounded-answer': {
@@ -510,21 +519,28 @@
         ['Unicode / NFC / CJK', 'Universal text encoding standard / Normalization Form C / Chinese, Japanese, and Korean scripts.', 'Normalize equivalent code-point sequences while preserving source offsets.'],
         ['ACL', 'Access control list: rules stating which identities may read or use a document.', 'Filter retrieval candidates by the requesting user before reranking.'],
         ['Tombstone', 'A deletion marker that hides a document and its chunks at once, before they are physically removed from the index and caches.', 'A tombstoned policy no longer appears in results while its vectors are purged in the background.'],
-        ['Embedding / cosine similarity', 'Vector representation / angle-based vector similarity measure.', 'Rank query and chunk vectors by normalized dot product.']
+        ['Embedding / cosine similarity', 'Vector representation / angle-based vector similarity measure.', 'Rank query and chunk vectors by normalized dot product.'],
+        ['Pooling', 'Combining the per-token vectors an embedding model produces into one vector for the whole text; mean pooling averages them.', 'Token vectors [1, 0] and [3, 2] mean-pool to [2, 1].'],
+        ['Task prefix', 'A short label some embedding models require before each text, which must be used the same way every time.', 'search_query: before a question and search_document: before a stored chunk.'],
+        ['Truncate and re-scale', 'Keeping only the first numbers of a vector to save space, then dividing by its new length so it is length 1 again.', '[0.5, 0.5, 0.5, 0.5] cut to two numbers is [0.5, 0.5]; divided by 0.7071 it is [0.7071, 0.7071].'],
+        ['Inner product (IP)', 'The plain dot product of two vectors, used by some indexes as the similarity score; equal to cosine only for length-1 vectors.', '[1, 2]·[2, 1] = 4.'],
+        ['Vector compression', 'Storing each vector number with fewer bits (16, 8, or 1) to shrink an index, at some cost in overlap.', '50,000 vectors of 384 numbers take 76.8 MB at 32 bits and 19.2 MB at 8 bits.']
       ]
     },
     'rag-ranking-grounding': {
       title: 'How candidates become cited, measured answers',
-      body: '<p>The previous module prepared chunks and stored their vectors so a search by meaning is fast. This module decides which stored chunks the model should read and how to know the answer is right. Searching by meaning can miss an exact code or name, so a second ranking method, <strong>BM25</strong>, scores exact words; the two lists are merged, filtered to what the requester may see, and optionally reordered by a slower, more accurate <strong>reranker</strong>. The survivors become labelled context that fits the token budget.</p><p><strong>Grounding</strong> means constraining an answer to supplied evidence and making unsupported claims detectable. A citation links a claim back to a source span; it does not by itself prove the claim is faithful. The last lesson measures both the ranking and the answer.</p>',
+      body: '<p>The previous module prepared chunks and stored their vectors so a search by meaning is fast. This module decides which stored chunks the model should read and how to know the answer is right. Searching by meaning can miss an exact code or name, so a second ranking method, <strong>BM25</strong> (&lsquo;Best Matching 25&rsquo;, the name of a classic word-scoring formula), scores exact words; the two lists are merged, filtered to what the requester may see, and optionally reordered by a slower, more accurate <strong>reranker</strong>. The survivors become labelled context that fits the token budget.</p><p><strong>Grounding</strong> means constraining an answer to supplied evidence and making unsupported claims detectable. A citation links a claim back to a source span; it does not by itself prove the claim is faithful. The last lesson measures both the ranking and the answer.</p>',
       terms: [
-        ['BM25', 'Sparse lexical ranking method using term frequency, rarity, and length normalization.', 'Strong for exact product codes absent from semantic matches.'],
+        ['BM25', 'Best Matching 25: a sparse lexical ranking method using term frequency, rarity, and length normalization.', 'Strong for exact product codes absent from semantic matches.'],
         ['Hybrid retrieval', 'Combining sparse lexical and dense vector candidates.', 'Fuse BM25 and embedding ranks before reranking.'],
         ['RRF', 'Reciprocal-rank fusion: merge ranked lists by adding 1 ÷ (k + rank) per list.', 'A chunk ranked 2nd and 5th in two lists scores 1/62 + 1/65 with k=60.'],
         ['Reranker', 'More expensive model scoring query–candidate relevance after first-stage retrieval. A cross-encoder reads the query and one candidate together in a single pass; late interaction compares per-token vectors of the two.', 'Rerank top 50 candidates and keep the best 6.'],
         ['Grounding / citation', 'Basing claims on supplied evidence / link from claim to source.', 'Reject an answer whose cited span does not support it.'],
         ['Abstention', 'Declining to answer because the supplied evidence is missing or contradictory.', 'Reply that the handbook does not state the notice period instead of guessing.'],
         ['Entailment', 'A cited passage entails a claim when the passage, read alone, is enough to make the claim true.', 'The span "Parental leave: 16 weeks" entails "16 weeks of leave" but not "paid in full".'],
-        ['Superseded version', 'An older document revision that a newer one replaces but that may still sit in the index.', 'A 2023 policy ranks first with a high score although the 2025 policy replaced it.']
+        ['Superseded version', 'An older document revision that a newer one replaces but that may still sit in the index.', 'A 2023 policy ranks first with a high score although the 2025 policy replaced it.'],
+        ['MRR', 'Mean reciprocal rank: the average over queries of 1 ÷ the rank of the first relevant chunk, counting 0 when none appears.', 'First relevant at rank 1, rank 3, and missing gives (1 + 0.333 + 0) ÷ 3 = 0.444.'],
+        ['DCG / nDCG', 'Discounted cumulative gain adds each result’s gain divided by log₂(rank + 1); nDCG divides by the best possible DCG so 1.0 is a perfect order.', 'Gains [3, 0, 2] give DCG 4.0; the ideal [3, 2, 0] gives 4.262; nDCG is 0.939.']
       ]
     },
     'performance-engineering-profiling': {
@@ -547,7 +563,10 @@
         ['Launch gap / occupancy', 'Launch gap: idle time between one GPU kernel finishing and the next starting. Occupancy: how much of the GPU’s parallel hardware a kernel keeps busy.', 'Many tiny kernels leave the GPU idle in the gaps even when each kernel is fast.'],
         ['KV page', 'A fixed-size block of KV-cache memory (module 7) handed to a sequence as it grows, so memory is not reserved for the longest possible reply.', 'A 16-token page holds the K and V vectors for 16 tokens of one sequence.'],
         ['p50 / p95', 'Percentiles of a measurement: p50 is the median (half of runs are faster); p95 is the value that 95 of 100 runs stay at or under (only the slowest 5 are worse).', 'Ten latencies sorted: the 5th is near p50 and the 10th is the worst case you can see in ten.'],
-        ['RSS / VRAM', 'Resident set size: the RAM a process actually holds right now. VRAM: the memory on the graphics card.', 'A server showing 5.2 GB RSS and 6.1 GB VRAM is holding that much in each place.']
+        ['RSS / VRAM', 'Resident set size: the RAM a process actually holds right now. VRAM: the memory on the graphics card.', 'A server showing 5.2 GB RSS and 6.1 GB VRAM is holding that much in each place.'],
+        ['All-reduce', 'Each device adds its partial result to every other device’s and all end up with the full sum.', 'Partial sums [1, 2] and [3, 4] on two devices both become [4, 6].'],
+        ['Profiler (nsys, ncu, perf)', 'A tool that records what a program did: kernel timelines (Nsight Systems), per-kernel counters (Nsight Compute), or CPU hot spots (perf).', 'nsys shows idle gaps between kernel launches that a utilization percentage hides.'],
+        ['Achieved bandwidth', 'Bytes actually moved per second; for batch-1 decode it is about tokens per second times file size.', '98 tokens/s × 4.68 GB ≈ 459 GB/s, 57% of an 800 GB/s card.']
       ]
     }
   };

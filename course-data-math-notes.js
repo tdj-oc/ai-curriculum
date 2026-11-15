@@ -34,7 +34,7 @@
     callout: {
       type: 'definition',
       title: 'You never need to decode notation silently',
-      body: 'Every formal equation in this course now includes a spoken reading, a symbol-by-symbol key, a shape or unit check, and a worked example. Open “Decode this notation” beneath the equation whenever a mark is unfamiliar.'
+      body: 'Every boxed equation in this course includes a spoken reading, a symbol-by-symbol key, a shape or unit check, and a worked example; open “Decode this notation” beneath the equation whenever a mark is unfamiliar. A formula written inside a lesson paragraph is read aloud in that paragraph.'
     },
     table: {
       headers: ['Mark', 'Say it aloud', 'What it means', 'Practical example'],
@@ -255,7 +255,7 @@
       example: 'For logits [2,1] at τ=1, probabilities are about [0.731,0.269]. At τ=0.5 they sharpen to about [0.881,0.119]; the leading token stays the same.'
     },
     'quantization/mechanics/Uniform quantization': {
-      read: 'x hat equals s times the nearest whole number to x divided by s.',
+      read: 'x hat equals the scale s times the rounded value of x divided by s; the rounding to the nearest integer happens inside, before the multiplication by s.',
       shape: 'x, x̂, and s are scalar values in this simplified example. x̂ has the same unit as x. The intermediate rounded value is an integer grid code.',
       symbols: [
         ['x', 'The original higher-precision value.'],
@@ -322,6 +322,93 @@
         ['j versus y', 'j visits every candidate; y identifies the one correct candidate.']
       ],
       example: 'For logits [2,1,0] and target y=dog at index 1: L=−1+log(e²+e¹+e⁰)≈−1+2.4076=1.4076 nats. A nat is the information unit of the natural logarithm; 1 nat ≈ 1.443 bits, so this loss is about 2.03 bits.'
+    },
+    'learning-loss-gradients-adaptation/graphs-backprop/Logit gradient': {
+      read: 'The gradient of the loss with respect to logit i equals the probability of candidate i minus its target value y sub i.',
+      shape: 'p, y, and z each have one entry per vocabulary item, so the gradient has the same length as the logits and its entries sum to zero because the probabilities and the one-hot target each sum to one.',
+      symbols: [
+        ['∂L/∂z_i', 'How much the loss changes per small increase in logit i.'],
+        ['p_i', 'The softmax probability the model gave candidate i.'],
+        ['y_i', 'The target: 1 for the correct token, 0 for every other token (one-hot).'],
+        ['−', 'Subtract the target from the probability.'],
+        ['i', 'Indexes the candidates; the same i is used in p, y, and z.']
+      ],
+      example: 'Logits [2,1,0] with target dog (index 1): p=[0.665,0.245,0.090], y=[0,1,0], so the gradient is [0.665,−0.755,0.090]. It sums to 0, and raising the dog logit by 0.001 lowers the loss by about 0.00076.'
+    },
+    'learning-loss-gradients-adaptation/graphs-backprop/Dense-layer gradients': {
+      read: 'The gradient for the weights is X transpose times G, and the gradient for the inputs is G times W transpose.',
+      shape: 'X is B×K, W is K×N, and G is B×N. Xᵀ is K×B, so XᵀG is K×N, the shape of W. Wᵀ is N×K, so GWᵀ is B×K, the shape of X. The other orders do not multiply.',
+      symbols: [
+        ['∂L/∂W', 'The gradient of the loss with respect to the weight matrix, one entry per weight.'],
+        ['X', 'The layer input: B rows (examples or tokens) by K features.'],
+        ['Xᵀ', 'X transposed: rows and columns exchanged.'],
+        ['G', 'The upstream gradient ∂L/∂Y arriving from the layers above, shape B×N.'],
+        ['W', 'The weight matrix, K×N.'],
+        ['∂L/∂X', 'The gradient handed to the layer below.']
+      ],
+      example: 'With B=1, x=[1,0.5] (K=2), and G=[0.665,−0.755,0.090] (N=3), XᵀG is 2×3: the first row is [0.665,−0.755,0.090] and the second is [0.333,−0.378,0.045].'
+    },
+    'learning-loss-gradients-adaptation/optimizers/AdamW update': {
+      read: 'The new weight equals the old weight shrunk by one minus learning rate times weight decay, minus the learning rate times the corrected average gradient divided by the corrected typical gradient size plus epsilon.',
+      shape: 'θ, m̂, and v̂ have the same shape (one entry per weight), and every operation is entry by entry, so the update has the weight’s shape. η, λ, and ε are scalars.',
+      symbols: [
+        ['θ', 'One weight (or the list of all weights); the arrow ← means “is replaced by”.'],
+        ['η', 'The learning rate, the base step size.'],
+        ['λ', 'Weight decay, a small shrink-toward-zero factor (0 turns it off).'],
+        ['m̂', 'The bias-corrected running average of gradients (the direction).'],
+        ['v̂', 'The bias-corrected running average of squared gradients; √v̂ is the typical gradient size.'],
+        ['ε', 'A tiny constant (about 1e-8) that prevents division by zero.']
+      ],
+      example: 'With θ=1.0, η=0.001, λ=0.01, m̂=0.5, v̂=0.25, ε=1e-8: shrink to 1.0×(1−0.00001)=0.99999, then subtract 0.001×0.5/(0.5+1e-8)≈0.001, giving θ≈0.99899.'
+    },
+    'adapting-models-lora/inference-artifacts/LoRA merge': {
+      read: 'The merged weight W prime equals the frozen weight W plus alpha over r times the product B A.',
+      shape: 'W is d×k. B is d×r and A is r×k, so BA is d×k, the same shape as W and therefore addable. α and r are scalars, so α/r scales every entry.',
+      symbols: [
+        ['W′', 'The merged weight, saved as a new matrix.'],
+        ['W', 'The frozen base weight matrix, d×k.'],
+        ['α', 'The LoRA alpha, a scaling numerator (16 in the lab).'],
+        ['r', 'The rank, the shared inner width of B and A (8 in the lab).'],
+        ['B, A', 'The two small trained matrices, d×r and r×k.'],
+        ['BA', 'Their matrix product: the full-size update.']
+      ],
+      example: 'For α=16, r=8 the scale is 2. If one entry of BA is 0.0004 and the same entry of W is 0.0300, the merged entry is 0.0300 + 2×0.0004 = 0.0308.'
+    },
+    'rag-ranking-grounding/ranking/BM25 term score': {
+      read: 'A word’s score in a chunk equals its rarity IDF times term frequency times k one plus one, divided by term frequency plus k one times one minus b plus b times chunk length over average length.',
+      shape: 'Every quantity is a plain number (counts, lengths, or constants), so each query word gives one score and a chunk’s score is the sum over its matching query words. Lengths share one unit (words).',
+      symbols: [
+        ['IDF(t)', 'Inverse document frequency: how rare word t is across chunks (high for rare words).'],
+        ['tf', 'How many times the word appears in this chunk.'],
+        ['k₁', 'Saturation constant (1.2 here): larger lets repeats keep counting.'],
+        ['b', 'Length-normalisation strength (0.75 here), from 0 (ignore length) to 1 (full).'],
+        ['len, avglen', 'This chunk’s length and the average chunk length, in words.']
+      ],
+      example: 'For “parental” in a 4-word chunk (avglen 7.67, tf=1, IDF 0.981): tf part = 1×2.2÷(1+1.2×(0.25+0.75×4÷7.67)) ≈ 1.243, so the score is 0.981×1.243 ≈ 1.22.'
+    },
+    'rag-ranking-grounding/ranking/Reciprocal-rank fusion': {
+      read: 'A chunk’s fused score equals the sum over every list of one divided by k plus the chunk’s rank in that list.',
+      shape: 'Ranks are whole numbers starting at 1 and k is a constant (60), so each term is a number between 0 and 1/(k+1). A chunk missing from a list adds nothing for that list.',
+      symbols: [
+        ['RRF(d)', 'The fused score of chunk d.'],
+        ['Σ_lists', 'Add one term for every ranked list that contains d.'],
+        ['rank_list(d)', 'The position of d in that list (1 is first).'],
+        ['k', 'A damping constant, conventionally 60.'],
+        ['1/(k+rank)', 'Higher ranks give larger terms, but first and second are nearly equal.']
+      ],
+      example: 'A chunk ranked 2nd, 5th, and 9th in three lists scores 1/62 + 1/65 + 1/69 = 0.0161 + 0.0154 + 0.0145 ≈ 0.0460.'
+    },
+    'rag-ranking-grounding/metrics-freshness/nDCG@k': {
+      read: 'nDCG at k equals discounted cumulative gain at k divided by the ideal discounted cumulative gain at k, where DCG adds each gain divided by log base two of position plus one.',
+      shape: 'Gains are plain numbers (0 or 1, or 0 to 3), positions are whole numbers, and both DCG and IDCG are sums of the same kind, so nDCG is a unitless ratio from 0 to 1.',
+      symbols: [
+        ['DCG@k', 'Discounted cumulative gain over the first k results.'],
+        ['IDCG@k', 'The DCG of the best possible ordering of the same labelled chunks.'],
+        ['gain_i', 'The relevance label of the result at position i.'],
+        ['log₂(i+1)', 'The discount: position 1 divides by 1, position 3 by 2.'],
+        ['Σ_{i=1..k}', 'Add over positions 1 to k.']
+      ],
+      example: 'Gains [3,0,2]: DCG=3/1+0/1.585+2/2=4.0. Ideal [3,2,0]: 3+2/1.585=4.262. So nDCG=4.0÷4.262≈0.939.'
     },
     'rag-ingestion-grounded-answer/embeddings/Cosine': {
       read: 'Similarity s of query q and document d equals their dot product divided by the product of their L-two lengths.',
