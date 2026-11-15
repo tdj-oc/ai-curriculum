@@ -3744,17 +3744,17 @@
       }
     },
     {
-      "id": "hardware-tradeoffs-14b-unified-memory-ceiling",
+      "id": "fm2611b-hardware-14b-unified-memory-ceiling",
       "type": "numeric",
       "level": "core",
       "bloom": "apply",
-      "question": "A 14B model as a Q4_K_M file is 8.99 GB. A Mac with unified memory has a nominal 273 GB/s of bandwidth. Using the batch-1 decode ceiling (tokens per second is at most bandwidth divided by bytes read per token), estimate the ceiling in tokens per second.",
+      "question": "A 14B model as a Q4_K_M file is 8.99 GB. A Mac with unified memory has a nominal 307 GB/s of bandwidth. Using the batch-1 decode ceiling (tokens per second is at most bandwidth divided by bytes read per token), estimate the ceiling in tokens per second.",
       "answer": {
-        "value": 30.4,
-        "tolerance": 0.6,
+        "value": 34.1,
+        "tolerance": 0.7,
         "unit": "tokens/s"
       },
-      "explanation": "Each token reads about the whole 8.99 GB file, so the ceiling is 273 GB/s divided by 8.99 GB, which is about 30.4 tokens/s. Real runtimes commonly reach about 50 to 80 percent of this ceiling, so expect roughly 15 to 24 tokens/s in practice, and the bandwidth figure is nominal.",
+      "explanation": "Each token reads about the whole 8.99 GB file, so the ceiling is 307 GB/s divided by 8.99 GB, which is about 34.1 tokens/s. Real runtimes commonly reach about 50 to 80 percent of this ceiling, so expect roughly 17 to 27 tokens/s in practice, and the bandwidth figure is nominal.",
       "hint": "Divide the bandwidth by the file size; the units leave tokens per second.",
       "source": {
         "moduleId": "hardware",

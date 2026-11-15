@@ -60,16 +60,20 @@
         '# Cleanup: cd .. leaves the folder; rmdir lab-practice removes it because it is empty.'
       ].join('\n')) +
       codeBlock('The same ideas in Windows PowerShell', [
-        'mkdir lab-practice; cd lab-practice; pwd',
+        'mkdir lab-practice | Out-Null; cd lab-practice; pwd',
         'echo "hello local model" | Select-String local',
-        'echo one `',
-        '  two three',
+        'Write-Output "one", `',
+        '  "two", "three"',
         '',
-        '# Representative output (not captured from a real run):',
-        '# Path: C:\\Users\\you\\lab-practice',
+        '# Representative output (not captured from a real run; your folder path differs):',
+        '# Path',
+        '# ----',
+        '# C:\\Users\\you\\lab-practice',
         '# hello local model',
-        '# one two three',
-        '# PowerShell continues a line after a backtick (`), not a backslash, and nothing may follow the backtick on that line.',
+        '# one',
+        '# two',
+        '# three',
+        '# In PowerShell, mkdir creates the folder and prints a listing of it, so the first line pipes that listing to Out-Null to hide it. pwd prints a small table with a Path heading. echo is an alias of Write-Output, which sends each item of a list down the pipeline as its own value, so the three words appear on three lines, unlike the Bash example. PowerShell continues a line after a backtick (`), not a backslash, and nothing may follow the backtick on that line.',
         '# Cleanup: cd ..; Remove-Item lab-practice'
       ].join('\n')) +
       '<p><strong>Stopping.</strong> A program that keeps running, such as a model server, keeps the terminal busy and shows no prompt. Press Ctrl and C together to stop it; the prompt comes back. Closing the window also ends the programs started in it.</p>' +
