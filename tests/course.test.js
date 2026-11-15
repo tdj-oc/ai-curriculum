@@ -177,7 +177,7 @@ test('every module ends with curated HTTPS resources from primary or canonical s
     'docs.litellm.ai', 'openrouter.ai', 'developers.openai.com', 'opentelemetry.io', 'ml-explore.github.io',
     'www.apache.org', 'platform.claude.com', 'ai.google.dev', 'www.promptfoo.dev', 'inspect.aisi.org.uk', 'alexgarcia.xyz', 'qdrant.tech',
     'aistudio.google.com', 'www.anthropic.com', 'ai.meta.com', 'blog.google', 'saif.google', 'adk.dev', 'digital-strategy.ec.europa.eu',
-    'www.unesco.org', 'ai4k12.org', 'ailiteracyframework.org', 'experience-ai.org'
+    'www.unesco.org', 'ai4k12.org', 'ailiteracyframework.org', 'experience-ai.org', 'ai-act-service-desk.ec.europa.eu'
   ]);
   const kinds = new Set();
   for (const module of loadCourse().modules) {
@@ -281,7 +281,7 @@ test('gateway practical separates cache layers, reasoning controls, and applicat
   const serving = course.modules.find((module) => module.id === 'serving');
   const gateway = course.modules.find((module) => module.id === 'gateway-labs');
   assert.deepEqual(Array.from(serving.sections, (section) => section.id), [
-    'primer', 'api', 'api-generations', 'streaming-and-errors', 'routing', 'gateway-controls', 'limits'
+    'primer', 'api', 'api-generations', 'streaming-and-errors', 'routing', 'gateway-controls', 'auth-and-keys', 'limits'
   ], 'serving keeps concepts only');
   assert.deepEqual(Array.from(gateway.sections, (section) => section.id), [
     'primer', 'structured-output-lab', 'litellm-openrouter-lab', 'gateway-cache-lab',

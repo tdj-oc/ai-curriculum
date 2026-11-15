@@ -222,7 +222,11 @@
         ['Docker image / container', 'Versioned packaged filesystem / one running isolated process created from that image.', 'Start an Open WebUI container from a pinned image.'],
         ['Docker Compose', 'A declarative file and command for running related containers, networks, volumes, and settings.', 'Describe separate Ollama and Open WebUI services in compose.yaml.'],
         ['Web UI / Open WebUI', 'Browser-facing user interface / one project that connects chat users to model providers.', 'The UI forwards a message to Ollama; it does not calculate the model output itself.'],
-        ['Gateway / LiteLLM', 'Policy-routing layer / one gateway and client project supporting many model backends.', 'Authenticate and route an approved request to a local server.']
+        ['Gateway / LiteLLM', 'Policy-routing layer / one gateway and client project supporting many model backends.', 'Authenticate and route an approved request to a local server.'],
+        ["Pin / pinned version","To fix something (a runtime, a model file, a flag set) to one exact version so it cannot change unnoticed.","Record llama.cpp release, model hash, and flags next to every benchmark."],
+        ["Context-length setting","The flag or variable that sets how many tokens a runtime reserves for one request; each runtime names it differently.","llama-server -c 8192, Ollama OLLAMA_CONTEXT_LENGTH=8192, vLLM --max-model-len 8192."],
+        ["Continuous batching / paged KV","Letting requests join and leave a running batch at each step / storing the key/value cache in small blocks so memory is not wasted.","vLLM serves many users on one GPU by combining both."],
+        ["Docker (what it is)","A program that starts and manages containers: packaged software run as an isolated process.","docker run starts one container from a pinned image."]
       ]
     },
     serving: {
@@ -232,6 +236,14 @@
         ['API / endpoint', 'Application programming interface / one addressed operation within it.', 'POST /v1/chat/completions.'],
         ['HTTP / JSON', 'Hypertext Transfer Protocol / JavaScript Object Notation: a request protocol and a structured text data format.', 'Send messages as a JSON object over loopback HTTP.'],
         ['Authentication / authorization', 'Proving client identity / deciding what that identity is permitted to do.', 'An API key identifies a client; policy limits which models and tools it may call.'],
+        ["API key / bearer token","A secret string that identifies a caller / a credential accepted from whoever holds it, sent in the header Authorization: Bearer followed by the key.","curl -H \"Authorization: Bearer $LOCAL_API_KEY\" …; a missing or wrong key gets 401."],
+        ["Status codes 400, 401, 403, 404, 413, 500, 502, 504","Bad request / not authenticated / authenticated but not allowed / not found / body too large / server error / bad gateway / gateway timeout. Only 429, 503, 502, and 504 are normally worth retrying.","A 404 from a wrong model alias is fixed by correcting the alias, not by retrying."],
+        ["Virtual key","A key issued and checked by a gateway, mapped to real backends, with its own budget, rate limit, and model allow-list; the backend’s own key never leaves the gateway.","Give the team key a daily token budget and revoke it without touching other keys."],
+        ["Key rotation / revocation","Replacing a key with a new one on a schedule or after a leak / making a key stop working.","Add the new key to the key file, move the clients over, then delete the old line."],
+        ["Environment variable","A named setting that a shell hands to every program it starts.","export LOCAL_API_KEY=… lets curl read $LOCAL_API_KEY without the key appearing in the command."],
+        ["Reverse proxy / CORS","A program in front of a server that forwards only allowed requests / the browser rule that decides which web pages may read a server’s replies.","A proxy that forwards /v1 routes and blocks everything else; --cors-origins localhost."],
+        ["Terminal / port","A text window where commands are typed / a numbered door on a machine on which one server listens.","curl to 127.0.0.1:8080 reaches the server listening on port 8080 of this machine."],
+        ["Cache-prefix rule","A provider reuses cached work only when a request is identical from its first token, so stable text goes first and per-request values last.","A timestamp on the first line means the shared prefix is zero tokens and the cache never hits."],
         ['Streaming / SSE', 'Returning incremental events while generation is still running. Server-sent events (SSE) are small text messages, each a line starting “data:”, sent over one open HTTP response.', 'data: {"choices":[{"delta":{"content":"42"}}]} then a final data: [DONE].'],
         ['OpenAI-compatible', 'Following a widely used API shape closely enough for compatible clients.', 'Compatibility still requires checking tools, stops, usage, and errors.'],
         ['Gateway', 'A policy and routing layer between clients and backend model servers.', 'Authenticate once, then route private work to a local backend.'],
@@ -278,7 +290,9 @@
         ['Metric', 'Numeric time-series measurement suitable for aggregation.', 'Queue depth or KV-cache occupancy.'],
         ['Log', 'Discrete event record with structured fields.', 'Request failed with backend_oom and an opaque ID (a random label that says nothing about the user or the prompt).'],
         ['Trace', 'Linked timing spans that follow one request across components.', 'Gateway → queue → prefill → stream.'],
-        ['SLO / admission control', 'Service-level objective / policy deciding whether new work may enter.', 'Reject early when p95 or memory headroom would violate the target.']
+        ['SLO / admission control', 'Service-level objective / policy deciding whether new work may enter.', 'Reject early when p95 or memory headroom would violate the target.'],
+        ["Slot / parallel sequences","One request a server can work on at the same time. A server with 8 slots runs 8 requests together and holds the others until one finishes.","llama-server -np 8 gives 8 slots; vLLM’s --max-num-seqs plays the same role."],
+        ["Readiness check / health check","A request that asks whether a server can take work now; a liveness check only asks whether the process is running.","GET /health returns 503 while the model loads and 200 when it is ready."]
       ]
     },
     'observability-cost': {
@@ -288,13 +302,17 @@
         ['Metrics endpoint', 'An HTTP path, conventionally /metrics, that returns the current counters, gauges, and histograms in a plain-text scrape format.', 'A monitoring system polls /metrics every 15 seconds and reads inference_oom_total 2.'],
         ['Counter / gauge', 'A counter only rises (it resets to zero on restart), so it fits running totals; a gauge holds one value that rises and falls, so it fits current readings.', 'inference_oom_total 2 is a counter; inference_kv_cache_occupancy_ratio 0.78 is a gauge.'],
         ['Histogram (metrics)', 'A metric shape that counts observations into cumulative buckets by an upper bound, used to compute percentiles later.', 'inference_ttft_seconds_bucket{le="0.5"} 940 means 940 of the recorded requests had a time-to-first-token of 0.5 seconds or less.'],
-        ['OpenTelemetry', 'An open standard for describing a trace as linked spans with attributes.', 'Three spans named queue, prefill, and decode share one request ID.'],
+        ['OpenTelemetry', 'An open standard for describing a trace as linked spans with attributes.', 'Three spans named queue, prefill, and decode share one trace ID.'],
         ['Span', 'A named unit of work with a start time, an end time, and key-value attributes, used to build a trace.', 'A decode span carries request_id and tokens_per_second but never the prompt text.'],
         ['Alert', 'A rule that watches a metric and notifies a person when it crosses a threshold for a set time.', 'Page when p95 time-to-first-token stays above 2 seconds for 5 minutes.'],
         ['Cardinality explosion', 'A sharp increase in the number of distinct time series a metric produces, caused by a label with many possible values.', 'Adding a user_id label to one metric can turn it into fifty thousand separate time series.'],
         ['Amortized capital cost', 'A one-time purchase price divided evenly across the months of its assumed useful life.', 'A 2,400 USD box amortized over 36 months costs 66.67 USD per month in capital alone.'],
         ['Utilization', 'The share of the machine’s theoretical token capacity that is actually used in a month.', 'At 5% utilization a box delivers about 118 million of its 2,365 million possible tokens.'],
-        ['Break-even volume', 'The monthly token count at which a fixed local cost equals what the same volume would have cost at a hosted per-token price.', 'At about 72 USD of near-idle monthly cost and 6.60 USD per million hosted, break-even is about 11 million tokens a month.']
+        ['Break-even volume', 'The monthly token count at which a fixed local cost equals what the same volume would have cost at a hosted per-token price.', 'At about 72 USD of near-idle monthly cost and 6.60 USD per million hosted, break-even is about 11 million tokens a month.'],
+        ["Trace ID / span ID / traceparent","A trace ID is a random label shared by every span of one request; a span ID labels one span, which also names its parent span. The traceparent HTTP header carries both from one component to the next.","traceparent: 00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01 means version 00, that trace, the caller’s span, and flags 01."],
+        ["PromQL / alert rule","Prometheus’s query language / a saved query plus a threshold and a waiting time that notifies a person when it holds.","expr: … > 2 with for: 5m fires only after the p95 stays above 2 seconds for five minutes."],
+        ["Histogram percentile cap","A percentile estimated from buckets can never exceed the highest finite bucket bound, because the last (+Inf) bucket has no upper edge.","With bounds up to 5 s, a real p95 of 30 s still reads 5.0 s."],
+        ["Batch mode","A hosted option where many requests are submitted together and answered later, at a lower price, for work nobody is waiting for.","50,000 ticket labels overnight at half price instead of an interactive price."]
       ]
     },
     harnesses: {
@@ -419,7 +437,12 @@
         ['FlashAttention', 'A tiled attention implementation reducing slow memory traffic without changing the model architecture.', 'Backend support depends on GPU, dtype, head size, and runtime build.'],
         ['OOM', 'Out of memory: an allocation cannot fit available addressable memory.', 'Weights fit, but KV allocation for concurrency fails.'],
         ['Context overflow', 'Input plus requested output exceeds sequence limits, not device allocation alone.', 'A 9k request sent to an 8k configured window.'],
-        ['Template mismatch', 'Messages serialized differently from the format used during model training.', 'The model emits role markers or never stops.']
+        ['Template mismatch', 'Messages serialized differently from the format used during model training.', 'The model emits role markers or never stops.'],
+        ["Full commit hash","The 40-character identifier of one exact repository state; a tag or branch can move, and a 7-character short form can collide.","hf download … --revision followed by the 40-character hash fetches exactly that state."],
+        ["Repack / base licence","A repack is a community copy of a model converted or quantized by someone else; it can declare its own licence while the base model’s licence still binds you.","Record base_license and repack_license separately."],
+        ["Container address 0.0.0.0 vs host 127.0.0.1","Inside a container the server listens on 0.0.0.0 (its private network); the host decides who can reach it with the -p mapping.","-p 127.0.0.1:8080:8080 publishes the port on this machine only."],
+        ["OWASP / NIST AI RMF / EU AI Act","A security community’s checklist of LLM application risks / United States voluntary guidance with four functions (govern, map, measure, manage) / a European law that applies in stages.","Orientation, not legal advice; the lesson lists the dates it checked."],
+        ["Provider / deployer (EU AI Act)","The party that develops and puts an AI system into service under its own name / the party that uses one under its own authority, other than for personal non-professional use.","A person who runs a local model only for themselves is neither."]
       ]
     },
     'evaluation-regressions': {
