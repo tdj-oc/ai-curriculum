@@ -3757,7 +3757,7 @@
       "type": "multiple-choice",
       "level": "stretch",
       "bloom": "analyze",
-      "question": "A single developer wants to run one model locally on a Mac with Apple silicon, prioritizing a simple setup over server-grade concurrent batching. Which runtime best fits, and why?",
+      "question": "A single developer wants to run one model locally on a Mac with Apple silicon and specifically wants the runtime built around Apple silicon’s unified-memory programming model rather than a portable engine. Which runtime best fits, and why?",
       "options": [
         "vLLM, because it targets GPU serving with continuous batching for many concurrent users",
         "llama.cpp, because it runs only on the Metal backend and cannot target CPU or CUDA",
@@ -4102,6 +4102,150 @@
         "sectionId": "hosting-layers",
         "objective": 3
       }
+    },
+    {
+      "id": "fm2611b-runtimes-ollama-ps-split",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "After starting Ollama, a learner runs ollama ps and the PROCESSOR column reads 48%/52% CPU/GPU, and generation is far slower than expected. What does the launch lesson say this means?",
+      "options": [
+        "The server is serving two users at once, one on each processor, which is the intended balanced setup",
+        "Part of the model did not fit on the GPU and runs on the CPU, so choose a smaller file or a shorter context",
+        "The GPU driver is broken and must be reinstalled before Ollama can use any graphics memory",
+        "The context setting was ignored, so the server fell back to a default of 4,096 tokens"
+      ],
+      "optionNotes": [
+        "Not this: the column describes where the model itself runs, not how many users are connected.",
+        "Correct: a split such as 48%/52% CPU/GPU means part of the model spilled onto the CPU, which makes generation much slower; a smaller file or shorter context lets more of it fit on the GPU.",
+        "Not this: a partly used GPU shows the driver and device work; the problem is that the model did not fit.",
+        "Not this: the context setting appears in the separate CONTEXT column, not in PROCESSOR."
+      ],
+      "answer": 1,
+      "explanation": "The PROCESSOR column of ollama ps shows how much of the loaded model sits on the GPU. A value such as 100% GPU is the good case, while a CPU/GPU split means part of the model spilled onto the CPU and decoding slows sharply. Reducing the file size or the context length lets more of the model fit on the GPU.",
+      "misconception": "That a mixed CPU and GPU reading means load sharing between users, when it describes where one model’s layers are placed.",
+      "hint": "Read the column as a statement about where the model lives, not who is using it.",
+      "source": {
+        "moduleId": "runtimes",
+        "sectionId": "launch-examples",
+        "objective": 4
+      }
+    },
+    {
+      "id": "fm2611b-runtimes-llama-server-oom-at-start",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "llama-server is launched with -c 16384 -ngl 99 on a 12 GB card using the 8.99 GB 14B file. It prints an out-of-memory message and exits, and port 8080 never opens. Which explanation fits the launch lesson?",
+      "options": [
+        "The first request carried a prompt longer than the window, so the server rejected it and shut itself down",
+        "Port 8080 was already in use, which this runtime reports as an out-of-memory message",
+        "The cache for the whole 16,384-token context is reserved when the model loads, so the allocation failed at start-up; lower -c or offload fewer layers",
+        "The chat template did not match the model, which makes the loader run out of memory"
+      ],
+      "optionNotes": [
+        "Not this: no request had arrived, because the port never opened; an over-long prompt is a 400 reply, not a shutdown.",
+        "Not this: a port conflict is reported as an address-in-use error, not as running out of memory.",
+        "Correct: llama.cpp reserves the cache for the whole configured context when the model loads, so a context that does not fit fails before the port opens.",
+        "Not this: a template mismatch shows up as odd answers, not as an allocation failure at load."
+      ],
+      "answer": 2,
+      "explanation": "llama.cpp reserves the key/value cache for the whole configured context when the model loads. With weights of 8.99 GB plus a 16,384-token cache that does not fit in 12 GB, the process fails before it listens on any port. The fix is a smaller -c or fewer offloaded layers, not retrying the request.",
+      "misconception": "That an out-of-memory failure always happens while handling a request, when this runtime reserves the cache at load.",
+      "hint": "Ask whether the failure came before or after the port opened.",
+      "source": {
+        "moduleId": "runtimes",
+        "sectionId": "launch-examples",
+        "objective": 4
+      }
+    },
+    {
+      "id": "fm2611b-runtimes-context-setting-match",
+      "type": "matching",
+      "level": "core",
+      "bloom": "remember",
+      "question": "Match each runtime to the setting that controls how much context it reserves or accepts.",
+      "options": {
+        "left": [
+          "llama-server",
+          "Ollama",
+          "vLLM"
+        ],
+        "right": [
+          "-c followed by a number of tokens on the command line",
+          "OLLAMA_CONTEXT_LENGTH, set for the server process",
+          "--max-model-len, which caps prompt plus output",
+          "--host 127.0.0.1, which chooses who may connect",
+          "--cors-origins, which chooses which web pages may read replies"
+        ]
+      },
+      "answer": [
+        0,
+        1,
+        2
+      ],
+      "explanation": "Each runtime names the same idea differently: llama-server takes -c, Ollama reads OLLAMA_CONTEXT_LENGTH, and vLLM takes --max-model-len. The other two options are real flags, but they control who may connect and which web pages may read replies, not the context length.",
+      "source": {
+        "moduleId": "runtimes",
+        "sectionId": "launch-examples",
+        "objective": 4
+      }
+    },
+    {
+      "id": "fm2611b-runtimes-cpu-office-few-users",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A team of four shares one office machine with no graphics card, and each person sends a request now and then. According to the hardware-by-users table in the launch lesson, which choice is reasonable?",
+      "options": [
+        "vLLM, because a team always needs continuous batching on a GPU server",
+        "llama.cpp with several slots, accepting that CPU-only generation will be slow",
+        "MLX, because it is the engine meant for shared machines without a graphics card",
+        "No engine can serve more than one person without a GPU, so each person must run a separate copy"
+      ],
+      "optionNotes": [
+        "Not this: vLLM is the table’s answer for many users on a GPU, and this machine has no GPU.",
+        "Correct: for a few users on a CPU-only machine the table points to llama.cpp with several slots, with the warning that it will be slow.",
+        "Not this: MLX is built around Apple silicon, not shared machines without a graphics card.",
+        "Not this: llama.cpp can run several requests at once on a CPU; the cost is speed, not impossibility."
+      ],
+      "answer": 1,
+      "explanation": "The table matches hardware and number of users to an engine. A CPU-only machine with a few users fits llama.cpp with several slots, because it runs on the CPU backend, though generation will be slow. vLLM is the choice when many users share a GPU, and MLX is tied to Apple silicon.",
+      "misconception": "That any shared use needs vLLM, regardless of whether the machine has a GPU.",
+      "hint": "Find the CPU-only row, then the few-users column.",
+      "source": {
+        "moduleId": "runtimes",
+        "sectionId": "launch-examples",
+        "objective": 4
+      }
+    },
+    {
+      "id": "fm2611b-runtimes-vllm-gguf-experimental",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A teammate says a GGUF file that works in llama.cpp will work just as well in vLLM. What does the rung lesson say about vLLM and GGUF files?",
+      "options": [
+        "vLLM reads GGUF as well as it reads safetensors, so no other format is ever needed for it",
+        "vLLM cannot open a GGUF file at all, because the format belongs only to the llama.cpp family of programs",
+        "vLLM reads GGUF only after the file has first been converted to MLX weights by a separate tool",
+        "vLLM’s documentation calls GGUF support highly experimental, so plan around a safetensors checkpoint or a 4-bit AWQ or GPTQ variant"
+      ],
+      "optionNotes": [
+        "Not this: the documentation checked on 2026-11-15 describes GGUF support as highly experimental, not as equal to safetensors.",
+        "Not this: vLLM can read some GGUF files; the point is that the support is experimental, not absent.",
+        "Not this: MLX weights are a different format used by a different runtime.",
+        "Correct: the lesson cites that warning and points to safetensors checkpoints or 4-bit AWQ or GPTQ variants as the path vLLM is built around."
+      ],
+      "answer": 3,
+      "explanation": "The rung lesson explains that vLLM is built around Hugging Face checkpoint directories in safetensors format. It can also read some GGUF files, but its own documentation calls that support highly experimental and under-optimized. A file that works in llama.cpp therefore does not guarantee a good result in vLLM.",
+      "misconception": "That a shared file format means every engine supports it equally well.",
+      "hint": "Recall the warning the lesson quotes from vLLM’s documentation.",
+      "source": {
+        "moduleId": "runtimes",
+        "sectionId": "rung-placement",
+        "objective": 1
+      }
     }
   ];
 
@@ -4261,7 +4405,7 @@
       "type": "multiple-choice",
       "level": "stretch",
       "bloom": "analyze",
-      "question": "A team disables the local fallback for a sensitive alias and does not surface fallback state in monitoring. A degraded local backend then silently serves lower-quality responses with no visible signal to operators. Which routing practice from the lesson would have surfaced this?",
+      "question": "A team disables the hosted fallback for a sensitive alias and does not surface fallback state in monitoring. A degraded local backend then silently serves lower-quality responses with no visible signal to operators. Which routing practice from the lesson would have surfaced this?",
       "options": [
         "Adding a semantic cache in front of the router, which can smooth over and mask degraded responses",
         "Raising the reasoning-effort level, expecting the backend to compensate for quality loss automatically",
@@ -4351,7 +4495,7 @@
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "A gateway's routing policy retries a request on the local backend up to one additional time when the response is a 503 (transient overload), but never retries a 400 (invalid request), since that failure is deterministic, not transient. In one hour, the alias local-general receives 240 requests: 200 succeed on the first attempt, 30 receive a 503 and are retried exactly once before succeeding, and 10 receive a 400 and are not retried. How many total attempts does the local backend actually process in that hour?",
+      "question": "A gateway's routing policy retries a request on the local backend up to one additional time when the response is a 503 (transient overload), but never retries a 400 (invalid request), since that failure is deterministic, not transient. In one hour, the alias local-general receives 240 requests: 200 succeed on the first attempt, 30 receive a 503 and are retried exactly once before succeeding, and 10 receive a 400 and are not retried. How many total attempts does the gateway send to the local backend in that hour?",
       "answer": {
         "value": 270,
         "tolerance": 0,
@@ -4623,6 +4767,317 @@
         "moduleId": "serving",
         "sectionId": "gateway-controls",
         "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-serving-bearer-header",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "remember",
+      "question": "A local server was started with an API key. Which request header line carries that key as a bearer token?",
+      "options": [
+        "Content-Type: <key>, which names the format of the request body",
+        "Authorization: Bearer <key>",
+        "Origin: <key>, which tells the server which page sent the request",
+        "Retry-After: <key>, which the server reads before every other header"
+      ],
+      "optionNotes": [
+        "Not this: Content-Type names the format of the body, such as JSON, and carries no credential.",
+        "Correct: an API key is normally sent as a bearer token in the Authorization header, in the form Authorization: Bearer followed by the key.",
+        "Not this: Origin names the web page’s site for the browser’s cross-origin rules and is not a credential.",
+        "Not this: Retry-After is a reply header telling a client how long to wait; clients do not send it with a key."
+      ],
+      "answer": 1,
+      "explanation": "A bearer token is accepted from whoever holds it, so an API key travels in the Authorization header as the word Bearer followed by the key. Content-Type, Origin, and Retry-After have other jobs and carry no credential.",
+      "misconception": "That the key can go in any header, when servers look for it in Authorization.",
+      "hint": "Think of the header whose name matches the idea of proving who you are.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "auth-and-keys",
+        "objective": 4
+      }
+    },
+    {
+      "id": "fm2611b-serving-403-versus-401",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A client sends a valid key, and the gateway replies that this key may not use the large-model alias. Which status code fits, and why?",
+      "options": [
+        "401, because any refused request means the server could not identify the caller",
+        "404, because the large alias does not exist for anyone",
+        "429, because the key has used up its allowance of requests",
+        "403, because the caller is identified but is not allowed to do this thing"
+      ],
+      "optionNotes": [
+        "Not this: 401 means the key is missing or wrong, and this key was accepted.",
+        "Not this: 404 would mean the alias is unknown; here the alias exists but this key may not use it.",
+        "Not this: 429 is a rate or quota limit, not a permission rule.",
+        "Correct: the gateway knows who the caller is, but policy does not allow this action, which is what 403 Forbidden says."
+      ],
+      "answer": 3,
+      "explanation": "Authentication proves who is calling and authorization decides what that caller may do. A missing or wrong key is a 401, while a valid key that is not allowed to do something is a 403. Here the key was accepted and the policy refused the model alias.",
+      "misconception": "That 401 covers every refusal, when 403 is the answer for an identified caller who lacks permission.",
+      "hint": "Was the key accepted?",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "auth-and-keys",
+        "objective": 4
+      }
+    },
+    {
+      "id": "fm2611b-serving-shared-key-limits",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "Six people share one llama-server key, and a runaway loop floods the server overnight. According to the authentication lesson, what can a single shared key not do?",
+      "options": [
+        "It cannot be sent in an HTTP header, so each person must use a different method",
+        "It cannot protect the /health route, so the flood must have come through that route",
+        "It cannot tell the six users apart in the logs, and revoking it cuts off all six at once",
+        "It cannot prevent the server from keeping any usage record at all"
+      ],
+      "optionNotes": [
+        "Not this: the key is sent in the Authorization header like any bearer key.",
+        "Not this: /health is open by design, but it does not accept the generation requests that caused the flood.",
+        "Correct: a single key proves only that the caller holds the key, so everyone looks identical in the logs, and revoking it breaks every user at once.",
+        "Not this: the server can keep usage records; the limitation is that they cannot say who sent which request."
+      ],
+      "answer": 2,
+      "explanation": "A shared key proves that the caller holds the key, not which person or program it is. With six holders you cannot say who left the loop running, you cannot give one person a smaller allowance, and revoking the key stops all six. Per-key identity, budgets, and revocation are what a gateway adds.",
+      "misconception": "That a key identifies a person, when it identifies only possession of the secret.",
+      "hint": "Ask what the logs can show when six people hold the same secret.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "auth-and-keys",
+        "objective": 4
+      }
+    },
+    {
+      "id": "fm2611b-serving-key-hygiene-select",
+      "type": "multi-select",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "Select every practice that matches the lesson’s key hygiene.",
+      "options": [
+        "Read the key from an environment variable or an owner-only file instead of typing it into the command",
+        "Paste the key into the prompt so the model can call the API for the user",
+        "Rotate by adding the new key to the key file, moving clients over, then deleting the old line",
+        "Commit the key file to the project repository so teammates always have the current key",
+        "Treat a key pasted into a chat or ticket as public and rotate it",
+        "Pass the key with --api-key on the command line, because the process list hides command arguments"
+      ],
+      "optionNotes": [
+        "Correct: this keeps the key out of the command text and out of shell history.",
+        "Not this: a key in a prompt is seen by the model and may be stored in logs.",
+        "Correct: a key file can list several keys, so clients move over before the old key is removed.",
+        "Not this: a key in a repository is copied to everyone who can read it, including old versions.",
+        "Correct: once a key has been pasted somewhere shared, assume others have it and replace it.",
+        "Not this: command-line arguments are visible to other users in the process list, which is why the file form is preferred."
+      ],
+      "answer": [
+        0,
+        2,
+        4
+      ],
+      "explanation": "The lesson keeps keys out of prompts, source files, command text, and screenshots, and prefers an environment variable or an owner-only file. Rotation adds the new key before removing the old one, and any key that has been shared in a chat is treated as public. The command-line form is the one that exposes the key in the process list.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "auth-and-keys",
+        "objective": 4
+      }
+    },
+    {
+      "id": "fm2611b-serving-vllm-api-key-scope",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A team starts vLLM with --api-key and assumes every route is now protected. What does the lesson say about this assumption?",
+      "options": [
+        "It is correct as long as the key is long enough, since vLLM checks the key on every route it serves",
+        "The key covers only routes under certain prefixes such as /v1, so utility routes like /health need no key; test the rest and add a proxy",
+        "The key protects only the /health route and leaves the /v1 routes open, which is why a proxy is optional",
+        "The key is ignored unless the server is also started with the option --host 0.0.0.0"
+      ],
+      "optionNotes": [
+        "Not this: vLLM’s own documentation, as checked on 2026-11-15, limits the key to certain path prefixes.",
+        "Correct: the key covers only routes under prefixes such as /v1, and the documentation recommends a reverse proxy that allows only the routes you mean to expose.",
+        "Not this: the reverse is true; the /v1 routes are the ones the key covers.",
+        "Not this: the key works with any host setting, and opening the host would only widen exposure."
+      ],
+      "answer": 1,
+      "explanation": "The lesson reports that vLLM’s key protects only routes under a few prefixes, while utility routes such as /health and /metrics need no key. Its security page warns against relying on the key alone and suggests a reverse proxy that forwards only intended routes. The general habit is to test the routes you did not mean to expose.",
+      "misconception": "That switching on a key protects the whole server.",
+      "hint": "Which routes did the key cover?",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "auth-and-keys",
+        "objective": 4
+      }
+    },
+    {
+      "id": "fm2611b-serving-prefix-cache-two-request-cost",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "At an illustrative 3 USD per million input tokens, a prompt has a stable 12,000-token prefix followed by a new 300-token question. Writing the prefix to the cache costs 1.25 times the normal input price, and reading it costs 0.1 times. Request 1 writes the cache and request 2, a minute later with a different question, reads it. With the stable prefix first, what is the total input cost of the two requests in USD?",
+      "answer": {
+        "value": 0.0504,
+        "tolerance": 0.0003,
+        "unit": "USD"
+      },
+      "explanation": "Request 1 costs 12,000 × 1.25 × 3 ÷ 1,000,000 = 0.045 for the prefix write plus 300 × 3 ÷ 1,000,000 = 0.0009 for its question, 0.0459. Request 2 costs 12,000 × 0.1 × 3 ÷ 1,000,000 = 0.0036 for the cached read plus 0.0009 for its question, 0.0045. The total is 0.0459 + 0.0045 = 0.0504 USD, against 2 × 12,300 × 3 ÷ 1,000,000 = 0.0738 USD with no cache.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "gateway-controls",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-serving-timestamp-first-no-hit",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "An agent puts the line “Current time: …” at the very top of every request, before 10,000 tokens of unchanged instructions. The usage field never shows cached tokens. Why, and what is the fix?",
+      "options": [
+        "The provider caches only prefixes shorter than 1,000 tokens, so the instructions must be cut",
+        "The cache works only for requests sent more than an hour apart, so slow the agent down",
+        "Timestamps are always rejected by a prompt cache, so remove time from the prompt entirely",
+        "The requests differ from the first line, so the shared prefix is zero tokens; move the timestamp to the end"
+      ],
+      "optionNotes": [
+        "Not this: a short-prefix limit is not the rule; providers have minimum lengths, and 10,000 tokens is above them.",
+        "Not this: reuse needs requests close together in time, not far apart.",
+        "Not this: the time can stay in the prompt; only its position matters.",
+        "Correct: a prefix is reused only if it is identical from the first token, so a changing first line leaves nothing to match, and per-request values belong after the stable text."
+      ],
+      "answer": 3,
+      "explanation": "A prompt cache reuses work only for a prefix that is identical from the very first token. A timestamp on the first line differs on every call, so the shared prefix is zero tokens and nothing is read from the cache. Moving the timestamp, the user name, or any per-request value to the end restores the hit.",
+      "misconception": "That a cache can reuse the unchanged part of a prompt even when an earlier line changes.",
+      "hint": "Where does the first difference between two requests appear?",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "gateway-controls",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-serving-stream-ends-without-done",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A client receives HTTP 200 and several streamed text events, and then the connection closes. No data: [DONE] and no finish_reason arrived. What should the client conclude?",
+      "options": [
+        "The answer is complete, because the 200 at the start proves the request succeeded",
+        "The answer is partial and the request failed midway; mark it failed and retry only if it is safe to repeat",
+        "The server rate-limited the client, so it should obey Retry-After",
+        "The model chose to stop early, which is the same as finish_reason stop"
+      ],
+      "optionNotes": [
+        "Not this: the status code is sent before the first token, so it says nothing about how the stream ends.",
+        "Correct: a stream that ends without [DONE] or a finish_reason has failed in the middle, so keep the text as partial and retry only if repeating is safe.",
+        "Not this: a rate limit is a 429 reply before the stream starts, not a closed connection after text.",
+        "Not this: a deliberate stop is reported with finish_reason stop, which did not arrive."
+      ],
+      "answer": 1,
+      "explanation": "Once streaming starts, the status is already 200, so a later failure arrives as an error event or a dropped connection. A good client therefore treats a stream with no [DONE] and no finish_reason as failed, keeps the text as partial, and retries only requests that are safe to repeat.",
+      "misconception": "That an initial 200 guarantees the whole answer arrived.",
+      "hint": "What does the first line of a stream tell you about its end?",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "streaming-and-errors",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-serving-status-action-match",
+      "type": "matching",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "Match each status code to what the client should do.",
+      "options": {
+        "left": [
+          "404 Not Found",
+          "413 Content Too Large",
+          "403 Forbidden",
+          "502 Bad Gateway"
+        ],
+        "right": [
+          "Fix the path or the model alias; retrying does not help",
+          "Send a smaller request body",
+          "The key is valid but not allowed; ask for permission",
+          "A proxy got no usable answer from the model server; retry with backoff if the request is safe to repeat",
+          "Wait for the Retry-After header, then try again",
+          "Rebuild the model file"
+        ]
+      },
+      "answer": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "explanation": "A 404 points to a wrong path or unknown alias, 413 means the body is too large, 403 means a valid key lacks permission, and 502 means a proxy got no usable answer in time, which is worth a backoff retry if the request is safe to repeat. Waiting for Retry-After belongs to 429, and rebuilding the model file matches none of the four.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "streaming-and-errors",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-serving-delete-what-you-create",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A team turned on provider-stored conversation state, a gateway response cache, and request-body logging for a pilot, and the pilot has ended. What does the lesson say to do?",
+      "options": [
+        "Delete only the request logs, since caches and stored state expire on their own in every service",
+        "Do nothing: prompts are not kept anywhere once the reply has been sent",
+        "Ask the model to forget the conversation, which clears every stored copy",
+        "List each place the prompts came to rest and delete or expire the copies in each, so shutting down also removes the copies of people’s text"
+      ],
+      "optionNotes": [
+        "Not this: retention differs by service, and some stored state lasts for weeks.",
+        "Not this: logs, stored state, and caches are exactly the places that keep prompts.",
+        "Not this: a model has no control over logs, caches, or stored state held by software around it.",
+        "Correct: the rule is to delete what you create, with each place and its deletion step recorded in the deployment record."
+      ],
+      "answer": 3,
+      "explanation": "A prompt can rest in logs, provider-held state, provider and gateway caches, and retrieval indexes. The lesson’s rule is to delete what you create, so every place you turned on is listed with an owner and a deletion step. Expecting everything to expire on its own is the mistake.",
+      "misconception": "That prompts vanish after the reply, when several layers can keep a copy.",
+      "hint": "Count the places that now hold the pilot’s text.",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "limits",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-serving-local-only-fails-closed",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A request is marked local-only and the local backend fails its health check. The gateway has a hosted fallback configured for other requests. What should it do?",
+      "options": [
+        "Send it to the hosted fallback and add an x-fallback: true header so the client can see it",
+        "Answer 503 with a Retry-After header and do not use the hosted fallback, because a silent fallback would send private text off the machine",
+        "Answer 401 so the client sends the request again with a different key",
+        "Hold the request open until the local backend recovers, however long that takes"
+      ],
+      "optionNotes": [
+        "Not this: a visible marker does not undo that the private text already left the machine.",
+        "Correct: failing closed costs a delay, while a fallback could cost the data, so the gateway refuses with 503 and lets the client retry.",
+        "Not this: the key is fine; a 401 would misreport the problem.",
+        "Not this: waiting forever hides the failure; the lesson gives retries and a stated total time."
+      ],
+      "answer": 1,
+      "explanation": "A local-only request must never reach a hosted service, so when the local backend is down the gateway fails closed with a 503 and a Retry-After. A 503 costs the client a delay; a silent fallback could cost the data. A fallback marker is useful only for requests that are allowed to go to the hosted alias.",
+      "misconception": "That any fallback is acceptable if it is labelled.",
+      "hint": "What is the cost of a delay compared with the cost of leaked text?",
+      "source": {
+        "moduleId": "serving",
+        "sectionId": "routing",
+        "objective": 1
       }
     }
   ];
@@ -6115,8 +6570,128 @@
         "tolerance": 0,
         "unit": "th slowest request"
       },
-      "explanation": "Only the 600 measured requests count, and 1% of 600 is 6, so the p99 sits at the 6th slowest request. The lesson's own cases fit the same rule: 100 samples rest on the single slowest one and 1,000 samples on the tenth slowest. With so few requests in the tail, the figure moves easily, so report how many samples you used.",
+      "explanation": "Only the 600 measured requests count, and 1% of 600 is 6, so the p99 sits at the 6th slowest request. The same rule puts the p99 of 100 samples at about the slowest one or two, and of 1,000 samples at about the tenth slowest. With so few requests in the tail, the figure moves easily, so report how many samples you used.",
       "hint": "Discard the warm-up runs first, then take 1% of what is left.",
+      "source": {
+        "moduleId": "operations",
+        "sectionId": "bench",
+        "objective": 0
+      }
+    },
+    {
+      "id": "fm2611b-operations-max-tokens-one-ttft",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "In the curl lab, why is each request sent with max_tokens set to 1 when the goal is to measure time to first token?",
+      "options": [
+        "Because the server refuses any request that asks for more than one token while a test is running on it",
+        "Because the server stops after the first token, so the request time is queue wait plus prompt reading plus one step, about the time to first token",
+        "Because a one-token answer is always served from a cache, so the length of the prompt no longer matters",
+        "Because curl can only measure the time of replies that contain a single generated token"
+      ],
+      "optionNotes": [
+        "Not this: servers accept longer requests during tests; the limit is a measuring trick, not a server rule.",
+        "Correct: stopping after one token removes the long generation from the timing, leaving the queue wait, the prompt reading, and one step.",
+        "Not this: the reply is generated normally, and prompt length still affects the time.",
+        "Not this: curl can time a reply of any length."
+      ],
+      "answer": 1,
+      "explanation": "Time to first token is the queue wait plus the prompt reading plus one generation step. A request that stops after one token has almost exactly that duration, so its total time is a good stand-in without needing to read a stream. Streaming time to the first byte is a cross-check only if the server sends nothing before the first token.",
+      "misconception": "That a shorter reply changes what the server does with the prompt, when it only removes the generation time from the measurement.",
+      "hint": "What part of a normal request does max_tokens 1 cut away?",
+      "source": {
+        "moduleId": "operations",
+        "sectionId": "sweep-lab",
+        "objective": 0
+      }
+    },
+    {
+      "id": "fm2611b-operations-p95-rank-of-64",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A sweep sends 64 requests and sorts their times from fastest to slowest. Using the lab’s rule that the p95 sits at rank ceil(0.95 × N) counting from the fastest, at which sorted position is the p95?",
+      "answer": {
+        "value": 61,
+        "tolerance": 0,
+        "unit": "position"
+      },
+      "explanation": "Multiply 0.95 by 64 to get 60.8, and round up to 61. The p95 is therefore the 61st-fastest time, which leaves the three slowest requests above it. The p50 uses the same rule: ceil(0.50 × 64) = 32.",
+      "source": {
+        "moduleId": "operations",
+        "sectionId": "sweep-lab",
+        "objective": 0
+      }
+    },
+    {
+      "id": "fm2611b-operations-slots-and-context-flags",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A team needs llama-server to hold 8 simultaneous requests of 4,096 tokens each. Which settings reserve that room?",
+      "options": [
+        "-c 4096 -np 8, because the context is counted per slot in every build",
+        "-c 32768 -np 8, because 8 × 4,096 = 32,768 tokens of context shared by 8 slots",
+        "--max-num-seqs 8, which is llama-server’s flag for the number of slots",
+        "-c 4096 -np 1, because one slot can serve eight requests in turn"
+      ],
+      "optionNotes": [
+        "Not this: how the context is shared depends on the build, so 4,096 total could leave each slot with only 512 tokens.",
+        "Correct: 8 requests of 4,096 tokens need room for 32,768 tokens, and -np 8 gives eight slots.",
+        "Not this: --max-num-seqs is vLLM’s name for the idea; llama-server uses -np or --parallel.",
+        "Not this: one slot serves one request at a time, so eight requests would queue instead of running together."
+      ],
+      "answer": 1,
+      "explanation": "The memory cap from sizing becomes a setting: eight requests of 4,096 tokens need room for 8 × 4,096 = 32,768 tokens, which is -c 32768, and eight slots need -np 8. The cache memory is then 32,768 × 56 KiB = 1.75 GiB. How the context is shared among slots depends on the build, so read the start-up log.",
+      "misconception": "That the context size is always counted per slot.",
+      "hint": "Multiply requests by tokens first, then pick the flags.",
+      "source": {
+        "moduleId": "operations",
+        "sectionId": "sizing",
+        "objective": 1
+      }
+    },
+    {
+      "id": "fm2611b-operations-health-ok-not-enough",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "/health answers 200 with {\"status\":\"ok\"}, yet real requests are failing. What does the lesson say a good readiness check adds?",
+      "options": [
+        "A second /health call, since two 200 replies in a row prove generation works",
+        "A restart of the server whenever /health returns 200, to clear hidden faults",
+        "One tiny completion with max_tokens 1, expecting a 200 with some text, because readiness is not proof that generation works",
+        "The prompt text of the failing requests, copied from the logs"
+      ],
+      "optionNotes": [
+        "Not this: repeating the same check proves nothing new.",
+        "Not this: restarting a healthy-looking server hides the fault and drops its warm state.",
+        "Correct: a readiness check says the model is loaded, so a small real request confirms the path that users actually use.",
+        "Not this: prompt text does not belong in operational checks and does not test readiness."
+      ],
+      "answer": 2,
+      "explanation": "A /health reply of 200 says the model is loaded and the server can take work. It does not prove that generation succeeds, so a good check also sends one tiny completion and expects a 200 reply with some text.",
+      "misconception": "That a readiness endpoint proves the full request path works.",
+      "hint": "What does 200 from /health actually claim?",
+      "source": {
+        "moduleId": "operations",
+        "sectionId": "observe",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-operations-per-request-speed-at-16",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A box that decodes 120 tokens per second for a single request stays near 900 tokens per second in total once 8 or more requests are active. With 16 requests active at once, about how many tokens per second does each request get?",
+      "answer": {
+        "value": 56.25,
+        "tolerance": 0.3,
+        "unit": "tokens per second"
+      },
+      "explanation": "The total stops growing because the GPU’s compute is the limit, so more users share the same total. Dividing 900 by 16 gives 56.25 tokens per second each, half of the 112.5 each request got with 8 users.",
       "source": {
         "moduleId": "operations",
         "sectionId": "bench",
@@ -6303,7 +6878,7 @@
         "Not this: adding a label does not itself degrade measurement accuracy; the real problem is the resulting cardinality explosion and identity exposure."
       ],
       "answer": 2,
-      "explanation": "Each distinct label value creates its own time series, so a label with up to 12,000 possible values can multiply one histogram into up to 12,000 series: this cardinality explosion strains the metrics store's memory and query performance, and the label values themselves, user identifiers, become directly visible to anyone reading the metric, undermining opaque-ID privacy. Labels do not require a metric to change type, curly-brace labels are a normal part of the format on any metric type, and adding a label does not itself degrade measurement accuracy.",
+      "explanation": "Each distinct label value creates its own time series, so a label with up to 12,000 possible values can multiply each of the histogram’s series (its buckets, sum, and count) by up to 12,000: this cardinality explosion strains the metrics store's memory and query performance, and the label values themselves, user identifiers, become directly visible to anyone reading the metric, undermining opaque-ID privacy. Labels do not require a metric to change type, curly-brace labels are a normal part of the format on any metric type, and adding a label does not itself degrade measurement accuracy.",
       "misconception": "That adding a label is a purely cosmetic grouping choice with no cost, rather than something that multiplies stored time series and can leak identity.",
       "hint": "Count how many distinct values the new label can take, not what it is named.",
       "source": {
@@ -6317,7 +6892,7 @@
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "A histogram normally produces one time series with no labels attached. An operator adds two labels to it: backend, which takes 3 distinct values in this deployment, and model_alias, which takes 4 distinct values. Prometheus creates one separate time series for every distinct combination of label values across the labels on a metric. How many time series does this single histogram now produce?",
+      "question": "A gauge normally produces one time series when it has no labels attached. An operator adds two labels to it: backend, which takes 3 distinct values in this deployment, and model_alias, which takes 4 distinct values. Prometheus creates one separate time series for every distinct combination of label values across the labels on a metric. How many time series does this single histogram now produce?",
       "answer": {
         "value": 12,
         "tolerance": 0,
@@ -6438,6 +7013,172 @@
         "moduleId": "observability-cost",
         "sectionId": "cost-model-lab",
         "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-observability-quantile-cap-alert",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A histogram’s highest finite bucket is le=\"0.5\", and above it there is only +Inf. An alert uses histogram_quantile(0.95, ...) above 2, and the real p95 is 8 seconds. What does the query return, and what happens to the alert?",
+      "options": [
+        "It returns 8, because the function reads the true values inside the +Inf bucket",
+        "It returns 2, the threshold, so the alert fires",
+        "It returns 0, because there are too few samples above 0.5 to estimate",
+        "It returns 0.5, the highest finite bound, so the alert can never fire until a bucket at or above 2 seconds exists"
+      ],
+      "optionNotes": [
+        "Not this: a +Inf bucket has no upper edge, so the function cannot interpolate inside it.",
+        "Not this: the function never returns the alert’s threshold; it returns a bucket bound or an interpolated value.",
+        "Not this: the function reports a bound, not zero.",
+        "Correct: when the percentile falls in the last bucket the function can report only the highest finite bound, so a threshold above that bound is unreachable."
+      ],
+      "answer": 3,
+      "explanation": "A percentile estimated from buckets cannot exceed the highest finite bucket bound. With bounds ending at 0.5 s, the p95 query tops out at 0.5 however slow the service is, so an alert for more than 2 s can never fire. The fix is bucket bounds that bracket the threshold, such as 1, 2, and 5 seconds.",
+      "misconception": "That a histogram quantile can report values above its last bucket.",
+      "hint": "What does the last bucket know about values inside it?",
+      "source": {
+        "moduleId": "observability-cost",
+        "sectionId": "alerts-and-labels",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-observability-p90-interpolation",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "Of 1,000 requests, 800 had a time to first token at or under 1.0 s and 960 at or under 2.0 s. Assuming the requests inside that bucket are spread evenly, estimate the p90 (the 900th request) by linear interpolation, in seconds.",
+      "answer": {
+        "value": 1.625,
+        "tolerance": 0.03,
+        "unit": "seconds"
+      },
+      "explanation": "The 900th request lies between the 1.0 s and 2.0 s buckets, which hold 800 and 960 requests. It is 100 of the 160 requests into the bucket, so the estimate is 1.0 + (900 − 800) ÷ (960 − 800) × (2.0 − 1.0) = 1.625 s. It is an estimate because the buckets cannot show where inside the range the requests really sit.",
+      "source": {
+        "moduleId": "observability-cost",
+        "sectionId": "observability-stack",
+        "objective": 0
+      }
+    },
+    {
+      "id": "fm2611b-observability-queue-share-of-trace",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A trace for one request shows a request span of 9.6 s that contains a queue span of 2.4 s, a prefill span of 0.4 s, and a decode span of 6.8 s. What percentage of the request’s time was spent queueing?",
+      "answer": {
+        "value": 25,
+        "tolerance": 0.5,
+        "unit": "percent"
+      },
+      "explanation": "The three child spans add up to 2.4 + 0.4 + 6.8 = 9.6 s, matching the parent. Queueing is 2.4 ÷ 9.6 = 0.25, or 25 percent, so more queue capacity would help this request more than a faster decode.",
+      "source": {
+        "moduleId": "observability-cost",
+        "sectionId": "request-traces",
+        "objective": 1
+      }
+    },
+    {
+      "id": "fm2611b-observability-traceparent-propagation",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A gateway receives traceparent: 00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01 and calls a model server. What should the model server’s spans do?",
+      "options": [
+        "Create a new trace ID, since every service in a chain should start its own separate trace",
+        "Reuse the trace ID, make a new span ID, and name the received span ID as the parent, so the request stays one trace",
+        "Copy the request_id into the span ID field so that both labels always match each other",
+        "Drop the header, because only the prompt text itself is allowed to identify a trace"
+      ],
+      "optionNotes": [
+        "Not this: a new trace ID would split one request into two unconnected traces.",
+        "Correct: the header carries the trace ID and the caller’s span ID, so a child span reuses the first and names the second as its parent.",
+        "Not this: a request_id is a separate attribute, and span IDs are random 16-character labels.",
+        "Not this: the prompt never identifies a trace, and dropping the header breaks the tree."
+      ],
+      "answer": 1,
+      "explanation": "The traceparent header passes the trace ID and the caller’s span ID from one component to the next. A receiving service keeps the trace ID, creates its own span ID, and records the caller’s span as the parent, so the spans of one request form a single tree.",
+      "misconception": "That each service should start a new trace.",
+      "hint": "The header carries two IDs; which one stays and which one becomes the parent?",
+      "source": {
+        "moduleId": "observability-cost",
+        "sectionId": "request-traces",
+        "objective": 1
+      }
+    },
+    {
+      "id": "fm2611b-observability-per-request-hosted-cost",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A hosted API costs 3.00 USD per million input tokens and 15.00 USD per million output tokens. What does one request with 1,500 input tokens and 200 output tokens cost, in USD?",
+      "answer": {
+        "value": 0.0075,
+        "tolerance": 0.00005,
+        "unit": "USD"
+      },
+      "explanation": "Input costs 1,500 × 3.00 ÷ 1,000,000 = 0.0045 USD and output costs 200 × 15.00 ÷ 1,000,000 = 0.003 USD, so the request costs 0.0075 USD. Comparing per request avoids mixing output-only and blended token counts.",
+      "source": {
+        "moduleId": "observability-cost",
+        "sectionId": "cost-model-lab",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-observability-batch-fit",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "Batch mode returns results later at about half the price. Which workload fits it best?",
+      "options": [
+        "A chat window where a person waits for each reply",
+        "A live voice assistant that must answer within a second",
+        "Labelling 50,000 stored support tickets overnight",
+        "An alert check that must run every minute"
+      ],
+      "optionNotes": [
+        "Not this: a person waiting for a reply needs the interactive price and speed.",
+        "Not this: a live conversation cannot wait hours for a result.",
+        "Correct: nobody is waiting for the labels, so the later result at half price is a good trade.",
+        "Not this: a minute-by-minute check needs results immediately."
+      ],
+      "answer": 2,
+      "explanation": "Batch mode trades time for price: the same model answers, but results arrive later, often within a day, at about half the interactive price. It suits work nobody is waiting for, such as overnight labelling or an evaluation run, and it does not suit live chat or voice.",
+      "misconception": "That a discount comes with no cost, when batch gives up timing.",
+      "hint": "Who is waiting for the answer?",
+      "source": {
+        "moduleId": "observability-cost",
+        "sectionId": "cost-model-lab",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-observability-for-clause",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "In a Prometheus alerting rule, what does the line for: 5m do?",
+      "options": [
+        "It evaluates the query only once every five minutes instead of at the usual interval",
+        "It limits the query to the last five minutes of data, like the range inside rate()",
+        "The alert fires only after the condition has held for five minutes; until then it is pending",
+        "It sends the alert to five different people on the on-call list"
+      ],
+      "optionNotes": [
+        "Not this: how often a rule runs is set elsewhere, not by this line.",
+        "Not this: the five-minute range inside rate(...[5m]) limits the data, not the for line.",
+        "Correct: the for clause makes the condition hold for the stated time first, so one slow scrape does not page anyone.",
+        "Not this: the number of recipients is not set by this line."
+      ],
+      "answer": 2,
+      "explanation": "The for clause delays an alert until its condition has held for the stated time. Until then the alert is only pending, which stops one slow scrape from paging someone.",
+      "misconception": "That the for clause sets how often the rule runs.",
+      "hint": "Which of the two five-minute values in the rule lives on the for line?",
+      "source": {
+        "moduleId": "observability-cost",
+        "sectionId": "alerts-and-labels",
+        "objective": 2
       }
     }
   ];
@@ -11872,7 +12613,7 @@
       "type": "multiple-choice",
       "level": "stretch",
       "bloom": "analyze",
-      "question": "Two setups both load a file named model.gguf with no loader error, but running identical prompts at temperature 0 produces noticeably different answers on each setup. What is the most likely explanation, given how the lesson says this specific mismatch tends to present?",
+      "question": "Two setups both load a file named model.gguf with the same SHA-256 and the same quantization and no loader error, but running identical prompts at temperature 0 produces noticeably different answers on each setup. What is the most likely explanation, given how the lesson says this specific mismatch tends to present?",
       "options": [
         "One of the two GPUs is running a newer graphics driver version",
         "One of the two servers is configured with a longer request timeout",
@@ -12061,7 +12802,7 @@
       "type": "multiple-choice",
       "level": "core",
       "bloom": "analyze",
-      "question": "A colleague shares a download link to model-13b.safetensors in a chat message, and posts a SHA-256 digest right below the link in that same message. You download the file and confirm the hash matches. Does this establish trustworthy provenance for the artifact?",
+      "question": "A colleague you cannot verify shares a download link to model-13b.safetensors in a chat message, and posts a SHA-256 digest right below the link in that same message. You download the file and confirm the hash matches. Does this establish trustworthy provenance for the artifact?",
       "options": [
         "Yes, a matching SHA-256 always proves an artifact is authentic regardless of where the digest came from",
         "Yes, because a chat message is inherently more trustworthy than a public mirror, so its digest can be trusted",
@@ -12146,47 +12887,6 @@
       }
     },
     {
-      "id": "config-typo-wrong-port-listening",
-      "type": "scenario",
-      "level": "stretch",
-      "bloom": "analyze",
-      "question": "Diagnose why a client cannot reach a server that is confirmed to be running.",
-      "scenario": "A model server process is confirmed running with a healthy exit status in the log. A client's connection to port 8080 fails immediately with connection refused, not a timeout. You run ss -ltnp on Linux and see nothing listening on 8080; the server's own log instead reads 'listening on 127.0.0.1:9090' because of a typo in its startup configuration file.",
-      "scenarioCode": "$ ss -ltnp | grep 8080\n(no output)\n$ tail -n1 server.log\nlistening on 127.0.0.1:9090",
-      "options": [
-        "Reinstall the GPU driver, since a refused connection usually points to a device-layer failure",
-        "Re-verify the model file's SHA-256 digest, since a refused connection often means a corrupted artifact",
-        "Point the client at port 9090, or fix the configuration typo and restart so the server listens on 8080 as intended",
-        "Assume the runtime lacks a kernel for the selected quantization and switch to a different quantization"
-      ],
-      "answer": 2,
-      "reasons": [
-        "Because a device-layer failure would prevent the process itself from starting, not just change which port it listens on",
-        "Because the port evidence from ss and the log both point to a configuration mismatch, not a corrupted artifact, which would fail differently at load time",
-        "Because the log and the network evidence agree: the process is healthy and listening, just on a different port than expected, which is an endpoint/configuration issue to fix directly",
-        "Because a missing kernel for a quantization affects generation speed or correctness, not which port a healthy process binds to"
-      ],
-      "reasonAnswer": 2,
-      "explanation": "The process log confirms a healthy, listening server, and ss shows nothing bound to 8080, while the log names 9090 instead; this pattern is a configuration typo at the endpoint layer, separate from a device, artifact-format, or kernel-support failure, and either updating the client's target port or fixing the typo and restarting resolves it directly. Reinstalling a driver, re-checking a digest, or switching quantization would all be changes unrelated to the specific evidence gathered here.",
-      "optionNotes": [
-        "Not this: a device-layer failure would show up as the process failing to start or the device being invisible to the runtime, not a healthy process on the wrong port.",
-        "Not this: a corrupted artifact typically fails digest or tensor validation during loading, not a connection to the wrong port after a successful start.",
-        "Correct: the evidence shows a healthy process listening on the wrong port due to a configuration typo, so fixing the port mismatch directly resolves it.",
-        "Not this: a missing kernel for a quantization changes execution speed or correctness during generation, not which network port a process binds to."
-      ],
-      "reasonNotes": [
-        "Not this: a device failure would keep the process from starting at all, which contradicts the healthy log entry here.",
-        "Not this: the symptoms described do not match a corrupted artifact, which the lesson says fails differently, typically during loading.",
-        "Correct: both pieces of evidence agree on a live process bound to an unexpected port, which is a configuration issue at the endpoint layer.",
-        "Not this: kernel support affects computation, not which port number a process ends up listening on."
-      ],
-      "source": {
-        "moduleId": "artifacts-drivers-troubleshooting",
-        "sectionId": "symptoms",
-        "objective": 1
-      }
-    },
-    {
       "id": "memory-interpolation-24gb-workstation",
       "type": "numeric",
       "level": "stretch",
@@ -12210,7 +12910,7 @@
       "type": "multiple-choice",
       "level": "expert",
       "bloom": "evaluate",
-      "question": "Your company reaches 800 million monthly active users and wants to keep deploying a Llama-family model commercially. Per this lesson's license comparison, what does crossing that scale mean for continued use?",
+      "question": "Your company reaches 800 million monthly active users and wants to keep deploying a model under the Llama 3.1 community license commercially. Per this lesson's license comparison, what does crossing that scale mean for continued use?",
       "options": [
         "Nothing changes, since the Llama community license has no user-count threshold of any kind at all",
         "Only redistribution of fine-tuned derivatives is affected; using the original weights stays unrestricted at any scale",
@@ -12286,6 +12986,324 @@
         "moduleId": "artifacts-drivers-troubleshooting",
         "sectionId": "model-licensing",
         "objective": 4
+      }
+    },
+    {
+      "id": "fm2611b-artifacts-three-sources-kinds",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "Which description of the three outside sources in the frameworks lesson is correct?",
+      "options": [
+        "All three are laws that bind every service the day it is deployed",
+        "The OWASP LLM Top 10 is a checklist, the NIST AI Risk Management Framework is voluntary guidance, and the EU AI Act is a law",
+        "The NIST framework is a law, and the EU AI Act is voluntary guidance",
+        "OWASP publishes the licence that decides whether a model may be used commercially"
+      ],
+      "optionNotes": [
+        "Not this: only the EU AI Act is a law; the other two are not binding in themselves.",
+        "Correct: a checklist, voluntary guidance, and a law are three different kinds of source.",
+        "Not this: this reverses the two; NIST guidance is voluntary and the EU AI Act is law.",
+        "Not this: model licences come from model publishers, not from OWASP."
+      ],
+      "answer": 1,
+      "explanation": "The three sources are different in kind. OWASP’s list is a checklist of risks, NIST’s framework is voluntary guidance, and the EU AI Act is a law that applies in stages. Knowing which is which tells you whether you are following advice or meeting an obligation.",
+      "misconception": "That every framework carries legal force.",
+      "hint": "Which of the three can bind you?",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "rules-and-frameworks",
+        "objective": 5
+      }
+    },
+    {
+      "id": "fm2611b-artifacts-nist-functions-match",
+      "type": "matching",
+      "level": "core",
+      "bloom": "remember",
+      "question": "Match each NIST AI Risk Management Framework function to its plain meaning.",
+      "options": {
+        "left": [
+          "GOVERN",
+          "MAP",
+          "MEASURE",
+          "MANAGE"
+        ],
+        "right": [
+          "Decide who owns the risks and the rules",
+          "Describe what the system is for and what could go wrong",
+          "Test and track the risks",
+          "Act on what you measure with limits, alerts, and rollback",
+          "Choose the model’s chat template",
+          "Quantize the weights to 4 bits"
+        ]
+      },
+      "answer": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "explanation": "GOVERN sets ownership and rules, MAP describes the purpose and the possible harms, MEASURE tests and tracks the risks, and MANAGE acts on the results. Choosing a chat template and quantizing weights are technical steps from earlier modules, not NIST functions.",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "rules-and-frameworks",
+        "objective": 5
+      }
+    },
+    {
+      "id": "fm2611b-artifacts-article-50-transition",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "According to the lesson’s timeline, a provider’s text-generating service was already on the market before 2026-08-02. By when must it meet the Article 50(2) duty to mark generated content?",
+      "options": [
+        "At once on 2 August 2026, because there is no transition",
+        "By 2 December 2027, together with the Annex III high-risk rules",
+        "By 2 December 2026, the end of the transition for systems already on the market",
+        "By 2 August 2028, together with the rules for regulated products"
+      ],
+      "optionNotes": [
+        "Not this: 2 August 2026 is when Article 50 starts, but the timeline gives systems already on the market a transition for the marking duty.",
+        "Not this: 2 December 2027 is the date for Annex III high-risk rules, a different obligation.",
+        "Correct: the Commission’s timeline lists 2 December 2026 as the end of the Article 50(2) transition for providers whose systems were already on the market.",
+        "Not this: 2 August 2028 is the date for high-risk rules on AI built into regulated products."
+      ],
+      "answer": 2,
+      "explanation": "The timeline checked on 2026-11-15 shows Article 50 starting on 2 August 2026 and a transition for the marking duty in Article 50(2) that ends on 2 December 2026 for providers whose systems were already on the market. The 2027 and 2028 dates belong to high-risk rules. This is orientation, not legal advice.",
+      "misconception": "That a start date for a rule means no transition applies.",
+      "hint": "Find the row that mentions a transition.",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "rules-and-frameworks",
+        "objective": 5
+      }
+    },
+    {
+      "id": "fm2611b-artifacts-deployer-role",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "Using the Act’s definitions as the lesson states them, which of these is a deployer?",
+      "options": [
+        "A person who runs a local model only for their own personal use",
+        "The publisher of the open-weight file on a model hub",
+        "A graphics-card maker whose drivers run the model",
+        "A company that uses a vendor’s AI service in its work, under its own authority"
+      ],
+      "optionNotes": [
+        "Not this: the definition excludes use in a personal, non-professional activity.",
+        "Not this: the publisher develops the model, which is the provider side.",
+        "Not this: a driver maker supplies hardware software and does not use the AI system.",
+        "Correct: a deployer uses an AI system under its own authority, and a company applying a vendor’s service in its work fits that."
+      ],
+      "answer": 3,
+      "explanation": "The lesson gives the definitions: a provider develops an AI system or model and puts it into service under its own name, while a deployer uses an AI system under its own authority except in a personal, non-professional activity. A company applying a vendor’s service in its work is a deployer. This is orientation, not legal advice.",
+      "misconception": "That anyone who runs an AI model is a deployer.",
+      "hint": "Look for the exclusion for personal use.",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "rules-and-frameworks",
+        "objective": 5
+      }
+    },
+    {
+      "id": "fm2611b-artifacts-container-binding-control",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A server inside a Docker container listens on 0.0.0.0 so that the host can reach it, yet it should be reachable only from the host machine. Which control does the lesson say achieves that?",
+      "options": [
+        "Publishing the port with -p 127.0.0.1:8080:8080, so only the host’s loopback reaches it",
+        "Making the server inside the container listen on 127.0.0.1 only, which the host can still reach",
+        "Publishing with -p 8080:8080 and adding a ufw rule that denies port 8080",
+        "Nothing is needed, because containers are never reachable from outside the machine"
+      ],
+      "optionNotes": [
+        "Correct: inside the container the process listens on 0.0.0.0, and the host-side mapping to 127.0.0.1 is the real boundary.",
+        "Not this: a server listening only on the container’s own loopback cannot be reached by the host at all.",
+        "Not this: Docker routes published-port packets before ufw rules apply, so the rule would not protect the port.",
+        "Not this: a port published to all host addresses is reachable from the network."
+      ],
+      "answer": 0,
+      "explanation": "A container has its own network with its own loopback, so the process inside normally listens on 0.0.0.0, and the boundary is the host-side mapping. Publishing with -p 127.0.0.1:8080:8080 makes the port reachable only from the host. A ufw rule alone does not protect a published container port.",
+      "misconception": "That binding to 127.0.0.1 inside a container is the same as publishing to 127.0.0.1 on the host.",
+      "hint": "Which side of the mapping decides who can connect?",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "boundary",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-artifacts-ufw-docker-bypass",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A ufw rule denies port 8080, yet another machine on the network reaches a container started with -p 8080:8080. Why does the lesson say this happens?",
+      "options": [
+        "ufw blocks only UDP traffic, so TCP ports are always open",
+        "The model server ignores firewall rules unless it has an API key",
+        "ss -ltnp hides published ports, so the rule seems to work",
+        "Docker routes packets for published ports before the firewall rules are applied; publish on 127.0.0.1 instead"
+      ],
+      "optionNotes": [
+        "Not this: ufw handles TCP as well; the cause is where Docker inserts its rules.",
+        "Not this: a firewall acts on network packets before any program sees them.",
+        "Not this: ss shows listening addresses and does not hide published ports.",
+        "Correct: Docker’s packet-filtering page says packets are routed before the host firewall rules apply, so the fix is to publish on 127.0.0.1."
+      ],
+      "answer": 3,
+      "explanation": "Docker documents that packets for published ports are routed before the firewall rules can be applied, so a host rule such as a ufw deny does not protect them. The safe form is to publish the port on 127.0.0.1 and check the result with ss -ltnp and a request from a second machine.",
+      "misconception": "That a host firewall rule covers published container ports.",
+      "hint": "Where in the packet path does Docker act?",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "boundary",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-artifacts-full-commit-pin",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "Why does the lesson pin a download to the full 40-character commit hash instead of a tag or a short hash?",
+      "options": [
+        "A tag or branch can move and a short hash can collide, while the full hash names one exact state",
+        "The hf command rejects tags and branch names, so a hash is the only possible value",
+        "A full hash makes the download noticeably faster than a tag would",
+        "The full hash is the same thing as the file’s own SHA-256 digest"
+      ],
+      "optionNotes": [
+        "Correct: only the full commit hash names one exact repository state.",
+        "Not this: the command accepts a commit hash, a branch, or a tag; the reason is stability, not syntax.",
+        "Not this: the hash selects which state to fetch and does not change download speed.",
+        "Not this: the commit hash names a repository state, while the SHA-256 digest fingerprints the file’s bytes."
+      ],
+      "answer": 0,
+      "explanation": "A tag or branch can be moved later and a 7-character short form can collide, so only the full 40-character commit hash names one exact state. The commit hash and the SHA-256 digest answer different questions: which repository state, and which bytes.",
+      "misconception": "That a tag is as stable as a commit.",
+      "hint": "Which identifiers can be changed after publication?",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "provenance",
+        "objective": 0
+      }
+    },
+    {
+      "id": "fm2611b-artifacts-repack-two-licences",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A community GGUF repack declares apache-2.0, but the base model it was made from has custom terms with a user threshold. What should the model record say?",
+      "options": [
+        "Only apache-2.0, since the repository you downloaded from governs everything",
+        "Nothing, because repacks are exempt from licences",
+        "The repack’s licence, and delete the base model’s, because repacking replaces its terms",
+        "Both: base_license with the base model’s terms and repack_license with the repack’s, because the base licence still binds you"
+      ],
+      "optionNotes": [
+        "Not this: the repack’s own field can be wrong or leave out the base model’s terms.",
+        "Not this: no licence exemption exists for repacks.",
+        "Not this: a conversion or quantization does not remove the base model’s licence.",
+        "Correct: record both, because the base model’s licence still applies to the weights you run."
+      ],
+      "answer": 3,
+      "explanation": "A repack or fine-tune made by someone else has its own licence field, which may be wrong or may omit the base model’s terms. The base licence still binds, so the record carries both a base_license and a repack_license.",
+      "misconception": "That the repository you downloaded from decides all the terms.",
+      "hint": "Which licence travels with the weights?",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "model-licensing",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-artifacts-zero-layers-offloaded",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A llama.cpp start-up log says offloaded 0/29 layers to GPU, although nvidia-smi shows a healthy card. What is the most likely reading?",
+      "options": [
+        "The GPU is working, and 0/29 counts the errors found so far",
+        "Everything runs on the CPU, because this build has no GPU backend or the layer count was set to 0",
+        "The quantized model has no layers that can be offloaded",
+        "The driver is broken, so nvidia-smi would also fail"
+      ],
+      "optionNotes": [
+        "Not this: the figure counts layers placed on the GPU, not errors.",
+        "Correct: zero offloaded layers means the model runs on the CPU, either from a CPU-only build or a layer setting of 0.",
+        "Not this: quantized layers can be offloaded; the lab model’s 29 normally go to the GPU.",
+        "Not this: a healthy nvidia-smi shows the driver works, so the cause lies in the runtime build or flags."
+      ],
+      "answer": 1,
+      "explanation": "The start-up log is how the runtime reports what it did with the device. Offloaded 0/29 layers means every layer stayed on the CPU, which looks like a slow model and an idle GPU. The fix is a build with a GPU backend or a layer flag such as -ngl.",
+      "misconception": "That a healthy driver check guarantees the runtime uses the GPU.",
+      "hint": "What does the first number in the log count?",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "devices",
+        "objective": 1
+      }
+    },
+    {
+      "id": "fm2611b-artifacts-kv-cache-line-size",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "llama.cpp reserves the cache for the whole context when the model loads. With the lab model’s 57,344 bytes of cache per token and -c 4096, how many MiB does the cache line of the start-up log report? (1 MiB = 1,048,576 bytes)",
+      "answer": {
+        "value": 224,
+        "tolerance": 0.5,
+        "unit": "MiB"
+      },
+      "explanation": "The cache holds 4,096 tokens at 57,344 bytes each, 4,096 × 57,344 = 234,881,024 bytes. Dividing by 1,048,576 gives 224 MiB. At 16,384 tokens the same arithmetic gives 896 MiB, which is why a long context can fail at start-up.",
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "devices",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-config-typo-wrong-port-listening-v2",
+      "type": "scenario",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "Diagnose why a client cannot reach a server that is confirmed to be running.",
+      "scenario": "A model server process is confirmed running with a healthy exit status in the log. A client’s connection to port 8080 fails immediately with connection refused, not a timeout. You run ss -ltnp on Linux and see nothing listening on 8080; the server’s own log instead reads ‘listening on 127.0.0.1:9090’ because of a typo in its startup configuration file.",
+      "scenarioCode": "$ ss -ltnp | grep 8080\n(no output)\n$ tail -n1 server.log\nlistening on 127.0.0.1:9090",
+      "options": [
+        "Reinstall the GPU driver, since a refused connection usually points to a device-layer failure",
+        "Re-verify the model file’s SHA-256 digest, since a refused connection often means a corrupted artifact",
+        "Point the client at port 9090, or fix the configuration typo and restart so the server listens on 8080 as intended",
+        "Assume the runtime lacks a kernel for the selected quantization and switch to a different quantization"
+      ],
+      "answer": 2,
+      "reasons": [
+        "Because a refused connection means the GPU driver has failed, which would also stop the process from running",
+        "Because a refused connection always means the model file’s digest is wrong",
+        "Because the log and ss agree: a healthy process is listening, only on a different port than the client expects, which is a configuration issue to fix directly",
+        "Because a missing kernel changes which network port a healthy process binds to"
+      ],
+      "reasonAnswer": 2,
+      "explanation": "The process log confirms a healthy, listening server, and ss shows nothing bound to 8080, while the log names 9090 instead; this pattern is a configuration typo at the endpoint layer, separate from a device, artifact-format, or kernel-support failure. Either updating the client’s target port or fixing the typo and restarting resolves it directly. Reinstalling a driver, re-checking a digest, or switching quantization would be changes unrelated to the evidence gathered here.",
+      "optionNotes": [
+        "Not this: a device-layer failure would show up as the process failing to start or the device being invisible to the runtime, not a healthy process on the wrong port.",
+        "Not this: a corrupted artifact typically fails digest or tensor validation during loading, not a connection to the wrong port after a successful start.",
+        "Correct: the evidence shows a healthy process listening on the wrong port due to a configuration typo, so fixing the port mismatch directly resolves it.",
+        "Not this: a missing kernel for a quantization changes execution speed or correctness during generation, not which network port a process binds to."
+      ],
+      "reasonNotes": [
+        "Not this: a refused connection says nothing is listening at that address, not that the driver has failed.",
+        "Not this: a refused connection is a network-level result and says nothing about the file’s digest.",
+        "Correct: both pieces of evidence agree on a live process bound to an unexpected port, which is a configuration issue at the endpoint layer.",
+        "Not this: kernel support affects computation, not which port number a process ends up listening on."
+      ],
+      "source": {
+        "moduleId": "artifacts-drivers-troubleshooting",
+        "sectionId": "symptoms",
+        "objective": 1
       }
     }
   ];
