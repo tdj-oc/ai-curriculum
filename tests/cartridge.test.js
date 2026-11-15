@@ -280,11 +280,11 @@ test('the Achievement JSON parses and carries the required Open Badges 3.0 achie
   }
 
   // Real course facts, not marketing copy: module count and total duration must be computed from the
-  // live course data, matching this repository's documented totals (docs/WORKLOAD.md: 34 modules, 60h42m).
+  // live course data, matching this repository's documented totals (docs/WORKLOAD.md: 34 modules, 68h54m).
   assert.equal(course.modules.length, 34);
-  assert.equal(totalGuidedMinutes(course), 3642);
+  assert.equal(totalGuidedMinutes(course), 4134);
   assert.match(parsed.description, /34 modules/);
-  assert.match(parsed.description, /60h 42m/);
+  assert.match(parsed.description, /68h 54m/);
 });
 
 test('the credential template is explicitly marked unsigned, carries no fabricated proof/issuer/subject, and embeds the achievement', async () => {

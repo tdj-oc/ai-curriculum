@@ -15,9 +15,9 @@ const root = path.resolve(__dirname, '..');
  * examples (such as Qwen2.5-Coder, Mistral-7B, "OpenAI-compatible", or DeepSeek-R1).
  */
 const VERSIONED_PRODUCT_TERMS = [
-  'Fable 5.1', 'Opus 5.5', 'Sonnet 5.5', 'Haiku 5.5', 'GPT-6', 'Gemini 4', 'Argon',
+  'Fable 5.2', 'Fable 5.1', 'Opus 5.5', 'Sonnet 5.5', 'Haiku 5.5', 'GPT-6', 'Gemini 4', 'Argon',
   'Kimi K3', 'DeepSeek V4', 'Gemma 4', 'Qwen3.8', '2026-07-28', 'Muse Spark',
-  'Mistral Large 4', 'Managed Agents', 'Agents API'
+  'Mistral Large 4', 'Managed Agents', 'Agents API', 'Mythos 5', 'Astra', 'GPT-5.6', 'Terra', 'Luna', 'Mythos', 'Gemini Interactions', 'Mistral Small 4'
 ];
 
 function loadCourse() {

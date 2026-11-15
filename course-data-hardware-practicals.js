@@ -1083,7 +1083,7 @@
   var allModules = window.LOCAL_AI_COURSE.modules;
   var lanePlan = [
     {
-      id: 'local-setup', eyebrow: 'Practical deployment', title: 'Set up a bounded local machine', level: 'Applied', duration: '100 min',
+      id: 'local-setup', eyebrow: 'Practical deployment', title: 'Set up a bounded local machine', level: 'Applied', duration: '112 min',
       summary: 'Record what the machine can do, agree the safety limits, install one runtime, and verify the model file before anything serves requests.',
       sections: ['reading-a-command', 'prerequisites', 'hosting-safety-contract', 'port-check', 'runtime-installation-check', 'runtime-artifact', 'port-env-file'],
       objectives: ['Choose a runtime and artifact deliberately', 'Verify a downloaded model file against its publisher revision and digest', 'Apply safe local defaults before considering shared or remote access', 'Read a terminal command before running it: what the prompt, a comment, a backslash continuation, a pipe, and Ctrl+C do, and why a command you do not understand is never pasted'],
@@ -1091,7 +1091,7 @@
       quiz: []
     },
     {
-      id: 'hardware-lanes', eyebrow: 'Practical deployment', title: 'Choose and complete one hardware lane', level: 'Applied', duration: '165 min',
+      id: 'hardware-lanes', eyebrow: 'Practical deployment', title: 'Choose and complete one hardware lane', level: 'Applied', duration: '167 min',
       summary: 'Pick a model size your memory can hold, then run it on one NVIDIA card, two NVIDIA cards, an Apple-silicon Mac mini, or a CPU-only machine.',
       sections: ['choose-model-size', 'hardware-track-map', 'single-nvidia-track', 'dual-nvidia-track', 'mac-mini-track', 'cpu-small-gpu-track', 'other-gpus-and-wsl2', 'on-device-and-second-family', 'open-weights-map-2026'],
       objectives: ['Choose a model size for one NVIDIA GPU, two 24 GB NVIDIA GPUs, an Apple-silicon Mac mini, or a CPU-only machine', 'Read device memory and throughput evidence instead of trusting advertised capacity', 'Run one verified model on the selected lane with narrow device and network settings', 'Size a model for an on-device target and substitute a second model family with the same verification steps', 'Read a 2026 open-weights family’s total and active parameter counts and licence, and say which lane could hold it'],
@@ -1099,7 +1099,7 @@
       quiz: []
     },
     {
-      id: 'hosting-labs', eyebrow: 'Practical deployment', title: 'Run and connect the model components', level: 'Applied', duration: '120 min',
+      id: 'hosting-labs', eyebrow: 'Practical deployment', title: 'Run and connect the model components', level: 'Applied', duration: '130 min',
       summary: 'Trace one request end to end, then start Ollama, llama.cpp, Open WebUI, and vLLM one at a time with loopback binds, pinned images, and a clear role for each component.',
       sections: ['conversation', 'ollama-hosting-lab', 'llama-cpp-hosting-lab', 'open-webui-compose-lab', 'vllm-other-hosting-paths'],
       objectives: ['Trace one chat request from prompt through template, prefill (reading the whole prompt once), decode (writing the answer one token at a time), and streamed response', 'Start and inspect Ollama, llama.cpp, Open WebUI, and vLLM examples, including the llama.cpp overlay that connects Open WebUI to llama.cpp', 'Use streaming, stopping, unloading, and a local HTTP API safely', 'Read the defaults that decide memory and exposure: Ollama’s context and parallel settings, a llama-server or vLLM API key and what it does not cover, and vLLM’s memory reservation'],
@@ -1107,7 +1107,7 @@
       quiz: []
     },
     {
-      id: 'first-local-program', eyebrow: 'Practical deployment', title: 'Build, verify, and stop your first local program', level: 'Applied', duration: '100 min',
+      id: 'first-local-program', eyebrow: 'Practical deployment', title: 'Build, verify, and stop your first local program', level: 'Applied', duration: '112 min',
       summary: 'Connect the running model to Open WebUI and a coding harness, prove the harness is read-only first, build one small tested program with it, record reproducible evidence, and release the resources cleanly.',
       sections: ['hardware-ui-harness-bridge', 'local-harness-lab', 'local-harness-capstone', 'hardware-track-evidence', 'hosting-operations-checklist', 'first-lab'],
       objectives: ['Connect one verified local model to Open WebUI and a coding harness without exposing an unauthenticated endpoint', 'Build and test a small program with local inference, then record enough evidence to reproduce the run', 'Inspect, stop, and clean up a running stack without losing data you meant to keep', 'Start a harness with read-only tools and confirm from an empty Git status that it changed nothing', 'Smoke-test a loopback server with one short request, one oversized request, and a reply-format check, then confirm it has stopped'],
