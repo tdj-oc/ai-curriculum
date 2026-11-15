@@ -3613,7 +3613,7 @@
       }
     },
     {
-      "id": "layer-split-vs-offload-vs-tensor-parallel-decision",
+      "id": "fm2611b-layer-split-vs-offload-vs-tensor-parallel-decision",
       "type": "scenario",
       "level": "expert",
       "bloom": "evaluate",
@@ -11498,7 +11498,7 @@
 
   bank['hardware-lanes'] = [
     {
-      "id": "capacity-estimate-not-proof-of-fit",
+      "id": "fm2611b-capacity-estimate-not-proof-of-fit",
       "type": "multiple-choice",
       "level": "core",
       "bloom": "understand",
@@ -14876,7 +14876,7 @@
       }
     },
     {
-      "id": "license-comparison-accurate-statements",
+      "id": "fm2611b-license-comparison-accurate-statements",
       "type": "multi-select",
       "level": "stretch",
       "bloom": "analyze",
@@ -19722,7 +19722,7 @@
       }
     },
     {
-      "id": "failure-symptom-to-injection-category",
+      "id": "fm2611b-failure-symptom-to-injection-category",
       "type": "matching",
       "level": "stretch",
       "bloom": "apply",
