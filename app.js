@@ -1184,7 +1184,15 @@
       if (!positions[from] || !positions[to]) return '';
       var a = positions[from], b = positions[to];
       var ax = a.x + nodeWidth / 2, ay = a.y + nodeHeight / 2, bx = b.x + nodeWidth / 2, by = b.y + nodeHeight / 2;
-      var path = from > to ? 'M' + ax + ',' + ay + ' Q' + (width - 10) + ',' + (Math.min(ay, by) - 45) + ' ' + bx + ',' + by : 'M' + ax + ',' + ay + ' L' + bx + ',' + by;
+      // Nodes are opaque, so each edge stops at the target block's border (plus a small gap) where its
+      // arrowhead stays visible; a curved back edge approaches from its control point.
+      var curved = from > to;
+      var cx = width - 10, cy = Math.min(ay, by) - 45;
+      var fromX = curved ? cx : ax, fromY = curved ? cy : ay;
+      var dx = bx - fromX, dy = by - fromY;
+      var reach = Math.min(dx ? (nodeWidth / 2 + 4) / Math.abs(dx) : Infinity, dy ? (nodeHeight / 2 + 4) / Math.abs(dy) : Infinity);
+      var ex = Math.round(bx - dx * Math.min(1, reach)), ey = Math.round(by - dy * Math.min(1, reach));
+      var path = curved ? 'M' + ax + ',' + ay + ' Q' + cx + ',' + cy + ' ' + ex + ',' + ey : 'M' + ax + ',' + ay + ' L' + ex + ',' + ey;
       return '<path class="diagram-edge" data-edge="' + edgeIndex + '" data-from="' + from + '" data-to="' + to + '" d="' + path + '" marker-end="url(#' + markerId + ')"></path>' +
         (label ? '<text class="diagram-edge-label" data-edge="' + edgeIndex + '" data-from="' + from + '" data-to="' + to + '" x="' + ((ax + bx) / 2) + '" y="' + (((ay + by) / 2) - 7) + '">' + escapeHtml(label) + '</text>' : '');
     }).join('');

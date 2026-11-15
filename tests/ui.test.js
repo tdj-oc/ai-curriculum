@@ -449,3 +449,78 @@ test('the quiz result panel takes its status sentence from one place on first re
   assert.match(renderer, /quizResultPanelState\(module\)\.status/, 'first render must use the shared status, including the inherited-unlock wording');
   assert.doesNotMatch(renderer, /No answers saved for this attempt yet/, 'the plain wording must not be duplicated in the first render');
 });
+
+// ---- Rendered markup from the real course data (no document needed) --------------------------
+function loadCourseWithApp() {
+  const vm = require('node:vm');
+  const sandbox = { window: {} };
+  for (const filename of [
+    'persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
+    'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
+    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'app.js'
+  ]) vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
+  return { course: sandbox.window.LOCAL_AI_COURSE, internals: sandbox.window.LOCAL_AI_COURSE_INTERNALS, personas: sandbox.window.AI_CURRICULUM_PERSONAS };
+}
+
+test('course parts come from the module levels in ladder order, contiguous, with no hard-coded module ids', () => {
+  const { course, internals } = loadCourseWithApp();
+  const parts = Array.from(internals.courseParts(course.modules));
+  assert.deepEqual(parts.map((part) => part.name), Array.from(course.levelLadder), 'one part per level, in ladder order');
+  assert.equal(parts.reduce((sum, part) => sum + part.modules.length, 0), course.modules.length, 'every module is in exactly one part');
+  let next = 1;
+  for (const part of parts) for (const module of part.modules) { assert.equal(module.number, next, `${module.id} keeps course order inside its part`); next += 1; }
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const builder = app.slice(app.indexOf('function coursePartNames'), app.indexOf('function stepCode'));
+  for (const module of course.modules) assert.doesNotMatch(builder, new RegExp(`'${module.id}'`), 'parts are derived, not listed');
+});
+
+test('the contents rail groups modules by part, opens only the current part, and lists the current module\'s lessons', () => {
+  const { course, internals } = loadCourseWithApp();
+  const current = course.modules.find((module) => module.id === 'local-setup');
+  const markup = internals.courseNavMarkup(course.modules, { current: current.id, step: 'lesson:port-check', lockIndex: -1, done: {}, openPart: current.level });
+  assert.equal((markup.match(/<details class="nav-part/g) || []).length, course.levelLadder.length, 'one collapsible group per part');
+  assert.equal((markup.match(/<details class="nav-part[^"]*" data-part="\d+" open>/g) || []).length, 1, 'only the current part starts open');
+  assert.match(markup, new RegExp(`<details class="nav-part is-current" data-part="\\d+" open><summary><span class="nav-part-name">Part \\d+: ${current.level}</span>`));
+  assert.match(markup, /you are here<\/span><\/summary>/);
+  assert.equal((markup.match(/<ol class="nav-lessons"/g) || []).length, 1, 'only the current module expands into lessons');
+  assert.equal((markup.match(/<a class="nav-lesson[ "]/g) || []).length, Array.from(internals.moduleSteps(current)).length, 'every step of the current module, quiz included');
+  assert.match(markup, new RegExp(`<a class="nav-lesson is-current" href="#/module/local-setup/lesson/port-check" aria-current="page"><span class="nav-lesson-number">${current.number}\\.\\d+</span>`));
+  assert.match(markup, new RegExp(`${current.number}\\.Q</span>`), 'the knowledge check is listed as the module\'s last step');
+  assert.equal((markup.match(/class="nav-item[^"]*"/g) || []).length, course.modules.length, 'every module stays reachable');
+  assert.doesNotMatch(markup, /style=/);
+});
+
+test('the course-map strip is derived from data: parts, time, passed checks in words, one tick per module, you are here', () => {
+  const { course, internals } = loadCourseWithApp();
+  const statuses = {};
+  course.modules.forEach((module, index) => { statuses[module.id] = index < 3 ? 'passed' : (index === 3 ? 'in progress' : ''); });
+  const markup = internals.courseMapMarkup(course.modules, statuses, course.modules[3].level);
+  assert.equal((markup.match(/<li class="map-part/g) || []).length, course.levelLadder.length);
+  assert.equal((markup.match(/<span class="map-tick[ "]/g) || []).length, course.modules.length, 'one tick per module');
+  assert.equal((markup.match(/aria-current="step"/g) || []).length, 1);
+  assert.equal((markup.match(/You are here/g) || []).length, 1);
+  assert.match(markup, /\d+ of \d+ passed/, 'progress is stated in words');
+  assert.match(markup, /<span class="map-ticks" aria-hidden="true">/, 'the ticks repeat the words and are hidden from assistive tech');
+  assert.match(markup, /About \d+h/, 'each part states its time');
+  assert.doesNotMatch(markup, /style=/);
+});
+
+test('emitted lesson, quiz, companion, overview, and diagram markup carries no inline styles', () => {
+  const { course, internals, personas } = loadCourseWithApp();
+  const teen = personas.profiles.find((profile) => profile.id === 'teenager');
+  let markup = '';
+  for (const module of course.modules) {
+    const steps = Array.from(internals.moduleSteps(module));
+    for (const step of steps) {
+      markup += internals.renderStepHeader(module, step, steps);
+      if (step.type === 'lesson') { markup += internals.renderSection(step.section, step.sectionIndex, 'h2', true); markup += internals.plainCompanionMarkup(module, step, teen); }
+    }
+    module.quiz.slice(0, 4).forEach((question, index) => { markup += internals.renderQuizQuestion(question, index, module.id, { total: 4 }); });
+  }
+  markup += internals.tableOfContentsMarkup(course.modules, null, {});
+  assert.ok(markup.length > 100000, 'the whole course was rendered');
+  assert.doesNotMatch(markup, /\sstyle=/, 'a strict style-src policy needs no inline style attributes');
+  assert.doesNotMatch(markup, /<style/);
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.equal((app.match(/\.style\.width\s*=/g) || []).length, 1, 'the one CSSOM width (the rail progress bar) is the only script-set style');
+});
