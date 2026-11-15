@@ -96,13 +96,13 @@ export function entryShapeProblems(entry, { requireBasedOn = true } = {}) {
 }
 
 // Spec test 5 (as amended by the course owner's coordinator, 2026-11-15). askFirst is required only
-// when the learner is asked to run something: the canonical section has an interactive `lab` object,
-// or its body holds a command block (<pre>) that contains a learner-run command. A lesson that merely
+// when the learner is asked to run something: the section body holds a command block (<pre>) that
+// contains a learner-run command. An interactive `lab` object is an in-browser calculator: nothing is
+// installed or run on the computer, so it does not count. A lesson that merely
 // mentions Docker, installing, an account or an API key (for example in a warning) does not need it.
 // Having askFirst where it is not required is always allowed.
 export const LEARNER_COMMAND = /\b(docker|ollama|llama-server|vllm|hf download|pip install|git clone|git init|sudo|openssl|curl|node |litellm)\b/;
 export function needsAskFirst(module, section) {
-  if (section.lab) return true;
   const blocks = String(section.body || '').match(/<pre\b[\s\S]*?<\/pre>/gi) || [];
   return blocks.some((block) => LEARNER_COMMAND.test(block.replace(/<[^>]+>/g, ' ')));
 }

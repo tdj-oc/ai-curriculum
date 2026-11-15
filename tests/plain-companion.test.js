@@ -87,20 +87,20 @@ test('the shared sentence splitter and readability rule behave as documented', a
   assert.ok(readabilityProblems({ ...ok, words: [['a &amp; b', 'x']] }).some((problem) => /entity/.test(problem)));
 });
 
-test('5. lessons with an interactive lab or a learner-run command block carry an askFirst note', async () => {
+test('5. lessons with a learner-run command block carry an askFirst note', async () => {
   const { auditCompanion } = await lib();
   const found = auditCompanion(loadAll(false).LOCAL_AI_COURSE);
   assert.deepEqual(found.askFirst, [], `These lessons have the learner run something but their companion entry has no askFirst (ask the adult who owns the computer or account first, and why):\n  ${show(found.askFirst)}`);
 });
 
-test('askFirst rule: a lab or a learner-run <pre> command requires it; a mere mention does not', async () => {
+test('askFirst rule: a learner-run <pre> command requires it; a mention or an in-browser calculator does not', async () => {
   const { needsAskFirst } = await lib();
   const module = { level: 'Advanced' };
   assert.equal(needsAskFirst(module, { body: '<p>Never paste an API key or install a random Docker image.</p>' }), false);
   assert.equal(needsAskFirst(module, { body: '<pre><code>{"role":"user"}</code></pre>' }), false);
   assert.equal(needsAskFirst(module, { body: '<pre><code>docker run --rm hello</code></pre>' }), true);
   assert.equal(needsAskFirst(module, { body: '<pre><code>curl -s http://127.0.0.1:8080/health</code></pre>' }), true);
-  assert.equal(needsAskFirst(module, { body: '<p>No commands.</p>', lab: { controls: [] } }), true);
+  assert.equal(needsAskFirst(module, { body: '<p>No commands.</p>', lab: { controls: [] } }), false);
 });
 
 test('6. the claims test also scans the companion file', () => {
