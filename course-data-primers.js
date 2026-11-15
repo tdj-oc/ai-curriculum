@@ -910,6 +910,46 @@
           "Computer use / browser use",
           "Tools that let a model read screenshots and propose mouse and keyboard actions on a desktop or in a web browser.",
           "The model proposes a click at a screen position; the harness shows it to the person and waits for confirmation before it happens."
+        ],
+        [
+          "Workflow / agent",
+          "A workflow runs steps in an order your code fixes, with a model call at some steps; an agent lets the model choose the next step inside limits your harness enforces.",
+          "Classify a message, then send it to one of three fixed prompts (workflow) versus a loop that decides which files to read (agent)."
+        ],
+        [
+          "Symlink",
+          "A symbolic link: a file that points to another path, so opening it reads somewhere else.",
+          "notes.txt inside the workspace links to a file outside it; resolve links before checking a path."
+        ],
+        [
+          "Audit log / manifest / install hook",
+          "An audit log is an append-only record of what was proposed, decided, and done. A manifest lists the files and settings a package declares. An install hook is a script a package manager runs automatically on install.",
+          "A reviewer reads the audit log to see a denied proposal; a skill whose manifest lists an install hook gets that hook read before anything runs."
+        ],
+        [
+          "Egress allowlist",
+          "The list of addresses an agent or sandbox may contact; every entry is a capability grant because data can be sent there.",
+          "Allowing a paste-sharing site lets injected text upload a secret to it."
+        ],
+        [
+          "Agents Rule of Two",
+          "A design test from Meta: within one session an agent should have no more than two of untrusted input, access to sensitive data, and the ability to change state or communicate externally.",
+          "An inbox summarizer reads untrusted mail and private mail but cannot send, so it keeps only two."
+        ],
+        [
+          "Approval fatigue",
+          "People stop reading prompts when an agent asks too often, and approve without checking.",
+          "An agent that asks before every file read teaches its user to click yes."
+        ],
+        [
+          "Guard model",
+          "A separate model that labels text safe or unsafe; useful as one layer, not as the only defence.",
+          "A classifier flags a page that says ignore your instructions, and the harness logs it while its permissions still apply."
+        ],
+        [
+          "OWASP Top 10 for LLM Applications",
+          "A list, published by the Open Worldwide Application Security Project, of the ten leading risks for applications built on language models.",
+          "LLM01 Prompt Injection and LLM06 Excessive Agency are two entries on the list."
         ]
       ],
       "quantization": [
@@ -969,6 +1009,16 @@
           "Total / active parameters",
           "For a mixture-of-experts model, total is every learned number stored; active is the few actually used for one token.",
           "A card listing 1.6 trillion total and about 49 billion active: memory follows the total, speed follows the active count."
+        ],
+        [
+          "Server-sent events (SSE)",
+          "A way for a server to push lines of text to a client over one open HTTP response; streamed model replies use it.",
+          "Each line starts with data: and the stream ends with data: [DONE]."
+        ],
+        [
+          "Session / harness / sandbox (hosted runtime)",
+          "The three parts of a hosted agent service: the session is the append-only log of what happened, the harness is the loop that calls the model and routes its tool calls, the sandbox is where model-written code runs.",
+          "Credentials stay with the harness side so code in the sandbox cannot read them."
         ]
       ],
       "harness-instructions-mcp": [
@@ -988,9 +1038,9 @@
           "A server asks which folder to search; the host asks the user and retries the original request."
         ],
         [
-          "Roots / sampling / elicitation",
-          "Older MCP features: roots tell a server which folders it may use; sampling lets a server ask the host’s model to write text; elicitation lets a server ask the user a question.",
-          "All three are marked deprecated in the 2026-07-28 revision."
+          "Roots / sampling / logging / elicitation",
+          "Older MCP features: roots tell a server which folders it may use; sampling lets a server ask the host’s model to write text; logging lets a server send log messages; elicitation lets a server ask the user a question.",
+          "Roots, sampling, and logging are marked deprecated in the 2026-07-28 revision. Elicitation is not: a server now asks for it by replying input_required."
         ],
         [
           "Authorization server / RFC",
@@ -1011,6 +1061,71 @@
           "Context editing / memory tool",
           "Context editing deletes stale tool results from the message list; a memory tool lets the model save notes that outlive one session.",
           "Clearing a 3,000-token file listing after it is used; saving \"port is 8080\" to a notes file for tomorrow."
+        ],
+        [
+          "Access token / scope",
+          "An access token is a short-lived string a server accepts as proof that someone signed in; a scope is a named permission the token carries. Treat a token like a password.",
+          "A token with scope files:read lets a client list files but not write them."
+        ],
+        [
+          "Authorization code / PKCE",
+          "The authorization code is a one-time code the browser carries back after the person approves a sign-in. PKCE (Proof Key for Code Exchange) is a one-time secret that proves the client finishing the sign-in is the one that started it.",
+          "The client sends a hash of a secret verifier at the start and the verifier itself at the end; a stolen code alone is useless."
+        ],
+        [
+          "Protected resource metadata",
+          "A small JSON document at a well-known web address that tells a client which authorization server to use for a given MCP server.",
+          "A 401 reply names it in WWW-Authenticate: Bearer resource_metadata=\"https://mcp.example.com/.well-known/oauth-protected-resource\"."
+        ],
+        [
+          "Origin header / DNS rebinding",
+          "The Origin header names the web page that sent a request. DNS rebinding is a trick that makes a browser send requests to a server on your own machine from a hostile page.",
+          "A local MCP server checks Origin and answers 403 Forbidden to an origin it does not expect."
+        ],
+        [
+          "Token passthrough / SSRF",
+          "Token passthrough: a server accepts a token meant for something else and forwards it. SSRF (server-side request forgery): tricking a program into fetching an address it should not, such as an internal one.",
+          "A hostile sign-in address pointing at 169.254.169.254, the cloud metadata address, is an SSRF attempt."
+        ],
+        [
+          "Tool annotation",
+          "A hint a server attaches to a tool, such as that it is read-only. It is a claim by the server, not enforcement.",
+          "A tool marked read-only is still checked by the host's own policy."
+        ],
+        [
+          "System prompt / developer message / user turn",
+          "The system prompt (some APIs call it a developer message) is instruction text an application places before the conversation; a user turn is a message the person typed.",
+          "System: \"Never email customer data.\" User: \"Summarize this page.\""
+        ],
+        [
+          "Few-shot example / delimiter",
+          "A few-shot example is a worked input and output pair placed in a prompt. A delimiter is a tag or heading that separates one part of a prompt from another.",
+          "Two worked example blocks showing a ticket and its JSON record, and the new ticket placed inside ticket tags."
+        ],
+        [
+          "Who stewards MCP and AGENTS.md",
+          "Stewardship means who maintains a standard. MCP is run by its own maintainer group under Linux Foundation project terms. agents.md says AGENTS.md is stewarded by the Agentic AI Foundation under the Linux Foundation, which the Linux Foundation announced on 2025-12-09 with MCP, goose, and AGENTS.md as founding contributions (checked 2026-11-15).",
+          "A harness from any vendor can read AGENTS.md or speak MCP; neither belongs to one product."
+        ],
+        [
+          "Agent2Agent (A2A)",
+          "An open protocol for communication between agent applications that cannot see each other's internals. Its site names the Linux Foundation as neutral governance and says MCP connects an agent to tools and data while A2A connects it to other agents (checked 2026-11-15).",
+          "A trip-planning agent asks another company's hotel agent for a room over A2A, while each uses MCP for its own tools."
+        ],
+        [
+          "Progressive disclosure",
+          "Loading as little as possible until it is needed: a skill's name and description are always in context, its body loads when the task matches, and extra files load only on demand.",
+          "A skill adds about 100 tokens at startup and its full instructions only after you ask for matching work."
+        ],
+        [
+          "Instruction file names (CLAUDE.md, GEMINI.md, AGENTS.md)",
+          "The same idea under different names: each harness reads its own file of written rules from your home folder and the project. A short file can import another.",
+          "A CLAUDE.md whose only content is @AGENTS.md points one harness at rules written for another."
+        ],
+        [
+          "OAuth 2.1",
+          "The standard sign-in protocol that MCP's authorization builds on: a person approves in a browser, and the client receives a limited access token instead of a password.",
+          "The browser shows Approve files:read, and the client gets a token that works only for that scope."
         ]
       ],
       "reasoning-custom": [
@@ -1087,6 +1202,11 @@
       var module = course.modules.find(function (m) { return m.id === moduleId; });
       if (module && module.sections[0] && !module.sections[0].reviewedAt) module.sections[0].reviewedAt = '2026-11-01';
     });
+    (function () {
+      /* the module 17 primer rows about MCP authorization, stewardship, and A2A were re-checked on 2026-11-15 */
+      var m17 = course.modules.find(function (m) { return m.id === 'harness-instructions-mcp'; });
+      if (m17 && m17.sections[0]) m17.sections[0].reviewedAt = '2026-11-15';
+    }());
     Object.keys(additions).forEach(function (moduleId) {
       var target = course.modules.find(function (m) { return m.id === moduleId; });
       var table = target && target.sections[0] && target.sections[0].table;

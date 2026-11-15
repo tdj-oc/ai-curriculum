@@ -172,6 +172,7 @@ test('every module ends with curated HTTPS resources from primary or canonical s
     'arxiv.org', 'developers.google.com', 'projector.tensorflow.org', 'docs.pytorch.org',
     'huggingface.co', 'docs.nvidia.com', 'github.com', 'docs.ollama.com', 'docs.vllm.ai',
     'www.rfc-editor.org', 'genai.owasp.org', 'www.nist.gov', 'prometheus.io',
+    'ai.meta.com', 'www.anthropic.com',
     'docs.docker.com', 'modelcontextprotocol.io', 'agentskills.io', 'docs.openwebui.com',
     'docs.litellm.ai', 'openrouter.ai', 'developers.openai.com', 'opentelemetry.io', 'ml-explore.github.io',
     'www.apache.org', 'platform.claude.com', 'ai.google.dev', 'www.promptfoo.dev', 'inspect.aisi.org.uk', 'alexgarcia.xyz', 'qdrant.tech',
