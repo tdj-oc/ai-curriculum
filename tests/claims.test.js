@@ -14,7 +14,7 @@ function loadCourse() {
     'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js',
     'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-resources.js',
-    'course-data-quiz-bank.js'
+    'course-data-quiz-bank.js', 'course-data-plain-companion.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   }
@@ -129,7 +129,7 @@ const PROHIBITED_PATTERNS = [
 ];
 
 // Fields this policy applies to: every shipped lesson body, module summary, objective,
-// takeaway, and quiz question (including its options, explanations, and feedback text).
+// takeaway, plain-language companion entry, and quiz question (including its options, explanations, and feedback text).
 // Collected as plain strings with a human-readable path for useful failure messages.
 function collectSectionStrings(section, moduleId, out) {
   const push = (value, where) => {
@@ -186,6 +186,14 @@ function collectClaimableStrings(course) {
     for (const section of module.sections || []) collectSectionStrings(section, module.id, out);
     for (const question of module.quiz || []) collectQuizStrings(question, module.id, out);
   }
+  // The plain-language companion (course-data-plain-companion.js) is shipped lesson text too.
+  const companion = (course.plainCompanion && course.plainCompanion.modules) || {};
+  const walkCompanion = (value, moduleId, where) => {
+    if (typeof value === 'string') out.push({ moduleId, where, text: value });
+    else if (Array.isArray(value)) value.forEach((item, index) => walkCompanion(item, moduleId, `${where}[${index}]`));
+    else if (value && typeof value === 'object') for (const key of Object.keys(value)) if (key !== 'basedOn') walkCompanion(value[key], moduleId, `${where}.${key}`);
+  };
+  for (const [moduleId, record] of Object.entries(companion)) walkCompanion(record, moduleId, 'plainCompanion');
   return out.filter((entry) => typeof entry.text === 'string' && entry.text.length);
 }
 

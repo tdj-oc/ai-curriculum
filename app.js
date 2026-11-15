@@ -1450,6 +1450,37 @@
       (remaining ? '<p class="persona-recap-more">The complete reference contains ' + remaining + ' more defined term' + (remaining === 1 ? '' : 's') + ' and examples.</p>' : '') + '</section>';
   }
 
+  // The plain-language companion (course-data-plain-companion.js) for one lesson step. A lens whose
+  // profile sets plainCompanion: 'open' (the teenager lens) shows it open above the lesson with a
+  // "The full lesson" divider; every other lens and the full course get the same text in a closed
+  // <details>. Quiz steps and the print view never include it. Missing data renders nothing.
+  function plainCompanionMarkup(module, step, profile) {
+    if (!module || !step || step.type !== 'lesson' || !step.section) return '';
+    var companion = course.plainCompanion;
+    var record = companion && companion.modules && companion.modules[module.id];
+    var entry = record && record.sections && record.sections[step.section.id];
+    if (!entry || !Array.isArray(entry.plain) || !entry.analogy) return '';
+    var open = Boolean(profile && profile.plainCompanion === 'open');
+    var analogy = entry.analogy;
+    var pairs = function (list, className, leftLabel, rightLabel) {
+      return '<dl class="' + className + '">' + list.filter(function (pair) { return Array.isArray(pair) && pair.length === 2; }).map(function (pair) {
+        return '<div><dt>' + (leftLabel ? '<span class="plain-companion-label">' + leftLabel + '</span>' : '') + escapeHtml(pair[0]) + '</dt><dd>' + (rightLabel ? '<span class="plain-companion-label">' + rightLabel + '</span>' : '') + escapeHtml(pair[1]) + '</dd></div>';
+      }).join('') + '</dl>';
+    };
+    var inner = (open ? '<p class="eyebrow">Plain-language version · ages 13 to 15</p>' : '') +
+      '<h2 id="plain-companion-title">In plain words</h2>' +
+      (step.section.id === 'primer' && record.intro ? '<p class="plain-companion-intro">' + escapeHtml(record.intro) + '</p>' : '') +
+      entry.plain.map(function (paragraph) { return '<p>' + escapeHtml(paragraph) + '</p>'; }).join('') +
+      '<h3>Picture it like this</h3><p>' + escapeHtml(analogy.picture) + '</p>' +
+      (Array.isArray(analogy.maps) && analogy.maps.length ? pairs(analogy.maps, 'plain-companion-map', 'In the picture', 'In the lesson') : '') +
+      '<p class="plain-companion-breaks"><strong>Where the picture stops working:</strong> ' + escapeHtml(analogy.breaks) + '</p>' +
+      (Array.isArray(entry.words) && entry.words.length ? '<h3>Words to know</h3>' + pairs(entry.words, 'plain-companion-words', '', '') : '') +
+      (entry.tryIt ? '<h3>Try it</h3><p>' + escapeHtml(entry.tryIt) + '</p>' : '') +
+      (entry.askFirst ? '<aside class="callout warning plain-companion-ask"><h3>Ask first</h3><p>' + escapeHtml(entry.askFirst) + '</p></aside>' : '');
+    if (open) return '<section class="plain-companion is-open" aria-labelledby="plain-companion-title">' + inner + '</section><h2 class="plain-companion-divider">The full lesson</h2>';
+    return '<details class="plain-companion"><summary>Plain-language version with an analogy (written for ages 13 to 15)</summary><div class="plain-companion-body">' + inner + '</div></details>';
+  }
+
   // idPrefix (print view only) is the module id; every module has a "primer" section, so the print-all
   // view would otherwise repeat id="section-primer". Lesson pages leave it empty, so their ids and links stay as they were.
   function renderSection(section, index, headingLevel, standalone, idPrefix) {
@@ -1841,7 +1872,7 @@
     var condensedPrimer = profile && step.type === 'lesson' && step.id === 'primer' && !state.fullDetail && (profile.condensedModules || []).includes(module.id);
     var fullLesson = step.type === 'quiz' ? renderQuiz(module) + renderTakeaways(module) + renderResources(module) : renderSection(step.section, step.sectionIndex, 'h2', true) + (step.id === 'primer' ? renderObjectives(module) : '');
     var body = condensedPrimer ? condensedPrimerMarkup(module, step.section, profile) + '<details class="persona-full-foundation"><summary>Review every term, concrete example, and objective</summary><div>' + fullLesson + '</div></details>' : fullLesson;
-    content.innerHTML = renderStepHeader(module, step, steps) + personaGuideMarkup(profile, module, step) + '<div class="lesson-page-body">' + body + '</div>';
+    content.innerHTML = renderStepHeader(module, step, steps) + personaGuideMarkup(profile, module, step) + '<div class="lesson-page-body">' + plainCompanionMarkup(module, step, profile) + body + '</div>';
     var track = $('.lesson-progress-track span', content);
     if (track) track.style.width = ($('.lesson-progress-track', content).dataset.percent || 0) + '%';
     $$('.lab-card', content).forEach(updateLab);
@@ -2288,7 +2319,9 @@
         title: (section.title + ' ' + (groupContext ? groupContext.group.title : '')).toLowerCase(),
         context: [module.title, module.summary, module.eyebrow].concat(module.objectives || []).join(' ').toLowerCase(),
         terms: (table.headers || []).concat((table.rows || []).flat()).map(function (cell) { return String(cell).toLowerCase(); }),
-        text: raw.toLowerCase()
+        text: raw.toLowerCase(),
+        // Plain-language companion text (course-data-plain-companion.js), ranked as its own lower-weight field.
+        plain: (typeof course.plainCompanionText === 'function' ? course.plainCompanionText(module.id, section.id) : '').toLowerCase()
       };
       searchIndex.set(key, entry);
     }
@@ -2328,7 +2361,7 @@
       moduleSteps(module).forEach(function (step) {
         if (step.type === 'quiz') return;
         var entry = indexedSectionText(module, step.section);
-        candidates.push({ module: module, step: step, entry: entry, rank: { moduleId: module.id, title: entry.title, context: entry.context, terms: entry.terms, text: entry.text } });
+        candidates.push({ module: module, step: step, entry: entry, rank: { moduleId: module.id, title: entry.title, context: entry.context, terms: entry.terms, text: entry.text, plain: entry.plain } });
       });
     });
     var snippetWords = catalog.searchGroups(query).reduce(function (all, group) { return all.concat(group.alternatives); }, []);
@@ -2682,6 +2715,7 @@
     recordQuizResult: recordQuizResult,
     parseQuizNumber: parseQuizNumber,
     renderSection: renderSection,
+    plainCompanionMarkup: plainCompanionMarkup,
     normalizeQuizRecord: normalizeQuizRecord,
     quizTypeNames: quizTypeNames,
     quizQuestionsFor: quizQuestionsFor,

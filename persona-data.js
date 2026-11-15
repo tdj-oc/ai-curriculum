@@ -93,9 +93,11 @@
     return count;
   }
 
-  // entries: [{ moduleId, title, context, terms, text }] with lowercase strings (title = the lesson title,
+  // entries: [{ moduleId, title, context, terms, text, plain }] with lowercase strings (title = the lesson title,
   // context = the module title, summary and objectives, terms = an array of table cells such as primer
-  // definitions, text = the lesson itself). Returns the matching
+  // definitions, text = the lesson itself, plain = optional plain-language companion text, kept separate so
+  // it never changes the lesson-length damping). Companion hits count fully for a lens whose profile sets
+  // plainCompanion: 'open' and at a lower weight otherwise; an entry without plain scores as before. Returns the matching
   // entries as [{ index, score, matched, signals }], best first. Stopwords never score; a hit in a title or
   // a term table outweighs a body hit; body hits are damped by lesson length so a long lab does not beat a
   // short definition just by being long; the selected lens adds its signals and recommended modules.
@@ -106,10 +108,11 @@
     var totalLength = 0;
     entries.forEach(function (entry) { totalLength += entry.text.length; });
     var averageLength = totalLength / Math.max(1, entries.length);
+    var plainWeight = profile && profile.plainCompanion === 'open' ? 1 : 0.35;
     var counted = entries.map(function (entry) {
       return groups.map(function (group) {
         // The learner's own word counts fully; a synonym from the map counts for 60 percent.
-        var title = 0, context = 0, count = 0;
+        var title = 0, context = 0, count = 0, plain = 0;
         var cells = {};
         group.alternatives.forEach(function (alternative, alternativeIndex) {
           var weight = alternativeIndex === 0 ? 1 : 0.6;
@@ -117,10 +120,11 @@
           if (searchCount(entry.context, alternative)) context = Math.max(context, weight);
           (entry.terms || []).forEach(function (cell, cellIndex) { if (searchCount(cell, alternative)) cells[cellIndex] = Math.max(cells[cellIndex] || 0, weight); });
           count += weight * Math.min(searchCount(entry.text, alternative), 12);
+          if (entry.plain) plain += weight * Math.min(searchCount(entry.plain, alternative), 12);
         });
         var termCells = 0;
         Object.keys(cells).forEach(function (cellIndex) { termCells += cells[cellIndex]; });
-        return { title: title, context: context, terms: termCells, count: count, hit: title > 0 || context > 0 || termCells > 0 || count > 0 };
+        return { title: title, context: context, terms: termCells, count: count, plain: plain, hit: title > 0 || context > 0 || termCells > 0 || count > 0 || plain > 0 };
       });
     });
     var inverse = groups.map(function (group, groupIndex) {
@@ -140,7 +144,8 @@
         if (!hit.hit) return;
         matched.push(group.label);
         var tf = hit.count / (hit.count + 1.2 * (0.25 + 0.75 * entry.text.length / averageLength));
-        score += inverse[groupIndex] * (hit.title * 10 + Math.min(hit.terms, 3) * 2 + hit.context * 2 + 8 * tf);
+        var plainTf = hit.plain ? hit.plain / (hit.plain + 1.2) : 0;
+        score += inverse[groupIndex] * (hit.title * 10 + Math.min(hit.terms, 3) * 2 + hit.context * 2 + 8 * tf + 8 * plainWeight * plainTf);
       });
       if (groups.length) {
         if (matched.length < needed) return;
@@ -222,10 +227,13 @@
         group: 'learning',
         selectable: true,
         density: 'guided',
-        short: 'Learn through familiar language, small numbers, visible experiments, and projects you can explain to someone else.',
+        short: 'Every lesson opens with a plain-language version and an everyday analogy written for ages 13 to 15; the full lesson follows below it.',
         startingPoint: 'Uses phones, games, chat applications, and school mathematics; may not have used a terminal or written code.',
-        goal: 'Understand what AI is actually doing and complete a small, safe local project.',
-        lens: 'Prefer familiar examples, explain every command and symbol, and show a visible result before adding abstraction.',
+        goal: 'Understand what AI is actually doing, in plain words first, and complete a small, safe local project with an adult’s OK.',
+        lens: 'Read the plain-language version and its analogy first, including where the analogy stops working, then the full lesson with every command and symbol explained.',
+        // Serializable rendering hint read by app.js: 'open' shows the plain-language companion
+        // (course-data-plain-companion.js) open above each lesson; other lenses get it closed.
+        plainCompanion: 'open',
         assumedKnowledge: ['school-level arithmetic', 'using a web browser and ordinary applications'],
         signals: ['plain language', 'small example', 'try it', 'input', 'output', 'token', 'chat', 'project'],
         recommendedModules: [

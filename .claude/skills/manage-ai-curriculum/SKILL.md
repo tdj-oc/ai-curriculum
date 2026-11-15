@@ -56,6 +56,7 @@ For equations, introduce notation first, provide a spoken reading, define every 
 - Keep module IDs and section IDs stable unless the request explicitly includes migration of links and progress.
 - Every module starts with a primer and includes a practical example, quiz explanations, and plain takeaways.
 - Use optional `sectionGroups` only when a long module has two or more real learning stages. Keep shorter modules flat. A group needs a plain title, a purpose summary, and at least two lessons; together the groups must list every non-primer lesson exactly once and in its existing order.
+- Every lesson has a plain-language companion entry in **course-data-plain-companion.js**. When you change, add, or remove a lesson, re-read that entry against the new text, update it (ages 13 to 15, short sentences, same ideas, no dropped safety boundary), then run `node scripts/plain-companion.mjs stamp <module-id>/<section-id>`. Use `node scripts/plain-companion.mjs stale` to see what changed. Never stamp an entry you have not re-read; there is no stamp-all.
 - Every diagram gets a complete trace in **course-data-flow-examples.js**. Update its explicit diagram count when the number of diagrams changes.
 - Keep data structures serializable. Do not put browser APIs or functions in course data.
 - Maintain keyboard and screen-reader behavior when changing controls.

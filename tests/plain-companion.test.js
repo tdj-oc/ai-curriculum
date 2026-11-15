@@ -1,0 +1,323 @@
+// The plain-language companion (course-data-plain-companion.js) and its pairing with the canonical
+// lessons. Tests 1-7 follow the companion spec; the rest cover scripts/plain-companion.mjs on a
+// temporary fixture repository and the app.js renderer.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
+
+const root = path.resolve(__dirname, '..');
+const COURSE_FILES = [
+  'course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js',
+  'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
+  'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js'
+];
+const lib = () => import(pathToFileURL(path.join(root, 'scripts', 'lib', 'plain-companion.mjs')).href);
+const script = () => import(pathToFileURL(path.join(root, 'scripts', 'plain-companion.mjs')).href);
+
+function loadAll(withApp) {
+  const sandbox = { window: {} };
+  for (const filename of ['persona-data.js', ...COURSE_FILES, ...(withApp ? ['app.js'] : [])]) {
+    vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
+  }
+  return sandbox.window;
+}
+const companionSource = () => fs.readFileSync(path.join(root, 'course-data-plain-companion.js'), 'utf8');
+const show = (list, limit = 40) => list.slice(0, limit).join('\n  ') + (list.length > limit ? `\n  … and ${list.length - limit} more` : '');
+
+test('fingerprint matches the reference FNV-1a vectors', () => {
+  const course = loadAll(false).LOCAL_AI_COURSE;
+  assert.equal(course.sectionFingerprint({ title: 't', body: 'b' }), 'bfe8ccc4');
+  assert.equal(course.sectionFingerprint({ title: '', body: '' }), '40915f06');
+  assert.equal(course.sectionFingerprint({ title: 'Ä€😀', body: '<p>x</p>', reviewedAt: '2026-11-15' }), '3420c457');
+  const section = course.modules[0].sections[1];
+  assert.notEqual(course.sectionFingerprint(section), course.sectionFingerprint({ ...section, reviewedAt: '2099-01-01' }), 're-dating a lesson must change its fingerprint');
+});
+
+test('1. every lesson has a companion entry, every module an intro, and there are no orphans or duplicates', async () => {
+  const { auditCompanion } = await lib();
+  const found = auditCompanion(loadAll(false).LOCAL_AI_COURSE, companionSource());
+  assert.deepEqual(found.duplicates, [], `Duplicate ids or keys:\n  ${show(found.duplicates)}`);
+  assert.deepEqual(found.missingIntro, [], `Modules without a companion intro in course-data-plain-companion.js:\n  ${show(found.missingIntro)}`);
+  assert.deepEqual(found.missing, [], `Lessons without a companion entry (${found.missing.length}). Write each entry (AGENTS.md, "Plain-language companion"), or import the writers' files with \`node scripts/plain-companion.mjs import <dir> --fingerprints <json>\`, then stamp new entries:\n  ${show(found.missing)}`);
+  assert.deepEqual(found.orphans, [], `Companion entries whose lesson no longer exists; remove or move them:\n  ${show(found.orphans)}`);
+});
+
+test('2. every companion entry was stamped against the current lesson text', async () => {
+  const { auditCompanion, stampHint } = await lib();
+  const found = auditCompanion(loadAll(false).LOCAL_AI_COURSE);
+  const stale = found.stale.map((item) => `${item.id} ("${item.title}") changed: basedOn ${item.basedOn}, now ${item.current}. ${stampHint(item.id)}. See \`node scripts/plain-companion.mjs stale\`.`);
+  assert.deepEqual(stale, [], `Stale companion entries:\n  ${show(stale)}`);
+});
+
+test('3. companion entries have the specified shape', async () => {
+  const { auditCompanion } = await lib();
+  const found = auditCompanion(loadAll(false).LOCAL_AI_COURSE);
+  const problems = found.shape.map((item) => `${item.id}: ${item.problems.join('; ')}`);
+  assert.deepEqual(problems, [], `Shape problems:\n  ${show(problems)}`);
+});
+
+test('4. companion text is readable plain text (mean <= 16 words, no sentence over 28, no HTML)', async () => {
+  const { auditCompanion } = await lib();
+  const found = auditCompanion(loadAll(false).LOCAL_AI_COURSE);
+  const problems = found.readability.map((item) => `${item.id}: ${item.problems.join('; ')}`);
+  assert.deepEqual(problems, [], `Readability problems (shorten or split the sentences; write numbers so the naive splitter is fair):\n  ${show(problems)}`);
+});
+
+test('the shared sentence splitter and readability rule behave as documented', async () => {
+  const { splitSentences, countWords, readabilityProblems } = await lib();
+  assert.deepEqual(splitSentences('One two. Three 0.5 four? Yes!'), ['One two', 'Three 0', '5 four', 'Yes']);
+  assert.equal(countWords('A model — one file — ships'), 5);
+  const long = Array.from({ length: 30 }, (_, index) => 'word' + index).join(' ') + '.';
+  const ok = { plain: ['Short one here.', 'Another short one.'], analogy: { picture: 'A picture.', maps: [['a', 'b'], ['c', 'd']], breaks: 'It breaks here.' } };
+  assert.deepEqual(readabilityProblems(ok), []);
+  assert.ok(readabilityProblems({ ...ok, plain: [long, 'Short.'] }).some((problem) => /sentence of 30 words/.test(problem)));
+  assert.ok(readabilityProblems({ ...ok, tryIt: 'Use <b>bold</b>.' }).some((problem) => /HTML/.test(problem)));
+  assert.ok(readabilityProblems({ ...ok, words: [['a &amp; b', 'x']] }).some((problem) => /entity/.test(problem)));
+});
+
+test('5. lessons with an interactive lab or a learner-run command block carry an askFirst note', async () => {
+  const { auditCompanion } = await lib();
+  const found = auditCompanion(loadAll(false).LOCAL_AI_COURSE);
+  assert.deepEqual(found.askFirst, [], `These lessons have the learner run something but their companion entry has no askFirst (ask the adult who owns the computer or account first, and why):\n  ${show(found.askFirst)}`);
+});
+
+test('askFirst rule: a lab or a learner-run <pre> command requires it; a mere mention does not', async () => {
+  const { needsAskFirst } = await lib();
+  const module = { level: 'Advanced' };
+  assert.equal(needsAskFirst(module, { body: '<p>Never paste an API key or install a random Docker image.</p>' }), false);
+  assert.equal(needsAskFirst(module, { body: '<pre><code>{"role":"user"}</code></pre>' }), false);
+  assert.equal(needsAskFirst(module, { body: '<pre><code>docker run --rm hello</code></pre>' }), true);
+  assert.equal(needsAskFirst(module, { body: '<pre><code>curl -s http://127.0.0.1:8080/health</code></pre>' }), true);
+  assert.equal(needsAskFirst(module, { body: '<p>No commands.</p>', lab: { controls: [] } }), true);
+});
+
+test('6. the claims test also scans the companion file', () => {
+  const claims = fs.readFileSync(path.join(root, 'tests', 'claims.test.js'), 'utf8');
+  assert.match(claims, /course-data-plain-companion\.js/);
+  assert.match(claims, /plainCompanion/);
+});
+
+test('7. every loader lists the companion after the quiz bank and before app.js', async () => {
+  const after = (text, label) => {
+    const bank = text.indexOf('course-data-quiz-bank.js');
+    const companion = text.indexOf('course-data-plain-companion.js');
+    assert.ok(bank >= 0 && companion > bank, `${label}: course-data-plain-companion.js must follow course-data-quiz-bank.js`);
+    const app = text.indexOf('app.js', companion);
+    if (text.includes("'app.js'") || text.includes('"app.js"')) assert.ok(app > companion, `${label}: app.js must follow the companion`);
+  };
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  after(html, 'index.html');
+  assert.match(html, /<script src="course-data-plain-companion\.js" defer><\/script>\s*<script src="app\.js" defer><\/script>/);
+  after(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), 'sw.js');
+  const { courseFiles } = await import(pathToFileURL(path.join(root, 'scripts', 'lib', 'load-course.mjs')).href);
+  assert.deepEqual(courseFiles, COURSE_FILES, 'scripts/lib/load-course.mjs courseFiles');
+  const { publicFiles } = await import(pathToFileURL(path.join(root, 'scripts', 'build-scorm.mjs')).href);
+  assert.ok(publicFiles.includes('course-data-plain-companion.js'), 'SCORM and cartridge exports ship the companion');
+  for (const file of ['.github/workflows/pages.yml', 'docs/PUBLISHING.md']) {
+    assert.match(fs.readFileSync(path.join(root, file), 'utf8'), /test -f _site\/course-data-plain-companion\.js/, `${file} checks the deployed companion`);
+  }
+  for (const file of fs.readdirSync(path.join(root, 'tests')).filter((name) => name.endsWith('.test.js') && name !== 'plain-companion.test.js')) {
+    const text = fs.readFileSync(path.join(root, 'tests', file), 'utf8');
+    if (/'course-data-quiz-bank\.js'\s*[,\]]/.test(text)) {
+      const lists = text.match(/'course-data-quiz-bank\.js'\s*[,\]][^\n]*/g);
+      for (const line of lists) assert.match(line, /'course-data-quiz-bank\.js', 'course-data-plain-companion\.js'/, `tests/${file} loads the course files without the companion`);
+    }
+  }
+});
+
+// ---- scripts/plain-companion.mjs on a temporary fixture repository --------------------------------
+
+const FIXTURE_COURSE = `window.LOCAL_AI_COURSE = { modules: [
+  { id: 'alpha', level: 'Foundation', sections: [
+    { id: 'primer', title: 'Alpha terms', body: '<p>Terms.</p>' },
+    { id: 'one', title: 'Alpha one', body: '<p>BODY_ONE</p>' } ] },
+  { id: 'beta', level: 'Applied', sections: [
+    { id: 'primer', title: 'Beta terms', body: '<p>Terms.</p>' },
+    { id: 'lab', title: 'Beta lab', body: '<pre><code>docker run --rm hello</code></pre>' } ] }
+] };`;
+function writerEntry(extra) {
+  return { plain: ['This is a short paragraph.', 'Here is another short one.'], analogy: { picture: 'A school timetable.', maps: [['period', 'step'], ['bell', 'signal']], breaks: 'A timetable is fixed; this is not.' }, words: [['term', 'a plain meaning']], ...extra };
+}
+function makeFixture() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plain-companion-'));
+  fs.writeFileSync(path.join(dir, 'persona-data.js'), 'window.AI_CURRICULUM_PERSONAS = { profiles: [] };\n');
+  for (const file of COURSE_FILES.slice(1, -1)) fs.writeFileSync(path.join(dir, file), '/* fixture */\n');
+  fs.writeFileSync(path.join(dir, 'course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Original lesson.'));
+  const writers = path.join(dir, 'writers');
+  fs.mkdirSync(writers);
+  fs.writeFileSync(path.join(writers, 'alpha.json'), JSON.stringify({ moduleId: 'alpha', intro: 'Alpha is about one thing. It matters.', sections: { primer: writerEntry(), one: writerEntry({ tryIt: 'Count the bells today.' }) } }, null, 1));
+  fs.writeFileSync(path.join(writers, 'beta.json'), JSON.stringify({ moduleId: 'beta', intro: 'Beta is a lab. You run one thing.', sections: { primer: writerEntry(), lab: writerEntry({ askFirst: 'Ask the adult who owns the computer first, because this installs software.' }) } }, null, 1));
+  return { dir, writers };
+}
+function run(dir, ...args) {
+  const result = spawnSync(process.execPath, [path.join(root, 'scripts', 'plain-companion.mjs'), '--root', dir, ...args], { encoding: 'utf8' });
+  return { status: result.status, out: result.stdout + result.stderr };
+}
+async function fixtureFingerprints(dir) {
+  const { renderCompanionSource } = await lib();
+  const { loadCourseWithCompanion } = await script();
+  const course = loadCourseWithCompanion(dir, renderCompanionSource([]));
+  return Object.fromEntries(course.modules.map((module) => [module.id, Object.fromEntries(module.sections.map((section) => [section.id, course.sectionFingerprint(section)]))]));
+}
+
+test('script: import assembles a deterministic, stamped data file and check passes', async () => {
+  const { dir, writers } = makeFixture();
+  const prints = path.join(writers, 'fingerprints-at-dump.json');
+  fs.writeFileSync(prints, JSON.stringify(await fixtureFingerprints(dir)));
+  const first = run(dir, 'import', writers, '--fingerprints', prints);
+  assert.equal(first.status, 0, first.out);
+  const generated = fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8');
+  assert.equal(run(dir, 'import', writers, '--fingerprints', prints).status, 0);
+  assert.equal(fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8'), generated, 'import is deterministic');
+  assert.ok(generated.indexOf('"alpha"') < generated.indexOf('"beta"'), 'modules in course order');
+  assert.match(generated, /^ {12}"basedOn": "[0-9a-f]{8}",$/m, 'one readable field per line');
+  const check = run(dir, 'check');
+  assert.equal(check.status, 0, check.out);
+  assert.match(check.out, /4 lessons in 2 modules/);
+});
+
+test('script: import refuses writer files with basedOn, unknown sections, or duplicate keys', async () => {
+  const { dir, writers } = makeFixture();
+  const prints = path.join(writers, 'fingerprints-at-dump.json');
+  fs.writeFileSync(prints, JSON.stringify(await fixtureFingerprints(dir)));
+  fs.writeFileSync(path.join(writers, 'alpha.json'), '{"moduleId":"alpha","intro":"Hi there.","sections":{"primer":' + JSON.stringify(writerEntry()) + ',"primer":' + JSON.stringify(writerEntry()) + ',"ghost":' + JSON.stringify(writerEntry({ basedOn: 'deadbeef' })) + '}}');
+  const result = run(dir, 'import', writers, '--fingerprints', prints);
+  assert.equal(result.status, 1);
+  assert.match(result.out, /duplicate key sections\.primer/);
+  assert.match(result.out, /"ghost" is not a lesson/);
+  assert.ok(!fs.existsSync(path.join(dir, 'course-data-plain-companion.js')), 'nothing written on refusal');
+});
+
+test('script: a lesson change makes its entry stale, stamp fixes only that entry, and there is no --all', async () => {
+  const { dir, writers } = makeFixture();
+  const prints = path.join(writers, 'fingerprints-at-dump.json');
+  fs.writeFileSync(prints, JSON.stringify(await fixtureFingerprints(dir)));
+  assert.equal(run(dir, 'import', writers, '--fingerprints', prints).status, 0);
+  fs.writeFileSync(path.join(dir, 'course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Changed lesson.'));
+  const check = run(dir, 'check');
+  assert.equal(check.status, 1);
+  assert.match(check.out, /alpha\/one/);
+  assert.match(check.out, /stamp alpha\/one/);
+  assert.doesNotMatch(check.out, /alpha\/primer/);
+  const stale = run(dir, 'stale');
+  assert.match(stale.out, /Changed lesson\./);
+  assert.match(stale.out, /This is a short paragraph\./);
+  assert.equal(run(dir, 'stamp', '--all').status, 2);
+  const before = fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8').split('\n');
+  const stamped = run(dir, 'stamp', 'alpha/one', 'beta/primer');
+  assert.equal(stamped.status, 0, stamped.out);
+  assert.match(stamped.out, /Stamped 1: alpha\/one/);
+  assert.match(stamped.out, /Already current: beta\/primer/);
+  const after = fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8').split('\n');
+  const changed = after.map((line, index) => line !== before[index] ? index : -1).filter((index) => index >= 0);
+  assert.equal(changed.length, 1, 'exactly one line changes');
+  assert.match(after[changed[0]], /"basedOn"/);
+  const owner = after.slice(0, changed[0]).reverse().find((line) => /^ {10}"/.test(line));
+  assert.match(owner, /"one"/, 'the changed line belongs to alpha/one, not another primer');
+  assert.equal(run(dir, 'check').status, 0);
+});
+
+test('script: check reports missing entries, orphans, and a missing askFirst', async () => {
+  const { dir, writers } = makeFixture();
+  const prints = path.join(writers, 'fingerprints-at-dump.json');
+  fs.writeFileSync(prints, JSON.stringify(await fixtureFingerprints(dir)));
+  fs.writeFileSync(path.join(writers, 'beta.json'), JSON.stringify({ moduleId: 'beta', intro: 'Beta is a lab.', sections: { primer: writerEntry(), lab: writerEntry() } }));
+  fs.rmSync(path.join(writers, 'alpha.json'));
+  assert.equal(run(dir, 'import', writers, '--fingerprints', prints).status, 0);
+  fs.writeFileSync(path.join(dir, 'course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'x').replace("{ id: 'primer', title: 'Beta terms', body: '<p>Terms.</p>' },", ''));
+  const check = run(dir, 'check');
+  assert.equal(check.status, 1);
+  assert.match(check.out, /Modules without an intro \(1\):\n {2}- alpha/);
+  assert.match(check.out, /alpha\/primer/);
+  assert.match(check.out, /Orphan[^\n]*\n {2}- beta\/primer/);
+  assert.match(check.out, /no askFirst note \(1\):\n {2}- beta\/lab/);
+});
+
+// ---- app.js renderer and search ----------------------------------------------------------------
+
+function rendererFixture() {
+  const win = loadAll(true);
+  const course = win.LOCAL_AI_COURSE;
+  const internals = win.LOCAL_AI_COURSE_INTERNALS;
+  const module = course.modules[0];
+  course.plainCompanion = { version: 1, audience: 'Ages 13 to 15', modules: { [module.id]: { intro: 'Intro <script>alert(1)</script>', sections: {
+    primer: { basedOn: '00000000', plain: ['First "quoted" & <b>raw</b>.', 'Second.'], analogy: { picture: 'A <i>picture</i>.', maps: [['bell', 'signal'], ['period', 'step']], breaks: 'It breaks.' }, words: [['term', 'meaning']], tryIt: 'Try <this>.', askFirst: 'Ask first <now>.' },
+    [module.sections[1].id]: { basedOn: '00000000', plain: ['One.', 'Two.'], analogy: { picture: 'P.', maps: [['a', 'b'], ['c', 'd']], breaks: 'B.' } }
+  } } } };
+  const steps = Array.from(internals.moduleSteps(module));
+  const teen = win.AI_CURRICULUM_PERSONAS.profiles.find((profile) => profile.id === 'teenager');
+  const other = win.AI_CURRICULUM_PERSONAS.profiles.find((profile) => profile.id === 'software-engineer');
+  return { win, course, internals, module, steps, teen, other };
+}
+
+test('renderer: open section for the teenager lens, closed details otherwise, escaped, no inline style', () => {
+  const { internals, module, steps, teen, other } = rendererFixture();
+  assert.equal(teen.plainCompanion, 'open', 'the teenager lens opts in through serializable data');
+  assert.equal(other.plainCompanion, undefined);
+  const open = internals.plainCompanionMarkup(module, steps[0], teen);
+  assert.match(open, /^<section class="plain-companion is-open" aria-labelledby="plain-companion-title">/);
+  assert.match(open, /<h2 id="plain-companion-title">In plain words<\/h2>/);
+  assert.match(open, /Plain-language version · ages 13 to 15/);
+  assert.match(open, /<h2 class="plain-companion-divider">The full lesson<\/h2>$/);
+  assert.match(open, /<p class="plain-companion-intro">Intro &lt;script&gt;alert\(1\)&lt;\/script&gt;<\/p>/, 'the module intro leads on the primer step');
+  assert.ok(open.indexOf('plain-companion-intro') < open.indexOf('First'), 'intro before the paragraphs');
+  assert.match(open, /First &quot;quoted&quot; &amp; &lt;b&gt;raw&lt;\/b&gt;\./);
+  assert.match(open, /<dl class="plain-companion-map"><div><dt><span class="plain-companion-label">In the picture<\/span>bell<\/dt><dd><span class="plain-companion-label">In the lesson<\/span>signal<\/dd><\/div>/);
+  assert.match(open, /Where the picture stops working/);
+  assert.match(open, /<h3>Words to know<\/h3>/);
+  assert.match(open, /<h3>Try it<\/h3><p>Try &lt;this&gt;\.<\/p>/);
+  assert.match(open, /<aside class="callout warning plain-companion-ask"><h3>Ask first<\/h3>/);
+  assert.doesNotMatch(open, /<script|<b>|<i>|style=/);
+
+  for (const profile of [null, other]) {
+    const closed = internals.plainCompanionMarkup(module, steps[0], profile);
+    assert.match(closed, /^<details class="plain-companion"><summary>Plain-language version with an analogy \(written for ages 13 to 15\)<\/summary>/);
+    assert.doesNotMatch(closed, /<details[^>]* open/);
+    assert.doesNotMatch(closed, /The full lesson|style=/);
+  }
+  const lesson = internals.plainCompanionMarkup(module, steps[1], teen);
+  assert.doesNotMatch(lesson, /plain-companion-intro|Words to know|Try it|Ask first/, 'optional parts and the intro appear only when present');
+});
+
+test('renderer: nothing for quiz steps, missing entries, or the print view', () => {
+  const { course, internals, module, steps, teen } = rendererFixture();
+  assert.equal(internals.plainCompanionMarkup(module, steps.at(-1), teen), '', 'quiz step');
+  assert.equal(internals.plainCompanionMarkup(module, steps[2], teen), '', 'a lesson without an entry renders nothing');
+  assert.equal(internals.plainCompanionMarkup(course.modules[1], Array.from(internals.moduleSteps(course.modules[1]))[0], teen), '');
+  delete course.plainCompanion;
+  assert.equal(internals.plainCompanionMarkup(module, steps[0], teen), '', 'no companion data renders nothing');
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const printView = app.slice(app.indexOf('function renderPrintView'), app.indexOf('\n  }\n', app.indexOf('function renderPrintView')));
+  assert.doesNotMatch(printView, /plainCompanion/, 'the print view stays the canonical record');
+  const courseStep = app.slice(app.indexOf('function renderCourseStep'), app.indexOf('\n  }\n', app.indexOf('function renderCourseStep')));
+  assert.match(courseStep, /plainCompanionMarkup\(module, step, profile\) \+ body/);
+});
+
+test('search: companion text finds lessons, counts more for the teenager lens, and never changes lesson-only scores', () => {
+  const win = loadAll(false);
+  const catalog = win.AI_CURRICULUM_PERSONAS;
+  const teen = catalog.profiles.find((profile) => profile.id === 'teenager');
+  const other = catalog.profiles.find((profile) => profile.id === 'software-engineer');
+  const entries = [
+    { moduleId: 'x', title: 'hallucination', context: '', terms: [], text: 'a model can produce a confident wrong answer. hallucination' },
+    { moduleId: 'y', title: 'grounding', context: '', terms: [], text: 'grounding with citations', plain: 'sometimes it makes things up with total confidence' },
+    { moduleId: 'z', title: 'zeta', context: '', terms: [], text: 'unrelated text' }
+  ];
+  const teenHits = catalog.rankSections(entries, 'confidence', teen);
+  assert.deepEqual(JSON.stringify(teenHits.map((hit) => hit.index)), '[1]');
+  const otherHits = catalog.rankSections(entries, 'confidence', other);
+  assert.deepEqual(JSON.stringify(otherHits.map((hit) => hit.index)), '[1]');
+  assert.ok(teenHits[0].score > otherHits[0].score, 'the teenager lens weights companion text higher');
+  const withoutPlain = entries.map(({ plain, ...rest }) => rest);
+  const base = catalog.rankSections(withoutPlain, 'hallucination', other).map((hit) => [hit.index, hit.score]);
+  const withPlain = catalog.rankSections(entries.map((entry, index) => index === 0 ? entry : { ...entry, plain: 'nothing relevant' }), 'hallucination', other).map((hit) => [hit.index, hit.score]);
+  assert.equal(JSON.stringify(withPlain), JSON.stringify(base));
+  const course = win.LOCAL_AI_COURSE;
+  assert.equal(typeof course.plainCompanionText, 'function');
+  assert.equal(course.plainCompanionText('no-such-module', 'primer'), '');
+});

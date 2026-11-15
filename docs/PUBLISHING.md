@@ -104,6 +104,7 @@ Use immutable full commit SHAs for every action. The following is the implemente
               test -f _site/persona-data.js
               test -f _site/course-data-resources.js
               test -f _site/course-data-quiz-bank.js
+              test -f _site/course-data-plain-companion.js
 
           - name: Configure Pages
             uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
