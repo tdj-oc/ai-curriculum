@@ -11506,7 +11506,7 @@
       "options": [
         "That an 8,192-token context is guaranteed to fit with room to spare",
         "That the card will run the model at the vendor's advertised throughput",
-        "That the file will load, but context, cache, and buffers stay unmeasured",
+        "That the file may fit, but context, cache, and buffers stay unmeasured",
         "That no further memory measurement is needed before the server starts"
       ],
       "answer": 2,
@@ -11520,7 +11520,7 @@
       "optionNotes": [
         "Not this: subtracting file size from total VRAM leaves headroom, but nothing here measures whether an 8,192-token context actually fits.",
         "Not this: comparing file size to VRAM says nothing about the vendor's advertised throughput.",
-        "Correct: the two published numbers only tell you the file will load; context, key/value cache, and buffers remain unmeasured.",
+        "Correct: the two published numbers only suggest the file may fit; context, key/value cache, and buffers remain unmeasured, and desktop and driver overhead can still prevent loading.",
         "Not this: the lesson's fix is to load one request at a fixed context and observe peak memory, not to trust the subtraction alone."
       ]
     },
@@ -14882,7 +14882,7 @@
       "bloom": "analyze",
       "question": "Select every statement about the licenses compared in this lesson that is accurate.",
       "options": [
-        "Apache-2.0 lets a derivative work carry a different, more restrictive license than the original",
+        "A derivative work of Apache-2.0 code may carry its own additional terms, while the original stays under Apache-2.0",
         "The Llama community license requires a separate license from the publisher above a stated monthly-active-user threshold",
         "MIT includes an explicit patent grant, the same as Apache-2.0",
         "A research-only license such as Qwen Research permits commercial use as long as the model is attributed",
@@ -14895,7 +14895,7 @@
         5
       ],
       "optionNotes": [
-        "Correct: Apache-2.0 has no copyleft requirement, so a derivative built from it can be released under a different, more restrictive license.",
+        "Correct: Apache-2.0 has no copyleft requirement, so a derivative built from it may carry its own additional terms; the original code stays under Apache-2.0.",
         "Correct: the Llama community license requires a separate license from the publisher once monthly active users exceed its stated 700 million threshold.",
         "Not this: MIT has no explicit patent grant; that clause is specific to Apache-2.0, so the two licenses are not the same on this point.",
         "Not this: a research-only license such as Qwen Research still requires requesting a separate commercial license, and attribution alone does not permit commercial use.",
@@ -15651,8 +15651,8 @@
       "level": "expert",
       "bloom": "evaluate",
       "question": "Decide what should happen next, then justify the decision.",
-      "scenario": "A team compares a fine-tuned candidate model against production on a frozen set of 200 versioned support prompts, using identical decoding settings for both. Automated grading shows schema validity of 196 out of 200 for both models, task-match accuracy of 168 out of 200 for production versus 179 out of 200 for candidate, with a 95 percent confidence interval on that delta of 1.5 to 9.5 percentage points, and p95 latency increased 9 percent for the candidate. A blind judge, scoring only which of two anonymized answers it prefers without knowing which model produced either, favors the candidate 58 percent of the time. The predeclared ship gate requires the task-match confidence interval to sit entirely above zero, no schema regression, and a latency increase under 15 percent.",
-      "scenarioCode": "ship_gate = {\"ci_must_exclude_zero\": true, \"max_latency_increase_pct\": 15, \"schema_regression_allowed\": false}",
+      "scenario": "A team compares a fine-tuned candidate model against production on a frozen set of 200 versioned support prompts, using identical decoding settings for both. Automated grading shows schema validity of 196 out of 200 for both models, task-match accuracy of 168 out of 200 for production versus 179 out of 200 for candidate, with a 95 percent confidence interval on that delta of 1.5 to 9.5 percentage points, and p95 latency increased 9 percent for the candidate. A blind judge, scoring only which of two anonymized answers it prefers without knowing which model produced either, favors the candidate 58 percent of the time. The predeclared ship gate follows the course rule: the lower end of the task-match confidence interval must stay above the declared limit of −3 percentage points, there must be no schema regression, and the latency increase must be under 15 percent.",
+      "scenarioCode": "ship_gate = {\"ci_lower_end_min_pp\": -3, \"max_latency_increase_pct\": 15, \"schema_regression_allowed\": false}",
       "options": [
         "Ship the candidate to all traffic immediately, since 179 beats 168 on task-match",
         "Ship the candidate to a small canary first, since it passes every predeclared gate condition shown",
@@ -15675,7 +15675,7 @@
         "Not this: judge preference is one input among several gate conditions, not a standalone sufficient reason to ship to all traffic by itself.",
         "Not this: the ship gate requires task-match confidence interval, schema validity, and latency together; schema validity alone does not determine the release decision."
       ],
-      "explanation": "The candidate meets every predeclared numeric gate: its task-match confidence interval of 1.5 to 9.5 percentage points sits entirely above zero, schema validity shows no regression, and latency increased only 9 percent, under the 15 percent cap. Even so, the lesson's own worked example ships a passing candidate to a canary rather than full traffic, because judge and human evidence still carry uncertainty that a bounded rollout with a rollback trigger accounts for; treating one preference number as sufficient to ship everywhere, or as grounds to reject a candidate that already passed its statistical gate, both skip the gated, bounded rollout the lesson demonstrates.",
+      "explanation": "The candidate meets every predeclared numeric gate: its task-match confidence interval of 1.5 to 9.5 percentage points has a lower end of 1.5, above the −3 limit (it even sits entirely above zero), schema validity shows no regression, and latency increased only 9 percent, under the 15 percent cap. Even so, the lesson's own worked example ships a passing candidate to a canary rather than full traffic, because judge and human evidence still carry uncertainty that a bounded rollout with a rollback trigger accounts for; treating one preference number as sufficient to ship everywhere, or as grounds to reject a candidate that already passed its statistical gate, both skip the gated, bounded rollout the lesson demonstrates.",
       "source": {
         "moduleId": "evaluation-regressions",
         "sectionId": "judges-human",
