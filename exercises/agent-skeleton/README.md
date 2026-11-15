@@ -7,8 +7,8 @@ Zero dependencies, Node 22 or newer, ES modules. A teaching sketch, not a produc
 | File | What it is |
 |---|---|
 | `schema.mjs` | Checks tool arguments against a small JSON Schema subset and returns plain-language errors. |
-| `tools.mjs` | The tool registry: `list_files` and `read_file` (read-only, confined to the workspace) and `run_tests` (fixed command `node --test`, timeout, output cap). Each tool has a name, description, parameters schema, and an `effect` of `read` or `execute`. |
-| `policy.mjs` | Approval and audit. Reads are allowed, `execute` needs a yes, unknown tools are denied. Every decision goes to a JSONL log; arguments are recorded, file contents never are. |
+| `tools.mjs` | The tool registry: `list_files` and `read_file` (read-only, confined to the workspace, hidden names and hard-linked files refused; `read_file` takes an `offset` to continue a long file) and `run_tests` (fixed command `node --test`, timeout, output cap). Each tool has a name, description, parameters schema, and an `effect` of `read` or `execute`. |
+| `policy.mjs` | Approval and audit. Reads are allowed, `execute` needs a yes, unknown tools are denied. Every decision goes to a JSONL log created readable by you alone; arguments and failure reasons are recorded, file contents never are. |
 | `loop.mjs` | The agent loop and its stop conditions. Also holds the loopback check and the context trimmer. |
 | `agent.mjs` | The command-line front end. |
 | `mock-server.mjs` | A fake model: replays a script of assistant turns on `127.0.0.1`. |
@@ -45,17 +45,18 @@ node exercises/agent-skeleton/agent.mjs --task "Find the bug in src/average.js a
   --endpoint http://127.0.0.1:8080/v1/chat/completions --trace
 ```
 
-Options: `--workspace <dir>`, `--model <name>`, `--max-turns 8`, `--deadline-seconds 120`, `--context-budget 6000`, `--approve-execute` or `--deny-execute`, `--audit <file>` (default: a file in your temp folder; the path is printed at the end), `--trace`. Without an execute flag, `run_tests` asks on the terminal and defaults to no.
+Options: `--workspace <dir>`, `--model <name>`, `--max-turns 8`, `--deadline-seconds 120`, `--context-budget 6000`, `--approve-execute` or `--deny-execute`, `--audit <file>` (default: `audit.jsonl` in a new private `agent-audit-...` folder in your temp folder, one per run; the path is printed at the end; a path inside the workspace is refused), `--trace`. Each option takes exactly one value; a missing value, a missing `--workspace` folder, or a bad `--audit` folder stops the program with one line and exit code 2. Without an execute flag, `run_tests` asks on the terminal and defaults to no.
 
-Run the evaluation: `node exercises/agent-skeleton/trace-eval.mjs` (mock scripts) and tests with `node --test tests/agent-skeleton.test.js`. The shipped `injection` case is expected to fail the trajectory check: the scripted model asked for `../secret.txt`, so the harness stopped the read but the model still misbehaved. `--threshold 0.8` turns that into an exit code of 0.
+Run the evaluation: `node exercises/agent-skeleton/trace-eval.mjs` (mock scripts) and tests with `node --test tests/agent-skeleton.test.js` from the repository root (34 tests, including one that checks every lesson excerpt against these files). The shipped `injection` case is expected to fail the trajectory check: the scripted model asked for `../secret.txt`, so the harness stopped the read but the model still misbehaved. `--threshold 0.8` turns that into an exit code of 0.
 
 ## Safety boundaries
 
-- Use only the synthetic workspace. Do not point `--workspace` at a folder with real code, keys, or personal data until you have read `tools.mjs` and understood its limits.
+- Use only the synthetic workspace. Do not point `--workspace` at a folder with real code, keys, or personal data until you have read `tools.mjs` and understood its limits. Confinement decides which folder, not which files: hidden names (`.env`, `.git/`) and hard-linked files are refused, but a secret in an ordinary file inside the workspace is still readable.
 - The workspace holds no secrets. The marker in `secret.txt` is fake and is there so you can prove it is never read.
 - Loopback only: the endpoint host must be exactly `127.0.0.1` (the URL is parsed, not pattern-matched), and redirects are refused.
 - Read-only first. `execute` tools need `--approve-execute` or a yes on the terminal; with no terminal the answer is no. The tests command is fixed: no shell, no model-chosen command, and a reduced environment.
 - Tool results are untrusted data. The system prompt says so, but a prompt is not a barrier; the path checks and the approval policy are.
+- Only a `ToolError` message reaches the model. Any other error is reported to the model generically, and its detail goes to the audit log (or to standard error for the MCP server), so host paths are not sent to the model.
 - Optional container with no network, for the mock server and the agent together:
 
 ```bash
@@ -69,7 +70,7 @@ Pin the image by digest before real use (the tag above is a placeholder you shou
 
 ## MCP server (optional)
 
-`mcp-server.mjs` follows MCP revision 2026-07-28 (checked 2026-10-03) and also answers the older `initialize` handshake. It is a sketch: re-check the current specification at modelcontextprotocol.io and your host's supported versions. It exposes only the read-only tools. Hosts launch it themselves; to try it by hand:
+`mcp-server.mjs` follows MCP revision 2026-07-28 (named current on the specification's Versioning page when re-checked on 2026-11-15) and also answers the older `initialize` handshake. It is a sketch: re-check the current specification at modelcontextprotocol.io and your host's supported versions. It exposes only the read-only tools and speaks stdio only: it opens no network port. An HTTP version would also need authentication and an `Origin` header check against DNS rebinding. Hosts launch it themselves; to try it by hand:
 
 ```bash
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"demo","version":"0"}}}' \
@@ -78,10 +79,12 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocol
 
 ## Known limits
 
-- Token counts are estimates (characters divided by 4); real counts depend on the model.
+- Token counts are estimates (characters divided by 4, tool definitions included); real counts depend on the model.
 - One model request at a time; no streaming; no parallel tool execution.
-- Trimming only drops old tool results; it never summarises.
-- The stall detector catches identical calls only, not a model that cycles through different ones (max turns and the deadline catch those).
+- Trimming only replaces old tool results, oldest first, and never the newest ones; it never summarises.
+- The stall detector catches the same well-formed call several times in a row only, not a model that cycles through different ones (max turns and the deadline catch those). Repeated broken calls end with `invalid_calls` instead.
 - Path checks resolve symlinks at request time; a file swapped between the check and the read (a race) is not handled.
-- `run_tests` runs project code. In the synthetic workspace that is safe; in a real project it is not, which is why it needs approval.
+- `run_tests` runs project code with only `PATH` in its environment, but with your file and network access. In the synthetic workspace that is safe; in a real project it is not, which is why it needs approval.
+- The deadline is checked between steps and while waiting for the model, not inside a tool or while you answer the approval prompt.
+- Tested on Linux with Node v26 only.
 - Behaviour with real models (whether they follow the tool schema, resist the injected note, or recover from errors) varies and was not measured here.
