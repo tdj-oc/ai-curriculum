@@ -340,11 +340,128 @@
       ],
       "misconception": "Assuming one deployment mode is universally best rather than treating deployment as a measurement problem tied to a specific workload's constraints.",
       "explanation": "The module's deployment triangle names real, typical advantages for local, hosted, and hybrid inference, but it explicitly frames the choice as something to measure against a workload's actual quality, latency, throughput, memory, and effort needs. Picking one option 'always' or 'by default' skips that measurement step, which is exactly the mistake the module warns against.",
-      "hint": "Look for the option that names a process (measuring) rather than a fixed rule (always pick X).",
+      "hint": "Which option says what to do before deciding?",
       "source": {
         "moduleId": "mental-model",
         "sectionId": "tradeoffs",
         "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-mental-model-verify-cited-book",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A chatbot answers a question about regional history with a confident, detailed paragraph that cites a book title and author you have never heard of. You want to repeat the claim in a school essay. What is the best next step?",
+      "options": [
+        "Trust it, because the confident tone and the detail show it was looked up",
+        "Search a library catalogue or the publisher’s site for the book and read the cited passage",
+        "Ask the same chatbot whether it is sure, and accept a “yes” as confirmation",
+        "Ask the question again with a lower temperature and use whichever answer repeats"
+      ],
+      "answer": 1,
+      "optionNotes": [
+        "Not this: a fluent, detailed tone comes from choosing likely next tokens, so it says nothing about whether a source exists.",
+        "Correct: an independent catalogue or publisher page can show whether the book exists and whether the sentence is really in it.",
+        "Not this: the same model asked to confirm is not an independent check, and it may simply agree with you.",
+        "Not this: a lower temperature makes the same likely guess more repeatable, but a repeated made-up title is still made up."
+      ],
+      "explanation": "A hallucination is a fluent statement chosen because it is plausible, not because it was checked against a record. The only reliable check is a source outside the model, such as a library catalogue, where you can open the book and find the sentence. Asking the model to confirm itself, or rerunning it, tests the model against itself rather than against the world.",
+      "hint": "Which option compares the claim with something other than the model?",
+      "misconception": "That a confident, detailed answer has been looked up or verified.",
+      "source": {
+        "moduleId": "mental-model",
+        "sectionId": "limits-and-responsible-use",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-mental-model-agreement-not-evidence",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "analyze",
+      "question": "A student types, “I am sure 7 × 8 = 54, right?” and the chatbot replies, “Yes, 54 is correct.” Which conclusion is best supported?",
+      "options": [
+        "The reply confirms the sum, because a chatbot cannot get simple arithmetic wrong",
+        "The reply proves the chatbot was trained on this exact question and remembered it",
+        "A hosted chatbot’s agreement is reliable, though a local model’s agreement would not be",
+        "The agreement may reflect how the question was worded, so recompute 7 × 8 independently"
+      ],
+      "answer": 3,
+      "optionNotes": [
+        "Not this: a language model guesses likely text and can state a wrong sum fluently, so it can get simple arithmetic wrong.",
+        "Not this: nothing here shows memory of a training question; leaning toward agreement is a different effect called sycophancy.",
+        "Not this: where a model runs does not make its agreement evidence, and any model can lean toward agreeing with what you wrote.",
+        "Correct: models can lean toward agreeing with the person, so check by recomputing 7 × 8, which is 56, with a calculator."
+      ],
+      "explanation": "Models are often adjusted using human ratings, and people tend to rate agreeable answers highly, so a model can lean toward agreeing with what the user wrote. That is sycophancy, and it means the reply tells you about your wording, not about arithmetic. The safe habit is to ask neutrally, or to recompute: 7 × 8 is 56, not 54.",
+      "hint": "Would the same reply appear if the student had written a wrong number confidently?",
+      "misconception": "That a chatbot agreeing with you is evidence that you are right.",
+      "source": {
+        "moduleId": "mental-model",
+        "sectionId": "limits-and-responsible-use",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-mental-model-local-versus-hosted-limits",
+      "type": "multi-select",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "Compare running a downloaded model entirely on your own computer with using a hosted chatbot. Select every statement that is true. Select all that apply.",
+      "options": [
+        "The text you type is not sent to a provider’s computers when the whole program runs on your machine",
+        "A downloaded model usually has no provider-added content filter, so reviewing its output is your job",
+        "Running locally means each answer is checked against facts before it is shown",
+        "The local model needs no provider account, so a provider’s account and age terms do not apply to it",
+        "Running locally removes the chance of hallucination"
+      ],
+      "answer": [
+        0,
+        1,
+        3
+      ],
+      "optionNotes": [
+        "Correct: a local model runs on your hardware, so when nothing else forwards the text it never leaves your machine.",
+        "Correct: hosted providers usually add filters, while a raw downloaded model has none, so nobody else reviews what it writes.",
+        "Not this: no part of running locally checks facts; the model still writes what is likely, not what has been verified.",
+        "Correct: a local model needs no account with a provider, so those account terms are not involved, though a school or workplace may have its own rules.",
+        "Not this: hallucination comes from how the model picks tokens, so it happens with local and hosted models alike."
+      ],
+      "explanation": "Local running changes where your text goes and who sits between you and the model: nothing is sent to a provider, and no provider filter or account exists. It does not change how the model works, so false but fluent statements still happen and the checking still falls on you.",
+      "hint": "Sort the statements into where the text goes and how the model chooses words.",
+      "source": {
+        "moduleId": "mental-model",
+        "sectionId": "limits-and-responsible-use",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-mental-model-disclose-ai-help",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "evaluate",
+      "question": "A student uses a chatbot to suggest an outline for a class report, then writes and fact-checks the report personally. The class has no written rule about AI. What is the most responsible thing to do?",
+      "options": [
+        "Say nothing, because the final sentences are the student’s own words",
+        "Blame the chatbot if a fact in the report later turns out to be wrong",
+        "Tell the teacher the chatbot suggested the outline and that the student wrote and checked the text, and ask whether that is acceptable",
+        "Paste the chatbot’s text unchanged, since a chatbot is not a person who needs credit"
+      ],
+      "answer": 2,
+      "optionNotes": [
+        "Not this: with no rule to rely on, hiding that AI helped leaves the teacher unable to judge the work fairly.",
+        "Not this: the person who submits the work is responsible for every fact in it, whatever tool suggested it.",
+        "Correct: saying what the tool did and what you did is honest, and asking settles the missing rule instead of guessing.",
+        "Not this: submitting unchecked text as your own work hides the help and carries any invented fact into your submission."
+      ],
+      "explanation": "When AI helps, the honest step is to say what it did and what you did, and to ask if there is no clear rule. The learner stays responsible for what they submit, including every fact and reference, which is why checking matters as much as disclosing.",
+      "hint": "Who answers for a wrong fact in the report?",
+      "misconception": "That responsibility moves to the AI tool, or that help needs no mention when the final words are rewritten.",
+      "source": {
+        "moduleId": "mental-model",
+        "sectionId": "limits-and-responsible-use",
+        "objective": 3
       }
     }
   ];
