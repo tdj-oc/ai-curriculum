@@ -889,7 +889,7 @@
         [
           "OWASP Top 10 for LLM Applications",
           "A list, published by the Open Worldwide Application Security Project, of the ten leading risks for applications built on language models.",
-          "LLM01 Prompt Injection and LLM06 Excessive Agency are two entries on the 2025 list."
+          "LLM01 Prompt Injection and LLM06 Excessive Agency are two entries on the list."
         ]
       ],
       "quantization": [
@@ -1051,6 +1051,21 @@
           "Agent2Agent (A2A)",
           "An open protocol for communication between agent applications that cannot see each other's internals. Its site names the Linux Foundation as neutral governance and says MCP connects an agent to tools and data while A2A connects it to other agents (checked 2026-11-15).",
           "A trip-planning agent asks another company's hotel agent for a room over A2A, while each uses MCP for its own tools."
+        ],
+        [
+          "Progressive disclosure",
+          "Loading as little as possible until it is needed: a skill's name and description are always in context, its body loads when the task matches, and extra files load only on demand.",
+          "A skill adds about 100 tokens at startup and its full instructions only after you ask for matching work."
+        ],
+        [
+          "Instruction file names (CLAUDE.md, GEMINI.md, AGENTS.md)",
+          "The same idea under different names: each harness reads its own file of written rules from your home folder and the project. A short file can import another.",
+          "A CLAUDE.md whose only content is @AGENTS.md points one harness at rules written for another."
+        ],
+        [
+          "OAuth 2.1",
+          "The standard sign-in protocol that MCP's authorization builds on: a person approves in a browser, and the client receives a limited access token instead of a password.",
+          "The browser shows Approve files:read, and the client gets a token that works only for that scope."
         ]
       ],
       "reasoning-custom": [
