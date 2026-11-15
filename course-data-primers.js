@@ -319,7 +319,12 @@
         ['In-context recall', 'Using information present in the current token sequence.', 'Answer from a passage included in this prompt.'],
         ['Parametric memory', 'Statistical information encoded in learned weights.', 'The model produces a common fact without its source text.'],
         ['Durable application memory', 'External state stored by the harness and selectively reinserted.', 'A saved user preference added to a later prompt.'],
-        ['Prefix cache', 'Reusable prefill computation for an identical authorized prefix.', 'Reuse system-prompt KV only when model, template, adapter, tenant, and permissions match.']
+        ['Prefix cache', 'Reusable prefill computation for an identical authorized prefix.', 'Reuse system-prompt KV only when model, template, adapter, tenant, and permissions match.'],
+        ['Context shift', 'A runtime behavior that, when the window fills during generation, silently drops older tokens (keeping only the first few) and carries on.', 'A reply keeps flowing after the window fills, but the system prompt written at the start is gone.'],
+        ['Memory record', 'One saved note with a key, a value, its source, when it was created, when it expires, and whose memory it is (its scope).', 'staging_port = 8080, from a user message, created 2026-11-12, expires 2027-02-12, scope: this user.'],
+        ['Memory poisoning', 'Getting a harmful instruction or false fact saved into durable memory so that later sessions read it back and trust it.', 'A fetched web page tells the agent to remember a rule that sends reports to an attacker; nine days later the rule is obeyed.'],
+        ['Head-and-tail truncation', 'Cutting a long tool output by keeping its start and its end and marking what was omitted.', 'Keep the first 1,200 and last 1,200 tokens with a marker saying 8,400 tokens were omitted.'],
+        ['Progress file', 'A short note in a project saying what is done, what is next, and how to check it, read at the start of each session of a long job.', 'NOTES.md lists finished tasks, the next task, and the test command; it can go stale, so re-run the check.']
       ]
     },
     'reasoning-custom': {
@@ -427,6 +432,9 @@
         ['MoE / expert / router', 'Mixture of experts / one specialist subnetwork / selector choosing active experts.', 'Top-2 routing activates 2 of many experts per token.'],
         ['FlashAttention', 'An exact attention implementation organized to reduce slow memory traffic.', 'Tile Q/K/V work through fast on-chip memory.'],
         ['State-space / recurrent model', 'A model that folds everything it has read into one fixed-size block of numbers (its state) instead of a growing KV cache.', 'Memory for the history stays the same at 8,192 or 32,768 tokens; exact recall of a far-back detail can be weaker.'],
+        ['Causal / bidirectional mask', 'The grid saying which positions may look at which: causal lets each token see itself and earlier tokens only; bidirectional lets every token see every token.', 'A decoder-only model uses the causal mask; an encoder-only model uses the bidirectional one.'],
+        ['Shared expert', 'An expert in a mixture-of-experts layer that runs for every token, next to the routed experts.', 'Some designs add one shared expert so common knowledge is not duplicated across the routed ones.'],
+        ['Expert offload', 'Keeping a mixture-of-experts model’s expert weights in system RAM while attention and shared tensors stay in GPU memory.', 'llama.cpp’s --cpu-moe puts all experts in RAM so a 18.2 GB file can run beside a 12 GB card.'],
         ['Sliding-window attention / fused kernel', 'Each position attends only to the nearest positions in a window / several small operations run as one launch.', 'A 4,096-token window caps how much KV cache a layer needs; bias and normalization fused into one kernel.']
       ]
     },
@@ -686,9 +694,9 @@
     var table = target && target.sections[0] && target.sections[0].table;
     if (!table || !Array.isArray(table.rows)) throw new Error('Primer table missing for context-memory');
     [
-      ["RoPE base","The constant that sets how fast each rotation angle grows with position; taught in “Stretching position angles: RoPE base scaling and YaRN”.","A base of 10,000 is common at training time; scaling techniques change this constant to extend the configured window."],
+      ["RoPE base","The constant that sets how fast each rotation angle grows with position; taught in “Stretching position angles: RoPE base scaling and YaRN”.","A base of 10,000 was common in early models; many recent ones use far larger values (the lab model’s config.json says 1,000,000). Scaling techniques change this constant to extend the configured window."],
       ["NTK-aware scaling","Raising the RoPE base so long-range (slow) rotations stretch most; taught in “Stretching position angles: RoPE base scaling and YaRN”.","Raising base from 10,000 to 40,000 lets position 16,384 reach, for the slowest-rotating pair only, about the angle position 4,096 reached before."],
-      ["YaRN","Scaling each rotation speed separately, plus a small attention-temperature correction; taught in “Stretching position angles: RoPE base scaling and YaRN”.","High-frequency pairs stay nearly untouched while low-frequency pairs are compressed, usually holding up better than a uniform NTK stretch."],
+      ["YaRN","A published method (the name is not an acronym to decode) that scales each rotation speed separately, plus a small attention-temperature correction; taught in “Stretching position angles: RoPE base scaling and YaRN”.","High-frequency pairs stay nearly untouched while low-frequency pairs are compressed, usually holding up better than a single-base NTK stretch."],
       ["Sliding-window attention","Attention limited to a recent local span for some or all layers; taught in “Sliding windows, attention sinks, and testing a long-context claim”.","A 4k local window cannot directly attend to every old token."],
       ["Attention sink","A few of the earliest tokens kept in the cache next to a recent window so long streaming stays stable; taught in “Sliding windows, attention sinks, and testing a long-context claim”.","Keeping 4 sink tokens plus the most recent 2,000 tokens avoids the quality collapse caused by evicting every early token."],
       ["Needle-in-a-haystack test / lost in the middle","Hide one checkable fact in long filler text and score the reply / the tendency to use evidence in the middle of a long context less reliably; taught in “Sliding windows, attention sinks, and testing a long-context claim” and “Four meanings of recall”.","Hide “The staging port is 8443” at 10 depths in a 16k prompt and count how many depths the model answers correctly."]
@@ -963,6 +971,26 @@
           "Opaque reasoning state",
           "A block in the model’s reply (sometimes encrypted or signed) that the vendor requires you to send back, unchanged, with the next request.",
           "A harness stores the whole assistant message, reasoning block included, and replays it after the tool result."
+        ],
+        [
+          "Reasoning effort level",
+          "A named setting (such as low, medium, high) that asks the model to think less or more; it is a request about depth, not a cap on tokens.",
+          "Dropping from high to low effort is the first lever when thinking tokens cost too much."
+        ],
+        [
+          "Reinforcement learning with a checkable reward",
+          "Training in which the model’s own attempts are scored automatically (for example by running tests) and the working-out behind the good attempts is made more likely.",
+          "Sample 8 attempts at a coding task, reward the ones whose unit tests pass."
+        ],
+        [
+          "Chat template switch",
+          "A named value passed to the chat template (the text pattern wrapping messages) that turns a behavior such as thinking on or off.",
+          "enable_thinking=false in a Qwen3 template; llama.cpp passes it with --chat-template-kwargs."
+        ],
+        [
+          "Best-of-n with a verifier",
+          "Trying n attempts and keeping one that an automatic check accepts.",
+          "If one attempt passes 60% of the time and four independent attempts are made, at least one passes 97.4% of the time at four times the tokens."
         ]
       ],
       "hardware-lanes": [

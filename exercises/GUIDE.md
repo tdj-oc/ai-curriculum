@@ -9,7 +9,7 @@ Downloadable, parameterized versions of the lab commands used in the hosting and
 | `compose.llama-1gpu.yaml` | Single-GPU llama.cpp lane (overlay on `compose.yaml`) | the llama.cpp image tag or digest, `GPU_A`, `MODEL_FILE`, `MODELS_DIR` |
 | `compose.llama-2gpu.yaml` | Dual-GPU llama.cpp lane, layer split (overlay on `compose.yaml`) | the llama.cpp image tag or digest, `GPU_A`, `GPU_B`, `MODEL_FILE`, `MODELS_DIR`, `TENSOR_SPLIT` |
 | `litellm_config.yaml` | LiteLLM gateway lab (gateway labs module, "Gateway lab 1") | the Ollama model tag and, optionally, the hosted model id |
-| `eval-skeleton/` | Evaluation-that-catches-regressions module | the prompts and expected answers in `cases.json`; run it as `node run-eval.mjs --threshold <percent>` to set the minimum pass rate (a percent from 0 to 100, default 100) that gives exit code 0, and decide the threshold before you see the score |
+| `eval-skeleton/` | Evaluation-that-catches-regressions module | the prompts and expected answers in `cases.json` (expectation types equals, contains, regex, and json; `--help` lists them); run it as `node run-eval.mjs --threshold <percent>` to set the minimum pass rate (a percent from 0 to 100, default 100) that gives exit code 0, and decide the threshold before you see the score |
 | `agent-skeleton/` | Build-a-small-agent-harness module | the endpoint port (and, for a real model, the model name); everything else runs against the bundled mock server |
 | `ports.mjs` | Every lab above, when a canonical port is already busy | nothing to edit; run it and load the `.env` it writes |
 
