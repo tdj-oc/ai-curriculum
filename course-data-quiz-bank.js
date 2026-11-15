@@ -1091,7 +1091,7 @@
         "Correct: d appears twice in 2 x d x d, so doubling d multiplies the estimate by 2 x 2 = 4, not by 2."
       ],
       "misconception": "Assuming a quantity that depends on d x d scales linearly with d, rather than recognizing that doubling a dimension that appears twice quadruples the result.",
-      "explanation": "The rule 2 x d x d has d appearing twice, so doubling d multiplies the result by 2 x 2 = 4, not by 2; a projection at d=10240 costs about 838.9 million FLOPs, four times the 209.7 million at d=5120. The parameter-count justification fails for the same reason: a d-by-d weight matrix also holds d x d values, so doubling d quadruples parameters too, it does not merely double them.",
+      "explanation": "The rule 2 x d x d has d appearing twice, so doubling d multiplies the result by 2 x 2 = 4, not by 2; the four projections at d=10240 cost about 838.9 million FLOPs, four times the 209.7 million for four projections at d=5120. The parameter-count justification fails for the same reason: a d-by-d weight matrix also holds d x d values, so doubling d quadruples parameters too, it does not merely double them.",
       "hint": "Write out 2 x d x d for both values of d and compare the two results directly instead of reasoning about d alone.",
       "source": {
         "moduleId": "transformer",
@@ -1141,7 +1141,7 @@
         "tolerance": 7,
         "unit": "MB"
       },
-      "explanation": "The table is a matrix of shape 64,000 x 5,120, so it holds 64,000 x 5,120 = 327,680,000 values, and at 2 bytes each that is 655,360,000 bytes, about 655.36 MB. The lesson's smaller example, 32,000 x 4,096 in FP16, comes to about 262 MB by the same multiplication, and both figures cover the table alone: if the output head ties its weights to this table, the same bytes are reused rather than paid for twice.",
+      "explanation": "The table is a matrix of shape 64,000 x 5,120, so it holds 64,000 x 5,120 = 327,680,000 values, and at 2 bytes each that is 655,360,000 bytes, about 655.36 MB. The lesson's smaller example, 32,000 x 4,096 in FP16, comes to about 262 MB by the same multiplication, and both figures cover the table alone.",
       "hint": "Multiply the two table dimensions first, then price each value in bytes.",
       "source": {
         "moduleId": "tokens",
@@ -1280,7 +1280,7 @@
         2,
         0
       ],
-      "explanation": "The four steps run in that order: the tokenizer turns the rendered text into IDs, the embedding lookup turns each ID into a row of numbers, and RoPE adds position information because attention has no built-in notion of order, while the chat template is the application-side formatting that decides what text is rendered in the first place. The two unused labels belong elsewhere: the context window is the budget of positions, and logits are the per-vocabulary scores produced at the end of a forward pass.",
+      "explanation": "The four steps fit together like this: the tokenizer turns the rendered text into IDs, the embedding lookup turns each ID into a row of numbers, and RoPE adds position information because attention has no built-in notion of order, while the chat template is the application-side formatting that decides what text is rendered in the first place. The two unused labels belong elsewhere: the context window is the budget of positions, and logits are the per-vocabulary scores produced at the end of a forward pass.",
       "hint": "Only one of these steps is performed by the application rather than the model.",
       "misconception": "That position information is part of the tokenizer's output rather than something applied to query and key features inside the model.",
       "source": {
@@ -1304,7 +1304,7 @@
       ],
       "answer": 1,
       "optionNotes": [
-        "Not this: a character limit does not bound the token count, since dense identifier text can cost roughly one token per two characters.",
+        "Not this: a character limit does not bound the token count, since dense text such as identifiers, digits, or code can cost close to one token per character.",
         "Correct: the alias genuinely lowers the token count if the tool keeps a mapping back, while a character limit cannot guarantee the token budget.",
         "Not this: the alias change alone can reduce the token count without touching the model, so a request's token count is not fixed.",
         "Not this: an alias tokenizes like any other short string through the fixed vocabulary; it does not need to be trained in first, and it is the sound half of the proposal."
@@ -1320,7 +1320,7 @@
         "Not this: the module treats tokenization as deterministic, so the same text always gives the same count; that is not why trimming fails as a guarantee.",
         "Not this: a short alias tokenizes like any other text through the fixed vocabulary; it does not require training a new embedding row first."
       ],
-      "explanation": "The alias is the sound half of the proposal: shortening the text really does cut pieces, and the only condition is that the tool preserve a mapping so it can quote the original identifier back. The trimming half fails as a guarantee because a token is not a character: dense identifier text can cost roughly one token per two characters, so 2,000 trimmed characters could still exceed 1,024 tokens, and the only reliable check is to tokenize the assembled prompt and count.",
+      "explanation": "The alias is the sound half of the proposal: shortening the text really does cut pieces, and the only condition is that the tool preserve a mapping so it can quote the original identifier back. The trimming half fails as a guarantee because a token is not a character: dense text such as long digit strings, code, or non-English scripts can cost close to one token per character, so 2,000 trimmed characters could exceed 1,024 tokens (and the chat template adds more), and the only reliable check is to tokenize the assembled prompt and count.",
       "hint": "One change reduces the count and one change only appears to bound it.",
       "source": {
         "moduleId": "tokens",
@@ -1380,13 +1380,13 @@
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "At a sequence position past the angle's quarter-turn point, RoPE's angle t gives cos t = 0.6 and sin t = -0.8. A query pair entering the rotation is (10.0, 5.0). Using the second-coordinate formula x0 sin t + x1 cos t, what is the rotated pair's second coordinate?",
+      "question": "At one sequence position the angle t gives cos t = 0.6 and sin t = -0.8 (a negative sine is allowed). A query pair entering the rotation is (10.0, 5.0). Using the second-coordinate formula x0 sin t + x1 cos t, what is the rotated pair's second coordinate?",
       "answer": {
         "value": -5,
         "tolerance": 0.05,
         "unit": ""
       },
-      "explanation": "Substituting gives 10.0 x (-0.8) + 5.0 x 0.6 = -8.0 + 3.0 = -5.0. Dropping the negative sign on sin t and adding instead would give 11.0, which is the slip this question checks for: once a position passes the angle where sine turns negative, the rotation formula still applies exactly, sign included.",
+      "explanation": "Substituting gives 10.0 x (-0.8) + 5.0 x 0.6 = -8.0 + 3.0 = -5.0. Dropping the negative sign on sin t and adding instead would give 11.0, which is the slip this question checks for: when the sine is negative, the rotation formula still applies exactly, sign included.",
       "hint": "Substitute sin t as a negative number; do not treat it as if it were still positive.",
       "source": {
         "moduleId": "tokens",

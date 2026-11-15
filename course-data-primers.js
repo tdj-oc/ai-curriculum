@@ -90,6 +90,8 @@
         ['Vocabulary', 'The finite table of token IDs the model can consume and predict.', 'A vocabulary might contain 32k or 128k entries.'],
         ['Special token', 'A reserved token representing structure rather than ordinary text.', 'Beginning-of-sequence, end-of-turn, or tool-call markers.'],
         ['Chat template', 'Rules that serialize roles and messages into the model’s expected token sequence.', 'Convert system/user/assistant messages into learned role markers.'],
+        ['ChatML', 'A common chat-template style that wraps each message in a start marker and an end marker.', 'A user turn looks like <|im_start|>user, then the text, then <|im_end|>; this section shows the whole thing.'],
+        ['Byte-pair encoding (BPE)', 'A method that builds a subword vocabulary by repeatedly merging the most frequent pair of neighbouring pieces in the training text.', 'Merging e+s and then es+t makes the piece “est”, so the unseen word “lowest” splits into “low” and “est”.'],
         ['Embedding', 'A learned vector associated with a token or other input item.', 'Token ID 42 selects row 42 of the embedding matrix.'],
         ['Position encoding', 'Information that lets the model distinguish order and distance.', '“dog bites person” must differ from “person bites dog.”'],
         ['RoPE', 'Rotary position embedding: position-dependent rotations applied to attention queries and keys.', 'Matching rotations make their dot product depend on relative position.'],
