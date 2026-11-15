@@ -7,7 +7,7 @@
 /* 1. Tokens ------------------------------------------------------------------------------------ */
 /* Registered as a length so a ch value resolves once, against the reading face, where it is set,
    and every block inside the lesson (prose, sans notes, tables) shares one column width. */
-@property --measure { syntax: "<length>"; inherits: true; initial-value: 38rem; }
+@property --measure { syntax: "<length>"; inherits: true; initial-value: 608px; }
 :root {
   color-scheme: light;
   --paper: #fafaf7;          /* page ground */
@@ -208,7 +208,7 @@ input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color:
 
 /* 4. Components -------------------------------------------------------------------------------- */
 /* The reading column. Its font sets the ch unit that --measure uses. */
-.module-view { --measure: 62ch; font: 1.125rem/1.6 var(--serif); max-width: calc(var(--measure) + 2 * clamp(1rem, 4vw, 3.5rem)); }
+.module-view { --measure: 58ch; font: 1.125rem/1.6 var(--serif); max-width: calc(var(--measure) + 2 * clamp(1rem, 4vw, 3.5rem)); }
 .module-view > #moduleContent > *, .lesson-page-body > * { max-width: var(--measure); }
 .module-view > #moduleContent > .lesson-page-body, .lesson-page-body > .content-section, .lesson-page-body > .persona-full-foundation, .print-module { max-width: none; }
 .module-view .breadcrumb, .site-info-view .breadcrumb { display: block; margin: 0 0 1.25rem; color: var(--muted); font: .9rem/1.5 var(--sans); }
@@ -441,6 +441,7 @@ details.plain-companion[open] > summary::before { content: "▾"; }
 .plain-companion-map > div:not(:first-child) .plain-companion-label { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .plain-companion-breaks { padding-left: .9rem; border-left: 2px solid var(--rule); }
 .plain-companion-ask { margin: 1.25rem 0 0; background: var(--paper); }
+.callout.plain-companion-ask h3::before { content: none; }
 .plain-companion-divider { max-width: var(--measure); margin: 2.5rem 0 1.5rem; padding-top: .75rem; border-top: 2px solid var(--ink); font-size: 1.3rem; }
 
 /* Lesson-to-lesson navigation: ordinary links at the end of the page, never a sticky bar. */
@@ -449,8 +450,8 @@ details.plain-companion[open] > summary::before { content: "▾"; }
 #prevModule, #nextModule { display: grid; align-content: start; gap: .15rem; min-height: 44px; padding: .4rem 0; border: 0; background: none; text-align: left; }
 #prevModule:hover, #nextModule:hover { background: none; }
 #prevModule:hover .nav-dest, #nextModule:hover .nav-dest { text-decoration: underline; text-underline-offset: .18em; }
-#prevModule { grid-column: 1; grid-row: 2; justify-items: start; }
-#nextModule { grid-column: 2; grid-row: 2; justify-items: end; text-align: right; }
+#prevModule { grid-column: 1; grid-row: 2; justify-content: start; justify-items: start; }
+#nextModule { grid-column: 2; grid-row: 2; justify-content: end; justify-items: end; text-align: right; }
 .module-view:not(.is-quiz-page) #prevModule { grid-row: 1; }
 .module-view:not(.is-quiz-page) #nextModule { grid-row: 1; }
 .module-footer.has-no-previous #nextModule { grid-column: 2; }
@@ -505,8 +506,8 @@ details.plain-companion[open] > summary::before { content: "▾"; }
 .map-part-name { font-weight: 600; font-size: .95rem; }
 .map-part.is-current .map-part-name { color: var(--accent); }
 .map-part-detail, .map-part-progress { color: var(--muted); }
-.map-part-progress strong { color: var(--accent); font-weight: 600; }
-.map-ticks { display: flex; gap: 2px; margin-top: .35rem; }
+.map-here { order: 5; color: var(--accent); font-weight: 600; }
+.map-ticks { display: flex; gap: 2px; margin-top: .35rem; order: 4; }
 .map-tick { flex: 1 1 0; height: 7px; border: 1px solid var(--rule); }
 .map-tick.is-passed, .map-tick.is-complete { border-color: var(--ink); background: var(--ink); }
 .map-tick.is-in-progress { border-color: var(--accent); background: var(--accent); }
@@ -762,8 +763,8 @@ fieldset, .quiz-question, .quiz-scenario, .quiz-body { min-width: 0; max-width: 
   .map-part { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; padding: .6rem 0 .6rem .9rem; border-top: 0; border-left: 3px dotted var(--rule); }
   .map-part.is-passed { border-left-style: solid; border-left-color: var(--ink); }
   .map-part.is-current { border-top: 0; border-left: 4px solid var(--accent); }
-  .map-part-detail { grid-column: 1; }
-  .map-part-progress { grid-column: 1; }
+  .map-part > span:not(.map-ticks) { grid-column: 1; }
+  .map-here { grid-column: 2; grid-row: 1; align-self: start; }
   .map-ticks { grid-column: 1 / -1; }
   .learning-path-panel { grid-template-columns: 1fr; }
   .diagram-example-heading { display: block; }
@@ -810,7 +811,7 @@ fieldset, .quiz-question, .quiz-scenario, .quiz-body { min-width: 0; max-width: 
   .quiz-order-controls { grid-column: 1 / -1; justify-content: flex-end; }
   .module-footer { grid-template-columns: 1fr; }
   #prevModule, .module-view:not(.is-quiz-page) #prevModule { grid-column: 1; grid-row: auto; }
-  #nextModule, .module-view:not(.is-quiz-page) #nextModule { grid-column: 1; grid-row: auto; justify-items: start; text-align: left; }
+  #nextModule, .module-view:not(.is-quiz-page) #nextModule { grid-column: 1; grid-row: auto; justify-content: start; justify-items: start; text-align: left; }
   .nav-lock-note { text-align: left; }
   .palette-panel { max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); display: flex; flex-direction: column; }
   .command-palette { padding-top: max(.75rem, env(safe-area-inset-top)); }

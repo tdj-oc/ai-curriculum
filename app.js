@@ -1085,8 +1085,8 @@
       }).join('');
       var stateClass = passed === part.modules.length ? ' is-passed' : (here ? ' is-current' : '');
       return '<li class="map-part' + stateClass + '"' + (here ? ' aria-current="step"' : '') + '><span class="map-part-name">Part ' + part.number + ': ' + escapeHtml(part.name) + '</span>' +
-        '<span class="map-part-detail">' + moduleRangeLabel(part.modules) + ' · ' + escapeHtml(formatCourseDuration(courseDurationMinutes(part.modules))) + '</span>' +
-        '<span class="map-part-progress">' + passed + ' of ' + part.modules.length + ' passed' + (here ? ' · <strong>you are here</strong>' : '') + '</span>' +
+        '<span class="map-part-detail">' + moduleRangeLabel(part.modules) + '</span><span class="map-part-detail">About ' + escapeHtml(formatCourseDuration(courseDurationMinutes(part.modules))) + '</span>' +
+        '<span class="map-part-progress">' + passed + ' of ' + part.modules.length + ' passed</span>' + (here ? '<strong class="map-here">You are here</strong>' : '') +
         '<span class="map-ticks" aria-hidden="true">' + ticks + '</span></li>';
     }).join('') + '</ol>';
   }
@@ -1615,7 +1615,7 @@
     var isPrimer = section.id === 'primer';
     var isNotation = section.id.indexOf('notation-') === 0;
     var headingTag = headingLevel === 'h3' ? 'h3' : 'h2';
-    var heading = standalone ? '' : '<' + headingTag + ' class="lesson-heading"><span class="section-index">' + (isPrimer ? 'TERMS' : String(index + 1).padStart(2, '0')) + '</span>' + escapeHtml(section.title) + '</' + headingTag + '>';
+    var heading = standalone ? '' : '<' + headingTag + ' class="lesson-heading"><span class="section-index">' + (isPrimer ? 'Terms' : String(index)) + '</span>' + escapeHtml(section.title) + '</' + headingTag + '>';
     var reviewed = section.reviewedAt ? '<p class="reviewed-note">Commands and version-sensitive details checked on <time datetime="' + escapeHtml(section.reviewedAt) + '">' + escapeHtml(section.reviewedAt) + '</time>. Re-check flags, versions, and sizes against the official documentation before you run anything.</p>' : '';
     // A note-like callout (a definition, a practice tip, a worked formula) is set at the start of the
     // section so wide screens can hang it in the right margin beside the text; narrow screens and print
@@ -2360,7 +2360,7 @@
       return '<article class="print-module">' + (single ? '' : '<h2 class="print-module-title">Module ' + module.number + ': ' + escapeHtml(module.title) + '</h2><p class="lede">' + escapeHtml(module.summary) + '</p>') + sections + quiz + key + renderTakeaways(module) + renderResources(module) + '</article>';
     }).join('');
     var lead = single ? moduleList[0] : null;
-    var header = '<header class="module-header lesson-page-header"><a class="breadcrumb" href="' + (lead ? '#/module/' + encodeURIComponent(lead.id) + '/lesson/primer' : '#/') + '">← ' + (lead ? 'Back to the module' : 'Course home') + '</a><p class="eyebrow">' + (lead ? 'Module ' + String(lead.number).padStart(2, '0') + ' · ' : '') + 'Printable version</p><h1 id="lessonTitle" tabindex="-1">' + escapeHtml(lead ? lead.title : title) + '</h1><p class="lede">' + escapeHtml(lead ? lead.summary : 'Every module, lesson, knowledge check, and answer key in reading order. Use your browser’s print dialog to save a PDF.') + '</p><button class="btn primary" type="button" data-course-action="print">Print or save as PDF</button></header>';
+    var header = '<header class="module-header lesson-page-header"><a class="breadcrumb" href="' + (lead ? '#/module/' + encodeURIComponent(lead.id) + '/lesson/primer' : '#/') + '">← ' + (lead ? 'Back to the module' : 'Contents') + '</a><p class="eyebrow">' + (lead ? 'Module ' + String(lead.number).padStart(2, '0') + ' · ' : '') + 'Printable version</p><h1 id="lessonTitle" tabindex="-1">' + escapeHtml(lead ? lead.title : title) + '</h1><p class="lede">' + escapeHtml(lead ? lead.summary : 'Every module, lesson, knowledge check, and answer key in reading order. Use your browser’s print dialog to save a PDF.') + '</p><button class="btn primary" type="button" data-course-action="print">Print or save as PDF</button></header>';
     var content = $('#moduleContent');
     content.innerHTML = header + '<div class="lesson-page-body print-body">' + body + '</div>';
     $$('input, select, button[data-quiz-action]', content).forEach(function (element) { element.disabled = true; });
