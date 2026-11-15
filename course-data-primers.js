@@ -109,6 +109,9 @@
         ['Dot product', 'Pairwise multiply then sum; a similarity-like score between equal-length vectors.', 'Q · K produces one attention score.'],
         ['Softmax', 'A function that turns arbitrary scores into positive weights summing to one.', 'Scores [1,0] become approximately [0.731,0.269].'],
         ['Attention head', 'One Q/K/V projection group operating on a smaller slice of the features (a subspace).', '32 query heads can attend in 32 learned ways.'],
+        ['Hidden state', 'A token position’s list of numbers as it enters or leaves a layer.', 'A 4,096-number list for each of the T tokens, stacked into a T×4,096 table called X in this module.'],
+        ['Output projection (W_O)', 'The learned matrix that mixes the side-by-side head results back into one list of the original width.', 'Thirty-two head results of 128 numbers each are laid end to end into 4,096 numbers, then multiplied by W_O.'],
+        ['Concatenate', 'Place several lists or tables side by side to make one wider one.', 'Joining 32 head outputs of width 128 gives width 4,096.'],
         ['Causal mask', 'A rule assigning impossible scores to future positions.', 'Token 10 may attend to positions 0–10, not 11 onward.'],
         ['MHA / GQA / MQA', 'Multi-head, grouped-query, and multi-query attention; they differ in how many K/V heads are stored and shared.', 'GQA might pair 32 query heads with 8 shared K/V heads.']
       ]

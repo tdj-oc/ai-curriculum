@@ -201,6 +201,32 @@
       ],
       example: 'For one query with scaled scores [1,0] and scalar values [10,20], softmax gives about [0.731,0.269]. The mixed output is 0.731×10+0.269×20≈12.69.'
     },
+    'attention/shapes/Projections': {
+      read: 'Q equals X times W sub Q; K equals X times W sub K; V equals X times W sub V.',
+      shape: 'X is T×4096. W_Q is 4096×4096, so Q is T×4096 (split into 32 heads of width 128). W_K and W_V are 4096×1024, so K and V are T×1024 (8 heads of width 128). In each product the inner 4096 matches and disappears.',
+      symbols: [
+        ['Q, K, V', 'The query, key, and value tables, one row per token position.'],
+        ['X', 'The hidden states entering the layer: T rows, 4096 columns.'],
+        ['W_Q', 'Learned query weights, 4096×4096.'],
+        ['W_K', 'Learned key weights, 4096×1024 in this grouped-query model.'],
+        ['W_V', 'Learned value weights, 4096×1024 in this grouped-query model.'],
+        ['·', 'Matrix multiplication: each row of X is combined with each column of the weight matrix.']
+      ],
+      example: 'With a 3-token prompt, X is 3×4096, Q is 3×4096, and K and V are each 3×1024. The cache for those three positions keeps only K and V, 3×1024 numbers each, per layer.'
+    },
+    'attention/shapes/Output projection': {
+      read: 'Y equals the head outputs A one through A h, placed side by side, then multiplied by W sub O.',
+      shape: 'Each head output A is T×128. With h=32 heads, concatenation gives T×4096. W_O is 4096×4096, so Y is T×4096, the same shape as X, which lets the result be added to the residual stream.',
+      symbols: [
+        ['Y', 'The attention layer output, T rows and 4096 columns.'],
+        ['A₁,…,A_h', 'The outputs of the h attention heads, each T×128.'],
+        ['h', 'The number of query heads (32 in this model).'],
+        ['concat', 'Place the head outputs side by side to make one wider table.'],
+        ['W_O', 'Learned output weights, 4096×4096, that mix the heads together.'],
+        ['·', 'Matrix multiplication.']
+      ],
+      example: 'For one position, 32 head outputs of 128 numbers each are laid end to end into 4096 numbers, and W_O then mixes them, so information found by different heads can combine into one vector.'
+    },
     'kv/formula/KV cache': {
       read: 'Cache bytes C equal two times layers L, tokens T, key/value heads H sub k-v, head width D, and bytes per stored number B.',
       shape: 'Every factor is a count except B, which is bytes per element. Multiplying them yields bytes. The leading 2 stores both a key and a value.',

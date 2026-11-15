@@ -1717,7 +1717,7 @@
       "answer": 1,
       "optionNotes": [
         "Not this: dividing by a larger number shrinks score gaps, which flattens the distribution rather than sharpening it.",
-        "Correct: dividing by 64 instead of 8 shrinks the score gaps eight times further, so the softmax weights spread out more evenly than correctly scaled weights.",
+        "Correct: dividing by 256 instead of 16 shrinks the score gaps sixteen times further, so the softmax weights spread out more evenly than correctly scaled weights.",
         "Not this: the size of the divisor changes how compressed the score gaps are, so different divisors above 1 still produce different softmax outputs.",
         "Not this: softmax always normalizes its output to sum to one, regardless of how the input scores were scaled beforehand."
       ],
@@ -1756,6 +1756,100 @@
         "moduleId": "attention",
         "sectionId": "gqa",
         "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-attention-key-matrix-width",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "An attention layer has hidden width 4,096, 32 query heads, and 8 key/value heads, every head 128 numbers wide. For a prompt of T tokens, how many columns does the key table K have after the key projection?",
+      "answer": {
+        "value": 1024,
+        "tolerance": 5,
+        "unit": "columns"
+      },
+      "explanation": "Keys come from 8 key/value heads of width 128, so K has 8 x 128 = 1,024 columns, one quarter of the 32 x 128 = 4,096 columns of Q. A learner who gives 4,096 has used the query width and turned the grouped-query layer into full multi-head attention, which would store four times as many keys.",
+      "hint": "Count key/value heads, not query heads, and multiply by the head width.",
+      "source": {
+        "moduleId": "attention",
+        "sectionId": "shapes",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-attention-output-projection-role",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "After the 32 heads of an attention layer each produce a T x 128 result, the results are placed side by side and multiplied by the output projection W_O. What does that step accomplish?",
+      "options": [
+        "It masks future positions so later tokens cannot be read ahead of time",
+        "It mixes the information found by different heads and returns a table the same width as the layer input",
+        "It stores the keys and values so they need not be recomputed for later tokens",
+        "It divides each score by the square root of the head width before softmax"
+      ],
+      "answer": 1,
+      "optionNotes": [
+        "Not this: masking happens on the scores before softmax, long before the head results are joined.",
+        "Correct: side by side the heads give T x 4,096, and W_O (4,096 x 4,096) lets different heads combine while restoring the input width so the result can be added to the residual stream.",
+        "Not this: storing keys and values is the job of the KV cache, which holds K and V, not the output of this projection.",
+        "Not this: dividing by the square root of the head width is the scaling step inside each head, before softmax."
+      ],
+      "explanation": "Each head works alone on its own slice of the numbers, so something has to let their findings combine. Concatenating the 32 results gives T x 4,096, and multiplying by W_O mixes them while returning the same shape as the input, which is why the layer output can be added back onto the residual stream.",
+      "hint": "Think about what happens after the heads finish and before the result rejoins the residual stream.",
+      "misconception": "That the output projection is part of masking or caching rather than the step that merges heads.",
+      "source": {
+        "moduleId": "attention",
+        "sectionId": "shapes",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-attention-gqa-group-index",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A layer has 32 query heads and 8 key/value heads, shared in equal consecutive groups, and heads are numbered from 0. Which key/value head does query head 13 read?",
+      "answer": {
+        "value": 3,
+        "tolerance": 0.2,
+        "unit": "head index"
+      },
+      "explanation": "Each key/value head serves 32 / 8 = 4 consecutive query heads, so query head h reads key/value head floor(h / 4). For h = 13, 13 / 4 = 3.25, rounded down to 3, so it shares K/V head 3 with query heads 12 to 15. Rounding to 4 would count from 1 and point at the wrong group.",
+      "hint": "Work out how many query heads share each key/value head, then divide and round down.",
+      "source": {
+        "moduleId": "attention",
+        "sectionId": "shapes",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-attention-three-token-causal-row",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "analyze",
+      "question": "In a three-token causal attention table, row 2 (the second token) has scores [1, 3, x] after the mask, where x is the blocked third column. Scalar values are 10, 20, and 30. Which output is correct?",
+      "options": [
+        "About 18.81, from weights near [0.119, 0.881, 0] on the first two values",
+        "About 25.75, because row 2 blends all three values like the last row",
+        "Exactly 10, because the mask forces every row to copy its first value",
+        "About 20, because the larger score takes all of the weight"
+      ],
+      "answer": 0,
+      "optionNotes": [
+        "Correct: with the third column blocked, softmax of [1, 3] is about [0.119, 0.881], so the output is 0.119 x 10 + 0.881 x 20 = 18.81.",
+        "Not this: 25.75 is the last row, which is the only row allowed to see all three tokens.",
+        "Not this: only row 1 is forced onto its own value; row 2 may look at tokens 1 and 2.",
+        "Not this: softmax gives the larger score most of the weight but not all of it, so the output is a blend slightly below 20."
+      ],
+      "explanation": "The causal mask removes row 2's third column, so softmax runs over the scores 1 and 3 only, giving weights of about 0.119 and 0.881 and an output of 18.81. The upper-right triangle of the table is blocked, so row 1 sees one token, row 2 sees two, and row 3 sees three.",
+      "hint": "Blocked columns get zero weight, and the remaining scores are softmaxed on their own.",
+      "misconception": "That a mask makes every row identical or that softmax over two scores puts all weight on the larger one.",
+      "source": {
+        "moduleId": "attention",
+        "sectionId": "example",
+        "objective": 0
       }
     }
   ];
