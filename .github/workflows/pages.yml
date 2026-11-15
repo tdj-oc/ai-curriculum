@@ -38,7 +38,7 @@ jobs:
           install -m 0644 index.html styles.css favicon.svg manifest.webmanifest sw.js app.js lms-adapters.js persona-data.js course-data*.js _site/
           install -m 0644 /dev/null _site/.nojekyll
           install -d _site/exercises/eval-skeleton
-          install -m 0644 exercises/GUIDE.md exercises/serve.sh exercises/compose.yaml exercises/compose.llama-1gpu.yaml exercises/compose.llama-2gpu.yaml exercises/litellm_config.yaml exercises/ports.mjs _site/exercises/
+          install -m 0644 exercises/GUIDE.md exercises/serve.sh exercises/compose.yaml exercises/compose.llama-1gpu.yaml exercises/compose.llama-2gpu.yaml exercises/litellm_config.yaml exercises/ports.mjs exercises/front-door.mjs _site/exercises/
           install -m 0644 exercises/eval-skeleton/cases.json exercises/eval-skeleton/run-eval.mjs _site/exercises/eval-skeleton/
           # secret.txt holds only the fake marker FAKE-SECRET-MARKER-0000-not-a-real-credential used by the injection drill.
           install -d _site/exercises/agent-skeleton/scripts _site/exercises/agent-skeleton/workspace/notes _site/exercises/agent-skeleton/workspace/src _site/exercises/agent-skeleton/workspace/test
