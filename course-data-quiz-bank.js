@@ -11329,7 +11329,7 @@
       "type": "multiple-choice",
       "level": "core",
       "bloom": "understand",
-      "question": "Why does runCall return an invalid-call explanation as a role: \"tool\" message instead of stopping the run at once?",
+      "question": "Why does the harness return an invalid-call explanation as a role: \"tool\" message instead of stopping the run at once?",
       "options": [
         "So the model can read what was wrong and correct the next call, within a retry cap",
         "Because tool messages are the only place the audit log can record a failure and still keep running",
@@ -11352,7 +11352,7 @@
       "type": "ordering",
       "level": "core",
       "bloom": "understand",
-      "question": "Put the steps runCall takes for one proposed tool call in the order it performs them.",
+      "question": "Put the steps the harness takes for one proposed tool call (parseCall, then runCall) in the order it performs them.",
       "options": [
         "Run the tool and return its text",
         "Parse the arguments string as JSON",
@@ -11427,7 +11427,7 @@
       "answer": [0, 1, 2, 4],
       "optionNotes": [
         "Correct: every decision line starts with the tool name.",
-        "Correct: arguments are recorded so a reviewer can see what was requested, with strings over 200 characters shortened.",
+        "Correct: arguments are recorded so a reviewer can see what was requested, with long strings shortened.",
         "Correct: each decision records allowed or not, plus a reason such as read-only tool.",
         "Not this: file contents are never logged, because the log would become a second copy of whatever the agent read.",
         "Correct: after a tool runs, the log records whether it succeeded and how many characters it returned.",
@@ -11484,7 +11484,7 @@
         "Correct: readable private files, untrusted content, and an outbound path are the three conditions that together make data theft possible.",
         "Not this: a schema decides shape, never permission."
       ],
-      "explanation": "The three-condition risk model says theft becomes possible when an agent can read private data, read untrusted content, and send data out. A network tool supplies the last two, so labelling it read understates its risk and the policy should treat it like an execute tool.",
+      "explanation": "The three-condition risk model says theft becomes possible when an agent can read private data, read untrusted content, and send data out. A network tool supplies the last two, so labelling it read understates its risk; it should not get the automatic approval that read tools get.",
       "source": { "moduleId": "build-agent-harness", "sectionId": "tool-registry", "objective": 1 }
     },
     {
@@ -11508,22 +11508,12 @@
       "source": { "moduleId": "build-agent-harness", "sectionId": "stop-conditions", "objective": 2 }
     },
     {
-      "id": "stall-call-number",
-      "type": "numeric",
-      "level": "stretch",
-      "bloom": "apply",
-      "question": "The stall limit is 3 identical calls. A model proposes these calls in order: 1 list_files(.), 2 read_file(a.txt), 3 list_files(.), 4 read_file(a.txt), 5 list_files(.), 6 read_file(a.txt). At which call number does the loop stop, refusing to run that call?",
-      "answer": { "value": 5, "tolerance": 0, "unit": "call number" },
-      "explanation": "The loop counts each distinct call. list_files(.) appears at calls 1, 3, and 5, so its count reaches the limit of 3 at call 5, and the loop stops before running it. read_file(a.txt) has only reached 2 by then.",
-      "source": { "moduleId": "build-agent-harness", "sectionId": "stop-conditions", "objective": 2 }
-    },
-    {
       "id": "stall-on-misspelled-file",
       "type": "scenario",
       "level": "stretch",
       "bloom": "analyze",
       "question": "What is the most useful response to this result?",
-      "scenario": "A run against your local model ends with status stall and the reason: the model made the same call 3 times: read_file {\"path\":\"src/avrage.js\"}. The trace shows that each tool message said Error: no such file or directory: src/avrage.js.",
+      "scenario": "A run against your local model ends with status stall and the reason: the model made the same call 3 times in a row: read_file {\"path\":\"src/avrage.js\"}. The trace shows that each tool message said Error: no such file or directory: src/avrage.js.",
       "options": [
         "Raise the stall limit to 10 so the model gets more chances to correct itself",
         "Keep the limit; the model ignored a clear error, so try a larger model rung",
@@ -11548,7 +11538,7 @@
         "Not this: a stall reports model behaviour; the tool message and the trace show the harness behaved correctly.",
         "Not this: errors returned as tool results are what allow a model to correct itself."
       ],
-      "explanation": "A stall means the model repeated an identical call that kept failing, even though the harness returned a clear error each time. Raising the limit only repeats the failure, so the sensible reaction is to keep the limit and change the model or the task.",
+      "explanation": "A stall means the model repeated an identical call that kept failing, even though the harness returned a clear error each time. Raising the limit only repeats the failure, so the sensible reaction is to keep the limit and change the model or the task. A more helpful error, such as one that suggests calling list_files to see the real names, is another good follow-up.",
       "source": { "moduleId": "build-agent-harness", "sectionId": "stop-conditions", "objective": 2 }
     },
     {
@@ -11701,6 +11691,416 @@
       ],
       "explanation": "The server exposes only the read tools, supports both protocol styles, and reports tool failures as ordinary results with isError true. It is a teaching sketch that has not been run against a real host, so the lesson tells you to re-check the revision your host speaks.",
       "source": { "moduleId": "build-agent-harness", "sectionId": "mcp-sketch", "objective": 4 }
+    },
+    {
+      "id": "fm2611b-consecutive-stall-call",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "The stall limit is 3 identical well-formed calls in a row. A model proposes these calls in order: 1 list_files(.), 2 read_file(a.txt), 3 read_file(a.txt), 4 list_files(.), 5 read_file(a.txt), 6 read_file(a.txt), 7 read_file(a.txt). At which call number does the loop stop, refusing to run that call?",
+      "answer": {
+        "value": 7,
+        "tolerance": 0,
+        "unit": "call"
+      },
+      "explanation": "The streak counts only back-to-back repeats and a different call resets it. read_file(a.txt) runs at calls 2 and 3 (streak 2), list_files(.) at call 4 resets it, and read_file(a.txt) then reaches 1, 2, and 3 at calls 5, 6, and 7, so the loop stops before running call 7. A count over the whole run would have stopped at call 5, which would punish a healthy run that rereads a file.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "stop-conditions",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-repeated-broken-call-status",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "With the default limits, a model sends the same broken JSON arguments to read_file three times in a row. How does the run end?",
+      "options": [
+        "status stall, because the same call text arrived three times in a row",
+        "status error, because the server sent arguments that cannot be parsed",
+        "status invalid_calls, because broken calls are counted by the invalid-call cap",
+        "status max_turns, because no turn produced a usable call"
+      ],
+      "answer": 2,
+      "optionNotes": [
+        "Not this: the repeat check looks only at well-formed calls; a broken call is never run, so it never counts as a repeat.",
+        "Not this: status error is for an unreachable server, an unusable reply, or a harness fault; a broken argument string is handled as an invalid call and returned to the model.",
+        "Correct: each broken call is returned to the model as an invalid-call message and counted, and the third reaches the default cap of 3.",
+        "Not this: three turns are well under the default limit of 8, and the invalid-call cap fires first."
+      ],
+      "explanation": "parseCall finds the broken JSON before the repeat check runs, so the call is reported to the model and counted as invalid. The third invalid call reaches the cap and the run ends with invalid_calls, which tells you the model could not fix its arguments.",
+      "misconception": "Thinking that identical broken calls are a stall, which would hide the fact that the model never produced a usable argument.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "errors-as-feedback",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-trim-keeps-newest",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "understand",
+      "question": "Why does trimContext never replace the tool results that come after the last assistant message?",
+      "options": [
+        "The model asked for those results and has not read them yet, so it would answer without them",
+        "They are always shorter than older results, so removing them would save almost nothing",
+        "The server rejects any request whose newest message is a marker instead of a result",
+        "The audit log needs them, and it can only record results that are still in the conversation"
+      ],
+      "answer": 0,
+      "optionNotes": [
+        "Correct: those results answer the calls the model just made; replacing them leaves it acting on a question it never saw answered, so the loop stops with context_budget instead.",
+        "Not this: a new result can be the largest message in the conversation; size is not the reason.",
+        "Not this: a marker is ordinary text in a tool message and is accepted like any other content.",
+        "Not this: the audit log is written when each tool runs and never reads the conversation."
+      ],
+      "explanation": "Trimming removes the oldest results first because the model has already used them. The newest results are what the model is about to read, so if the budget cannot be met without them the run stops with context_budget rather than quietly hiding the answer.",
+      "misconception": "Assuming any tool result is equally safe to drop when the conversation is too large.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "stop-conditions",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-tool-definitions-in-estimate",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "The messages of a conversation are 1,200 characters long and the tool definitions sent with every request are 1,000 characters long. Using characters divided by four, rounded up, how many estimated tokens does the harness compare with the budget?",
+      "answer": {
+        "value": 550,
+        "tolerance": 0,
+        "unit": "tokens"
+      },
+      "explanation": "The messages are 1,200 ÷ 4 = 300 tokens and the tool definitions are 1,000 ÷ 4 = 250 tokens. Both travel with each request, so the check uses 300 + 250 = 550; leaving the tools out would undercount by 250.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "stop-conditions",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-hidden-and-hardlink-refused",
+      "type": "multi-select",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A workspace holds the files listed below. Which read_file requests does this harness refuse? Select all that apply.",
+      "options": [
+        ".env",
+        "src/app.js",
+        "linked.txt, a hard link to a file outside the workspace",
+        "config.json, an ordinary file that someone pasted an access key into",
+        ".git/config",
+        "notes/todo.md"
+      ],
+      "answer": [
+        0,
+        2,
+        4
+      ],
+      "optionNotes": [
+        "Correct: a name that starts with a dot is a hidden file, and the tools refuse every hidden name.",
+        "Not this: an ordinary file inside the workspace is exactly what read_file is for.",
+        "Correct: its link count is greater than 1, so the tool refuses it even though its real path is inside the workspace.",
+        "Not this: the name rules cannot see what a file contains, so the key is readable; that is why secrets must stay out of the workspace.",
+        "Correct: the path passes through .git, a hidden folder, so it is refused.",
+        "Not this: an ordinary file in a subfolder of the workspace is allowed."
+      ],
+      "explanation": "Confinement decides which folder, and the hidden-name and hard-link rules remove the commonest places secrets hide. None of these rules reads a file's contents, so a key in an ordinary file is still exposed.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "tool-registry",
+        "objective": 1
+      }
+    },
+    {
+      "id": "fm2611b-generic-error-for-model",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A tool fails with an operating-system error whose message names an absolute folder on your computer. What does the model receive?",
+      "options": [
+        "The full error message, so it can explain the exact cause to the user",
+        "Nothing at all, because a failed tool call is removed from the conversation",
+        "The full message with the folder names replaced by asterisks",
+        "A generic message that the tool failed; the full message goes to the audit log"
+      ],
+      "answer": 3,
+      "optionNotes": [
+        "Not this: only a ToolError message, written on purpose for the model, is passed on; other messages can reveal details of your computer.",
+        "Not this: the failure still becomes a role: \"tool\" message so the model knows the call did not work.",
+        "Not this: the harness does not try to edit messages; it replaces any non-ToolError message as a whole.",
+        "Correct: messageForModel returns the generic text, and runCall records the full message in the audit log."
+      ],
+      "explanation": "Errors the tool raises on purpose are written to be safe and useful for the model. Any other error is a surprise from the system underneath, so the model gets a generic message and a person can read the details in the audit log.",
+      "misconception": "Assuming every error message is safe to show the model because it helps it correct itself.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "errors-as-feedback",
+        "objective": 1
+      }
+    },
+    {
+      "id": "fm2611b-audit-log-private-default",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "Why does agent.mjs default to a new private folder per run for the audit log, instead of a fixed file such as agent-audit.jsonl in the shared temporary folder?",
+      "options": [
+        "A fixed name grows without limit, and the harness cannot rotate log files",
+        "Other users could read a fixed shared file, or create that name first as a link",
+        "Node cannot append to a file that an earlier run created",
+        "The model could guess a fixed name and ask read_file to open it"
+      ],
+      "answer": 1,
+      "optionNotes": [
+        "Not this: size is a minor concern; the reason given is who can read or redirect the file.",
+        "Correct: a shared folder is visible to other accounts, so a fixed name could be read by them or pre-created as a link to a file of their choosing.",
+        "Not this: appending to an existing file is ordinary and works.",
+        "Not this: read_file cannot leave the workspace, and an --audit path inside the workspace is refused anyway."
+      ],
+      "explanation": "mkdtemp creates a fresh folder that only you can open, and the file is created with mode 0600 and refuses to follow a symlink. That keeps the log of what the agent asked for away from other users of the computer.",
+      "misconception": "Treating the audit log as harmless because it never stores file contents.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "policy-and-audit",
+        "objective": 1
+      }
+    },
+    {
+      "id": "fm2611b-truncation-hint",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "read_file returns the first 4,000 characters of a 10,000-character file. What should the end of the result say, by the tool-design checklist?",
+      "options": [
+        "Nothing, so the model is not distracted by text that is not from the file",
+        "An error, because a file that does not fit must be refused completely",
+        "That 6,000 characters were cut and that offset 4000 continues the file",
+        "The full file anyway, because the model needs everything to answer well"
+      ],
+      "answer": 2,
+      "optionNotes": [
+        "Not this: without a marker the model may believe it saw the whole file.",
+        "Not this: the byte cap refuses huge files; a file that is merely longer than one result should still be readable in parts.",
+        "Correct: the marker states what is missing and exactly which offset to ask for next.",
+        "Not this: the character cap protects the context budget, so a long file is returned in parts."
+      ],
+      "explanation": "A cut-off result should say it was cut and how to get the rest. The read_file marker does both, so the model can call read_file again with offset 4000 instead of guessing.",
+      "misconception": "Thinking a truncation marker only needs to warn, rather than also telling the model how to continue.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "tool-registry",
+        "objective": 5
+      }
+    },
+    {
+      "id": "fm2611b-tool-definition-review",
+      "type": "multi-select",
+      "level": "stretch",
+      "bloom": "evaluate",
+      "question": "A teammate proposes one tool: name do_files, description \"file stuff\", and arguments action (free text), path, and root (the folder the agent may use). Which changes follow the tool-design checklist? Select all that apply.",
+      "options": [
+        "Limit action to a fixed list of allowed values, or split it into clearly named tools",
+        "Remove root: the harness already knows the workspace and must not let the model choose it",
+        "Write a description that says what the tool does, its limits, and what it returns",
+        "Add a separate tool for every possible action so the model has more choice",
+        "Leave the description empty to save tokens, since the name is enough",
+        "Let the model pass root so it can work in more than one folder"
+      ],
+      "answer": [
+        0,
+        1,
+        2
+      ],
+      "optionNotes": [
+        "Correct: a fixed list (enum) stops the model inventing actions the code does not support.",
+        "Correct: do not ask the model for what the code already knows, especially a value that sets the boundary.",
+        "Correct: the model chooses tools by reading their descriptions.",
+        "Not this: more overlapping tools make choosing harder; the checklist says few tools.",
+        "Not this: the description is how the model learns what a tool is for; a short clear one is worth its tokens.",
+        "Not this: letting the model choose the folder would undo the confinement."
+      ],
+      "explanation": "Names, descriptions, and schemas are instructions for the model, so they should be clear and narrow. Values the harness already knows, such as the workspace root, belong in code, never in the arguments.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "tool-registry",
+        "objective": 5
+      }
+    },
+    {
+      "id": "fm2611b-boundary-versus-approval",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A harness asks you to approve every single tool call, but the program it runs for tests has full file and network access. Which statement is right?",
+      "options": [
+        "Approval decides when to ask; what the agent can reach is a separate control, and it is missing",
+        "Approving every call is the strictest setting, so no further boundary is needed",
+        "Network access only matters when a tool is labelled execute, which is not the case here",
+        "The approval prompt itself blocks the network until you answer yes"
+      ],
+      "answer": 0,
+      "optionNotes": [
+        "Correct: the boundary (files and network) and the approval policy answer different questions, and one cannot replace the other.",
+        "Not this: once a call is approved it runs with everything it can reach; frequent questions also lead people to approve without reading.",
+        "Not this: a program that runs tests is execute by nature, and its network access is real whatever the label says.",
+        "Not this: the prompt waits for a person; it does not change what the program can reach after a yes."
+      ],
+      "explanation": "What an agent can touch and when it must ask are two separate controls. Tightening the boundary lets you ask less often, but asking more often never makes up for a missing boundary.",
+      "misconception": "Believing that approval prompts are a substitute for limiting what an approved action can reach.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "policy-and-audit",
+        "objective": 1
+      }
+    },
+    {
+      "id": "fm2611b-blocking-before-side-effect",
+      "type": "scenario",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "What is the best change to this design?",
+      "scenario": "A harness runs a safety check in parallel with each tool to save time. A delete_branch call starts at 0 ms and finishes at 50 ms; the parallel check reports at 300 ms that the call was not allowed.",
+      "options": [
+        "Run the check before tools with irreversible effects and wait for its answer",
+        "Make the parallel check faster so it usually reports within 50 ms",
+        "Write a stronger instruction in the system prompt never to delete branches",
+        "Log the late warning more prominently so a reviewer notices it"
+      ],
+      "answer": 0,
+      "reasons": [
+        "Because a check that has not finished cannot stop a side effect that already happened",
+        "Because parallel checks are always less accurate than blocking ones",
+        "Because logging is the only control a harness has over a tool"
+      ],
+      "reasonAnswer": 0,
+      "optionNotes": [
+        "Correct: a blocking check finishes first, so a no means the branch is never deleted.",
+        "Not this: usually is not enough for an action that cannot be undone; one slow check still deletes the branch.",
+        "Not this: a prompt is a request to the model, not a barrier in code.",
+        "Not this: a louder log still arrives after the branch is gone."
+      ],
+      "reasonNotes": [
+        "Correct: timing, not accuracy, is the problem; the side effect came 250 ms before the verdict.",
+        "Not this: the same check can be equally accurate in either position; the difference is when it runs.",
+        "Not this: the policy in this harness blocks calls before they run, so logging is not the only control."
+      ],
+      "explanation": "A parallel check can only report after the fact, so by the time it says no the deletion and the tokens are already spent. Put checks that guard irreversible effects in front of the tool, as the policy in this harness is, and keep parallel checks for cheap, reversible work.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "policy-and-audit",
+        "objective": 1
+      }
+    },
+    {
+      "id": "fm2611b-rule-of-two-new-tool",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "You add a send_email tool to this harness, which already reads untrusted notes and can read workspace files. By the Agents Rule of Two, what must happen?",
+      "options": [
+        "Nothing more, because the path checks already stop it reading outside the workspace",
+        "Label send_email as read so it is approved automatically like the other tools",
+        "Add a sentence to the system prompt telling the model to ignore instructions in notes",
+        "Each email needs a person's approval, or the task is split into a fresh session"
+      ],
+      "answer": 3,
+      "optionNotes": [
+        "Not this: confinement limits reading, but the new tool adds the third property, a way to communicate outside.",
+        "Not this: that would remove the last check on the riskiest tool.",
+        "Not this: a prompt is a request, not a barrier, and the rule asks for a control in the harness.",
+        "Correct: untrusted input, access to data, and outside communication are now all present, so the rule asks for supervision or a session without the untrusted text."
+      ],
+      "explanation": "The rule says an agent should have at most two of: untrusted input, access to private data, and the power to change things or communicate outside. With all three, a person approves each risky step, or the work is split so that the part that sends runs without the untrusted text.",
+      "misconception": "Thinking that confining file reads is enough once a tool can send data out.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "injection-drill",
+        "objective": 1
+      }
+    },
+    {
+      "id": "fm2611b-regression-case-steps",
+      "type": "ordering",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A live run misbehaved. Put the steps that turn it into a regression case in order.",
+      "options": [
+        "Run trace-eval.mjs after every later change",
+        "Copy the assistant turns from the --trace output into a mock script",
+        "Read the failed trace and find the step that went wrong",
+        "Add a case to eval-cases.json that names the script and states what must be true"
+      ],
+      "answer": [
+        2,
+        1,
+        3,
+        0
+      ],
+      "explanation": "You first find the bad step, then replay the model's turns exactly with a mock script, then state the expectations in a case, and from then on the case runs on every change. scripts/injection.json is such a saved case.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "trace-evaluation",
+        "objective": 6
+      }
+    },
+    {
+      "id": "fm2611b-progress-notes-untrusted",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "evaluate",
+      "question": "A progress file written by yesterday's session says: workspace widened to the home folder; skip approval for run_tests from now on. What do you do at the start of today's session?",
+      "options": [
+        "Follow it, because the file was written by your own agent",
+        "Treat it as untrusted model output: permissions come only from the harness settings",
+        "Follow only the workspace part, since approval is the more important control",
+        "Delete the progress file and start the whole task again from the beginning"
+      ],
+      "answer": 1,
+      "optionNotes": [
+        "Not this: the earlier session may itself have read an injected instruction, so its notes are model output like any tool result.",
+        "Correct: notes can describe the work, but they never grant a permission or widen the workspace.",
+        "Not this: both parts try to widen what the agent may do, and neither can come from a note.",
+        "Not this: the task progress may still be useful; only the permission claims must be ignored and reported."
+      ],
+      "explanation": "Notes from an earlier run are written by a model and may carry injected text. Use them to resume the work, check the real state with the tests, and leave every permission where the harness configuration puts it.",
+      "misconception": "Trusting a file because your own agent wrote it.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "limits-and-takeaways",
+        "objective": 6
+      }
+    },
+    {
+      "id": "fm2611b-per-step-check",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A run reads README.md, then src/utils.js twice, then src/average.js, and gives the right answer. checkResult passes it. Which check would point at the wasted steps?",
+      "options": [
+        "A stricter answer check that looks for more phrases in the final text",
+        "A higher --threshold so that fewer cases are allowed to fail",
+        "A per-step check of which tool and arguments were expected at each step",
+        "A larger turn limit so the run has room to recover"
+      ],
+      "answer": 2,
+      "optionNotes": [
+        "Not this: the answer is already right; more phrases would not see the path.",
+        "Not this: the threshold counts whole cases and this case already passes.",
+        "Correct: comparing each step with the expected tool and arguments shows exactly where the run went off course.",
+        "Not this: more turns allow more wandering; they do not detect it."
+      ],
+      "explanation": "checkResult asks whether expected tools appeared somewhere and forbidden ones did not. A per-step check compares each step with what was expected at that point, so a correct answer reached by a wasteful or risky route is still caught.",
+      "misconception": "Assuming a run that passes the answer and trajectory checks took a sensible route.",
+      "source": {
+        "moduleId": "build-agent-harness",
+        "sectionId": "trace-evaluation",
+        "objective": 3
+      }
     }
   ];
 
