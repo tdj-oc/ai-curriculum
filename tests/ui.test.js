@@ -60,7 +60,7 @@ test('mobile navigation and content have explicit small-screen behavior', () => 
   assert.match(css, /@media \(max-width:999px\)[\s\S]+?\.sidebar \{[^}]*visibility: hidden/, 'the closed drawer is out of the tab order');
   assert.match(css, /height:100dvh/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
-  assert.match(css, /\.diagram-stage svg \{[^}]*min-width: 460px;/);
+  assert.match(css, /\.diagram-stage svg \{[^}]*min-width: 600px;/, 'diagram labels stay at least about 10 px; narrow screens scroll the stage instead of shrinking it');
   assert.match(css, /#markComplete \{ grid-column:1 \/ -1; grid-row:1;/);
   assert.match(css, /@media \(max-width:760px\)[\s\S]+\.learning-path-panel \{ grid-template-columns: 1fr; \}/);
   assert.match(css, /@media \(max-width:560px\)[\s\S]+\.persona-example-grid \{ grid-template-columns:1fr; \}/);
