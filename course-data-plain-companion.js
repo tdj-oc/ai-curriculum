@@ -2076,7 +2076,7 @@
             ]
           },
           "cost-model-lab": {
-            "basedOn": "80b07c03",
+            "basedOn": "fb3ad1a4",
             "plain": [
               "Now we price the machine. A local box has capital cost, which is the purchase price spread over its life. It also has running cost, mostly electricity. The lesson's example machine cost 2,400 USD and is written off over 36 months. That is 66.67 USD per month. It draws 320 watts while generating and 40 watts when idle. A watt is a unit of power. Those figures are illustrative, so you would measure your own. You do not need to buy a power meter to follow the lesson.",
               "Electricity depends on how busy the box is. The example tariff is 0.18 USD per kilowatt-hour, and a month has 730 hours. Busy all the time costs 42.05 USD. Busy 5 percent of the time averages 54 watts and costs 7.10 USD. Busy 25 percent averages 110 watts and costs 14.45 USD. Adding the fixed 66.67 gives 73.77, 81.12 and 108.72 USD per month. Cost rises with use, but far less than in proportion.",
@@ -4358,7 +4358,7 @@
             "askFirst": "The lesson runs terminal commands, uses Docker and tests the network from a second machine. Ask the adult who owns the computer and the network first. A wrong setting can expose the computer to other people on the network."
           },
           "rules-and-frameworks": {
-            "basedOn": "43a05a7f",
+            "basedOn": "f742bc1d",
             "plain": [
               "People who run services also meet outside rules, and it is hard to tell which are advice and which are law. This lesson names three. It is a first look, not legal advice, and everything dated in it was checked on the official pages it names.",
               "The first is the OWASP list of the ten most serious risks for apps built on language models. OWASP is a nonprofit software-security community. Use it as a checklist: for each risk, can you point to a control you really have? The second is a United States set of voluntary guidelines with four functions: govern, map, measure and manage.",
