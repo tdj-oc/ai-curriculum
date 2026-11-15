@@ -420,6 +420,14 @@
   resourceKeysByModule["artifacts-drivers-troubleshooting"] = (resourceKeysByModule["artifacts-drivers-troubleshooting"] || []).concat(["hfKimiK3"]);
   resourceKeysByModule["architecture-families"] = (resourceKeysByModule["architecture-families"] || []).concat(["hfDeepseekV4Pro","hfGptOss20b"]);
   resourceKeysByModule["agents"] = (resourceKeysByModule["agents"] || []).concat(["owaspAgenticTop10"]);
+  sources.mcpAuthorization = {"title":"Model Context Protocol: Authorization (2026-07-28)","kind":"Specification","href":"https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization","why":"The official sign-in flow for remote MCP servers: the 401 reply, protected resource metadata, PKCE, the resource parameter, and token rules, so you can check a server against the real text."};
+  sources.mcpSecurityBestPractices = {"title":"Model Context Protocol: Security Best Practices (2026-07-28)","kind":"Specification","href":"https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices","why":"Names the confused deputy, token passthrough, SSRF, state handle, local-server, and scope attacks with the mitigation for each."};
+  sources.metaRuleOfTwo = {"title":"Meta: Agents Rule of Two","kind":"Engineering blog","href":"https://ai.meta.com/blog/practical-ai-agent-security/","why":"Original post (2025-10-31) proposing that an agent hold no more than two of untrusted input, sensitive access, and outward effects in one session, with its own caveats."};
+  sources.owaspLlmTop10 = {"title":"OWASP Top 10 for LLM Applications (2025)","kind":"Security framework","href":"https://genai.owasp.org/llm-top-10/","why":"The ten risks, LLM01 to LLM10, that this module's controls are mapped to."};
+  sources.anthropicBuildingAgents = {"title":"Anthropic: Building effective agents","kind":"Engineering guide","href":"https://www.anthropic.com/engineering/building-effective-agents","why":"Defines workflows versus agents, lays out the five workflow patterns, and argues for the simplest design that works."};
+  sources.anthropicSandboxing = {"title":"Anthropic: Making Claude Code more secure and autonomous with sandboxing","kind":"Engineering blog","href":"https://www.anthropic.com/engineering/claude-code-sandboxing","why":"Explains why a sandbox needs both filesystem and network isolation, domain allowlisting through a proxy, and approval fatigue."};
+  resourceKeysByModule["agents"] = (resourceKeysByModule["agents"] || []).concat(["owaspLlmTop10","metaRuleOfTwo","anthropicBuildingAgents","anthropicSandboxing"]);
+  resourceKeysByModule["harness-instructions-mcp"] = (resourceKeysByModule["harness-instructions-mcp"] || []).concat(["mcpAuthorization","mcpSecurityBestPractices"]);
   resourceKeysByModule["evaluation-regressions"] = (resourceKeysByModule["evaluation-regressions"] || []).concat(["nistCaisiDeepseekV4"]);
 
   course.modules.forEach(function (module) {
