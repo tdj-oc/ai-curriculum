@@ -2358,7 +2358,7 @@
       "level": "expert",
       "bloom": "evaluate",
       "question": "Which single change should you make for this release?",
-      "scenario": "You are sizing a support-transcript summariser on a 24 GiB accelerator. The model has 36 layers, 8 KV heads, head dimension 128, and 2-byte keys and values, and its weights occupy 13 GiB, leaving about 11 GiB for cached keys and values. Product requires 12 concurrent sessions, and the transcripts genuinely need all 8192 cached tokens, because summaries that dropped the opening of a call have already been rejected in review. This release's quality gate also forbids shipping a cache precision change that has not been measured at the served context length, and no such measurement exists yet.",
+      "scenario": "You are sizing a support-transcript summariser on a 24 GiB accelerator. The model has 36 layers, 8 KV heads, head dimension 128, and 2-byte keys and values, and its weights occupy 13 GiB, leaving about 11 GiB for cached keys and values. Product expects up to 12 sessions at peak, and queueing the overflow briefly is acceptable. The transcripts genuinely need all 8192 cached tokens, because summaries that dropped the opening of a call have already been rejected in review. This release's quality gate also forbids shipping a cache precision change that has not been measured at the served context length, and no such measurement exists yet.",
       "options": [
         "Cap concurrency at 8 sessions and queue the rest",
         "Halve the cached context to 4096 tokens per session",

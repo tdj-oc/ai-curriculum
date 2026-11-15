@@ -39,13 +39,13 @@
   });
 
   attach('lifecycle', 'phases', {
-    scenario: 'One process loads an illustrative 4.1 GB model, warms it, then answers a four-token prompt with a three-token response.',
+    scenario: 'One process loads an illustrative 4.1 GB model (a made-up size, not the 4.68 GB lab file of module 9), warms it, then answers a four-token prompt with a three-token response. The first response token comes out of prefill, so decode adds only two more.',
     order: [0, 1, 2, 3],
     steps: [
       { input: 'artifact=local-7b-q4.gguf (4.1 GB)', action: 'Read metadata and weights, select kernels, and allocate persistent runtime buffers.', output: 'weights resident; startup=2.2 s; VRAM used=4.8 GB', note: 'This cost is normally paid once per process, not once per generated token.' },
       { input: 'dummy request: 32 prompt tokens + 1 output token', action: 'Touch memory pages, compile or cache kernels, and let clocks reach a representative state.', output: 'warmup=180 ms; request excluded from benchmark', note: 'Warmup makes later measurements describe steady-state work.' },
-      { input: 'prompt ids=[101,42,77,9]', action: 'Process all four prompt positions together and populate their KV-cache entries.', output: 'KV positions=4; prefill=12 ms', note: 'Prefill is parallel across prompt positions and contributes to time to first token.' },
-      { input: 'cached positions=4; max_output=3', action: 'Generate one new token per iteration, append its KV state, then repeat.', output: 'tokens=[“Paris”,“.”,“<eos>”]; gaps=[28,27,29] ms', note: 'Decode is serial across output positions even though each step uses parallel tensor kernels.' }
+      { input: 'prompt ids=[101,42,77,9]', action: 'Process all four prompt positions together and populate their KV-cache entries.', output: 'KV positions=4; prefill=12 ms; first token “Paris” chosen from the prefill output', note: 'Prefill is parallel across prompt positions and contributes to time to first token.' },
+      { input: 'cached positions=4; first token “Paris” already produced; max_output=3', action: 'Feed the latest token through the model, append its KV state, choose the next token, then repeat.', output: 'tokens=[“Paris”,“.”,<eos>]; decode gaps=[28,27] ms', note: 'Two decode steps follow the prefill, one per remaining token; the end-of-sequence marker <eos> counts as the third output token. Decode is serial across output positions even though each step uses parallel tensor kernels.' }
     ]
   });
 
