@@ -3618,8 +3618,8 @@
       "level": "expert",
       "bloom": "evaluate",
       "question": "Decide how the researcher should run the model described in the scenario.",
-      "scenario": "A researcher must run a model that needs 28 GB of memory for weights plus runtime state. They can use two GPUs, each with 16 GB of VRAM connected by a 12 GB/s link, or a single 24 GB GPU with no second device. On the single 24 GB GPU, the model does not fit and requires CPU offload for roughly 4 GB of layers, which past measurements show cuts throughput from 20 tokens/s to 4 tokens/s. On the two-GPU option, layer splitting keeps each GPU under its 16 GB limit, with only boundary-crossing communication between layers, measured at about 1 ms of synchronization per step against a 9 ms per-step compute time.",
-      "scenarioCode": "Single 24GB GPU + CPU offload: 4 tokens/s (offload-bound)\nTwo 16GB GPUs + layer split: 9ms compute + 1ms sync per step",
+      "scenario": "A researcher must run a model that needs 28 GB of memory for weights plus runtime state. They can use two GPUs, each with 16 GB of VRAM connected by a 12 GB/s link, or a single 24 GB GPU with no second device. On the single 24 GB GPU, the model does not fit and requires CPU offload for roughly 4 GB of layers, which past measurements show cuts throughput from 20 tokens/s to 4 tokens/s. On the two-GPU option, layer splitting keeps each GPU under its 16 GB limit, with only boundary-crossing communication between layers, measured at about 1 ms of synchronization per step against a 45 ms per-step compute time.",
+      "scenarioCode": "Single 24GB GPU + CPU offload: 4 tokens/s (offload-bound)\nTwo 16GB GPUs + layer split: 45ms compute + 1ms sync per step",
       "options": [
         "Run on the single 24 GB GPU with CPU offload",
         "Run on the two GPUs with layer splitting",
@@ -3627,22 +3627,22 @@
       ],
       "optionNotes": [
         "Not this: the single-GPU path avoids a second device but pays for it with an offload bottleneck that drops throughput all the way to 4 tokens per second.",
-        "Correct: layer splitting across two GPUs fits the 28 GB requirement without offload, and its 1 ms sync cost is small against 9 ms of compute per step.",
+        "Correct: layer splitting across two GPUs fits the 28 GB requirement without offload, and its 1 ms sync cost is small against 45 ms of compute per step.",
         "Not this: tensor parallelism synchronizes within many matrix operations, needing more frequent communication than layer splitting, not less, so it is not the better substitute here."
       ],
       "answer": 1,
       "reasons": [
         "Using a single device avoids the interconnect entirely, so its measured throughput should already be higher than either two-GPU configuration",
-        "It fits without offload, and 1 ms of boundary communication is small against 9 ms of compute, unlike the offload path's dominant transfer cost",
-        "Tensor parallelism spreads each matrix multiply across both GPUs, so its per-step compute time drops below the layer-split configuration's 9 ms"
+        "It fits without offload, and 1 ms of boundary communication is small against 45 ms of compute, unlike the offload path's dominant transfer cost",
+        "Tensor parallelism spreads each matrix multiply across both GPUs, so its per-step compute time drops below the layer-split configuration's 45 ms"
       ],
       "reasonNotes": [
         "Not this: a single device does avoid the interconnect, but its measured throughput is only 4 tokens per second, well below the two-GPU layer-split path.",
-        "Correct: the layer-split configuration fits without offload, and its 1 ms of boundary communication is small against 9 ms of compute, unlike the offload path's dominant transfer cost.",
-        "Not this: nothing in the scenario shows tensor parallelism's per-step compute dropping below 9 ms; it instead requires more frequent synchronization than layer splitting."
+        "Correct: the layer-split configuration fits without offload, and its 1 ms of boundary communication is small against 45 ms of compute, unlike the offload path's dominant transfer cost.",
+        "Not this: nothing in the scenario shows tensor parallelism's per-step compute dropping below 45 ms; it instead requires more frequent synchronization than layer splitting."
       ],
       "reasonAnswer": 1,
-      "explanation": "The two-GPU layer-split path fits capacity without offload and adds only about 1 ms of boundary communication against 9 ms of compute, keeping communication from erasing the benefit. The single-GPU path avoids a second device but pays for it with an offload bottleneck that drops throughput to 4 tokens/s. Tensor parallelism is not the better substitute here either, because it communicates within many matrix operations and needs more frequent synchronization than layer splitting, not less.",
+      "explanation": "The two-GPU layer-split path fits capacity without offload and adds only about 1 ms of boundary communication against 45 ms of compute, keeping communication from erasing the benefit. The single-GPU path avoids a second device but pays for it with an offload bottleneck that drops throughput to 4 tokens/s. Tensor parallelism is not the better substitute here either, because it communicates within many matrix operations and needs more frequent synchronization than layer splitting, not less.",
       "source": {
         "moduleId": "hardware",
         "sectionId": "multigpu",
