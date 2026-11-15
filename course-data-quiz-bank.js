@@ -13613,6 +13613,96 @@
         "sectionId": "graphs-backprop",
         "objective": 1
       }
+    },
+    {
+      "id": "fm2611b-logit-gradient-target-entry",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A model gives logits [1, 3, 0, 2] over [north, south, east, west] and the target token is west. The softmax probabilities are about [0.087, 0.644, 0.032, 0.237]. Using the rule that the gradient of softmax cross-entropy at each logit is the probability minus the target (1 for the correct token, 0 for the others), what is the gradient at the west logit?",
+      "answer": {
+        "value": -0.763,
+        "tolerance": 0.01,
+        "unit": "loss per logit"
+      },
+      "explanation": "The target vector is [0, 0, 0, 1], so the gradient at west is p_west minus 1, which is 0.237 − 1 = −0.763. The negative sign says that raising the west logit lowers the loss, so the optimizer moves it up. The other three entries are the probabilities themselves, and all four entries sum to zero.",
+      "source": {
+        "moduleId": "learning-loss-gradients-adaptation",
+        "sectionId": "graphs-backprop",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-confident-wrong-gradient-size",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "At one position the model gives probability 0.95 to a wrong token A and 0.02 to the correct token B. Using the softmax cross-entropy gradient rule (probability minus target), which pair gives the gradient at the logits of A and B?",
+      "options": [
+        "0.95 at A and −0.02 at B, because the gradient equals the probability of each token alone",
+        "0.95 at A and −0.98 at B, a large push down on A and a large push up on B",
+        "−0.95 at A and 0.98 at B, a push up on A because it already has the most probability",
+        "0.05 at A and −0.02 at B, because the gradient shrinks when the model is confident"
+      ],
+      "answer": 1,
+      "optionNotes": [
+        "Not this: the target term is missing for B; the correct token has gradient p minus 1, not p.",
+        "Correct: A is not the target, so its gradient is 0.95 − 0 = 0.95; B is the target, so its gradient is 0.02 − 1 = −0.98. A confident wrong answer therefore gets a large gradient.",
+        "Not this: the signs are reversed; a positive gradient at A means raising A raises the loss, so the optimizer lowers it.",
+        "Not this: confidence makes the gradient larger for a wrong answer, not smaller; a gradient near zero belongs to a confident right answer."
+      ],
+      "explanation": "For a wrong token the gradient is its probability, 0.95, and for the correct token it is its probability minus one, 0.02 − 1 = −0.98. Both are large, which is why a confident wrong answer causes a big update, while a confident right answer (probability near 1 on the target) gives entries near zero.",
+      "misconception": "That a confident model has small gradients regardless of whether it is right.",
+      "source": {
+        "moduleId": "learning-loss-gradients-adaptation",
+        "sectionId": "graphs-backprop",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-gradient-clipping-first-entry",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A two-entry gradient is [6, 8] and the clipping limit on its length is 2.5. Gradient clipping multiplies every entry by limit ÷ norm when the norm is above the limit. What is the first entry after clipping?",
+      "answer": {
+        "value": 1.5,
+        "tolerance": 0.01,
+        "unit": ""
+      },
+      "explanation": "The norm is √(36 + 64) = 10, which is above the limit 2.5, so every entry is multiplied by 2.5 ÷ 10 = 0.25. The clipped gradient is [1.5, 2.0], whose norm is 2.5, and its direction is unchanged because both entries were scaled by the same factor.",
+      "source": {
+        "moduleId": "learning-loss-gradients-adaptation",
+        "sectionId": "optimizers",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-bf16-update-vanishes",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A weight holds 1.0 in pure bfloat16, where neighbouring values near 1.0 are about 0.0078 apart. An AdamW step would change it by 0.001. What happens, and what does the usual recipe do about it?",
+      "options": [
+        "The weight becomes 0.999 exactly, because bfloat16 stores any value between 0 and 2 without error",
+        "The update is applied twice as strongly, because 16-bit formats round away from zero",
+        "It rounds back to 1.0 and the update is lost; a 32-bit master copy applies the update first",
+        "The loss scaler multiplies the update by 65,536 so it survives the rounding"
+      ],
+      "answer": 2,
+      "optionNotes": [
+        "Not this: bfloat16 has only about two to three significant decimal digits, so 0.999 is not representable near 1.0; the nearest stored values are 1.0 and about 0.9922.",
+        "Not this: rounding goes to the nearest representable value, so 0.001 is closer to no change than to a full 0.0078 step.",
+        "Correct: 0.001 is less than half the 0.0078 spacing, so the stored weight rounds back to 1.0. Keeping a 32-bit master copy of each weight lets the small updates accumulate before rounding for the forward pass.",
+        "Not this: loss scaling multiplies the loss so tiny gradients do not underflow; it does not change how the finished weight is rounded."
+      ],
+      "explanation": "Near 1.0 the neighbouring bfloat16 values are 0.0078 apart, so a 0.001 change is closer to no change and rounds away. Mixed-precision training therefore applies updates to a 32-bit master copy and rounds to 16 bits only for the passes, at the cost of 4 more bytes per parameter.",
+      "misconception": "That a 16-bit weight can hold any small change added to it.",
+      "source": {
+        "moduleId": "learning-loss-gradients-adaptation",
+        "sectionId": "optimizers",
+        "objective": 2
+      }
     }
   ];
 
@@ -13776,14 +13866,14 @@
       }
     },
     {
-      "id": "lora-lab-verified-artifact-order",
+      "id": "fm2611b-lora-lab-verified-artifact-order",
       "type": "ordering",
       "level": "core",
       "bloom": "apply",
       "question": "Put the five steps of the module's LoRA lab into the order it performs them to reach a verified adapter artifact.",
       "options": [
         "Merge the adapter into a copy of the base weights using the alpha over rank scale",
-        "Download the base model at a pinned commit and record its checksum",
+        "Download the base model at a pinned commit and record that commit",
         "Train for the planned number of optimizer steps and save the adapter file",
         "Write the study-log examples as prompt and completion records",
         "Compare the base and adapted answers on a held-out prompt that training never saw"
@@ -13838,11 +13928,11 @@
       "optionNotes": [
         "Not this: the lesson asks for a comparison against a stated tolerance, so a merge is never accepted without one, and a gap that is large would indicate a real problem.",
         "Not this: throughput describes serving speed and says nothing about whether the merge preserved the adapter's learned behavior.",
-        "Correct: bfloat16 rounds differently on the two paths, a 0.04 logit gap is below the lesson's expected tolerance of 0.05 to 0.5, and a 0.03 margin between the top two tokens is small enough for rounding to flip the winner.",
+        "Correct: bfloat16 rounds differently on the two paths, a 0.04 logit gap is small next to logits of size 17, and a 0.03 margin between the top two tokens is small enough for rounding to flip the winner.",
         "Not this: raising alpha changes the scale of the low-rank update itself and does not diagnose a difference that comes from rounding."
       ],
       "misconception": "A learner might think a merged copy must match the adapter token for token or the merge is broken, missing that 16-bit rounding can flip a near-tie, so the right check is a stated logit tolerance plus a look at the first differing token.",
-      "explanation": "The lesson compares the merged copy with the adapter model against a stated tolerance, not for exact text equality: both paths round in bfloat16 in a different order, so small logit gaps are normal. Here the largest gap is 0.04 and the top two tokens at the first difference were 0.03 apart, so rounding explains the flip. A large gap, a different loading precision, or a clear-winner mismatch would still mean the merge is untrusted. Throughput, the tempting operational signal, says nothing about whether the merge preserved the adapter's behavior.",
+      "explanation": "The lesson compares the merged copy with the adapter model against a stated tolerance, not for exact text equality: both paths round in bfloat16 in a different order, so a small logit gap is normal and the team sets its own tolerance from a first run. Here the largest gap is 0.04 and the top two tokens at the first difference were 0.03 apart, so rounding explains the flip. A large gap, a different loading precision, or a clear-winner mismatch would still mean the merge is untrusted. Throughput, the tempting operational signal, says nothing about whether the merge preserved the adapter's behavior.",
       "source": {
         "moduleId": "adapting-models-lora",
         "sectionId": "lora-merge-verify",
@@ -13855,7 +13945,7 @@
       "level": "expert",
       "bloom": "evaluate",
       "question": "Decide whether the run is done, then justify the decision.",
-      "scenario": "A team runs the module's LoRA lab on a small model. Training completes 30 steps and the reported loss falls from 1.95 to 0.75 over the run. The adapter_model.safetensors file is 2.05 MiB, close to the arithmetic prediction for rank 8 on q_proj and v_proj. They have not yet compared any held-out prompt's answer between the base model and the adapter, and they have not recorded the base model's pinned commit or the adapter file's checksum. They ask whether the run is done.",
+      "scenario": "A team runs the module's LoRA lab on a small model. Training completes 30 steps and the reported loss falls from 1.95 to 0.75 over the run. The adapter_model.safetensors file is 2.07 MiB, which is the 2.06 MiB of tensor data that the arithmetic predicts for rank 8 on q_proj and v_proj plus a header of about 12 KB. They have not yet compared any held-out prompt's answer between the base model and the adapter, and they have not recorded the base model's pinned commit or the adapter file's checksum. They ask whether the run is done.",
       "options": [
         "Declare the run complete now, since the falling loss and correctly sized adapter file are enough evidence of a verified artifact",
         "Before declaring the run complete, compare a held-out prompt's answer between base and adapter, and record the base commit and adapter checksum",
@@ -14120,6 +14210,105 @@
         "sectionId": "lora-merge-verify",
         "objective": 4
       }
+    },
+    {
+      "id": "fm2611b-adapter-file-size-header-explained",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A learner computes 540,672 adapter parameters × 4 bytes = 2,162,688 bytes and then sees an adapter_model.safetensors file of 2,175,168 bytes. The lab used 96 tensors. What explains the extra 12,480 bytes?",
+      "options": [
+        "An 8-byte length plus a JSON header listing each of the 96 tensors with its name, format, shape, and byte range",
+        "The optimizer moments, which the trainer always saves inside the adapter file",
+        "The frozen base weights for the two adapted projections, saved beside the adapter matrices",
+        "The rank arithmetic is wrong by about 0.6%, so the adapter must have a different rank"
+      ],
+      "answer": 0,
+      "optionNotes": [
+        "Correct: a safetensors file starts with a length and a text header naming every tensor, so 96 long tensor names add about 12 KB on top of the raw numbers.",
+        "Not this: optimizer state is not served and is not stored in the adapter file; the lesson lists it as a training-checkpoint item.",
+        "Not this: an adapter file holds only the low-rank matrices; the base weights stay in the base model.",
+        "Not this: a different rank would change the tensor bytes by far more than 0.6%, since size grows in step with r."
+      ],
+      "explanation": "Tensor data is 2,162,688 bytes. The safetensors format adds an 8-byte length and a JSON header with one entry per tensor, about 12,472 bytes for 96 tensors with long names, giving 2,175,168. A header of hundreds of kilobytes or a file far above this would point to different target modules or number formats.",
+      "misconception": "That the file holds only the raw numbers, so any extra bytes mean the rank arithmetic is wrong.",
+      "source": {
+        "moduleId": "adapting-models-lora",
+        "sectionId": "lora-lab",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-full-finetune-sixteen-bytes-3b",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A model has 3 billion parameters. Full fine-tuning keeps 16-bit weights (2 bytes), 16-bit gradients (2 bytes), a 32-bit master copy of the weights (4 bytes), and two 32-bit AdamW moments (4 bytes each). Before activations, how many gigabytes of training state is that?",
+      "answer": {
+        "value": 48,
+        "tolerance": 0.5,
+        "unit": "GB"
+      },
+      "explanation": "The bytes per parameter are 2 + 2 + 4 + 4 + 4 = 16, so 3 × 10⁹ × 16 = 48 × 10⁹ bytes, about 48 GB. Without the master copy it would be 12 bytes per parameter and 36 GB, which is why the lesson calls 12 a lower bound.",
+      "source": {
+        "moduleId": "adapting-models-lora",
+        "sectionId": "training-memory-qlora",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-lora-starts-as-noop",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A LoRA adapter is created with the common starting state: A holds small random numbers and B holds all zeros. What is true before the first training step?",
+      "options": [
+        "The adapted model differs from the base model, because random numbers in A change every layer",
+        "Only A can receive a gradient on step one, because B has nothing to update yet",
+        "The adapter has rank zero until training raises it, so BA cannot be computed",
+        "BA is all zeros so the model matches the base, and the first update changes B"
+      ],
+      "answer": 3,
+      "optionNotes": [
+        "Not this: BA is B times A, and B is all zeros, so the product is zero whatever A holds.",
+        "Not this: the gradient for A is built from B, which is zero, so on step one only B gets a useful gradient.",
+        "Not this: the rank is fixed by the shapes of B and A, here r; zeros in B do not make the product uncomputable, only equal to zero.",
+        "Correct: with B at zero the update BA is zero, so the adapted model gives the base model's answers and its loss at step 0, and the first gradient step changes B."
+      ],
+      "explanation": "With B all zeros, BA is zero, so nothing changes until training moves B. A's gradient depends on B, so it is zero on the first step. This is why the loss at step 0 equals the base model's loss.",
+      "misconception": "That random initialisation of A makes an untrained adapter change the model.",
+      "source": {
+        "moduleId": "adapting-models-lora",
+        "sectionId": "lora-parameter-count",
+        "objective": 1
+      }
+    },
+    {
+      "id": "fm2611b-merge-gap-bf16-vs-fp32-diagnosis",
+      "type": "multiple-choice",
+      "level": "expert",
+      "bloom": "evaluate",
+      "question": "After merging a LoRA adapter, the largest logit gap between the adapter model and the merged copy is 0.21 when both are loaded in bfloat16. The team repeats the comparison with the base, adapter model, and merged copy all loaded in 32-bit floats, and the gap falls to a tiny value. What should they conclude?",
+      "options": [
+        "The merge arithmetic is wrong, because any gap above zero in bfloat16 means a bad merge",
+        "The merge arithmetic is right and the bfloat16 gap is rounding; judge it by the held-out answers",
+        "The adapter was trained with the wrong scale, because 32-bit results always differ from bfloat16",
+        "The 32-bit run proves the bfloat16 merged copy is unusable and must be discarded"
+      ],
+      "answer": 1,
+      "optionNotes": [
+        "Not this: a bfloat16 gap above zero is expected, because rounding the merged weights to two or three significant digits loses part of a tiny update.",
+        "Correct: agreement in 32-bit shows the merge itself is arithmetically correct, so the bfloat16 gap comes from storing the merged weights in a coarse format; whether it matters is decided on held-out answers.",
+        "Not this: a wrong alpha would change the 32-bit comparison too, and the gap would not fall.",
+        "Not this: a small bfloat16 gap does not make the copy unusable; the held-out answers decide whether the rounding cost is acceptable."
+      ],
+      "explanation": "If the 32-bit adapter model and the 32-bit merged copy agree almost exactly, then W + (α/r)BA was computed correctly. The remaining bfloat16 gap is the cost of rounding each merged weight to about two or three significant digits, which can swallow part of a small update. Whether that matters is a quality question answered by the held-out prompts.",
+      "misconception": "That any nonzero logit gap after a bfloat16 merge proves the merge is broken.",
+      "source": {
+        "moduleId": "adapting-models-lora",
+        "sectionId": "lora-merge-verify",
+        "objective": 4
+      }
     }
   ];
 
@@ -14262,17 +14451,17 @@
       }
     },
     {
-      "id": "single-file-store-choice-audit",
+      "id": "fm2611b-single-file-store-choice-audit",
       "type": "multi-select",
       "level": "core",
       "bloom": "understand",
-      "question": "A single-machine study assistant indexes 8,000 chunks for one small team, has to ship as one file next to the application, and must restrict results to what the requesting person may read. Which statements about choosing its vector store are correct? Select all that apply.",
+      "question": "A single-machine study assistant indexes 8,000 chunks (384 numbers each, in 32-bit floats) for one small team, has to ship as one file next to the application, and must restrict results to what the requesting person may read. Which statements about choosing its vector store are correct? Select all that apply.",
       "options": [
         "An exhaustive scan over 8,000 vectors is a defensible index choice at this size",
         "sqlite-vec keeps the vectors in the same database file as the application's other rows",
         "Switching to an approximate index would push recall above what the exhaustive scan returns",
         "A metadata filter inside the store's query removes the need to resolve the requester's permissions in application code",
-        "Choosing Qdrant or Postgres here adds a service to run, secure, and back up separately"
+        "Choosing Qdrant here adds a service to run, secure, and back up separately"
       ],
       "answer": [
         0,
@@ -14280,11 +14469,11 @@
         4
       ],
       "optionNotes": [
-        "Correct: at 8,000 vectors a full scan reads only a few megabytes per query, so exhaustive search is both simplest and exact at this scale.",
+        "Correct: at 8,000 vectors of 384 numbers a full scan reads about a dozen megabytes per query, so exhaustive search is both simplest and exact at this scale.",
         "Correct: sqlite-vec stores vectors inside the same SQLite file as the application's other rows, which is exactly what satisfies the one-file shipping requirement.",
         "Not this: an approximate index can only return a subset of the true nearest neighbours, so its recall is at best equal to exhaustive search and usually lower, never higher.",
         "Not this: a metadata filter applies a decision but is not the decision itself; the pipeline still has to resolve the requester's permissions in application code before filtering on that identity.",
-        "Correct: choosing Qdrant or Postgres for this deployment adds a separate service to run, secure, and back up, which is real operational work this single-file deployment does not need."
+        "Correct: Qdrant runs as its own service, which adds something to run, secure, and back up separately, and this single-file deployment does not need that operational work."
       ],
       "explanation": "At 8,000 vectors a full scan is roughly a dozen megabytes of reading per query (8,000 vectors of 384 32-bit numbers), so the exhaustive index is both simplest and exact; sqlite-vec stores those vectors inside the same SQLite file, which is what satisfies the one-file requirement; and a separate service is real operational work that this deployment does not need. The two false statements are the tempting ones. An approximate index can only return a subset of the true nearest neighbours, so its recall is at best equal to the exhaustive result and usually lower, and a metadata filter is a mechanism for applying a decision, not the decision itself: the pipeline still has to establish who is asking before it can filter on that identity.",
       "hint": "One option claims an approximation beats an exact answer, and one option lets the database decide an authorization question.",
@@ -14342,38 +14531,38 @@
       }
     },
     {
-      "id": "hnsw-recall-latency-requirement-fit",
+      "id": "fm2611b-hnsw-recall-latency-requirement-fit",
       "type": "scenario",
       "level": "expert",
       "bloom": "evaluate",
       "question": "Which setting should the team keep, and why?",
-      "scenario": "A single-user local RAG service runs an HNSW index over 40,000 chunks. At the current search-effort setting, index overlap@10 (the share of the exact top 10 that the approximate index returns) measures 0.80 (8 of the 10 true nearest chunks are returned) and p95 query latency is 9 ms. Raising the search-effort control lifts overlap@10 to 0.95 but raises p95 latency to 24 ms. The service's only stated requirement is p95 query latency under 20 ms; no recall floor has been set.",
+      "scenario": "A local RAG service runs an HNSW index over 20 million chunks of 384 numbers each (32-bit floats). At the current search-effort setting, index overlap@10 (the share of the exact top 10 that the approximate index returns) measures 0.80 (8 of the 10 true nearest chunks are returned) and p95 query latency is 9 ms. Raising the search-effort control lifts overlap@10 to 0.95 but raises p95 latency to 24 ms. A flat scan would read every vector: 20,000,000 × 1,536 bytes ≈ 30.7 GB per query, about 1.5 s at 20 GB/s. The service's only stated requirement is p95 query latency under 20 ms; no recall floor has been set.",
       "scenarioCode": "current: {overlap_at_10: 0.80, p95_ms: 9}\nraised_effort: {overlap_at_10: 0.95, p95_ms: 24}\nrequirement: {p95_latency_ms: \"< 20\"}",
       "options": [
         "Raise the search-effort setting to reach 0.95 recall, because higher recall is always the better default",
         "Keep the current setting, because it already satisfies the only stated requirement and the higher setting would not",
-        "Replace HNSW with a flat index, because only an exhaustive scan can be trusted at this corpus size",
+        "Replace HNSW with a flat index, because only an exhaustive scan can be trusted here",
         "Lower the search-effort setting further to shrink latency below 9 ms without checking recall"
       ],
       "answer": 1,
       "optionNotes": [
         "Not this: HNSW is approximate by design, and treating higher recall as automatically better ignores that the stated requirement is a latency ceiling, not a recall target.",
         "Correct: the current setting already meets the only requirement that was written down, a p95 ceiling of 20 ms, while the higher-recall setting at 24 ms would violate it.",
-        "Not this: a flat index would push p95 latency far higher than either HNSW setting at 40,000 vectors, working against the stated requirement rather than for it.",
+        "Not this: a flat scan would read about 30.7 GB per query, around 1.5 seconds at 20 GB/s, roughly 75 times the 20 ms ceiling, so it fails the stated requirement at this corpus size.",
         "Not this: lowering the setting further trades away recall for a latency margin the requirement does not ask for, since 9 ms already clears the 20 ms ceiling."
       ],
       "reasons": [
         "Because HNSW's approximate search can only lose recall relative to a flat index, never latency, so recall should always be maximized regardless of requirements",
         "Because the only requirement written down is the p95 latency ceiling, and the current setting already satisfies it while the higher-recall setting would not",
-        "Because a single-user deployment must always run a flat index rather than any approximate index"
+        "Because any corpus must use a flat index whenever exact results are preferred"
       ],
       "reasonAnswer": 1,
       "reasonNotes": [
         "Not this: this reasoning treats recall as the goal to maximize on its own, but the lesson selects a vector store and its settings from stated requirements, not from a benchmark number alone.",
         "Correct: matching the stated requirement, and not exceeding it at the cost of violating another stated constraint, is exactly the requirements-first selection the lesson describes.",
-        "Not this: nothing about being a single-user deployment forces an exhaustive index; the lesson treats flat indexes as one reasonable choice at small scale, not a mandatory one."
+        "Not this: flat indexes are one reasonable choice at small scale, as in the 50,000-chunk example, but at 20 million vectors the scan alone costs about 1.5 seconds per query."
       ],
-      "explanation": "The lesson is explicit that a store and its settings come from requirements, not a benchmark number alone, and here the only requirement written down is the 20 ms p95 ceiling. The current setting already clears it at 9 ms, while raising search effort to reach 0.95 recall pushes latency to 24 ms and breaks the one constraint that was actually stated. Treating recall as something to maximize regardless of requirements is the tempting error, since 0.95 sounds strictly better than 0.80 until the latency cost is checked against what was promised.",
+      "explanation": "The lesson is explicit that a store and its settings come from requirements, not a benchmark number alone, and here the only requirement written down is the 20 ms p95 ceiling. The current setting already clears it at 9 ms, while raising search effort to reach 0.95 overlap pushes latency to 24 ms and breaks the one constraint that was actually stated. A flat scan is exact, but at 20 million vectors it reads about 30.7 GB per query, so it fails the ceiling by a wide margin; it was only attractive at the lesson's 50,000-chunk size. Treating overlap as something to maximize regardless of requirements is the tempting error.",
       "source": {
         "moduleId": "rag-ingestion-grounded-answer",
         "sectionId": "index-settings",
@@ -14394,7 +14583,7 @@
       ],
       "answer": 1,
       "optionNotes": [
-        "Not this: splitting a 120-character function name or a function body mid-statement is exactly the failure the lesson's semantic-boundary rule exists to prevent, since it breaks executable syntax.",
+        "Not this: splitting a 340-token function mid-statement is exactly the failure the lesson's semantic-boundary rule exists to prevent, since it breaks executable syntax.",
         "Correct: the lesson chunks by semantic boundaries with a measured overlap rather than blindly splitting characters, so a code block stays one chunk even when that means exceeding the numeric target.",
         "Not this: removing the function body would discard the evidence a citation is supposed to point to, and the lesson never proposes truncating content to hit a token target.",
         "Not this: rewriting code as prose changes the source text the citation must point back to, which the lesson's provenance and offset requirements do not allow."
@@ -14621,6 +14810,114 @@
         "sectionId": "index-settings",
         "objective": 3
       }
+    },
+    {
+      "id": "fm2611b-truncated-8bit-index-size",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A team embeds 500,000 chunks, cuts each vector to its first 256 numbers (after re-scaling to length 1), and stores each number in 8 bits. How many megabytes does the vector data take, ignoring per-row overhead? (1 MB = 1,000,000 bytes.)",
+      "answer": {
+        "value": 128,
+        "tolerance": 1,
+        "unit": "MB"
+      },
+      "explanation": "One 8-bit number is 1 byte, so each vector takes 256 bytes and 500,000 × 256 = 128,000,000 bytes, which is 128 MB. The same vectors at 768 numbers in 32-bit floats would take 500,000 × 3,072 = 1,536 MB, twelve times as much.",
+      "source": {
+        "moduleId": "rag-ingestion-grounded-answer",
+        "sectionId": "embedding-lab",
+        "objective": 4
+      }
+    },
+    {
+      "id": "fm2611b-rescale-after-truncation",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "The first three entries of a unit-length embedding are [0.2, 0.4, 0.4]. A team keeps only those three numbers and divides each by the new vector length so it is length 1 again. What is the new first entry?",
+      "answer": {
+        "value": 0.333,
+        "tolerance": 0.005,
+        "unit": ""
+      },
+      "explanation": "The new length is √(0.04 + 0.16 + 0.16) = √0.36 = 0.6, so each entry is divided by 0.6 and the first entry becomes 0.2 ÷ 0.6 ≈ 0.333. After the division the vector is [0.333, 0.667, 0.667], whose length is 1, which an index that ranks by dot product or straight-line distance assumes.",
+      "source": {
+        "moduleId": "rag-ingestion-grounded-answer",
+        "sectionId": "embedding-lab",
+        "objective": 4
+      }
+    },
+    {
+      "id": "fm2611b-embedding-server-start-command",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A learner follows the embedding lab and wants a local server that serves a downloaded embedding model, reachable only from the same machine. Which start command matches the lab?",
+      "options": [
+        "llama-server -m model.gguf --host 0.0.0.0 --port 8081, so other machines on the network can test it too",
+        "llama-server -m model.gguf --host 127.0.0.1 --port 8081, with no further option because chat mode serves embeddings",
+        "llama-server -m model.gguf --embedding --host 127.0.0.1 --port 8081, bound to this machine only",
+        "llama-server -m model.gguf --embedding --host 0.0.0.0 --api-key none, since a key makes embeddings unusable"
+      ],
+      "answer": 2,
+      "optionNotes": [
+        "Not this: 0.0.0.0 listens on every network interface, which exposes your chunks beyond this machine and is not needed for the lab.",
+        "Not this: the lab starts the server in embedding mode; the embeddings route needs a model served that way with a pooling method that is not none.",
+        "Correct: the embedding option puts the server in embedding mode and 127.0.0.1 keeps it reachable from this machine only, so chunks never leave it.",
+        "Not this: binding to all interfaces widens exposure, and removing authentication does not help embeddings work."
+      ],
+      "explanation": "The lab starts llama-server with the embedding option and binds it to 127.0.0.1, so the text being embedded never leaves the machine. Flag spellings are version-sensitive, so check the help output of your build.",
+      "misconception": "That a server needs to listen on all interfaces to be usable for a local test.",
+      "source": {
+        "moduleId": "rag-ingestion-grounded-answer",
+        "sectionId": "embedding-lab",
+        "objective": 4
+      }
+    },
+    {
+      "id": "fm2611b-hnsw-memory-768d-m32",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "An HNSW index holds 100,000 vectors of 768 numbers in 32-bit floats with M = 32 links. Using the lesson's estimate of d × 4 + M × 2 × 4 bytes per vector, how many megabytes does the index take? (1 MB = 1,000,000 bytes.)",
+      "answer": {
+        "value": 332.8,
+        "tolerance": 1,
+        "unit": "MB"
+      },
+      "explanation": "Each vector costs 768 × 4 = 3,072 bytes plus 32 × 2 × 4 = 256 bytes of links, 3,328 bytes in all. Across 100,000 vectors that is 332,800,000 bytes, or 332.8 MB, about 8% above the 307.2 MB a flat index of the same vectors would need.",
+      "source": {
+        "moduleId": "rag-ingestion-grounded-answer",
+        "sectionId": "index-settings",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-ef-search-below-k",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A query asks for the 100 nearest chunks (k = 100) from an HNSW index whose search-effort setting ef_search is 40. Per the lesson, what is the problem and the fix?",
+      "options": [
+        "Nothing: ef_search only affects build time, so 40 is fine for any k",
+        "The search explores about 40 candidates, so it cannot reliably return 100; raise ef_search to at least k",
+        "The index must be rebuilt with a larger M before k can exceed ef_search",
+        "ef_search must equal the number of vectors, so it should be raised to the corpus size"
+      ],
+      "answer": 1,
+      "optionNotes": [
+        "Not this: ef_search is the query-time effort and the one setting you can change without rebuilding; ef_construction is the build-time one.",
+        "Correct: the lesson's table says ef_search should be at least k, because the search keeps about ef_search candidates and cannot return more than it explores.",
+        "Not this: M controls links per vector, not how many candidates a query explores, and ef_search can be changed with no rebuild.",
+        "Not this: setting ef_search to the corpus size would make the search a full scan, giving up the speed the index was built for."
+      ],
+      "explanation": "ef_search is how many candidates a query keeps while walking the graph, so asking for k = 100 with ef_search = 40 cannot work well. Starting at or above k, then sweeping, is the lesson's method.",
+      "misconception": "That ef_search is a build-time setting unrelated to k.",
+      "source": {
+        "moduleId": "rag-ingestion-grounded-answer",
+        "sectionId": "index-settings",
+        "objective": 3
+      }
     }
   ];
 
@@ -14689,7 +14986,7 @@
       }
     },
     {
-      "id": "exact-error-code-dense-recall-gap",
+      "id": "fm2611b-exact-error-code-dense-recall-gap",
       "type": "multiple-choice",
       "level": "stretch",
       "bloom": "analyze",
@@ -14697,7 +14994,7 @@
       "options": [
         "Raise top-k from 10 to 50 and keep retrieval purely dense",
         "Add a cross-encoder reranker over the current dense candidates",
-        "Add BM25 and fuse the two ranked lists before filtering",
+        "Add BM25 and fuse its ranked list with the dense list",
         "Re-embed the corpus with a higher-dimensional embedding model"
       ],
       "answer": 2,
@@ -14881,7 +15178,7 @@
       }
     },
     {
-      "id": "coverage-versus-unsupported-claims",
+      "id": "fm2611b-coverage-versus-unsupported-claims",
       "type": "multiple-choice",
       "level": "expert",
       "bloom": "analyze",
@@ -14890,7 +15187,7 @@
         "Retrieval is the bottleneck, so top-k should be raised before generation is touched",
         "Coverage of 1.00 makes a non-zero unsupported-claim rate impossible, so the harness is broken",
         "The embedding model is mismatched to this corpus and should be replaced first",
-        "Evidence is retrieved and labelled, yet one claim in five is not entailed"
+        "Evidence is retrieved and labelled, yet about 18% of claims are not entailed"
       ],
       "answer": 3,
       "optionNotes": [
@@ -14994,6 +15291,69 @@
       },
       "explanation": "The reciprocal ranks are 1/1 = 1.000, 1/4 = 0.250, and 1/2 = 0.500, and their mean is (1.000 + 0.250 + 0.500) ÷ 3 = 1.750 ÷ 3 = 0.583. MRR rewards putting the first relevant result near the top; averaging the ranks themselves (7 ÷ 3 = 2.33) would move in the wrong direction as results improve.",
       "hint": "Take 1 divided by each query's first-relevant rank, then average the three results.",
+      "source": {
+        "moduleId": "rag-ranking-grounding",
+        "sectionId": "metrics-freshness",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-mrr-with-missing-query",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "An evaluation log records the rank of the first relevant chunk for each of four search queries: 2, none found in the list, 4, and 1. What mean reciprocal rank (MRR) does it give?",
+      "answer": {
+        "value": 0.4375,
+        "tolerance": 0.005,
+        "unit": ""
+      },
+      "explanation": "The reciprocal ranks are 1/2 = 0.5, 0 (a query with no relevant chunk in the list scores 0), 1/4 = 0.25, and 1. Their sum is 1.75 and the average over four queries is 0.4375.",
+      "source": {
+        "moduleId": "rag-ranking-grounding",
+        "sectionId": "metrics-freshness",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-graded-ndcg-four-results",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "Four results have graded relevance gains [2, 3, 0, 1] in the order shown, and the best possible order of the same chunks is [3, 2, 1, 0]. Using gain ÷ log₂(rank + 1), what is nDCG@4?",
+      "answer": {
+        "value": 0.908,
+        "tolerance": 0.005,
+        "unit": ""
+      },
+      "explanation": "DCG = 2/1 + 3/1.585 + 0/2 + 1/2.322 ≈ 2 + 1.893 + 0 + 0.431 = 4.323. The ideal DCG = 3/1 + 2/1.585 + 1/2 + 0 ≈ 3 + 1.262 + 0.5 = 4.762. So nDCG = 4.323 ÷ 4.762 ≈ 0.908.",
+      "source": {
+        "moduleId": "rag-ranking-grounding",
+        "sectionId": "metrics-freshness",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-deleted-document-still-cited",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "An hour after a policy document is deleted from the source folder, the assistant still cites a sentence from it. The retrieval score is high and the answer is fluent. Per the lesson, how should the team treat this?",
+      "options": [
+        "As a ranking problem to fix by raising the reranker's weight on newer documents",
+        "As expected behaviour, since a citation to a once-valid source is always acceptable",
+        "As a generation fault to fix by telling the model in the prompt to ignore deleted files",
+        "As a freshness and deletion failure: purge the vectors, caches, and index, then test with a fact only the deleted file held"
+      ],
+      "answer": 3,
+      "optionNotes": [
+        "Not this: a reranker only reorders what is retrieved; the deleted chunks should not be in the index at all.",
+        "Not this: the lesson says a high score on an obsolete or removed source is still a production failure.",
+        "Not this: the model cannot know which files were deleted; the fix is removal from the index, not a prompt instruction.",
+        "Correct: deletion is complete only when chunk vectors, caches, and index files are purged, and a question that only the deleted document could answer is the test."
+      ],
+      "explanation": "A removed document can stay searchable if its chunks linger in the index or a cache. The lesson treats a stale answer after deletion as a failure and tests it by asking for a fact only the deleted document contained.",
+      "misconception": "That deleting a source file removes its chunks from retrieval at once.",
       "source": {
         "moduleId": "rag-ranking-grounding",
         "sectionId": "metrics-freshness",
@@ -15232,7 +15592,6 @@
         "Not this: logging temperature, clocks and power draw throughout every run is exactly what the lesson recommends so throttling becomes visible, not a defect."
       ],
       "explanation": "A benchmark that mixes cold loads, variable prompts and uncontrolled variables cannot attribute a difference to any one factor: cold loads add page-fault and filesystem-cache cost to some samples only, random prompt lengths change the offered work between runs, and two simultaneous changes leave the cause ambiguous even if the result is real. The last two properties are the opposite of defects; the lesson asks specifically for p50 and p95 rather than a mean, and for temperature, clock and power logging so that throttling is visible.",
-      "hint": "Two of the five are practices the lesson explicitly recommends.",
       "source": {
         "moduleId": "performance-engineering-profiling",
         "sectionId": "storage-profile",
@@ -15432,7 +15791,6 @@
         "Not this: the lesson asks to archive traces plus environment details precisely so a result can be checked and reproduced later; skipping that archiving is the opposite of its guidance."
       ],
       "explanation": "The lesson's controlled-benchmark procedure names pinning CPU affinity and power mode, changing one factor at a time, and randomizing run order as the practices that let a measured difference be attributed to a specific cause rather than to noise or an unlogged confound. The two remaining options describe abandoning percentile reporting and abandoning archived traces, both of which the lesson recommends doing, not skipping.",
-      "hint": "Two of the five options describe abandoning a practice the lesson explicitly recommends keeping.",
       "source": {
         "moduleId": "performance-engineering-profiling",
         "sectionId": "storage-profile",
@@ -15479,26 +15837,26 @@
       }
     },
     {
-      "id": "fusion-no-help-when-compute-bound-prefill",
+      "id": "fm2611b-fusion-no-help-when-compute-bound-prefill",
       "type": "multiple-choice",
       "level": "stretch",
       "bloom": "analyze",
-      "question": "A team enables a fused kernel that combines bias, activation, and normalization while the server reads a long prompt (prefill, where many tokens share each weight read). Peak memory falls as expected, but prompt-reading tokens per second does not improve, because the profiler shows this kernel's arithmetic intensity was already well above the crossover point where the compute peak, not memory bandwidth, sets the roofline ceiling. (Batch-1 decode is different: it sits on the bandwidth roof.) Why does fusion fail to speed up prefill here?",
+      "question": "A team fuses a bias-add into the large matrix multiply that reads a 4,000-token prompt (prefill, where many tokens share each weight read). Peak memory falls slightly, but prompt-reading tokens per second does not improve. A profiler reports that the multiply already runs at 90% of the GPU's compute peak. What should the team check before expecting more from fusion?",
       "options": [
-        "Kernel fusion always raises throughput, regardless of which ceiling the kernel is near",
-        "The kernel was already compute-bound, so removing memory round trips does not raise the ceiling that limits it",
-        "Fusion silently introduced a scalar CPU fallback for this specific workload",
-        "Fusion changed the numeric precision the kernel computes in"
+        "Whether the kernel is bound by the compute peak rather than by memory bandwidth, since fewer bytes moved cannot lift a compute ceiling",
+        "Whether the fused kernel quietly fell back to the CPU, since any fused kernel that does not speed up must have left the GPU",
+        "Whether batch-1 decode speed also stayed flat, since prefill and decode always share one ceiling on the same device",
+        "Whether the model file's checksum changed, since a changed checksum is the usual reason a faster kernel stops helping"
       ],
-      "answer": 1,
+      "answer": 0,
       "optionNotes": [
-        "Not this: this contradicts the observed result directly; fusion did not raise throughput here, so treating it as an unconditional speedup ignores the measurement.",
-        "Correct: fusion reduces memory traffic, which only raises achieved performance when memory bandwidth is the binding ceiling; a kernel already limited by the compute peak gains nothing from moving fewer bytes.",
-        "Not this: nothing in the scenario reports a fallback; peak memory falling as expected is consistent with the intended fused kernel running, not with a fallback path.",
-        "Not this: nothing in the scenario describes a precision change, and fusion combining adjacent operations does not by itself alter the numeric format used."
+        "Correct: fusion removes memory round trips, which only helps when bandwidth is the binding ceiling; a multiply at 90% of the compute peak is limited by compute, so moving fewer bytes leaves the ceiling where it was.",
+        "Not this: a fallback would show up as different kernel names or CPU time in the profile, and the 90% of compute peak reading says the GPU is busy doing the multiply.",
+        "Not this: prefill and decode sit at different arithmetic intensities, so decode usually sits on the bandwidth roof while a large prefill multiply can sit on the compute roof; flat decode would not explain this.",
+        "Not this: the file checksum identifies the weights, which fusion does not touch, so a checksum change says nothing about why this kernel did not speed up."
       ],
-      "explanation": "Fusion's benefit is removing intermediate memory round trips, which only helps when memory bandwidth is the ceiling actually limiting performance; a kernel whose arithmetic intensity already sits past the crossover point is limited by the compute peak instead, so cutting bytes moved does not raise the ceiling it is up against. The falling peak memory is a real and expected side effect of fusion, but it is a separate outcome from throughput, and here throughput was never bandwidth-limited to begin with. This is typical of prefill, which reuses each weight across many prompt tokens; batch-1 decode sits on the bandwidth roof, where fewer bytes moved can help.",
-      "misconception": "That reducing memory traffic through fusion always improves throughput, when the improvement depends on memory bandwidth being the binding ceiling in the first place.",
+      "explanation": "Fusion cuts the bytes a kernel moves, and fewer bytes raise performance only when memory bandwidth is the ceiling in force. A large prefill multiply reuses each weight across thousands of prompt tokens, so its arithmetic intensity is high and the compute peak is the roof; at 90% of that peak there is little left to gain. The falling peak memory is a real but separate effect. Compare the kernel's intensity with the ridge point first, then choose a technique that moves the ceiling that is actually binding.",
+      "misconception": "That fusing kernels always raises throughput, when the gain depends on memory traffic being the limit.",
       "source": {
         "moduleId": "performance-engineering-profiling",
         "sectionId": "kernels",
@@ -15602,6 +15960,87 @@
         "sectionId": "measure-with-tools",
         "objective": 2
       }
+    },
+    {
+      "id": "fm2611b-achieved-bandwidth-share-14b",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A 14B model in a 8.99 GB file decodes at 60 tokens per second on a card with 936 GB/s of memory bandwidth. Using tokens per second × file size as the achieved bandwidth, what percentage of the card's bandwidth is that?",
+      "answer": {
+        "value": 57.6,
+        "tolerance": 0.5,
+        "unit": "%"
+      },
+      "explanation": "Achieved bandwidth ≈ 60 × 8.99 GB = 539.4 GB/s. Divided by 936 GB/s that is 0.576, or 57.6%, inside the 50 to 80% range the roofline lesson gives for real runtimes. It is an estimate that ignores KV-cache reads.",
+      "source": {
+        "moduleId": "performance-engineering-profiling",
+        "sectionId": "measure-with-tools",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-profiler-for-launch-gaps",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A team wants to know whether a GPU sits idle between kernel launches during decode. Which tool does the lesson point to for that question?",
+      "options": [
+        "Nsight Systems (nsys), which records a timeline of kernel launches and the gaps between them",
+        "nvidia-smi dmon, whose utilization column shows each gap directly",
+        "llama-bench, whose tokens-per-second rows break down time per kernel",
+        "perf record, which samples where the GPU kernels spend their time"
+      ],
+      "answer": 0,
+      "optionNotes": [
+        "Correct: a timeline profiler such as Nsight Systems shows launches and idle gaps; utilization numbers cannot.",
+        "Not this: the utilization column only says what share of time some kernel ran, not where the idle gaps are.",
+        "Not this: llama-bench reports prefill and decode speed, not per-kernel timing.",
+        "Not this: perf samples CPU time; it is the lesson's tool for CPU hot spots, not for GPU kernel gaps."
+      ],
+      "explanation": "Launch gaps are idle time between kernels, visible only on a timeline. The lesson names Nsight Systems for the timeline, Nsight Compute for per-kernel counters such as achieved FLOPs and occupancy, and perf for CPU hot spots, while llama-bench and nvidia-smi give speed and utilization only.",
+      "misconception": "That a utilization percentage can show idle gaps between kernels.",
+      "source": {
+        "moduleId": "performance-engineering-profiling",
+        "sectionId": "measure-with-tools",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-all-reduce-bytes-per-token",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A tensor-parallel model has hidden width 4,096 stored in 16-bit numbers and 32 layers, with two all-reduces per layer, each moving one hidden vector per token. How many bytes move between the devices per token?",
+      "answer": {
+        "value": 524288,
+        "tolerance": 100,
+        "unit": "bytes"
+      },
+      "explanation": "One hidden vector is 4,096 × 2 bytes = 8,192 bytes. Two all-reduces per layer over 32 layers is 64 all-reduces, so 64 × 8,192 = 524,288 bytes per token, about 0.5 MB.",
+      "source": {
+        "moduleId": "performance-engineering-profiling",
+        "sectionId": "topology",
+        "objective": 1
+      }
+    },
+    {
+      "id": "fm2611b-moe-active-bytes-ceiling",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A mixture-of-experts model has a 40 GB file but reads only about 2.5 GB of active expert weights per token. On a card with 800 GB/s of bandwidth, what is the batch-1 decode ceiling in tokens per second, ignoring KV-cache reads?",
+      "answer": {
+        "value": 320,
+        "tolerance": 5,
+        "unit": "tokens/s"
+      },
+      "explanation": "For a mixture-of-experts model the bytes moved per token are those of the experts actually used, not the whole file. The ceiling is 800 ÷ 2.5 = 320 tokens/s. Using the 40 GB file size would wrongly give only 20 tokens/s.",
+      "source": {
+        "moduleId": "performance-engineering-profiling",
+        "sectionId": "roofline",
+        "objective": 0
+      }
     }
   ];
 
@@ -15665,7 +16104,7 @@
       "type": "numeric",
       "level": "core",
       "bloom": "apply",
-      "question": "A bounded request has a declared deadline_ms of 2500. Measured stage latencies for one request are: retrieval 340 ms, template rendering and generation 900 ms, and citation/schema verification 220 ms. Using the lesson's approach of comparing measured stage latencies against the declared deadline before deciding whether the release proceeds, compute the remaining budget in milliseconds after these three stages.",
+      "question": "A bounded request has a 2,500 ms request deadline. Measured stage latencies for one request are: retrieval 340 ms, template rendering and generation 900 ms, and citation/schema verification 220 ms. Using the lesson's approach of comparing measured stage latencies against the declared deadline before deciding whether the release proceeds, compute the remaining budget in milliseconds after these three stages.",
       "answer": {
         "value": 1040,
         "tolerance": 5,
@@ -15768,7 +16207,7 @@
       "options": {
         "left": [
           "After swapping in a new checkpoint, the loader reports a tensor-shape/digest validation failure before any request is served",
-          "The service answers requests without error, but responses trail off mid-sentence and repeat the same clause indefinitely",
+          "The service answers requests without error, but responses show garbled role markers or run on without stopping",
           "A request with a long conversation history is rejected before generation begins, even though the GPU reports free memory",
           "The service process exits immediately at startup with 'address already in use'"
         ],
@@ -15786,7 +16225,7 @@
         2,
         3
       ],
-      "explanation": "A validation failure before any request is served points to a corrupt artifact that fails digest or tensor-shape checks at load; responses that trail off or repeat despite no load error match a wrong chat template, which looks like poor answers rather than a loader error; a request rejected for length despite free memory matches a context-length overflow rather than an allocation failure; and 'address already in use' at startup is a port or process collision. None of the four symptoms describes an unavailable retriever, which would instead show up as failed or empty retrieval during a RAG-enabled request.",
+      "explanation": "A validation failure before any request is served points to a corrupt artifact that fails digest or tensor-shape checks at load; responses with garbled role markers or run-on output despite no load error match a wrong chat template, which looks like poor answers rather than a loader error; a request rejected for length despite free memory matches a context-length overflow rather than an allocation failure; and 'address already in use' at startup is a port or process collision. None of the four symptoms describes an unavailable retriever, which would instead show up as failed or empty retrieval during a RAG-enabled request.",
       "source": {
         "moduleId": "local-service-capstone",
         "sectionId": "gates-runbook",
@@ -15944,7 +16383,7 @@
       "type": "multiple-choice",
       "level": "stretch",
       "bloom": "analyze",
-      "question": "The acceptance rubric requires both a total of 80 points or more and that no single deliverable scores zero. A submission totals 88 points, but the tested-rollback deliverable scored zero because its rollback log shows the prior digest was never verified. Why does the rubric still fail this submission despite the 88-point total?",
+      "question": "The acceptance rubric requires both a total of 80 points or more and that no single deliverable scores zero. A submission totals 88 points, but the tested-rollback deliverable was never submitted, so it scored zero. Why does the rubric still fail this submission despite the 88-point total?",
       "options": [
         "Because the 80-point rule only takes effect once every deliverable scores above 15",
         "Because 88 points rounds down below the 80-point threshold once submitted",
@@ -15955,10 +16394,10 @@
       "optionNotes": [
         "Not this: the rubric's 80-point threshold does not require every deliverable to score above 15; the separate zero-deliverable rule is what blocks this submission.",
         "Not this: 88 points is arithmetically above 80 and does not round down; the failure comes from the separate zero-deliverable rule, not the point total.",
-        "Correct: the rubric pairs the 80-point threshold with a rule that no deliverable may score zero, precisely so a strong total cannot mask a deliverable, like this unverified rollback, that was never actually demonstrated.",
+        "Correct: the rubric pairs the 80-point threshold with a rule that no deliverable may score zero, precisely so a strong total cannot mask a deliverable, like this missing rollback evidence, that was never actually demonstrated.",
         "Not this: the rollback deliverable is worth 15 points, less than the 20-point acceptance-gates deliverable, so this option misstates the rubric's relative weighting."
       ],
-      "explanation": "The rubric pairs the 80-point threshold with a separate rule that no deliverable may score zero, precisely so a strong total cannot mask a deliverable that was never demonstrated at all; here the rollback log never verified the prior digest, so the rollback deliverable is unproven regardless of the other six scores. The 88-point total is arithmetically correct and above 80, the threshold does not require every deliverable above 15, and the rollback deliverable (15 points) is not weighted more heavily than the acceptance-gates deliverable (20 points).",
+      "explanation": "The rubric pairs the 80-point threshold with a separate rule that no deliverable may score zero, precisely so a strong total cannot mask a deliverable that was never demonstrated at all; here no rollback evidence exists, so the rollback deliverable is unproven regardless of the other six scores. The 88-point total is arithmetically correct and above 80, the threshold does not require every deliverable above 15, and the rollback deliverable (15 points) is not weighted more heavily than the acceptance-gates deliverable (20 points).",
       "misconception": "A learner might think a high total score alone is sufficient to pass, missing that the zero-deliverable rule exists specifically to catch a deliverable that was never demonstrated, no matter how the other scores add up.",
       "source": {
         "moduleId": "local-service-capstone",
@@ -15993,7 +16432,7 @@
       }
     },
     {
-      "id": "bounded-rag-tool-safeguard-match",
+      "id": "fm2611b-bounded-rag-tool-safeguard-match",
       "type": "matching",
       "level": "stretch",
       "bloom": "apply",
@@ -16006,11 +16445,11 @@
           "A future side-effecting tool extension"
         ],
         "right": [
-          "Is never self-authorizing; the harness decides in code whether it executes",
-          "Runs against an allowlist before anything is permitted to execute",
-          "Is enforced in code outside the model rather than by prompt wording",
-          "Needs authorization scope, timeouts, no-write defaults, and idempotency before being enabled",
-          "Is granted automatically once the model's request matches the OpenAI-compatible schema"
+          "Is only a request; it runs only if the harness authorizes it",
+          "Is checked against an allowlist before anything is permitted to execute",
+          "Cannot be settled by prompt wording; the policy lives in harness code",
+          "Needs its own authorization check, an idempotency key, and human approval for irreversible actions",
+          "Is granted automatically once the request matches the OpenAI-compatible schema"
         ]
       },
       "answer": [
@@ -16019,7 +16458,7 @@
         2,
         3
       ],
-      "explanation": "The lesson states plainly that a proposed tool call is never self-authorizing, that path/ID and parameter checks run against an allowlist before execution, that policy sits in code rather than in prompt wording because instruction precedence is harness-specific, and that any future side-effecting extension needs tenant scope, timeouts, no writes, and idempotency on top of the read-only tool's checks. The unused fifth description is a trap: matching the API's request schema is only a shape agreement and grants no authorization on its own.",
+      "explanation": "The lesson states that a proposed tool call is only a request the harness may refuse, that path and ID checks run against an allowlist before execution, that instruction precedence is harness-specific so policy lives in code rather than in prompt wording, and that a future side-effecting tool needs its own authorization check, an idempotency key, and human approval before anything irreversible. The unused fifth description is a trap: matching the API's request schema is only a shape agreement and grants no authorization.",
       "hint": "One right-hand description confuses passing a schema check with being authorized to execute; it belongs to none of the four left-hand items.",
       "source": {
         "moduleId": "local-service-capstone",
@@ -16086,7 +16525,7 @@
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "A data-residency requirement caps end-to-end p95 latency at 900 ms for one bounded request. Measured stage latencies for one request are: schema validation 15 ms, retrieval 210 ms, generation 540 ms, and citation/schema verification 95 ms. How many milliseconds of headroom remain against the 900 ms requirement after summing these four measured stages?",
+      "question": "A latency requirement caps end-to-end p95 latency at 900 ms for one bounded request. Measured stage latencies for one request are: schema validation 15 ms, retrieval 210 ms, generation 540 ms, and citation/schema verification 95 ms. How many milliseconds of headroom remain against the 900 ms requirement after summing these four measured stages?",
       "answer": {
         "value": 40,
         "tolerance": 2,
@@ -16163,6 +16602,165 @@
       "source": {
         "moduleId": "local-service-capstone",
         "sectionId": "acceptance-rubric",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-status-code-meaning-match",
+      "type": "matching",
+      "level": "core",
+      "bloom": "apply",
+      "question": "Match each situation at the capstone service to the status code the lesson gives it.",
+      "options": {
+        "left": [
+          "A request arrives with no key at all",
+          "A request has a valid key but arrives when four requests are already running and four is the limit",
+          "A caller is known and identified but is not permitted to take the action"
+        ],
+        "right": [
+          "401: the caller is not identified",
+          "429: known and allowed, but asking for too much right now",
+          "403: known, but not allowed",
+          "200: the request is answered",
+          "502: the model server was not reachable"
+        ]
+      },
+      "answer": [
+        0,
+        1,
+        2
+      ],
+      "explanation": "No key means the service does not know who is asking, which is 401. A known client over the concurrency limit gets 429, and a known client that may not take the action gets 403, which the capstone does not need because it offers one action. 200 and 502 are the success and upstream-failure codes the other tests produce.",
+      "hint": "Two right-hand codes belong to none of the three situations.",
+      "source": {
+        "moduleId": "local-service-capstone",
+        "sectionId": "auth-and-limits",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-shared-key-what-it-gives",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A team starts llama-server with --api-key keyA,keyB. A reviewer asks what that setting provides. Which answer matches the lesson?",
+      "options": [
+        "Per-key scopes, so keyA can read documents and keyB can only check health",
+        "A 401 for unknown callers, but any valid key may use every route that checks keys, with no scopes and no per-client limits",
+        "Per-client rate limits that return 429 when one key sends too many requests",
+        "Protection for the /health route, which also requires a valid key"
+      ],
+      "answer": 1,
+      "optionNotes": [
+        "Not this: the option accepts a list of keys, but every valid key is treated the same; there are no scopes.",
+        "Correct: the shared check refuses unknown callers with 401 and treats every valid key alike; limits, caps, and per-client logging need a front door or gateway.",
+        "Not this: the option does not rate-limit; a 429 limit is what the front door adds.",
+        "Not this: the lesson notes /health needs no key, which is why nothing secret belongs in it."
+      ],
+      "explanation": "llama-server's --api-key takes one or several keys and refuses callers without one with 401. It does not give scopes or per-client limits, so the capstone adds a small front door for limits and relies on the fixed document folder rather than a scope.",
+      "misconception": "That several API keys on a server give each key its own permissions.",
+      "source": {
+        "moduleId": "local-service-capstone",
+        "sectionId": "auth-and-limits",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-revoke-one-client-key",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "The capstone service has one key per client, and bob's key leaks into a shared chat. What does the lesson say to do?",
+      "options": [
+        "Restart the service with a longer model timeout, since the leak is a latency issue",
+        "Change the retrieval folder so the leaked key reaches different documents",
+        "Remove bob's entry, restart, confirm the old key now gets 401, and leave other clients' keys alone",
+        "Replace every client's key at once, since keys cannot be revoked one by one"
+      ],
+      "answer": 2,
+      "optionNotes": [
+        "Not this: timeouts have nothing to do with a leaked secret.",
+        "Not this: the folder is fixed on the server and is not what protects a key; the leaked key must stop working.",
+        "Correct: per-client keys exist so one can be revoked alone; the check is that the old key gets 401 afterwards.",
+        "Not this: with a key per client, removing one entry revokes only that client."
+      ],
+      "explanation": "One key per client makes revocation precise: delete that entry, restart, and prove the old key is refused with 401. The other clients keep working.",
+      "misconception": "That a leaked shared secret forces rotating everyone's access.",
+      "source": {
+        "moduleId": "local-service-capstone",
+        "sectionId": "auth-and-limits",
+        "objective": 3
+      }
+    },
+    {
+      "id": "fm2611b-four-way-last-request-ttft",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "Four simultaneous requests each carry 600 tokens of evidence, and prefill runs at 1,000 tokens per second, shared across the requests. The fixed per-request cost is already inside a baseline p95 of 0.85 s, and retrieval adds 0.15 s. Using the lesson's conservative estimate, when does the last request reach its first token?",
+      "answer": {
+        "value": 3.4,
+        "tolerance": 0.05,
+        "unit": "s"
+      },
+      "explanation": "Prefill for four requests is 4 × 600 = 2,400 tokens, taking 2.4 s. The last request reaches its first token at about 0.85 + 0.15 + 2.4 = 3.4 s. That is above a 3.0 s four-way target, so the team would shorten the prompt or loosen the four-way target, not the single-request one.",
+      "source": {
+        "moduleId": "local-service-capstone",
+        "sectionId": "bounded-rag",
+        "objective": 1
+      }
+    },
+    {
+      "id": "fm2611b-hard-fail-despite-high-score",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A capstone submission scores 92 points with no deliverable at zero, but the metrics export contains a full bearer key. What does the rubric say?",
+      "options": [
+        "It passes, because 92 is above 80 and no deliverable is zero",
+        "It fails because a secret in the logs or metrics is a hard-fail; fix it, rerun the redaction check, and rescore",
+        "It loses only the 10 points of the redacted metrics row and still passes at 82",
+        "It passes with a warning, because secrets in metrics are a documentation issue"
+      ],
+      "answer": 1,
+      "optionNotes": [
+        "Not this: the pass rule also requires that no hard-fail is triggered, whatever the points.",
+        "Correct: points measure completeness and cannot buy back a safety failure, so a leaked secret fails the capstone until fixed and rechecked.",
+        "Not this: hard-fails are not scored proportionally; they block the pass independent of the total.",
+        "Not this: the rubric lists a secret in logs, metrics, runbook, or manifest as a hard-fail, not a warning."
+      ],
+      "explanation": "The rubric lists hard-fail gates, including a secret in the logs, metrics, runbook, or manifest. Any one fails the capstone whatever the total, and the remedy is to fix the cause, rerun the failed check, and rescore.",
+      "misconception": "That a high point total can compensate for a security failure.",
+      "source": {
+        "moduleId": "local-service-capstone",
+        "sectionId": "acceptance-rubric",
+        "objective": 2
+      }
+    },
+    {
+      "id": "fm2611b-egress-observation-fail",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "During a request, a learner lists the service's open connections. Which observation is an egress failure under the capstone's definition?",
+      "options": [
+        "A connection from the service to the local model server at 127.0.0.1:8080",
+        "A connection from a test client at 127.0.0.1 to the service's own port",
+        "The service reading the five policy documents from its local folder",
+        "A connection from the service to a remote address on the internet that no requirement mentions"
+      ],
+      "answer": 3,
+      "optionNotes": [
+        "Not this: talking to the local model server is the one outbound connection the capstone allows.",
+        "Not this: that is an inbound connection to the service, not outbound traffic from it.",
+        "Not this: reading local files makes no network connection at all.",
+        "Correct: egress means outbound connections to other machines, and the capstone allows none except to the local model server."
+      ],
+      "explanation": "Egress is outbound network traffic from the service to other machines. The only allowed connection is to the local model server on 127.0.0.1, so a connection to any other address fails the egress check and is a hard-fail.",
+      "misconception": "That any open connection on the machine counts, including local ones.",
+      "source": {
+        "moduleId": "local-service-capstone",
+        "sectionId": "gates-runbook",
         "objective": 2
       }
     }
