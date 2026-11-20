@@ -114,8 +114,10 @@ Say what is true and no more:
 
 Every lesson has a short companion entry (`course-data-plain-companion.js`):
 plain paragraphs, an everyday analogy with a mapping and a note on where the
-analogy breaks, and sometimes words to know, something to try, and an
-"ask an adult first" note. It exists to help a young reader get into the
+analogy breaks, something to try, and sometimes words to know and an
+"ask an adult first" note. When a lesson changes, its companion entry and any
+per-lens worked example anchored to that lesson (`course-data-lens-examples.js`,
+`node scripts/lens-examples.mjs stale`) are re-read together and stamped by name. It exists to help a young reader get into the
 lesson, so describe it as exactly that.
 
 **What may be said.**
@@ -152,12 +154,31 @@ lesson, so describe it as exactly that.
   that the learner should read the provider's terms with an adult; it states
   no specific age.
 
+**Per-lens worked examples.** On 2026-11-16 the course gained
+`course-data-lens-examples.js`: 208 worked examples, one per module on the
+recommended path of nine learning lenses, shown in the "Practical example for
+this learning lens" block of the anchored lesson. Nine of the eleven lenses have
+them; the teenager lens has the companion and the accessible-mobile-learner lens
+is an access lens, not an audience. The same register applies.
+
+- What may be said: one worked example per module for nine audiences, written
+  from that audience's point of view and checked against the lesson. Reviewers
+  other than the writers checked each example against the lesson text, and the
+  repository ties each one to the lesson fingerprint it was written against.
+- What may not be said: that the course is "tailored to" an audience, that it is
+  "personalised", or that the examples were tested with members of those
+  audiences. They were not. A lens example adds one block on one lesson per
+  module; the lesson body, the quiz and the progress records are the same for
+  every lens.
+
 | Say this | Not that |
 | --- | --- |
 | A plain-language companion written for ages 13 to 15 | An age-rated or age-appropriate course |
 | Reviewed for accuracy against the lessons | Approved for children / child-safe |
 | Includes "ask an adult first" notes where a lesson installs or runs something | Parental controls / safe for unsupervised use |
 | Written for a young reader; not yet tested with learners | Proven to work for teenagers |
+| One worked example per module for nine audiences, checked against the lesson | A course tailored to, or personalised for, each audience |
+| Examples reviewed against the lessons; not tested with those audiences | Proven to work for each audience |
 
 ## Say this, not that
 

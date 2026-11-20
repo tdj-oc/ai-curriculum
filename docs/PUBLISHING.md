@@ -15,7 +15,7 @@ A Gist is not the site host. GitHub describes Gists as repositories for sharing 
 - The deliverable is static HTML, CSS, SVG, and JavaScript.
 - Every stylesheet, script, and image URL is relative, so the project path /ai-curriculum/ does not break assets.
 - Lesson navigation uses URL fragments such as #/module/mental-model/lesson/pipeline and #/module/mental-model/quiz. A fragment is not sent to the server, so refreshing a lesson does not require rewrite rules.
-- There are no server APIs, pathname routes, remote fonts, analytics scripts, service workers, or runtime package dependencies.
+- There are no server APIs, pathname routes, remote fonts, analytics scripts, service workers, or runtime package dependencies. The fonts are local files in `fonts/` (with their licence) and must be staged with the rest of the site.
 - The deployable files are small and can be allowlisted rather than publishing the whole repository.
 
 ## Phase 0: pre-publication decisions
@@ -96,6 +96,8 @@ Use immutable full commit SHAs for every action. The following is the implemente
             run: |
               install -d _site
               install -m 0644 index.html styles.css favicon.svg manifest.webmanifest sw.js app.js lms-adapters.js persona-data.js course-data*.js _site/
+              install -d _site/fonts
+              install -m 0644 fonts/figtree-var.woff2 fonts/geist-mono-var.woff2 fonts/Figtree-OFL.txt fonts/GeistMono-OFL.txt _site/fonts/
               install -m 0644 /dev/null _site/.nojekyll
               install -d _site/exercises/eval-skeleton
               install -m 0644 exercises/GUIDE.md exercises/serve.sh exercises/compose.yaml exercises/compose.llama-1gpu.yaml exercises/compose.llama-2gpu.yaml exercises/litellm_config.yaml exercises/ports.mjs _site/exercises/
@@ -105,6 +107,11 @@ Use immutable full commit SHAs for every action. The following is the implemente
               test -f _site/course-data-resources.js
               test -f _site/course-data-quiz-bank.js
               test -f _site/course-data-plain-companion.js
+              test -f _site/course-data-lens-examples.js
+              test -f _site/fonts/figtree-var.woff2
+              test -f _site/fonts/geist-mono-var.woff2
+              test -f _site/fonts/Figtree-OFL.txt
+              test -f _site/fonts/GeistMono-OFL.txt
 
           - name: Configure Pages
             uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5

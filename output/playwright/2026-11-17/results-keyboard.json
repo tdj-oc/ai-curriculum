@@ -1,0 +1,13 @@
+{
+ "pass": 80,
+ "fail": 0,
+ "failures": [],
+ "notes": [
+  "chromium 151.0.7922.34",
+  "chromium first 30 tab stops: skip:a:Skip to course content | topbar:a:AI Curriculum | topbar:a:Part 1: Foundation | topbar:a:Part 2: Core | topbar:a:Part 3: Intermediate | topbar:a:Part 4: Advanced | topbar:a:Part 5: Applied | topbar:a:Part 6: Expert | topbar:a:Part 7: Capstone | topbar:a:Glossary | topbar:button:Switch to dark theme | topbar:input:searchInput | sidebar:a:20.0The pieces required  | sidebar:a:20.1Read a command befor | sidebar:a:20.2Prerequisites and a  | sidebar:a:20.3Read this safety and | sidebar:a:20.4Check ports before y | sidebar:a:20.5Install Ollama and l | sidebar:a:20.6Install, choose, and | sidebar:a:20.7Save the suggested p | sidebar:a:20.QKnowledge check (pas | sidebar:a:Previous module19 Reason | sidebar:a:Next module21 Choose and | sidebar:summary:All modules | sidebar:select:Full course — no learnin | sidebar:a:Privacy | sidebar:a:Skills | sidebar:a:Glossary | sidebar:a:GitHub ↗ | sidebar:button:Clear course history",
+  "chromium no locked part to test with this seed",
+  "firefox 153.0",
+  "firefox first 30 tab stops: skip:a:Skip to course content | topbar:a:AI Curriculum | topbar:a:Part 1: Foundation | topbar:a:Part 2: Core | topbar:a:Part 3: Intermediate | topbar:a:Part 4: Advanced | topbar:a:Part 5: Applied | topbar:a:Part 6: Expert | topbar:a:Part 7: Capstone | topbar:a:Glossary | topbar:button:Switch to dark theme | topbar:input:searchInput | sidebar:aside:Course contents | sidebar:a:20.0The pieces required  | sidebar:a:20.1Read a command befor | sidebar:a:20.2Prerequisites and a  | sidebar:a:20.3Read this safety and | sidebar:a:20.4Check ports before y | sidebar:a:20.5Install Ollama and l | sidebar:a:20.6Install, choose, and | sidebar:a:20.7Save the suggested p | sidebar:a:20.QKnowledge check (pas | sidebar:a:Previous module19 Reason | sidebar:a:Next module21 Choose and | sidebar:summary:All modules | sidebar:select:Full course — no learnin | sidebar:a:Privacy | sidebar:a:Skills | sidebar:a:Glossary | sidebar:a:GitHub ↗",
+  "firefox no locked part to test with this seed"
+ ]
+}

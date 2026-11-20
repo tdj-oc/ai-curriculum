@@ -36,6 +36,8 @@ jobs:
         run: |
           install -d _site
           install -m 0644 index.html styles.css favicon.svg manifest.webmanifest sw.js app.js lms-adapters.js persona-data.js course-data*.js _site/
+          install -d _site/fonts
+          install -m 0644 fonts/figtree-var.woff2 fonts/geist-mono-var.woff2 fonts/Figtree-OFL.txt fonts/GeistMono-OFL.txt _site/fonts/
           install -m 0644 /dev/null _site/.nojekyll
           install -d _site/exercises/eval-skeleton
           install -m 0644 exercises/GUIDE.md exercises/serve.sh exercises/compose.yaml exercises/compose.llama-1gpu.yaml exercises/compose.llama-2gpu.yaml exercises/litellm_config.yaml exercises/ports.mjs exercises/front-door.mjs _site/exercises/
@@ -53,6 +55,11 @@ jobs:
           test -f _site/course-data-resources.js
           test -f _site/course-data-quiz-bank.js
           test -f _site/course-data-plain-companion.js
+          test -f _site/course-data-lens-examples.js
+          test -f _site/fonts/figtree-var.woff2
+          test -f _site/fonts/geist-mono-var.woff2
+          test -f _site/fonts/Figtree-OFL.txt
+          test -f _site/fonts/GeistMono-OFL.txt
 
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5

@@ -77,7 +77,7 @@ test('persona search loads the full course and returns relevant section evidence
     'course-data-math-notes.js',
     'course-data-flow-examples.js',
     'course-data-resources.js',
-    'course-data-quiz-bank.js', 'course-data-plain-companion.js'
+    'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js'
   ]);
   assert.ok(report.matches.length >= 3);
   assert.ok(report.matches.some((match) => match.moduleId === 'hosting-labs'));

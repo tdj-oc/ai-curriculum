@@ -21,6 +21,7 @@ A static, dependency-free website that teaches local and agentic AI in 34 module
 | External reading per module | `course-data-resources.js` |
 | Question pools and the per-attempt draw | `course-data-quiz-bank.js`, contract in `docs/QUIZ-POOL.md` |
 | Plain-language companion (ages 13 to 15), one entry per lesson | `course-data-plain-companion.js`, maintained with `scripts/plain-companion.mjs` |
+| Per-lens worked examples, one per module on each audience lens's path | `course-data-lens-examples.js`, maintained with `scripts/lens-examples.mjs` |
 | Learning lenses and persona search data | `persona-data.js` |
 | Files a learner actually runs | `exercises/` |
 | The model-size ladder every size, memory, and speed figure must agree with | hardware-lanes lesson `choose-model-size`; first derived in quantization lesson `gguf-quant-names` |

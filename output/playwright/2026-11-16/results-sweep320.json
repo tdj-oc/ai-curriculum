@@ -1,0 +1,96 @@
+{
+ "counts": {
+  "pairs": 208,
+  "lessons": 219,
+  "check1 chromium pairs": "208/208 clean",
+  "check2 teen lessons": "219/219 clean",
+  "check3 firefox pairs": "44/44 clean",
+  "failures": 0
+ },
+ "failures": [],
+ "notes": [
+  "chromium 151.0.7922.34",
+  "shot persona-first-time-learner-mental-model-primer.png",
+  "shot persona-university-student-mental-model-worked.png",
+  "shot persona-software-engineer-runtimes-launch-examples.png",
+  "shot persona-agent-builder-mental-model-pipeline.png",
+  "shot persona-local-ai-operator-observability-cost-observability-stack.png",
+  "shot persona-systems-learner-mental-model-worked.png",
+  "shot persona-product-manager-mental-model-worked.png",
+  "shot persona-security-reviewer-mental-model-limits-and-responsible-use.png",
+  "shot persona-instructor-editor-mental-model-worked.png",
+  "shot companion-hardware-resources.png",
+  "shot companion-lifecycle-primer.png",
+  "shot companion-operations-observe.png",
+  "shot companion-serving-primer.png",
+  "firefox 153.0"
+ ],
+ "longest": {
+  "chromium:first-time-learner": {
+   "len": 52,
+   "m": "harness-instructions-mcp",
+   "s": "writing-instructions",
+   "tok": "{\"category\":\"bug\",\"priority\":\"normal\",\"summary\":\"App"
+  },
+  "chromium:university-student": {
+   "len": 31,
+   "m": "tensors",
+   "s": "shapes",
+   "tok": "multiply-accumulates.MeaningThe"
+  },
+  "chromium:software-engineer": {
+   "len": 37,
+   "m": "runtimes",
+   "s": "launch-examples",
+   "tok": "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf"
+  },
+  "chromium:agent-builder": {
+   "len": 79,
+   "m": "local-service-capstone",
+   "s": "bounded-rag",
+   "tok": "{\"tool\":\"lookup_policy\",\"arguments\":{\"policy_id\":\"P-17\"},\"request_id\":\"r-123\"}."
+  },
+  "chromium:local-ai-operator": {
+   "len": 34,
+   "m": "observability-cost",
+   "s": "observability-stack",
+   "tok": "inference_kv_cache_occupancy_ratio"
+  },
+  "chromium:systems-learner": {
+   "len": 33,
+   "m": "adapting-models-lora",
+   "s": "training-memory-qlora",
+   "tok": "torch.cuda.max_memory_allocated()"
+  },
+  "chromium:product-manager": {
+   "len": 26,
+   "m": "reasoning-custom",
+   "s": "thinking-in-practice",
+   "tok": "needs.OutputRepresentative"
+  },
+  "chromium:security-reviewer": {
+   "len": 33,
+   "m": "artifacts-drivers-troubleshooting",
+   "s": "boundary",
+   "tok": ":8080/health.Output127.0.0.1:8080"
+  },
+  "chromium:instructor-editor": {
+   "len": 27,
+   "m": "first-local-program",
+   "s": "local-harness-lab",
+   "tok": "read,grep,find,ls.ActionAsk"
+  },
+  "firefox:local-ai-operator": {
+   "len": 34,
+   "m": "observability-cost",
+   "s": "observability-stack",
+   "tok": "inference_kv_cache_occupancy_ratio"
+  },
+  "firefox:software-engineer": {
+   "len": 37,
+   "m": "runtimes",
+   "s": "launch-examples",
+   "tok": "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf"
+  }
+ }
+}

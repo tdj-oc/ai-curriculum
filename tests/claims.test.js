@@ -14,7 +14,7 @@ function loadCourse() {
     'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js',
     'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-resources.js',
-    'course-data-quiz-bank.js', 'course-data-plain-companion.js'
+    'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   }
@@ -194,6 +194,10 @@ function collectClaimableStrings(course) {
     else if (value && typeof value === 'object') for (const key of Object.keys(value)) if (key !== 'basedOn') walkCompanion(value[key], moduleId, `${where}.${key}`);
   };
   for (const [moduleId, record] of Object.entries(companion)) walkCompanion(record, moduleId, 'plainCompanion');
+  // The per-lens worked examples (course-data-lens-examples.js) are shipped lesson text too, scanned the same way.
+  for (const [lensId, modules] of Object.entries(course.lensExamples || {})) {
+    for (const [moduleId, example] of Object.entries(modules)) walkCompanion(example, moduleId, `lensExamples.${lensId}`);
+  }
   return out.filter((entry) => typeof entry.text === 'string' && entry.text.length);
 }
 
@@ -270,7 +274,7 @@ function interfaceStrings(source) {
 }
 
 test('the application interface copy obeys the same claims policy as the course text', () => {
-  const files = ['app.js', 'lms-adapters.js', 'index.html', 'course-data-plain-companion.js'];
+  const files = ['app.js', 'lms-adapters.js', 'index.html', 'course-data-plain-companion.js', 'course-data-lens-examples.js'];
   const violations = [];
   for (const filename of files) {
     const source = fs.readFileSync(path.join(root, filename), 'utf8');

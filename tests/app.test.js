@@ -94,7 +94,7 @@ test('diagram rendering binds concrete data and respects branch-aware trace orde
     'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js',
     'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'app.js'
+    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), traceSandbox, { filename });
   }
@@ -115,7 +115,7 @@ test('lesson routes move from terms through lessons, quiz, and the next module',
   for (const filename of [
     'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'app.js'
+    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), routeSandbox, { filename });
   }
@@ -526,7 +526,7 @@ function loadFullSandbox() {
   for (const filename of [
     'persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'app.js'
+    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), fullSandbox, { filename });
   }
@@ -1174,7 +1174,7 @@ function fullWithStorage(storage) {
   for (const filename of [
     'persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'app.js'
+    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), box, { filename });
   }

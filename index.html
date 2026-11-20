@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#1b1c1f" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#fafaf7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#111315" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3xGPUsAOWTIdQvJ2KzgtJkFR8WAcoH3c24yfPKaAapY='; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'">
     <script>(function () { try { var theme = localStorage.getItem('local-ai-course-theme-v1'); if (theme !== 'light' && theme !== 'dark') { theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } document.documentElement.setAttribute('data-theme', theme); } catch (error) { /* Keep the default theme when storage is unavailable. */ } })();</script>
     <meta name="description" content="A rigorous, interactive course on running AI models locally—from tensor math and transformer inference to serving, agents, and production operations.">
@@ -22,22 +22,24 @@
 
     <div class="app-shell" id="app">
       <header class="topbar">
-        <button class="icon-btn mobile-only" id="menuToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open course contents">
-          <span aria-hidden="true">☰</span><span class="menu-label">Contents</span>
+        <button class="icon-btn mobile-only" id="menuToggle" type="button" aria-controls="sidebar" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="menu-label">Menu</span>
         </button>
         <a class="brand-home" href="#/"><strong>AI Curriculum</strong></a>
+        <nav class="part-nav" aria-label="Course parts"><ol class="part-links" id="partLinks"></ol></nav>
         <p class="running-head" id="runningHead" hidden></p>
         <div class="topbar-tools">
+          <a class="topbar-link" href="#/glossary">Glossary</a>
+          <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Toggle theme">
+            <svg class="icon theme-glyph" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span class="theme-label" aria-hidden="true">Theme</span>
+          </button>
           <div class="search-wrap">
+            <svg class="icon search-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             <label class="sr-only" for="searchInput">Search the course</label>
             <input id="searchInput" type="search" aria-controls="searchResults" aria-expanded="false" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" placeholder="Search">
             <kbd id="searchShortcut" aria-label="Keyboard shortcut">Ctrl K</kbd>
             <div class="search-results" id="searchResults" role="region" aria-label="Course search results" hidden></div>
           </div>
-          <a class="topbar-link" href="#/glossary">Glossary</a>
-          <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Toggle theme">
-            <span class="theme-glyph" aria-hidden="true">◐</span><span class="theme-label" aria-hidden="true">Theme</span>
-          </button>
         </div>
       </header>
 
@@ -47,19 +49,24 @@
           <button class="icon-btn mobile-only" id="menuClose" type="button" aria-label="Close course contents">×</button>
         </div>
 
+        <nav class="module-nav" id="moduleNav" aria-label="This module" hidden></nav>
+
+        <details class="all-modules" id="allModules" open>
+          <summary>All modules</summary>
+          <nav class="course-nav" id="courseNav" aria-label="Modules"></nav>
+        </details>
+
+        <div class="nav-progress">
+          <p><span id="progressLabel">Modules complete</span> <strong id="navProgress">0 of 34</strong></p>
+          <div class="progress-track" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress-fill" id="globalProgress"></span></div>
+        </div>
+
         <div class="sidebar-persona">
           <label for="personaSelectSidebar">Learning lens</label>
           <select id="personaSelectSidebar" aria-describedby="personaSidebarSummary">
             <option value="">Full course — no learning lens</option>
           </select>
           <small id="personaSidebarSummary">All 34 modules with full explanations.</small>
-        </div>
-
-        <nav class="course-nav" id="courseNav" aria-label="Modules"></nav>
-
-        <div class="nav-progress">
-          <p><span id="progressLabel">Modules complete</span> <strong id="navProgress">0 of 34</strong></p>
-          <div class="progress-track" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress-fill" id="globalProgress"></span></div>
         </div>
 
         <div class="sidebar-foot">
@@ -252,6 +259,14 @@ cd ai-curriculum</code></pre>
           </section>
         </main>
 
+        <aside class="page-rail" id="pageRail" aria-label="Progress and page contents" hidden>
+          <nav class="module-timeline" id="moduleTimeline" aria-label="Course progress"></nav>
+          <nav class="page-toc" id="pageToc" aria-labelledby="pageTocTitle" hidden>
+            <h2 class="rail-title" id="pageTocTitle">On this page</h2>
+            <ul class="page-toc-list" id="pageTocList"></ul>
+          </nav>
+        </aside>
+
         <footer class="site-footer" id="siteFooter">
           <div>
             <a class="site-footer-brand" href="#/">AI Curriculum</a>
@@ -301,6 +316,7 @@ cd ai-curriculum</code></pre>
     <script src="course-data-resources.js" defer></script>
     <script src="course-data-quiz-bank.js" defer></script>
     <script src="course-data-plain-companion.js" defer></script>
+    <script src="course-data-lens-examples.js" defer></script>
     <script src="app.js" defer></script>
     <script src="lms-adapters.js" defer></script>
   </body>

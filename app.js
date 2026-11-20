@@ -22,7 +22,11 @@
   // one-time inherited-pass migration in loadState; every record this code writes carries it (new and cleared
   // records included), so the migration never runs twice. Bump it only with a matching migration.
   var courseStructureVersion = 1;
-  var state = { done: {}, answers: {}, results: {}, history: [], attempts: {}, inheritedPasses: [], structure: courseStructureVersion, current: null, step: null, position: null, paletteIndex: 0, returnFocus: null, drawerReturnFocus: null, storageAvailable: true, personaId: '', pathOnly: false, fullDetail: false, drawSalt: '' };
+  var state = { done: {}, answers: {}, results: {}, history: [], attempts: {}, inheritedPasses: [], structure: courseStructureVersion, current: null, step: null, position: null, paletteIndex: 0, returnFocus: null, drawerReturnFocus: null, storageAvailable: true, personaId: '', pathOnly: false, fullDetail: false, drawSalt: '', lessonVersion: 'plain', pendingLessonVersion: '', versionStep: '' };
+  // lessonVersion is in memory only: which of the two versions a lesson with a plain-language companion
+  // shows (the teenager lens). Each newly opened lesson starts on the plain version unless the link that
+  // opened it (a search hit in the lesson text) set pendingLessonVersion; re-rendering the same lesson
+  // keeps the learner's choice. None of it is saved, so the progress record and its keys are unchanged.
   var diagramObserver = null;
   var activeDiagramCards = [];
   var diagramStepDelay = 4800;
@@ -928,19 +932,120 @@
     var anchorModule = currentModule || (positionModule && visible.includes(positionModule) ? positionModule : null) || visible[lockIndex >= 0 ? lockIndex : 0];
     var openPart = anchorModule ? anchorModule.level : '';
     signature += '|' + openPart;
+    var passedCurrent = Boolean(currentModule && modulePassed(currentModule, state.results, state.history));
+    signature += '|' + (passedCurrent ? 1 : 0);
     if (signature !== navigationSignature) {
       navigationSignature = signature;
       nav.innerHTML = courseNavMarkup(visible, { current: state.current, step: state.step, lockIndex: lockIndex, done: state.done, openPart: openPart });
+      renderShellNavigation(visible, currentModule, lockIndex, openPart, passedCurrent);
     }
+    renderRail(currentModule ? moduleTimelineMarkup(currentModule, { step: state.step, passed: passedCurrent }) : '');
     updateProgress();
     updateRunningHead(currentModule, state.step);
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(revealCurrentInRail);
+  }
+  // The option E shell around the canonical contents rail: part links in the top bar, the current module's
+  // steps in the sidebar and in the right-hand timeline, and an "All modules" section that holds the
+  // complete contents (#courseNav) on every page. Every list comes from the same data and locking rule as
+  // courseNavMarkup; nothing here is stored.
+  var allModulesMode = null;
+  function renderShellNavigation(visible, currentModule, lockIndex, openPart, passedCurrent) {
+    var parts = $('#partLinks');
+    if (parts) parts.innerHTML = partLinksMarkup(visible, { currentPart: openPart, lockIndex: lockIndex });
+    var moduleIndex = currentModule ? visible.indexOf(currentModule) : -1;
+    var neighbour = function (offset) {
+      var index = moduleIndex + offset;
+      var module = moduleIndex >= 0 ? visible[index] : null;
+      return module ? { module: module, locked: lockIndex >= 0 && index > lockIndex } : null;
+    };
+    var moduleNav = $('#moduleNav');
+    if (moduleNav) {
+      moduleNav.hidden = !currentModule;
+      moduleNav.innerHTML = currentModule ? moduleNavMarkup(currentModule, { step: state.step, passed: passedCurrent, previous: neighbour(-1), next: neighbour(1) }) : '';
+    }
+    // "All modules" starts open off the lesson pages (where it is the whole sidebar) and closed on them;
+    // a learner's own toggle is kept until they move between those two kinds of page.
+    var allModules = $('#allModules');
+    var mode = currentModule ? 'module' : 'site';
+    if (allModules && mode !== allModulesMode) { allModules.open = !currentModule; allModulesMode = mode; }
+  }
+  // The right rail: a timeline (the module's steps on lesson pages, the course's parts on the contents
+  // page) and, on lesson pages, "On this page". Empty markup hides the rail.
+  function renderRail(timelineMarkup, label) {
+    var timeline = $('#moduleTimeline');
+    if (timeline) { timeline.innerHTML = timelineMarkup; timeline.setAttribute('aria-label', label || 'Steps in this module'); }
+    var shell = $('.main-shell');
+    if (shell) shell.classList.toggle('has-page-rail', Boolean(timelineMarkup));
+    var rail = $('#pageRail');
+    if (rail) rail.hidden = !timelineMarkup;
+  }
+  // The contents page's rail: the course map as a timeline of parts, from the same statuses as the
+  // course-map strip (passed knowledge checks in words, "you are here" on the resume part). Pure string function.
+  function partTimelineMarkup(visible, statuses, herePart) {
+    return '<h2 class="rail-title">Course progress</h2><ol class="timeline">' + courseParts(visible).map(function (part) {
+      var passed = part.modules.filter(function (module) { return statuses[module.id] === 'passed'; }).length;
+      var here = part.name === herePart;
+      return '<li' + (here ? ' aria-current="step"' : '') + '><a href="#toc-part-' + part.number + '"><strong>Part ' + part.number + ': ' + escapeHtml(part.name) + '</strong><small>' + moduleRangeLabel(part.modules) + ' · ' + passed + ' of ' + part.modules.length + ' passed' + (here ? ' · you are here' : '') + '</small></a></li>';
+    }).join('') + '</ol>';
+  }
+  // One link per course part, in course order, for the top bar. A part link opens the first module of that
+  // part the learner may open under the quiz gate (lockIndex, as in the contents rail), or that part's group
+  // on the contents page when every module in it is still locked. Pure string function.
+  function partLinksMarkup(visible, info) {
+    var options = info || {};
+    var lockIndex = Number.isInteger(options.lockIndex) ? options.lockIndex : -1;
+    return courseParts(visible).map(function (part) {
+      var first = part.modules[0];
+      var open = lockIndex < 0 || visible.indexOf(first) <= lockIndex;
+      var current = part.name === options.currentPart;
+      return '<li><a class="part-link" href="' + (open ? moduleStartRoute(first) : '#toc-part-' + part.number) + '"' + (current ? ' aria-current="true"' : '') + '><span class="part-ring" aria-hidden="true"></span><span class="sr-only">Part ' + part.number + ': </span>' + escapeHtml(part.name) + '</a></li>';
+    }).join('');
+  }
+  var tickGlyphMarkup = '<svg class="step-tick" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // The sidebar's section for the module being read: its steps (quiz included), the neighbouring modules
+  // and their lock state. There is no per-lesson completion record, so only the knowledge check carries a
+  // tick, once it is passed. A locked neighbour is plain text with the lock glyph, never a link.
+  function moduleNavMarkup(module, info) {
+    var options = info || {};
+    var steps = moduleSteps(module);
+    var items = steps.map(function (step) {
+      var here = step.key === options.step;
+      var passed = step.type === 'quiz' && options.passed;
+      return '<li><a class="module-step" href="' + stepRoute(module, step) + '"' + (here ? ' aria-current="page"' : '') + '><span class="module-step-number">' + stepCode(module, step) + '</span><span class="module-step-title">' + escapeHtml(step.title) + '</span>' +
+        (passed ? tickGlyphMarkup + '<span class="sr-only"> (passed)</span>' : '') + '</a></li>';
+    }).join('');
+    var neighbour = function (entry, label) {
+      if (!entry) return '';
+      var text = '<small>' + label + '</small>' + entry.module.number + ' ' + escapeHtml(entry.module.title);
+      return entry.locked ? '<p class="module-neighbour is-locked">' + text + lockGlyphMarkup + '</p>' : '<a class="module-neighbour" href="' + moduleStartRoute(entry.module) + '">' + text + '</a>';
+    };
+    var neighbours = neighbour(options.previous, 'Previous module') + neighbour(options.next, 'Next module');
+    return '<p class="module-nav-label" id="moduleNavLabel">Module ' + module.number + ' · ' + escapeHtml(module.title) + '</p><ol class="module-steps" aria-labelledby="moduleNavLabel">' + items + '</ol>' +
+      (neighbours ? '<div class="module-neighbours">' + neighbours + '</div>' : '');
+  }
+  // The right-hand timeline: the same steps with ring markers, "you are here", and the per-step time
+  // estimate the lesson header shows (estimateStepMinutes). Pure string function.
+  function moduleTimelineMarkup(module, info) {
+    var options = info || {};
+    return '<h2 class="rail-title">In this module</h2><ol class="timeline">' + moduleSteps(module).map(function (step) {
+      var here = step.key === options.step;
+      var note = here ? 'you are here' : (step.type === 'quiz' && options.passed ? 'passed' : 'about ' + estimateStepMinutes(module, step) + ' min');
+      return '<li' + (here ? ' aria-current="step"' : '') + '><a href="' + stepRoute(module, step) + '"><strong>' + stepCode(module, step) + ' ' + escapeHtml(step.title) + '</strong><small>' + note + '</small></a></li>';
+    }).join('') + '</ol>';
+  }
+  // "On this page" entries from the rendered headings (see collectPageHeadings). Each entry is
+  // { id, text, level, version }; version names the lesson region (plain or full) that holds the heading,
+  // so a link into the hidden version can switch to it. Pure string function.
+  function pageTocMarkup(entries) {
+    return (entries || []).map(function (entry) {
+      return '<li class="' + (entry.level === 3 ? 'toc-level-3' : 'toc-level-2') + '"><a href="#' + escapeHtml(entry.id) + '" data-toc-target="' + escapeHtml(entry.id) + '"' + (entry.version ? ' data-version="' + escapeHtml(entry.version) + '"' : '') + '>' + escapeHtml(entry.text) + '</a></li>';
+    }).join('');
   }
   // Keep "you are here" visible: scroll the rail itself (never the page) so the current lesson, or the
   // current module, sits in the upper third of the rail's visible area when it would be off-screen.
   function revealCurrentInRail() {
     var sidebar = $('#sidebar');
-    var here = sidebar && ($('.nav-lesson.is-current', sidebar) || $('.nav-item.active', sidebar) || $('.nav-part[open] > summary', sidebar));
+    var here = sidebar && ($('.module-step[aria-current]', sidebar) || $('.nav-lesson.is-current', sidebar) || $('.nav-item.active', sidebar) || $('.nav-part[open] > summary', sidebar));
     if (!here || typeof sidebar.getBoundingClientRect !== 'function') return;
     var box = sidebar.getBoundingClientRect();
     var top = Math.max(box.top, 0);
@@ -1151,8 +1256,24 @@
     }
     renderPersonaControls();
     renderNavigation();
+    renderPageToc(null);
+    renderRail(partTimelineMarkup(visible, statuses, resumeModule ? resumeModule.level : ''), 'Course progress');
     renderCourseHistory();
-    if (location.hash !== '#curriculum') resetRouteViewport($('#courseTitle'));
+    // #curriculum and #toc-part-N (a part link or breadcrumb whose modules are still locked) open the
+    // contents page at that group instead of the top.
+    var groupAnchor = /^#toc-part-\d+$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
+    if (groupAnchor) {
+      if (routeFocusFrame) cancelAnimationFrame(routeFocusFrame);
+      var root = document.documentElement;
+      root.classList.add('route-scroll-reset');
+      routeFocusFrame = requestAnimationFrame(function () {
+        routeFocusFrame = 0;
+        groupAnchor.setAttribute('tabindex', '-1');
+        groupAnchor.scrollIntoView({ block: 'start' });
+        groupAnchor.focus({ preventScroll: true });
+        requestAnimationFrame(function () { root.classList.remove('route-scroll-reset'); });
+      });
+    } else if (location.hash !== '#curriculum') resetRouteViewport($('#courseTitle'));
   }
 
   function renderEquation(equation) {
@@ -1568,9 +1689,20 @@
     outputElement.innerHTML = calculateLabMetrics(values).map(function (entry) { return metric(entry[0], entry[1]); }).join('');
   }
 
+  // The worked example for the active lens: the per-module one from course-data-lens-examples.js when the
+  // lens has an entry for this module (shown on the lesson it is anchored to), otherwise the single
+  // profile.example (shown on that module's primer). One block per page; never both.
   function personaExampleMarkup(profile, module, step) {
-    var example = profile && profile.example;
-    if (!example || example.moduleId !== module.id || step.type !== 'lesson' || step.id !== 'primer') return '';
+    if (!profile || step.type !== 'lesson') return '';
+    var byLens = course.lensExamples && course.lensExamples[profile.id];
+    var lensExample = byLens && byLens[module.id];
+    var example = null;
+    if (lensExample) {
+      if (step.id === lensExample.sectionId) example = lensExample;
+    } else if (profile.example && profile.example.moduleId === module.id && step.id === 'primer') {
+      example = profile.example;
+    }
+    if (!example) return '';
     return '<section class="persona-example" aria-labelledby="persona-example-title"><p class="eyebrow">Practical example for this learning lens</p><h2 id="persona-example-title">' + escapeHtml(example.title) + '</h2><div class="persona-example-grid">' +
       '<div><span>Input</span><p>' + escapeHtml(example.input) + '</p></div>' +
       '<div><span>Action</span><p>' + escapeHtml(example.action) + '</p></div>' +
@@ -1617,11 +1749,13 @@
     // (picture, mapping, where it stops working), the plain paragraphs, words, a try-it step, and the
     // ask-first boundary.
     var inner = '<h2 id="plain-companion-title"' + (open ? '' : ' class="sr-only"') + '>Plain-language version</h2>' +
-      (open ? '<p class="plain-companion-audience">Written for ages 13 to 15. The full lesson follows it on this page.</p>' : '') +
+      (open ? '<p class="plain-companion-audience">Written for ages 13 to 15. The full lesson has every detail.</p>' : '') +
       (step.section.id === 'primer' && record.intro ? '<p class="plain-companion-intro">' + escapeHtml(record.intro) + '</p>' : '') +
-      '<h3>Picture it like this</h3><p class="plain-companion-picture">' + escapeHtml(analogy.picture) + '</p>' +
+      // Open, the analogy is its own collapsible panel (open by default); the heading sits in the summary.
+      (open ? '<details class="plain-companion-analogy" open><summary>' : '') + '<h3>Picture it like this</h3>' + (open ? '</summary><div class="plain-companion-analogy-body">' : '') +
+      '<p class="plain-companion-picture">' + escapeHtml(analogy.picture) + '</p>' +
       (Array.isArray(analogy.maps) && analogy.maps.length ? pairs(analogy.maps, 'plain-companion-map', 'In the picture', 'In the lesson') : '') +
-      '<p class="plain-companion-breaks"><strong>Where the picture stops working:</strong> ' + escapeHtml(analogy.breaks) + '</p>' +
+      '<p class="plain-companion-breaks"><strong>Where the picture stops working:</strong> ' + escapeHtml(analogy.breaks) + '</p>' + (open ? '</div></details>' : '') +
       '<h3>In plain words</h3>' +
       entry.plain.map(function (paragraph) { return '<p>' + escapeHtml(paragraph) + '</p>'; }).join('') +
       (Array.isArray(entry.words) && entry.words.length ? '<h3>Words to know</h3>' + pairs(entry.words, 'plain-companion-words', '', '') : '') +
@@ -1629,6 +1763,22 @@
       (entry.askFirst ? '<aside class="callout warning plain-companion-ask"><h3>Ask first</h3><p>' + escapeHtml(entry.askFirst) + '</p></aside>' : '');
     if (open) return '<section class="plain-companion is-open" aria-labelledby="plain-companion-title">' + inner + '</section><h2 class="plain-companion-divider">The full lesson</h2>';
     return '<details class="plain-companion"><summary>Plain-language version with an analogy (written for ages 13 to 15)</summary><div class="plain-companion-body">' + inner + '</div></details>';
+  }
+
+  // The body of a lesson page. When the plain-language companion shows open (the teenager lens) the page
+  // carries a two-button switch and two sibling regions, the plain version and the full lesson. Both
+  // regions are always in the markup and neither is hidden here: applyLessonVersion hides one after the
+  // page renders, so a failed script, print, search, "On this page" and deep links still reach the full
+  // lesson. Every other lens, and the full course, get the lesson exactly as before with no switch.
+  function lessonBodyMarkup(module, step, profile, fullLesson) {
+    var companion = plainCompanionMarkup(module, step, profile);
+    var divider = '<h2 class="plain-companion-divider">The full lesson</h2>';
+    if (!companion || companion.slice(-divider.length) !== divider) return companion + fullLesson;
+    return '<div class="version-switch" role="group" aria-label="Choose a version of this lesson" hidden>' +
+      '<button class="version-option" type="button" data-lesson-version="plain" aria-controls="lessonVersionPlain" aria-pressed="false">Plain version</button>' +
+      '<button class="version-option" type="button" data-lesson-version="full" aria-controls="lessonVersionFull" aria-pressed="false">Full lesson</button></div>' +
+      '<div class="lesson-version" id="lessonVersionPlain" data-version="plain">' + companion.slice(0, -divider.length) + '</div>' +
+      '<div class="lesson-version" id="lessonVersionFull" data-version="full">' + divider + fullLesson + '</div>';
   }
 
   // idPrefix (print view only) is the module id; every module has a "primer" section, so the print-all
@@ -2015,8 +2165,10 @@
     // A long module's sectionGroups are its stages; "part" is reserved for the course's levels.
     var stageMarkup = step.groupContext ? '<p class="lesson-stage">Stage ' + (step.groupContext.index + 1) + ' of ' + step.groupContext.total + ': ' + escapeHtml(step.groupContext.group.title) + '</p>' : '';
     var label = step.type === 'quiz' ? 'Knowledge check ' + stepCode(module, step) : 'Section ' + stepCode(module, step);
-    return '<header class="module-header lesson-page-header"><p class="breadcrumb"><a href="#/">Contents</a><span aria-hidden="true"> › </span>' + (part ? 'Part ' + part.number + ': ' + escapeHtml(part.name) + '<span aria-hidden="true"> › </span>' : '') +
-      '<a href="' + moduleStartRoute(module) + '">Module ' + module.number + ': ' + escapeHtml(module.title) + '</a></p>' +
+    // One breadcrumb line: contents (home icon), the part (its group on the contents page), the module.
+    return '<header class="module-header lesson-page-header"><nav class="breadcrumb" aria-label="Breadcrumb"><a class="breadcrumb-home" href="#/"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z" fill="currentColor"/></svg><span class="sr-only">Contents</span></a><span class="breadcrumb-sep" aria-hidden="true">›</span>' +
+      (part ? '<a href="#toc-part-' + part.number + '">Part ' + part.number + ': ' + escapeHtml(part.name) + '</a><span class="breadcrumb-sep" aria-hidden="true">›</span>' : '') +
+      '<a class="breadcrumb-current" href="' + moduleStartRoute(module) + '">Module ' + module.number + ': ' + escapeHtml(module.title) + '</a></nav>' +
       '<p class="section-label">' + label + '</p><h1 id="lessonTitle" tabindex="-1">' + escapeHtml(step.title) + '</h1><p class="lede">' + escapeHtml(lede) + '</p>' + stageMarkup +
       '<p class="module-meta"><span>About ' + estimateStepMinutes(module, step) + ' min</span><span>' + escapeHtml(descriptor) + '</span><span>Step ' + stepNumber + ' of ' + steps.length + ' in this module</span><a class="print-link" href="#/module/' + encodeURIComponent(module.id) + '/print">Print this module</a></p></header>';
   }
@@ -2036,13 +2188,80 @@
     var condensedPrimer = profile && step.type === 'lesson' && step.id === 'primer' && !state.fullDetail && (profile.condensedModules || []).includes(module.id);
     var fullLesson = step.type === 'quiz' ? renderQuiz(module) + renderTakeaways(module) + renderResources(module) : renderSection(step.section, step.sectionIndex, 'h2', true) + (step.id === 'primer' ? renderObjectives(module) : '');
     var body = condensedPrimer ? condensedPrimerMarkup(module, step.section, profile) + '<details class="persona-full-foundation"><summary>Review every term, concrete example, and objective</summary><div>' + fullLesson + '</div></details>' : fullLesson;
-    content.innerHTML = renderStepHeader(module, step, steps) + personaGuideMarkup(profile, module, step) + '<div class="lesson-page-body">' + plainCompanionMarkup(module, step, profile) + body + '</div>';
+    content.innerHTML = pageTocCompactMarkup + renderStepHeader(module, step, steps) + personaGuideMarkup(profile, module, step) + '<div class="lesson-page-body">' + lessonBodyMarkup(module, step, profile, body) + '</div>';
     $$('.lab-card', content).forEach(updateLab);
     initializeDiagramAnimations(content);
     if (step.type === 'quiz') restoreQuiz(module);
+    var versionStep = module.id + ':' + step.key;
+    if (state.pendingLessonVersion) state.lessonVersion = state.pendingLessonVersion;
+    else if (versionStep !== state.versionStep) state.lessonVersion = 'plain';
+    state.pendingLessonVersion = '';
+    state.versionStep = versionStep;
+    renderPageToc(content);
+    applyLessonVersion();
     updateStepButtons(module, step);
     renderNavigation();
     resetRouteViewport($('#lessonTitle', content));
+  }
+  var pageTocCompactMarkup = '<details class="page-toc-compact" id="pageTocCompact" hidden><summary>On this page</summary><ul class="page-toc-list" id="pageTocCompactList"></ul></details>';
+  // Headings that "On this page" lists: the lesson's own h2 and h3 headings in reading order, without the
+  // page header, the lens note, callout labels, quiz questions, visually hidden headings, or headings
+  // folded inside a closed <details>. Headings without an id get a stable one, plus tabindex -1 so the
+  // list can move focus to them.
+  function collectPageHeadings(content) {
+    var used = {};
+    return $$('h2, h3', content).filter(function (heading) {
+      if (heading.classList.contains('sr-only') || heading.closest('.module-header, .persona-guide, .callout, .quiz-question, .quiz-result-panel, .page-toc-compact')) return false;
+      var folded = heading.closest('details');
+      return !(folded && !folded.open && !heading.closest('summary'));
+    }).map(function (heading) {
+      var text = (heading.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!heading.id) {
+        var base = 'on-page-' + (slug(text) || 'heading');
+        var id = base, counter = 2;
+        while (used[id] || document.getElementById(id)) { id = base + '-' + counter; counter += 1; }
+        heading.id = id;
+      }
+      used[heading.id] = true;
+      if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+      var region = heading.closest('.lesson-version');
+      return { id: heading.id, text: text, level: heading.tagName === 'H3' ? 3 : 2, version: region ? region.dataset.version : '' };
+    }).filter(function (entry) { return entry.text; });
+  }
+  function renderPageToc(content) {
+    var entries = content ? collectPageHeadings(content) : [];
+    var markup = pageTocMarkup(entries);
+    var railList = $('#pageTocList');
+    if (railList) railList.innerHTML = markup;
+    var railNav = $('#pageToc');
+    if (railNav) railNav.hidden = !entries.length;
+    var compact = document.getElementById('pageTocCompact');
+    var compactList = document.getElementById('pageTocCompactList');
+    if (compactList) compactList.innerHTML = markup;
+    if (compact) compact.hidden = !entries.length;
+  }
+  // Show one version of a lesson that has a plain-language companion; the switch stays hidden (and both
+  // regions stay visible) until this runs.
+  function applyLessonVersion() {
+    var content = $('#moduleContent');
+    var toggle = content && $('.version-switch', content);
+    if (!toggle) return;
+    var version = state.lessonVersion === 'full' ? 'full' : 'plain';
+    toggle.hidden = false;
+    $$('.lesson-version', content).forEach(function (region) { region.hidden = region.dataset.version !== version; });
+    $$('[data-lesson-version]', toggle).forEach(function (button) { button.setAttribute('aria-pressed', String(button.dataset.lessonVersion === version)); });
+  }
+  // Move to a heading or anchor inside the current page, first showing the lesson version that holds it.
+  function revealInPage(target) {
+    if (!target) return false;
+    var region = target.closest('.lesson-version');
+    if (region && region.hidden) { state.lessonVersion = region.dataset.version; applyLessonVersion(); }
+    var compact = document.getElementById('pageTocCompact');
+    if (compact) compact.open = false;
+    target.scrollIntoView({ block: 'start' });
+    if (!target.hasAttribute('tabindex') && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(target.tagName)) target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+    return true;
   }
   // The chosen wrong option's note (if the question carries optionNotes/reasonNotes) is read out first
   // in the feedback paragraph, right after the explanation and before the misconception line.
@@ -2240,6 +2459,7 @@
     if (route.id === 'cheatsheet') renderCheatsheet(route.cheatsheet);
     var heading = $('#' + route.headingId);
     renderNavigation();
+    renderPageToc(null);
     resetRouteViewport(heading);
   }
   var glossaryEntriesCache = null;
@@ -2375,6 +2595,7 @@
     $('#courseOverview').hidden = true;
     $('#moduleView').hidden = false;
     $('#moduleView').classList.add('is-print-view');
+    renderPageToc(null);
     var single = moduleList.length === 1;
     var body = moduleList.map(function (module) {
       var sections = module.sections.map(function (section, index) { return renderSection(section, index, single ? 'h2' : 'h3', false, single ? '' : module.id); }).join('');
@@ -2414,7 +2635,19 @@
       }
     });
   }
+  var lastRouteHash = '';
   function navigateFromHash() {
+    // A plain #anchor (not a route) that names an element on the open lesson page scrolls to it, showing
+    // the lesson version that holds it, and the address goes back to the lesson's own route.
+    // The skip link (#mainContent) is such an anchor on every page: it moves focus without re-rendering.
+    var anchorMatch = String(location.hash || '').match(/^#([A-Za-z][\w-]*)$/);
+    var anchorTarget = anchorMatch && lastRouteHash ? document.getElementById(anchorMatch[1]) : null;
+    var anchorRegion = anchorTarget && anchorTarget.closest('.lesson-version');
+    if (anchorTarget && $('#mainContent').contains(anchorTarget) && (anchorTarget.getClientRects().length > 0 || (anchorRegion && anchorRegion.hidden))) {
+      replaceRoute(lastRouteHash);
+      revealInPage(anchorTarget);
+      return;
+    }
     var siteRoute = parseSiteRoute(location.hash);
     var route = parseCourseRoute(location.hash);
     if (siteRoute) renderSiteInfoRoute(siteRoute);
@@ -2439,6 +2672,7 @@
         showRouteNotice(document.getElementById('courseOverview'), 'That module link was not found. The course overview is shown instead.');
       }
     }
+    lastRouteHash = location.hash || '#/';
     closeSidebar();
     markScrollableBlocks(document);
   }
@@ -2478,8 +2712,10 @@
       var raw = searchableSectionText(module, section).replace(/\s+/g, ' ').trim();
       var groupContext = groupForSection(module, section.id);
       var table = section.table || {};
+      var moduleHeading = [module.title, module.summary, module.eyebrow].join(' ').replace(/\s+/g, ' ').trim();
       entry = {
         raw: raw, lower: raw.toLowerCase(),
+        lessonStart: raw.indexOf(moduleHeading) === 0 ? moduleHeading.length : 0,
         // Fields used by AI_CURRICULUM_PERSONAS.rankSections (persona-data.js): title, module context, term-table cells, lesson text.
         title: (section.title + ' ' + (groupContext ? groupContext.group.title : '')).toLowerCase(),
         context: [module.title, module.summary, module.eyebrow].concat(module.objectives || []).join(' ').toLowerCase(),
@@ -2526,7 +2762,10 @@
       moduleSteps(module).forEach(function (step) {
         if (step.type === 'quiz') return;
         var entry = indexedSectionText(module, step.section);
-        candidates.push({ module: module, step: step, entry: entry, rank: { moduleId: module.id, title: entry.title, context: entry.context, terms: entry.terms, text: entry.text, plain: entry.plain } });
+        // The active lens's worked example for this lesson (course-data-lens-examples.js) joins the companion
+        // field so it can be found; with no lens, or another lens, the field is exactly what it was.
+        var lensText = profile && typeof course.lensExampleText === 'function' ? course.lensExampleText(profile.id, module.id, step.section.id).toLowerCase() : '';
+        candidates.push({ module: module, step: step, entry: entry, rank: { moduleId: module.id, title: entry.title, context: entry.context, terms: entry.terms, text: entry.text, plain: lensText ? (entry.plain + ' ' + lensText).trim() : entry.plain } });
       });
     });
     var snippetWords = catalog.searchGroups(query).reduce(function (all, group) { return all.concat(group.alternatives); }, []);
@@ -2540,14 +2779,18 @@
     return catalog.rankSections(candidates.map(function (candidate) { return candidate.rank; }), query, profile).map(function (hit) {
       var candidate = candidates[hit.index];
       var recommendedIndex = profile ? (profile.recommendedModules || []).indexOf(candidate.module.id) : -1;
-      return { module: candidate.module, step: candidate.step, recommended: recommendedIndex >= 0, snippet: snippetWords.length ? searchSnippet(candidate.entry, snippetWords) : '', personaScore: hit.score };
+      // A hit found only in the lesson's own text (not its module heading, not its plain companion) opens the full version.
+      var lessonText = candidate.entry.lower.slice(candidate.entry.lessonStart || 0);
+      var inLesson = snippetWords.some(function (word) { return lessonText.indexOf(word) >= 0; });
+      var inPlain = snippetWords.some(function (word) { return candidate.entry.plain.indexOf(word) >= 0; });
+      return { module: candidate.module, step: candidate.step, recommended: recommendedIndex >= 0, snippet: snippetWords.length ? searchSnippet(candidate.entry, snippetWords) : '', personaScore: hit.score, openFull: inLesson && !inPlain };
     });
   }
   function resultMarkup(result, className, index) {
     var profile = selectedProfile();
     var lensLabel = profile && result.recommended ? ' · Recommended for ' + profile.name : '';
     return '<a class="' + className + (index === state.paletteIndex && className === 'palette-result' ? ' active' : '') + '" data-result-index="' + index + '" href="' +
-      stepRoute(result.module, result.step) + '"' + (className === 'palette-result' ? ' role="listitem"' : '') + '><strong>' + escapeHtml(result.step.title) + '</strong><small>Module ' + result.module.number + ' · ' + escapeHtml(result.module.title + lensLabel) + '</small>' + (result.snippet ? '<span class="result-snippet">' + result.snippet + '</span>' : '') + '</a>';
+      stepRoute(result.module, result.step) + '"' + (result.openFull ? ' data-open-version="full"' : '') + (className === 'palette-result' ? ' role="listitem"' : '') + '><strong>' + escapeHtml(result.step.title) + '</strong><small>Module ' + result.module.number + ' · ' + escapeHtml(result.module.title + lensLabel) + '</small>' + (result.snippet ? '<span class="result-snippet">' + result.snippet + '</span>' : '') + '</a>';
   }
   function renderSearch(query, target, palette) {
     var trimmed = String(query || '').trim();
@@ -2771,6 +3014,19 @@
         choosePersona(personaAction.dataset.personaId || '');
         return;
       }
+      var versionButton = event.target.closest('.version-switch [data-lesson-version]');
+      if (versionButton) { state.lessonVersion = versionButton.dataset.lessonVersion; applyLessonVersion(); renderPageToc($('#moduleContent')); return; }
+      var tocLink = event.target.closest('[data-toc-target]');
+      if (tocLink) {
+        var tocTarget = document.getElementById(tocLink.dataset.tocTarget);
+        if (tocTarget) { event.preventDefault(); revealInPage(tocTarget); }
+        return;
+      }
+      var versionLink = event.target.closest('[data-open-version]');
+      if (versionLink) {
+        if (versionLink.getAttribute('href') === location.hash) { state.lessonVersion = versionLink.dataset.openVersion; applyLessonVersion(); }
+        else state.pendingLessonVersion = versionLink.dataset.openVersion;
+      }
       var diagramButton = event.target.closest('.diagram-play');
       if (diagramButton) toggleDiagram(diagramButton.closest('.diagram-card'));
       if (event.target.closest('.search-result')) { $('#searchResults').hidden = true; $('#searchInput').setAttribute('aria-expanded', 'false'); }
@@ -2881,6 +3137,8 @@
     parseQuizNumber: parseQuizNumber,
     renderSection: renderSection,
     plainCompanionMarkup: plainCompanionMarkup,
+    personaExampleMarkup: personaExampleMarkup,
+    searchCourseEntries: searchCourseEntries,
     normalizeQuizRecord: normalizeQuizRecord,
     quizTypeNames: quizTypeNames,
     quizQuestionsFor: quizQuestionsFor,
@@ -2923,6 +3181,12 @@
     moduleCard: moduleCard,
     courseParts: courseParts,
     courseNavMarkup: courseNavMarkup,
+    partLinksMarkup: partLinksMarkup,
+    moduleNavMarkup: moduleNavMarkup,
+    moduleTimelineMarkup: moduleTimelineMarkup,
+    partTimelineMarkup: partTimelineMarkup,
+    pageTocMarkup: pageTocMarkup,
+    lessonBodyMarkup: lessonBodyMarkup,
     courseMapMarkup: courseMapMarkup,
     tableOfContentsMarkup: tableOfContentsMarkup,
     renderStepHeader: renderStepHeader,

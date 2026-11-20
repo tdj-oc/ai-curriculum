@@ -112,7 +112,9 @@ function search(course, persona, query, limit, catalog) {
         terms: [...(table.headers || []), ...(table.rows || []).flat()].map((cell) => plainText(cell).toLocaleLowerCase('en')),
         text: text.toLocaleLowerCase('en'),
         // Same companion text as the browser search (course.plainCompanionText in course-data-plain-companion.js).
-        plain: (course.plainCompanionText ? course.plainCompanionText(module.id, section.id) : '').toLocaleLowerCase('en')
+        // The selected lens's own worked example for this lesson (course.lensExampleText in
+        // course-data-lens-examples.js) joins the same field, as in the browser; other lenses and no lens are unchanged.
+        plain: [course.plainCompanionText ? course.plainCompanionText(module.id, section.id) : '', persona && course.lensExampleText ? course.lensExampleText(persona.id, module.id, section.id) : ''].filter(Boolean).join(' ').toLocaleLowerCase('en')
       });
       sources.push({ module, section, text: context + ' ' + text });
     }

@@ -1,0 +1,14 @@
+{
+ "pass": 1700,
+ "fail": 0,
+ "views": 568,
+ "failures": [],
+ "notes": [
+  "total pairs across nine lenses: 208",
+  "chromium 151.0.7922.34",
+  "check3 pairs=208 passed=208",
+  "chromium search no lens: \"What should happen when a customer pastes a 50,000-token document?\" -> 9 results, anchored lesson present=true",
+  "firefox 153.0",
+  "firefox search no lens: \"What should happen when a customer pastes a 50,000-token document?\" -> 9 results, anchored lesson present=true"
+ ]
+}

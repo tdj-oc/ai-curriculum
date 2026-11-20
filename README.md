@@ -32,7 +32,8 @@ The project pins pnpm 11.22.0 through `packageManager`. `minimumReleaseAgeStrict
 ## Architecture
 
 - `index.html` — semantic application shell and accessibility landmarks
-- `styles.css` — one ordered stylesheet: a paper-and-ink light theme and a warm dark theme from one token set, system font stacks, and responsive, print, reduced-motion, and forced-colour rules
+- `styles.css` — one ordered stylesheet: an airy white light theme and a near-black dark theme from one token set (one blue accent), the bundled fonts, and responsive, print, reduced-motion, and forced-colour rules
+- `fonts/` — Figtree and Geist Mono (Latin subset, WOFF2), their SIL Open Font License files, `Figtree-OFL.txt` and `GeistMono-OFL.txt`, and `SOURCES.md` recording where each file came from; served with the site, never from a font service
 - `persona-data.js` — shared learning lenses, recommended canonical paths, assumptions, emphasis, and practical examples
 - `course-data.js` — core curriculum from tensor math through customization
 - `course-data-practical.js` — the build-your-own agent harness module, diagnosis, evaluation, architecture families, and capstone modules
@@ -45,6 +46,7 @@ The project pins pnpm 11.22.0 through `packageManager`. `minimumReleaseAgeStrict
 - `course-data-resources.js` — curated original papers, standards, official documentation, and established further-learning guides for every module
 - `course-data-quiz-bank.js` — the canonical knowledge-check bank, one machine-graded question set per module
 - `course-data-plain-companion.js` — the plain-language companion for ages 13 to 15: one entry per lesson with plain paragraphs and an analogy, fingerprinted against the lesson it paraphrases and maintained with `scripts/plain-companion.mjs`
+- `course-data-lens-examples.js` — one worked example per module on each audience lens's recommended path, fingerprinted against the lesson it is anchored to and maintained with `scripts/lens-examples.mjs`
 - `sw.js` and `manifest.webmanifest` — offline cache of the static course files and installable-app metadata
 - `lms-adapters.js` — opt-in SCORM and xAPI reporting, inert unless an LMS or self-hosted configuration enables it
 - `app.js` — persona-aware paths, one-lesson-per-route rendering, previous/next navigation, lesson-level search, exact-step progress, quizzes, diagrams, and calculators

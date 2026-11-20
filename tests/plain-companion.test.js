@@ -14,7 +14,7 @@ const root = path.resolve(__dirname, '..');
 const COURSE_FILES = [
   'course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js',
   'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-  'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js'
+  'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js'
 ];
 const lib = () => import(pathToFileURL(path.join(root, 'scripts', 'lib', 'plain-companion.mjs')).href);
 const script = () => import(pathToFileURL(path.join(root, 'scripts', 'plain-companion.mjs')).href);
@@ -90,6 +90,53 @@ test('the shared sentence splitter and readability rule behave as documented', a
   assert.ok(readabilityProblems({ ...ok, words: [['a &amp; b', 'x']] }).some((problem) => /entity/.test(problem)));
 });
 
+test('every companion entry has a tryIt (required, non-empty text)', async () => {
+  const course = loadAll(false).LOCAL_AI_COURSE;
+  const missing = [];
+  for (const [moduleId, record] of Object.entries(course.plainCompanion.modules)) {
+    for (const [sectionId, entry] of Object.entries(record.sections)) {
+      if (typeof entry.tryIt !== 'string' || !entry.tryIt.trim()) missing.push(moduleId + '/' + sectionId);
+    }
+  }
+  assert.deepEqual(missing, [], `Entries without tryIt (${missing.length}); write one small thing the learner can do or notice:\n  ${show(missing)}`);
+});
+
+test('tryIt is a range problem: import accepts a draft without it, check and the shape rule report it', async () => {
+  const { entryShapeProblems } = await lib();
+  const { tryIt, ...withoutTryIt } = writerEntry();
+  const shape = entryShapeProblems({ basedOn: '00000000', ...withoutTryIt });
+  assert.deepEqual(shape.structural, []);
+  assert.ok(shape.range.some((problem) => /tryIt is required/.test(problem)));
+  assert.deepEqual(entryShapeProblems({ basedOn: '00000000', ...writerEntry() }), { structural: [], range: [] });
+  assert.ok(entryShapeProblems({ basedOn: '00000000', ...writerEntry({ tryIt: '  ' }) }).range.some((problem) => /tryIt/.test(problem)));
+});
+
+test('picture families: no module repeats a family in more than two section pictures unless it says "Same ... as before"', async () => {
+  const { pictureFamilyProblems } = await lib();
+  const course = loadAll(false).LOCAL_AI_COURSE;
+  const problems = pictureFamilyProblems(course.plainCompanion).map((item) => `${item.moduleId}: ${item.family} in ${item.sections.join(', ')}`);
+  assert.deepEqual(problems, [], `Repeated picture families (vary the picture, or begin it "Same ... as before"):\n  ${show(problems)}`);
+});
+
+test('picture-family guard matches whole words and honours "Same ... as before"', async () => {
+  const { pictureFamilyProblems, PICTURE_FAMILIES } = await lib();
+  const kitchen = PICTURE_FAMILIES['restaurant/kitchen/chef'];
+  const shop = PICTURE_FAMILIES['shop/till/customer'];
+  const office = PICTURE_FAMILIES['office/help desk/clerk'];
+  for (const word of ['workshop', 'official', 'until', 'cookie', 'tillage', 'officer']) {
+    assert.ok(!kitchen.test(word) && !shop.test(word) && !office.test(word), `"${word}" must not match a family`);
+  }
+  assert.ok(kitchen.test('A busy Kitchen.') && kitchen.test('the waiter') && shop.test('A shop with one till') && shop.test('Each Customer') && office.test('a help desk') && office.test('A new hire'));
+  const mod = (pictures) => ({ modules: { m: { sections: Object.fromEntries(pictures.map((picture, index) => ['s' + index, { analogy: { picture } }])) } } });
+  assert.deepEqual(pictureFamilyProblems(mod(['A kitchen.', 'A chef.'])), [], 'two is allowed');
+  const three = pictureFamilyProblems(mod(['A kitchen.', 'A chef.', 'A restaurant.']));
+  assert.equal(three.length, 1);
+  assert.deepEqual(three[0].sections, ['s0', 's1', 's2']);
+  assert.deepEqual(pictureFamilyProblems(mod(['A kitchen.', 'A chef.', 'Same kitchen as before, with a new order.'])), [], 'a "Same ... as before" picture is not counted');
+  assert.deepEqual(pictureFamilyProblems(mod(['A workshop.', 'An official.', 'Wait until noon.', 'A shop.', 'A till.'])), []);
+  assert.equal(pictureFamilyProblems(mod(['A shop.', 'A till.', 'A customer.', 'A kitchen.'])).length, 1, 'families are counted separately');
+});
+
 test('5. lessons with a learner-run command block carry an askFirst note', async () => {
   const { auditCompanion } = await lib();
   const found = auditCompanion(loadAll(false).LOCAL_AI_COURSE);
@@ -122,7 +169,7 @@ test('7. every loader lists the companion after the quiz bank and before app.js'
   };
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   after(html, 'index.html');
-  assert.match(html, /<script src="course-data-plain-companion\.js" defer><\/script>\s*<script src="app\.js" defer><\/script>/);
+  assert.match(html, /<script src="course-data-plain-companion\.js" defer><\/script>\s*<script src="course-data-lens-examples\.js" defer><\/script>\s*<script src="app\.js" defer><\/script>/);
   after(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), 'sw.js');
   const { courseFiles } = await import(pathToFileURL(path.join(root, 'scripts', 'lib', 'load-course.mjs')).href);
   assert.deepEqual(courseFiles, COURSE_FILES, 'scripts/lib/load-course.mjs courseFiles');
@@ -151,7 +198,7 @@ const FIXTURE_COURSE = `window.LOCAL_AI_COURSE = { modules: [
     { id: 'lab', title: 'Beta lab', body: '<pre><code>docker run --rm hello</code></pre>' } ] }
 ] };`;
 function writerEntry(extra) {
-  return { plain: ['This is a short paragraph.', 'Here is another short one.'], analogy: { picture: 'A school timetable.', maps: [['period', 'step'], ['bell', 'signal']], breaks: 'A timetable is fixed; this is not.' }, words: [['term', 'a plain meaning']], ...extra };
+  return { plain: ['This is a short paragraph.', 'Here is another short one.'], analogy: { picture: 'A school timetable.', maps: [['period', 'step'], ['bell', 'signal']], breaks: 'A timetable is fixed; this is not.' }, words: [['term', 'a plain meaning']], tryIt: 'Count the bells today.', ...extra };
 }
 const fixtureDirs = [];
 test.after(() => { for (const dir of fixtureDirs) fs.rmSync(dir, { recursive: true, force: true }); });
@@ -159,7 +206,7 @@ function makeFixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plain-companion-'));
   fixtureDirs.push(dir);
   fs.writeFileSync(path.join(dir, 'persona-data.js'), 'window.AI_CURRICULUM_PERSONAS = { profiles: [] };\n');
-  for (const file of COURSE_FILES.slice(1, -1)) fs.writeFileSync(path.join(dir, file), '/* fixture */\n');
+  for (const file of COURSE_FILES.slice(1, -2)) fs.writeFileSync(path.join(dir, file), '/* fixture */\n');
   fs.writeFileSync(path.join(dir, 'course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Original lesson.'));
   const writers = path.join(dir, 'writers');
   fs.mkdirSync(writers);
@@ -316,7 +363,10 @@ test('renderer: nothing for quiz steps, missing entries, or the print view', () 
   const printView = app.slice(app.indexOf('function renderPrintView'), app.indexOf('\n  }\n', app.indexOf('function renderPrintView')));
   assert.doesNotMatch(printView, /plainCompanion/, 'the print view stays the canonical record');
   const courseStep = app.slice(app.indexOf('function renderCourseStep'), app.indexOf('\n  }\n', app.indexOf('function renderCourseStep')));
-  assert.match(courseStep, /plainCompanionMarkup\(module, step, profile\) \+ body/);
+  assert.match(courseStep, /lessonBodyMarkup\(module, step, profile, body\)/, 'the lesson page body goes through lessonBodyMarkup');
+  const bodyBuilder = app.slice(app.indexOf('function lessonBodyMarkup'), app.indexOf('\n  }\n', app.indexOf('function lessonBodyMarkup')));
+  assert.match(bodyBuilder, /var companion = plainCompanionMarkup\(module, step, profile\);/, 'which places the companion before the full lesson');
+  assert.match(bodyBuilder, /return companion \+ fullLesson;/);
 });
 
 test('search: companion text finds lessons, counts more for the teenager lens, and never changes lesson-only scores', () => {
@@ -341,4 +391,25 @@ test('search: companion text finds lessons, counts more for the teenager lens, a
   const course = win.LOCAL_AI_COURSE;
   assert.equal(typeof course.plainCompanionText, 'function');
   assert.equal(course.plainCompanionText('no-such-module', 'primer'), '');
+});
+
+test('script: check reports a picture family used in more than two section pictures of a module', async () => {
+  const { dir, writers } = makeFixture();
+  const course = `window.LOCAL_AI_COURSE = { modules: [ { id: 'alpha', level: 'Foundation', sections: [
+    { id: 'primer', title: 'A', body: '<p>x</p>' }, { id: 'two', title: 'B', body: '<p>x</p>' }, { id: 'three', title: 'C', body: '<p>x</p>' } ] } ] };`;
+  fs.writeFileSync(path.join(dir, 'course-data.js'), course);
+  for (const file of fs.readdirSync(writers)) fs.rmSync(path.join(writers, file));
+  const picture = (text) => writerEntry({ analogy: { picture: text, maps: [['a', 'b'], ['c', 'd']], breaks: 'It breaks here.' } });
+  const sections = { primer: picture('A busy kitchen.'), two: picture('A chef at work.'), three: picture('A small restaurant.') };
+  fs.writeFileSync(path.join(writers, 'alpha.json'), JSON.stringify({ moduleId: 'alpha', intro: 'Alpha is short. It is one thing.', sections }));
+  const prints = path.join(writers, 'fp.json');
+  fs.writeFileSync(prints, JSON.stringify({ alpha: await (async () => { const all = await fixtureFingerprints(dir); return all.alpha; })() }));
+  assert.equal(run(dir, 'import', writers, '--fingerprints', prints).status, 0);
+  const failing = run(dir, 'check');
+  assert.equal(failing.status, 1);
+  assert.match(failing.out, /Picture families[\s\S]*alpha: restaurant\/kitchen\/chef in primer, two, three/);
+  sections.three = picture('Same kitchen as before, now with a new order.');
+  fs.writeFileSync(path.join(writers, 'alpha.json'), JSON.stringify({ moduleId: 'alpha', intro: 'Alpha is short. It is one thing.', sections }));
+  assert.equal(run(dir, 'import', writers, '--fingerprints', prints).status, 0);
+  assert.equal(run(dir, 'check').status, 0, 'a "Same ... as before" picture is not counted');
 });

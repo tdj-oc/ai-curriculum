@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..');
 const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
-test('the field-manual design has one token set, no decorative gradients, and light as the primary theme', () => {
+test('the airy design has one token set, no decorative gradients, and light as the primary theme', () => {
   assert.doesNotMatch(css, /linear-gradient|radial-gradient|conic-gradient/, 'no decorative gradients anywhere in the stylesheet');
   assert.doesNotMatch(css, /backdrop-filter|text-shadow|-webkit-text-fill-color|-webkit-text-stroke/, 'no glass, glow, or clipped-text effects');
   assert.doesNotMatch(css, /box-shadow/, 'structure comes from rules, not shadows');
@@ -26,15 +26,28 @@ test('the field-manual design has one token set, no decorative gradients, and li
   assert.deepEqual(hex, [], 'colours come only from tokens');
 });
 
-test('typography uses system stacks only, a serif reading column measured in ch, and no tiny uppercase labels', () => {
-  assert.doesNotMatch(css, /@font-face|url\(\s*['"]?https?:/, 'no font files and no remote requests');
-  assert.match(css, /--serif: Charter, [^;]*serif;/);
-  assert.match(css, /--sans: [^;]*sans-serif;/);
-  assert.match(css, /--mono: ui-monospace, [^;]*monospace;/);
-  assert.match(css, /\.module-view \{ --measure: \d+ch;/, 'the reading measure is set in characters of the reading face');
-  assert.match(css, /@property --measure \{ syntax: "<length>"; inherits: true;/, 'the measure resolves once so sans blocks share the serif column width');
+test('typography uses bundled local fonts with system fallbacks, a 46rem reading column, light headings, and no tiny uppercase labels', () => {
+  assert.doesNotMatch(css, /url\(\s*['"]?(?:https?:)?\/\//, 'no remote requests: every url() is a relative path on this site');
+  const faces = [...css.matchAll(/@font-face \{([^}]*)\}/g)].map((match) => match[1]);
+  assert.deepEqual(faces.map((face) => face.match(/font-family: "([^"]+)"/)[1]), ['Figtree', 'Geist Mono'], 'exactly the two bundled faces');
+  for (const face of faces) {
+    const file = face.match(/src: url\("(fonts\/[a-z-]+\.woff2)"\) format\("woff2"\);/);
+    assert.ok(file, 'each face loads one relative woff2 file under fonts/');
+    assert.ok(fs.existsSync(path.join(root, file[1])), `${file[1]} exists on disk`);
+    assert.match(face, /font-display: swap;/);
+    assert.match(face, /font-weight: (?:300|100) 900;/);
+    assert.match(face, /unicode-range: U\+0000-00FF,[^;]*U\+2212,[^;]*U\+FFFD;/, 'the Latin subset declares its range so other glyphs fall back per glyph');
+  }
+  assert.ok(fs.existsSync(path.join(root, 'fonts', 'Figtree-OFL.txt')) && fs.existsSync(path.join(root, 'fonts', 'GeistMono-OFL.txt')), 'the font licences ship beside the fonts');
+  assert.match(css, /--font-head: "Figtree", [^;]*sans-serif;/, 'headings fall back to system sans faces');
+  assert.match(css, /--font-body: "Figtree", [^;]*sans-serif;/);
+  assert.match(css, /--mono: "Geist Mono", ui-monospace, [^;]*monospace;/);
+  assert.match(css, /--weight-heading: 400;/, 'large headings are light');
+  assert.match(css, /h1, h2 \{ font-weight: var\(--weight-heading\); \}/);
+  assert.match(css, /h3, h4 \{ font-weight: var\(--weight-subheading\); \}/);
+  assert.match(css, /@property --measure \{ syntax: "<length>"; inherits: true;/, 'the measure resolves once so every block shares the column width');
   assert.match(css, /\.prose \{ max-width: var\(--measure\);/);
-  assert.match(css, /\.module-view \{ --measure: \d+ch; font: 1\.125rem\/1\.6 var\(--serif\);/, 'lesson prose is set in the serif reading stack at 18 px');
+  assert.match(css, /\.module-view \{ --measure: 46rem; font: 1\.125rem\/1\.55 var\(--font-body\);/, 'lesson prose is 18 px body text in a column of about 46rem');
   assert.doesNotMatch(css, /letter-spacing:\s*-/, 'no negative tracking');
   for (const match of css.matchAll(/\{([^{}]*text-transform:\s*uppercase[^{}]*)\}/g)) {
     const size = match[1].match(/font(?:-size)?:[^;]*?(\d*\.?\d+)(px|rem)/);
@@ -48,7 +61,7 @@ test('every class the stylesheet styles is emitted by the page, the app, or less
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   const data = fs.readdirSync(root).filter((name) => /^course-data.*\.js$/.test(name)).map((name) => fs.readFileSync(path.join(root, name), 'utf8')).join('\n');
   const sources = html + app + data;
-  const selectors = new Set([...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([a-z][a-z0-9-]*)/g)].map((match) => match[1]));
+  const selectors = new Set([...css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\([^)]*\)/g, '').matchAll(/\.([a-z][a-z0-9-]*)/g)].map((match) => match[1]));
   const dynamic = new Set(['quiz-type-multi-select', 'is-in-progress', 'is-locked', 'is-passed']);
   const unused = [...selectors].filter((name) => !dynamic.has(name) && !/^\d/.test(name) && !sources.includes(name));
   assert.deepEqual(unused, [], 'dead selectors must be deleted');
@@ -155,13 +168,19 @@ test('each route renders one lesson, followed by the quiz, with a section label 
   assert.doesNotMatch(css, /\.lesson-group \{/);
 });
 
-test('note-like callouts hang in the right margin on wide screens; cautions stay inline as ruled notes', () => {
+test('note-like callouts hang in the right margin on very wide screens; cautions stay inline as ruled notes', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   assert.match(app, /var marginCalloutTypes = \['definition', 'practice', 'formula', 'measurement', 'tradeoff', 'experiment', 'info'\];/);
   for (const inline of ['warning', 'danger', 'security', 'pitfall', 'version']) assert.doesNotMatch(app.match(/var marginCalloutTypes = \[[^\]]*\]/)[0], new RegExp(`'${inline}'`));
-  const wide = css.slice(css.indexOf('@media (min-width:1200px)'));
+  // The sidebar and the module rail take the side columns, so the margin column only fits on very wide screens.
+  const wide = css.slice(css.indexOf('@media (min-width:1680px)'));
+  assert.ok(css.includes('@media (min-width:1680px)'));
   assert.match(wide, /\.content-section \{ display: grid; grid-template-columns: minmax\(0, var\(--measure\)\) var\(--margin-col\);[^}]*grid-auto-flow: row dense;/);
   assert.match(wide, /\.content-section > \.callout\.margin-note \{ grid-column: 2;/);
+  assert.match(wide, /\.main-shell, \.main-shell\.has-page-rail \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, var\(--article-w\)\) 17\.5rem minmax\(0, 1fr\);/, 'the article block and the rail form one centred group');
+  assert.match(css, /\.lesson-page-body > \.lesson-version,/, 'the version wrapper is not capped at the measure, or the margin column squeezes the prose');
+  assert.match(css, /@media \(min-width:2200px\) \{ html \{ font-size: 112\.5%; \} \}/);
+  assert.match(css, /@media \(min-width:2800px\) \{ html \{ font-size: 125%; \} \}/);
   assert.match(css, /\.callout\.warning h3::before \{ content: "Caution: "; \}/, 'caution and danger differ by label text and rule, not colour alone');
   assert.match(css, /\.callout\.danger h3::before \{ content: "Danger: "; \}/);
   assert.match(css, /\.callout\.danger \{[^}]*border-left: 8px double/);
@@ -457,7 +476,7 @@ function loadCourseWithApp() {
   for (const filename of [
     'persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'app.js'
+    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
   ]) vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   return { course: sandbox.window.LOCAL_AI_COURSE, internals: sandbox.window.LOCAL_AI_COURSE_INTERNALS, personas: sandbox.window.AI_CURRICULUM_PERSONAS };
 }
@@ -533,4 +552,128 @@ test('search text separates adjacent block elements so a snippet never fuses two
   // Run the same replacement on a small sample without a DOM.
   const spaced = '<p>token budget.</p><p>Grounding means</p>'.replace(/<\/(p|li|dd|dt|h[1-6]|div|tr|td|th|pre|blockquote|ul|ol|table|section|figcaption|caption)>/gi, '$& ');
   assert.equal(spaced.replace(/<[^>]+>/g, ''), 'token budget. Grounding means ');
+});
+
+// ---- Option E shell (2026-11-17) ---------------------------------------------------------------
+test('top-bar part links come from course data, follow the quiz gate, and mark only the current part', () => {
+  const { course, internals } = loadCourseWithApp();
+  const parts = Array.from(internals.courseParts(course.modules));
+  const current = course.modules.find((module) => module.id === 'local-setup');
+  const lockIndex = course.modules.indexOf(current);
+  const markup = internals.partLinksMarkup(course.modules, { currentPart: current.level, lockIndex });
+  assert.equal((markup.match(/<a class="part-link"/g) || []).length, parts.length, 'one link per part');
+  parts.forEach((part) => assert.ok(markup.includes('Part ' + part.number + ': </span>' + part.name + '</a>'), `${part.name} is named from data`));
+  assert.equal((markup.match(/aria-current="true"/g) || []).length, 1, 'exactly one current part');
+  assert.match(markup, new RegExp(`aria-current="true"><span class="part-ring" aria-hidden="true"></span><span class="sr-only">Part \\d+: </span>${current.level}<`));
+  for (const part of parts) {
+    const first = part.modules[0];
+    const open = course.modules.indexOf(first) <= lockIndex;
+    const href = open ? `#/module/${first.id}/lesson/primer` : `#toc-part-${part.number}`;
+    assert.ok(markup.includes(`href="${href}"`), `${part.name}: ${open ? 'first module' : 'its contents group while locked'}`);
+  }
+  const unlocked = internals.partLinksMarkup(course.modules, { currentPart: '', lockIndex: -1 });
+  assert.doesNotMatch(unlocked, /#toc-part-|aria-current/, 'with nothing locked every part opens its first module');
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const builder = app.slice(app.indexOf('function partLinksMarkup'), app.indexOf('function moduleNavMarkup'));
+  for (const name of course.levelLadder) assert.doesNotMatch(builder, new RegExp(`'${name}'`), 'part names are never hard-coded');
+  assert.match(html, /<nav class="part-nav" aria-label="Course parts"><ol class="part-links" id="partLinks"><\/ol><\/nav>/);
+  assert.match(css, /\.part-link\[aria-current\] \.part-ring \{ background: currentColor; \}/, 'the current part also gets the filled ring');
+});
+
+test('the sidebar module section and the rail timeline list the module steps from data, with real minutes and no invented completion', () => {
+  const { course, internals } = loadCourseWithApp();
+  const module = course.modules.find((candidate) => candidate.id === 'local-setup');
+  const steps = Array.from(internals.moduleSteps(module));
+  const previous = course.modules[course.modules.indexOf(module) - 1];
+  const next = course.modules[course.modules.indexOf(module) + 1];
+  const nav = internals.moduleNavMarkup(module, { step: 'lesson:port-check', passed: false, previous: { module: previous, locked: false }, next: { module: next, locked: true } });
+  assert.equal((nav.match(/<a class="module-step"/g) || []).length, steps.length, 'every step, quiz included');
+  assert.equal((nav.match(/aria-current="page"/g) || []).length, 1);
+  assert.match(nav, /href="#\/module\/local-setup\/lesson\/port-check" aria-current="page"/);
+  assert.doesNotMatch(nav, /step-tick/, 'no tick without a passed knowledge check');
+  assert.match(nav, new RegExp(`<a class="module-neighbour" href="#/module/${previous.id}/lesson/primer"><small>Previous module</small>`));
+  assert.match(nav, /<p class="module-neighbour is-locked"><small>Next module<\/small>[^<]*<span class="nav-lock" role="img" aria-label="locked until the previous knowledge check is passed">/, 'a locked module is not a link');
+  const passed = internals.moduleNavMarkup(module, { step: 'quiz', passed: true });
+  assert.equal((passed.match(/step-tick/g) || []).length, 1, 'only the passed knowledge check is ticked');
+  assert.match(passed, /Knowledge check<\/span><svg class="step-tick"[^]*?\(passed\)<\/span><\/a><\/li><\/ol>$/);
+
+  const timeline = internals.moduleTimelineMarkup(module, { step: 'lesson:port-check', passed: false });
+  assert.equal((timeline.match(/<li/g) || []).length, steps.length);
+  assert.equal((timeline.match(/aria-current="step"/g) || []).length, 1);
+  assert.match(timeline, /aria-current="step"><a href="#\/module\/local-setup\/lesson\/port-check"><strong>\d+\.\d+ [^<]+<\/strong><small>you are here<\/small>/);
+  for (const step of steps) {
+    if (step.key === 'lesson:port-check') continue;
+    assert.ok(timeline.includes('<small>about ' + internals.estimateStepMinutes(module, step) + ' min</small>'), `${step.key} shows the same estimate as the lesson header`);
+  }
+  assert.doesNotMatch(timeline + nav, /style=/);
+});
+
+test('"On this page" is built from the rendered headings and can switch the lesson version', () => {
+  const { internals } = loadCourseWithApp();
+  const markup = internals.pageTocMarkup([
+    { id: 'plain-companion-title', text: 'Plain-language version', level: 2, version: 'plain' },
+    { id: 'on-page-try-it', text: 'Try <it>', level: 3, version: 'plain' },
+    { id: 'on-page-the-full-lesson', text: 'The full lesson', level: 2, version: 'full' }
+  ]);
+  assert.equal((markup.match(/<li /g) || []).length, 3);
+  assert.match(markup, /<li class="toc-level-3"><a href="#on-page-try-it" data-toc-target="on-page-try-it" data-version="plain">Try &lt;it&gt;<\/a><\/li>/);
+  assert.match(markup, /data-version="full">The full lesson</);
+  assert.equal(internals.pageTocMarkup([]), '');
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const collector = app.slice(app.indexOf('function collectPageHeadings'), app.indexOf('function renderPageToc'));
+  assert.match(collector, /\$\$\('h2, h3', content\)/, 'entries come from the rendered h2 and h3 headings');
+  assert.match(collector, /closest\('\.lesson-version'\)/, 'each entry knows which version holds it');
+  const reveal = app.slice(app.indexOf('function revealInPage'), app.indexOf('function chosenWrongOptionNote'));
+  assert.match(reveal, /if \(region && region\.hidden\) \{ state\.lessonVersion = region\.dataset\.version; applyLessonVersion\(\); \}/, 'a link into the hidden version shows it first');
+  assert.match(app, /var tocLink = event\.target\.closest\('\[data-toc-target\]'\);[^]*?event\.preventDefault\(\); revealInPage\(tocTarget\);/, 'the hash router never sees an in-page link');
+  const router = app.slice(app.indexOf('function navigateFromHash'), app.indexOf('var siteRoute = parseSiteRoute(location.hash);'));
+  assert.match(router, /\$\('#mainContent'\)\.contains\(anchorTarget\)[^]*replaceRoute\(lastRouteHash\);\s*revealInPage\(anchorTarget\);\s*return;/, 'an in-page anchor (a deep link into the lesson, or the skip link) never re-renders the page as an unknown route');
+  assert.match(html, /<nav class="page-toc" id="pageToc" aria-labelledby="pageTocTitle" hidden>/);
+  assert.match(css, /@media \(min-width:1200px\)[^@]*\.page-toc-compact \{ display: none; \}/, 'below 1200 px the list is a <details> above the title instead');
+});
+
+test('the version switch exists only with an open companion and keeps both regions in the document', () => {
+  const { course, internals, personas } = loadCourseWithApp();
+  const teen = personas.profiles.find((profile) => profile.id === 'teenager');
+  const other = personas.profiles.find((profile) => profile.id === 'software-engineer');
+  const module = course.modules.find((candidate) => candidate.id === 'local-setup');
+  const step = Array.from(internals.moduleSteps(module)).find((candidate) => candidate.id === 'reading-a-command');
+  const full = internals.renderSection(step.section, step.sectionIndex, 'h2', true);
+  const withSwitch = internals.lessonBodyMarkup(module, step, teen, full);
+  assert.match(withSwitch, /^<div class="version-switch" role="group" aria-label="Choose a version of this lesson" hidden>/, 'the switch starts hidden until the script binds it');
+  assert.match(withSwitch, /data-lesson-version="plain" aria-controls="lessonVersionPlain" aria-pressed="false">Plain version<\/button>/);
+  assert.match(withSwitch, /data-lesson-version="full" aria-controls="lessonVersionFull" aria-pressed="false">Full lesson<\/button>/);
+  assert.match(withSwitch, /<div class="lesson-version" id="lessonVersionPlain" data-version="plain"><section class="plain-companion is-open"/);
+  assert.match(withSwitch, /<div class="lesson-version" id="lessonVersionFull" data-version="full"><h2 class="plain-companion-divider">The full lesson<\/h2><section class="content-section/);
+  assert.ok(withSwitch.endsWith(full + '</div>'), 'the full lesson is the unchanged canonical markup, ids included');
+  assert.doesNotMatch(withSwitch, /class="lesson-version"[^>]*hidden/, 'neither region is hidden in the markup, so print and a failed script show both');
+  assert.match(withSwitch, /<details class="plain-companion-analogy" open><summary><h3>Picture it like this<\/h3><\/summary>/, 'the analogy is a collapsible panel, open by default');
+  for (const profile of [null, other]) {
+    const plain = internals.lessonBodyMarkup(module, step, profile, full);
+    assert.doesNotMatch(plain, /version-switch|lesson-version|plain-companion-analogy/, 'no switch with no lens or another lens');
+    assert.ok(plain.endsWith(full), 'the lesson renders as before');
+  }
+  const quiz = Array.from(internals.moduleSteps(module)).at(-1);
+  assert.equal(internals.lessonBodyMarkup(module, quiz, teen, 'Q'), 'Q', 'no switch on the knowledge check');
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /lessonVersion: 'plain', pendingLessonVersion: '', versionStep: '' \}/, 'the chosen version lives in memory only');
+  assert.match(app, /else if \(versionStep !== state.versionStep\) state.lessonVersion = 'plain';/, 'each newly opened lesson starts on the plain version');
+  assert.doesNotMatch(app.match(/function saveState\(\) \{[^]*?\n  \}/)[0], /lessonVersion/, 'and is never saved');
+  assert.match(app, /data-open-version="full"/, 'a search hit in the lesson text opens the full lesson');
+  assert.match(css, /@media print \{[^]*\.lesson-version\[hidden\] \{ display: block !important; \}/, 'print shows both versions, in order');
+});
+
+test('fonts are local files in the offline cache and every packaging list; nothing in the stylesheet is remote', () => {
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const files = ['fonts/figtree-var.woff2', 'fonts/geist-mono-var.woff2', 'fonts/Figtree-OFL.txt', 'fonts/GeistMono-OFL.txt'];
+  for (const file of files) {
+    assert.ok(fs.existsSync(path.join(root, file)), `${file} exists`);
+    assert.ok(sw.includes(`'${file}'`), `sw.js precaches ${file}`);
+    for (const list of ['.github/workflows/pages.yml', 'docs/PUBLISHING.md']) assert.ok(fs.readFileSync(path.join(root, list), 'utf8').includes(file), `${list} stages ${file}`);
+    assert.ok(fs.readFileSync(path.join(root, 'scripts', 'build-scorm.mjs'), 'utf8').includes(`'${file}'`), `exports ship ${file}`);
+  }
+  for (const match of css.matchAll(/url\(\s*["']?([^"')]+)/g)) assert.match(match[1], /^fonts\/[a-z-]+\.woff2$/, `only relative font URLs: ${match[1]}`);
+  assert.doesNotMatch(css + html, /fonts\.googleapis|fonts\.gstatic|@import/, 'no remote font service');
+  assert.match(sw, /var CACHE_NAME = 'ai-curriculum-v13';/, 'a new cache name so installed copies pick up the fonts');
+  for (const file of files.filter((name) => name.endsWith('.woff2'))) assert.equal(fs.readFileSync(path.join(root, file)).subarray(0, 4).toString('latin1'), 'wOF2', `${file} is a WOFF2 file`);
 });

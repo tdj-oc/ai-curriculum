@@ -27,7 +27,7 @@ function loadFiles(root, files) {
 
 // The canonical course without the companion (import must work before the companion file exists).
 export function loadCanonicalCourse(root) {
-  return loadFiles(root, [personaFile, ...courseFiles.filter((file) => file !== COMPANION_FILE)]);
+  return loadFiles(root, [personaFile, ...courseFiles.filter((file) => file !== COMPANION_FILE && file !== 'course-data-lens-examples.js')]);
 }
 export function loadCourseWithCompanion(root, companionSource) {
   const course = loadCanonicalCourse(root);
@@ -56,6 +56,7 @@ export function formatAudit(found) {
   list('Readability problems (mean <= 16 words, no sentence over 28, plain text only)', found.readability, (item) => `${item.id}: ${item.problems.join('; ')}`);
   list('Module intros over the same readability limits', found.introReadability, (item) => `${item.id}: ${item.problems.join('; ')}`);
   list('Lessons with a learner-run command block but no askFirst note', found.askFirst);
+  list('Picture families used in more than two section pictures of a module (vary the picture, or say "Same ... as before")', found.pictureFamilies, (item) => `${item.moduleId}: ${item.family} in ${item.sections.join(', ')}`);
   return out.join('\n');
 }
 

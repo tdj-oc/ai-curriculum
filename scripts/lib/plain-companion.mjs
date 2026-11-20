@@ -91,7 +91,10 @@ export function entryShapeProblems(entry, { requireBasedOn = true } = {}) {
     if (!isPairList(entry.words)) structural.push('words must be a list of [term, meaning] text pairs');
     else if (entry.words.length > 5) range.push(`words has ${entry.words.length} pairs (0-5)`);
   }
-  for (const key of ['tryIt', 'askFirst']) if (entry[key] !== undefined && !isText(entry[key])) structural.push(`${key} must be non-empty text when present`);
+  // tryIt is required (a range problem, so import still accepts a draft and check/tests report it).
+  if (entry.tryIt === undefined) range.push('tryIt is required (one small thing the learner can do or notice)');
+  else if (!isText(entry.tryIt)) range.push('tryIt must be non-empty text');
+  if (entry.askFirst !== undefined && !isText(entry.askFirst)) structural.push('askFirst must be non-empty text when present');
   return { structural, range };
 }
 
@@ -145,6 +148,35 @@ export function duplicateJsonKeys(text) {
   return duplicates;
 }
 
+// Picture families: analogies drawn from the same everyday setting get repetitive inside one module.
+// No family may appear in more than two section pictures of a module unless the picture says it is the
+// same one as before ("Same kitchen as before"). Matched on analogy.picture, whole words, any case.
+export const PICTURE_FAMILIES = {
+  'restaurant/kitchen/chef': /\b(restaurants?|kitchens?|chefs?|waiters?|cooks?)\b/i,
+  'shop/till/customer': /\b(shops?|shopkeepers?|(the|a) till|tills|customers?|cashiers?)\b/i,
+  'office/help desk/clerk': /\b(offices?|help desks?|clerks?|receptionists?|employees?|new hires?)\b/i
+};
+export const PICTURE_FAMILY_LIMIT = 2;
+export const SAME_AS_BEFORE = /\bsame\b[^.]*\bas before\b/i;
+
+// companion: course.plainCompanion. Returns [{ moduleId, family, sections: [sectionId, ...] }] for every
+// module and family that exceeds the limit.
+export function pictureFamilyProblems(companion) {
+  const problems = [];
+  for (const [moduleId, record] of Object.entries((companion && companion.modules) || {})) {
+    for (const [family, pattern] of Object.entries(PICTURE_FAMILIES)) {
+      const hits = Object.entries((record && record.sections) || {})
+        .filter(([, entry]) => {
+          const picture = entry && entry.analogy && entry.analogy.picture;
+          return typeof picture === 'string' && pattern.test(picture) && !SAME_AS_BEFORE.test(picture);
+        })
+        .map(([sectionId]) => sectionId);
+      if (hits.length > PICTURE_FAMILY_LIMIT) problems.push({ moduleId, family, sections: hits });
+    }
+  }
+  return problems;
+}
+
 export function stampHint(id) {
   return `re-read the companion entry against the changed lesson, update it, then run \`node scripts/plain-companion.mjs stamp ${id}\``;
 }
@@ -154,7 +186,7 @@ export function stampHint(id) {
 export function auditCompanion(course, companionSource) {
   const companion = (course && course.plainCompanion) || { modules: {} };
   const fingerprint = course.sectionFingerprint;
-  const found = { duplicates: [], missingIntro: [], missing: [], orphans: [], stale: [], shape: [], readability: [], introReadability: [], askFirst: [] };
+  const found = { duplicates: [], missingIntro: [], missing: [], orphans: [], stale: [], shape: [], readability: [], introReadability: [], askFirst: [], pictureFamilies: [] };
   const known = new Map(course.modules.map((module) => [module.id, module]));
   for (const module of course.modules) {
     const ids = module.sections.map((section) => section.id);
@@ -194,6 +226,7 @@ export function auditCompanion(course, companionSource) {
       if (!module.sections.some((section) => section.id === sectionId)) found.orphans.push(moduleId + '/' + sectionId);
     }
   }
+  found.pictureFamilies = pictureFamilyProblems(companion);
   return found;
 }
 
