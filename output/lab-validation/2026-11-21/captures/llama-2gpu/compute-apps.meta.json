@@ -1,0 +1,11 @@
+{
+  "cmd": "nvidia-smi",
+  "args": [
+    "--query-compute-apps=pid,process_name,used_memory,gpu_uuid",
+    "--format=csv,noheader"
+  ],
+  "status": 0,
+  "signal": null,
+  "ms": 45,
+  "error": null
+}

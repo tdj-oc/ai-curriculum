@@ -1,0 +1,4 @@
+with prefixes     leave 0.895 expense 0.526
+question no prefix, chunks prefixed: leave 0.874 expense 0.491
+nothing prefixed  leave 0.801 expense 0.493
+cut to 256 without re-scaling: norm 0.5987 dot with cut chunk 0.321

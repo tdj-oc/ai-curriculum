@@ -1,0 +1,22 @@
+{
+  "cmd": "docker",
+  "args": [
+    "compose",
+    "-p",
+    "ai-curriculum-lab",
+    "--env-file",
+    "./exercises/.env",
+    "exec",
+    "-T",
+    "ollama",
+    "ollama",
+    "create",
+    "lab-model",
+    "-f",
+    "/tmp/Modelfile"
+  ],
+  "status": 0,
+  "signal": null,
+  "ms": 5555,
+  "error": null
+}

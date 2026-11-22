@@ -1,0 +1,1 @@
+curl -si -X OPTIONS http://127.0.0.1:8080/v1/chat/completions -H 'Origin: https://example.invalid' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type'

@@ -52,6 +52,9 @@ happened, and reconciling the lesson text against it. The driver is
 | `LAB_GPU_A` / `LAB_GPU_B` | unset (falls back to matching `"5090"` / `"3090"` in `nvidia-smi` names) | pin which physical GPU plays which role; set explicitly if the name match is ambiguous |
 | `LAB_TIER2_STOPPED` | unset | set to `1` only after you have manually stopped and recorded the other VRAM consumers |
 | `LAB_MODEL_32B_PATH` | unset | path to a locally supplied 32B Q8_0 GGUF, if the owner declines the download |
+| `LAB_LARGE_CELLS` | unset (all six cells) | comma-separated subset of the `llama-2gpu-large` cells, run in canonical order: `single-3090ti`, `7,4`, `6,5`, `1,1`, `4,3`, `7,4-reversed`; an unknown name fails the lab before anything runs |
+| `LAB_LARGE_SINGLE_TIMEOUT_S` | 420 | seconds the single-card cell may take to become healthy before it is recorded as not loaded |
+| `LAB_LARGE_LOAD_TIMEOUT_S` | 600 | seconds each two-card cell may take to become healthy |
 
 The driver reads ports from `exercises/.env` (written by `node
 exercises/ports.mjs --write-env`, run as part of `preflight`). It never writes
@@ -147,8 +150,10 @@ ports recorded by `preflight`:
    manual, judgement step (see below); the driver records this as
    `manual-pending` rather than failing the whole run.
 8. `lab litellm` — runs LiteLLM with a generated local-only config
-   (`api_base: os.environ/OLLAMA_API_BASE`), `--add-host
-   host.docker.internal:host-gateway`, and a throwaway master key passed only
+   (alias `lab-model`, `api_base: os.environ/OLLAMA_API_BASE` set to
+   `http://ollama:11434`), joined to the lab's Compose network (the
+   `host.docker.internal:host-gateway` route is refused when Ollama publishes
+   on host loopback only; see the 2026-11-21 run), and a throwaway master key passed only
    as an environment variable; checks `/v1/models` and one `/v1/chat/completions`
    call.
 9. `lab run-eval` — runs `exercises/eval-skeleton/run-eval.mjs` against the
@@ -161,11 +166,143 @@ ports recorded by `preflight`:
     published port, because `serve.sh` refuses to bind to anything but
     loopback. This substitution is recorded in the evidence, not hidden.
 
-## Steps added on 2026-11-15 (not yet run)
+## Run of 2026-11-21 (tier one, steps A to F)
 
-The 2026-11-15 release added lab steps that the driver does not cover yet: `scripts/validate-labs.mjs`
-has no subcommand for any of them, and none has been run on real hardware. Every command output in the
-lessons below is labelled representative (not captured). Run them by hand after tier one has passed, on
+Hardware: an RTX 5090 (the first card, `LAB_GPU_A`) and an RTX 3090 Ti (`LAB_GPU_B`), driver 621.24.
+Images: the pinned llama.cpp server image (digest above, build b10920, CUDA 12.8.1), Ollama 0.34.4,
+Open WebUI v0.11.4, LiteLLM v1.100.3 (the three already on the machine). Model: the pinned
+`qwen2.5-coder-7b-instruct-q4_k_m.gguf`, 4,683,073,536 bytes.
+
+**What ran.**
+
+- Tier one, all eight labs: `ollama`, `llama-1gpu`, `llama-2gpu` (with the four-cell split matrix),
+  `webui-ollama`, `webui-llama`, `litellm`, `run-eval`, `serve-sh`. All eight ended `ok`. (The first
+  pass reported `ollama` and `litellm` as failed; the driver changes below fixed the causes and the
+  labs were re-run.)
+- Steps A to F of the 2026-11-15 list below, run by hand against the same pinned image, one at a
+  time, published on loopback only. The method: one small shell script per step started the container
+  (`--host 0.0.0.0` inside, `127.0.0.1` on the host), ran the lesson's commands, wrote one
+  `PASS`/`FAIL`/`INFO` line per check plus every command, status, stdout and stderr to a per-step
+  folder under `raw/`, and scrubbed the throwaway keys it generated. Nothing from `raw/` was copied
+  into a lesson without removing real paths. The scripts live outside this repository.
+
+- The agent lab, run with the lesson's exact commands (`captures/agent-lab/run-as-written.log`): the
+  first-lab oversized request (12,035 tokens refused with a 400), the structured-tool-call probe on
+  Qwen2.5-Coder-7B Q4_K_M (0 of 10) and on Qwen2.5-7B-Instruct Q4_K_M (10 of 10), `sha256sum -c` of both
+  model parts, the OpenCode v2.3.0 download checks, and runs 1 to 4 of the agent lesson. The server ran
+  from the pinned container image on its default port 8080. Run 4 left a 51-byte file (a line-number
+  prefix written into the text, two lines dropped); an earlier run the same day with a slightly different
+  prompt left 22 bytes. Results differ from run to run.
+
+**What did not run.**
+
+- The vLLM lab and the vLLM key check (the image is not on this machine and the roughly 10 GB pull
+  was not done); the vLLM statements in the lessons are the vendor page's claims, labelled so.
+- Open WebUI first-account signup and the model list (a manual browser step); the driver's in-network
+  health check passed for both backends.
+- The Pi harness against the local model.
+- `hf download` commands (the tool is not installed on the capture machine; the files were already on disk and `sha256sum -c` was run as written).
+
+**Five driver changes made during the run, and why.**
+
+1. Public product names are not treated as foreign. `learnForeignContainers` ignores the names of
+   the products the course teaches (`ollama`, `open-webui`, `llama-server`, `litellm`, `vllm`);
+   replacing those words turned the Ollama image name into a placeholder throughout a capture.
+2. Filtered image listing. `pull` lists each course image with `--filter reference=<repo>` instead of
+   one unfiltered `docker image ls`, which copied every image name on the machine into the evidence.
+3. The generated overlay mounts the models directory read-only into the Ollama service, because the
+   `ollama` lab imports the pinned GGUF from disk with a generated Modelfile.
+4. LiteLLM: the generated config uses the alias `lab-model` (the name the Modelfile creates), and the
+   container joins the lab's Compose network and reaches Ollama as `http://ollama:11434`. The first
+   attempt through `host.docker.internal:host-gateway` was refused (see the facts below); that capture
+   is kept as `litellm-host-gateway-refused`.
+5. The split matrix survives a bad cell: each cell waits for `/health` after the container is
+   recreated, catches a failed request and records `error`, and the lab is `fail` if any cell failed.
+   A request on a connection pooled before the container was recreated would otherwise fail inside the warm-up.
+
+**New facts, now in the lessons** (each lesson that states one is dated 2026-11-21):
+
+- The build the course pins defaults to port 8080 (its `--help` says so, and a start with no `--port`
+  listened on 8080 and not on 9931). The current llama.cpp README documents 9931. The default differs
+  by build, which is why the course always passes `--port`.
+- `/health` while the model loads: status 503, body `{"error":{"message":"Loading model","type":"unavailable_error","code":503}}`; ready: `{"status":"ok"}`.
+- Keys: `GET /health` and `GET /v1/health` are open without a key; every other route probed needs it
+  (401 body `{"error":{"message":"Invalid API Key","type":"authentication_error","code":401}}`). Several
+  keys in a key file, and two comma-separated keys on `--api-key`, both work; a `#` line is not a key;
+  the joined string is refused. CORS: the server reflects any `Origin` with credentials, answers a
+  preflight 200 even when a key is set, and `--cors-origins localhost` stops the reflection.
+- Two cards, one image: the pinned image ran on a Blackwell-class and an Ampere-class card together.
+  Split matrix (7B model that fits one card, prompt of about 1,244 tokens, 256 generated, median of 3,
+  cache check passed in every cell): `7,4` with the 5090 first 13,558 prefill and 174.0 decode tokens/s;
+  `6,5` 11,506 and 167.3; `1,1` 10,929 and 164.1; `7,4` with the 3090 Ti first 7,551 and 159.3. The slower
+  card first cost 44% of prefill and about 8% of decode.
+- Sweep (`-np 8`): one-token requests are too short to queue; the 64-token sweep shows latency doubling
+  past eight at once (p50 1.16, 2.43, 4.85 s at 8, 16, 32) with `requests_deferred` 0, 8, 24 mid-run
+  (needs `--metrics`). `llama-batched-bench` is not in the pinned server image.
+- Embedding lab: file at commit `0188c9bf…46104c` is 146,146,432 bytes; scores 0.895 and 0.526
+  (0.907 and 0.559 cut to 256 and re-scaled); the 501 and 400 failure bodies are in the lesson.
+- Front door against a real server: every status in the capstone lesson confirmed; the shipped file
+  does no retrieval, so the lesson's cited `[S1]` reply was wrong (fixed in the lesson, and the comment in
+  `exercises/front-door.mjs` now says the file does no retrieval).
+- Ollama 0.34.4 `ollama ps` has a `CONTEXT` column and showed 12 GB for the 4.7 GB file because the
+  whole 131,072-token window was allocated. The run-eval summary line is
+  `gate: pass rate 100.0% >= threshold 100% -> PASS`.
+- Bits per weight 4.919 measured; the 4.85 planning figure is 1.4% below the real file size.
+  Without `-c` the context is 131,072 with 4 slots; context shift is off by default; `--jinja` and
+  prompt caching are on by default (identical second request reused 785 of 786 prompt tokens).
+
+## Run of 2026-11-21, later: the 32B two-card lab
+
+The 34.8 GB file `qwen2.5-coder-32b-instruct-q8_0.gguf` (34,820,884,672 bytes, SHA-256 matching the
+publisher's) was supplied through `LAB_MODEL_32B_PATH`. Same machine, pinned llama.cpp image (build
+b10920), context 8,192, an RTX 5090 (32 GB, first card) and an RTX 3090 Ti (24 GB). Evidence:
+`captures/llama-2gpu-large/` (`cells.json` and one folder of files per cell) and `captures/manual-32b/`.
+The driver ended `ok` for all six cells.
+
+Two-card matrix (the 7B matrix's prompt, about 1,244 prompt tokens and 256 generated, median of three,
+prompt-cache check passed in every cell; MiB used on the 5090 / the 3090 Ti):
+
+| `--tensor-split` | first card | VRAM (MiB) | prefill tok/s | decode tok/s |
+|---|---|---|---|---|
+| 7,4 | 5090 | 22,926 / 12,930 | 3,493 | 33.9 |
+| 4,3 | 5090 | 20,822 / 15,036 | 3,116 | 32.8 |
+| 6,5 | 5090 | 19,768 / 16,088 | 2,962 | 32.3 |
+| 1,1 | 5090 | 18,188 / 17,666 | 2,748 | 31.5 |
+| 7,4 reversed | 3090 Ti | 13,188 / 22,666 | 2,139 | 29.0 |
+
+- Every ratio fit, including the reversed 7,4 (22,666 of 24,564 MiB). At `1,1` the total is 35,854 MiB
+  (about 37.6 GB), against the lesson's estimate of about 38 GB. This is a mixed 32 GB + 24 GB pair, so it
+  does not test the lesson's two-3090 figures (the 27 tokens per second ceiling).
+- Load time to first healthy response: 9.2 to 12.3 s per two-card cell with the file in the operating
+  system's cache; 42.8 s for the first load of the run (the single-card cell), read from an NVMe drive.
+- One card alone (3090 Ti, `--n-gpu-layers all`): the load did **not** fail. Healthy after 42.8 s,
+  24,270 of 24,564 MiB used, then 14.0 prefill tok/s and 0.33 decode tok/s (64 tokens took 191 s), about
+  100 times slower than two cards. The server log has `common_fit_params: failed to fit params to free
+  device memory: n_gpu_layers already set by user to -2, abort`. Interpretation, not observed directly:
+  under WSL2 the Windows NVIDIA driver can place what does not fit in VRAM in system memory instead of
+  refusing; a native Linux install is expected to give an out-of-memory error, which was not tested.
+  Without `--n-gpu-layers all` the card used 22,458 MiB and decoded at 2.36 tok/s on one short request
+  (10-token prompt, 64 generated, single run).
+- Ollama 0.34.4 with `OLLAMA_SCHED_SPREAD=1` on both cards, the model imported from the same local file
+  with a Modelfile (not pulled from hf.co). With no context setting the log showed
+  `default_num_ctx=262144` from `total_vram="55.8 GiB"`, the model capped it at 131,072, the KV cache alone
+  was 32,768 MiB, `ollama ps` showed `70 GB`, `22%/78% CPU/GPU`, 51 of 65 layers offloaded, 30,412 /
+  22,532 MiB used, and a short coding request generated at 3.76 tok/s. With `PARAMETER num_ctx 8192`:
+  `37 GB`, `100% GPU`, context 8192, 65 of 65 layers, KV cache 2,048 MiB, 21,090 / 15,304 MiB, 30.93 tok/s.
+  The lesson's prompt returned `dual-gpu-ready` in the default-context run. The `OLLAMA_CONTEXT_LENGTH`
+  variable was not tested.
+- Driver note: the `cold` flag in `cells.json` sits on the first two-card cell (`7,4`), but the genuinely
+  cold load was the single-card cell that ran first. The captured evidence was not edited; the driver now
+  marks the first cell run.
+
+The lessons were updated from this (the two-card lane in the hardware-lanes module).
+
+## Steps added on 2026-11-15 (run by hand on 2026-11-21)
+
+The 2026-11-15 release added lab steps that the driver does not cover: `scripts/validate-labs.mjs`
+has no subcommand for any of them. They were run by hand on 2026-11-21 (results in the section above;
+vLLM and the Open WebUI browser step excepted). The original instructions follow so the
+steps can be repeated: run them by hand after tier one has passed, on
 the same pinned 7B model, bound to loopback, one at a time, and capture each into `captures/` with the
 usual redaction. These need no GPU beyond what the tier-one llama.cpp lab already uses, except where
 noted. Reconcile each output against its lesson; replace its "representative" label only with captured
@@ -217,7 +354,7 @@ E. **Capstone front door** (`local-service-capstone/auth-and-limits`, `exercises
 F. **Quantities the new lessons assert and that need a real run**: the 4.85-bit nominal and 4.92-bit
    measured bits per weight for the lab model (found by searching the course data for `4.85` and `4.92`; they appear in the quantization, hardware and architecture lessons), the `--context-shift`
    default (the lessons state it as disabled, per the llama.cpp README read on 2026-11-15), the default
-   port (the README says 9931; the course passes `--port 8080` as its own convention and says so), and
+   port (resolved 2026-11-21: the pinned build defaults to 8080 while the current README says 9931; the lessons say so and still pass `--port`), and
    the prefix-cache behaviour described in the serving lessons.
 
 ## Tier 2 (ask before stopping; restore after)
@@ -235,17 +372,23 @@ is set, and prints the same manual step every time:
     itself an owner decision (bandwidth, disk, time), so the driver never
     downloads it: set `LAB_MODEL_32B_PATH` to a file you already have, or
     read the printed instruction and fetch it yourself, then re-run. Once
-    present, this lab proves a single 24 GB card OOMs, records load time
-    (justifies the overlay's `start_period`), and repeats the split/order
-    matrix where it changes the outcome.
+    present, this lab loads it on the single 24 GB card, records load time
+    (compare it with the overlay's `start_period`), and runs a five-cell
+    split/order matrix on both cards. **Run on 2026-11-21** (see the 32B
+    section above): the single-card load did not end in an out-of-memory error
+    on this machine; it loaded and then crawled.
 12. `lab vllm` — pulls `vllm/vllm-openai:<pinned tag>` (~10 GB) and
     `Qwen/Qwen2.5-0.5B-Instruct`, runs on the second card with
     `--gpu-memory-utilization 0.25 --max-model-len 2048`, and sends the
     lesson's request.
 13. `lab mixed-arch` — brings `server-cuda` up on both cards together (one
     Ada/Ampere-class card, one Blackwell-class card) to test whether one
-    image ships kernels for both architectures. The outcome decides the
-    wording of the mixed-architecture comment in the two-GPU overlay.
+    image ships kernels for both architectures. **Answered on 2026-11-21 by
+    the tier-one `llama-2gpu` lab**, which runs the pinned image on an
+    RTX 5090 (Blackwell) and an RTX 3090 Ti (Ampere) together: it worked, and
+    the two-GPU overlay comment says so. It is no longer needed as a
+    separate step; the vLLM lab above remains not run (the 32B lab was run, see
+    item 11).
 
 ## Manual steps (the driver never does these)
 
@@ -253,7 +396,8 @@ is set, and prints the same manual step every time:
   human decision, always logged, always reversed.
 - **The 32B download** — the driver only checks for the file and prints the
   `curl`/`hf download` command; a human runs it (or supplies an existing
-  file).
+  file). On 2026-11-21 the file was supplied locally through
+  `LAB_MODEL_32B_PATH` and its SHA-256 was checked against the publisher's.
 - **Open WebUI first-account signup** — the first browser visit to a fresh
   Open WebUI instance creates the admin account interactively. There is no
   API for this. Do it once per evidence run (or reuse the same
@@ -313,16 +457,16 @@ from what a lesson currently claims, at minimum:
 
 - the download command shape (the lessons now name the exact filename; the earlier `--include` pattern check recorded three matching files);
 - the exact `nvidia-smi --query-gpu` column shape on this driver version;
-- `ollama ps` columns (current releases may add a `CONTEXT` column);
-- the `/health` 503 body while a model is still loading;
+- `ollama ps` columns (resolved 2026-11-21: 0.34.4 prints `NAME ID SIZE PROCESSOR CONTEXT UNTIL`);
+- the `/health` 503 body while a model is still loading (resolved: `{"error":{"message":"Loading model","type":"unavailable_error","code":503}}`);
 - `usage`/`timings` field names actually present in chat vs. completion
   responses;
 - `docker compose ps` column layout;
-- the `run-eval` summary line's exact wording;
+- the `run-eval` summary line's exact wording (resolved: `gate: pass rate 100.0% >= threshold 100% -> PASS`);
 - the symptoms table's `ss -ltnp` shape (and whether `docker ps` should be
   added there as an owner-lookup source);
-- any `--n-gpu-layers` / `--parallel` default claims the lessons make.
-- the 2026-11-15 steps A to F above: the oversized-request error body, the `-np 8` sweep shape, the key behaviour (401 versus 200, public `/health`, what a key does not cover), the embedding length, norm and ranking, and the front door's 200, 400, 401, 413, 429 and 502 outcomes.
+- any `--n-gpu-layers` / `--parallel` default claims the lessons make (partly resolved: with no `-c` the context is the model's 131,072 and there are 4 slots).
+- the 2026-11-15 steps A to F above: the oversized-request error body, the `-np 8` sweep shape, the key behaviour (401 versus 200, public `/health`, what a key does not cover), the embedding length, norm and ranking, and the front door's 200, 400, 401, 413, 429 and 502 outcomes (resolved 2026-11-21 for everything that ran: see "Run of 2026-11-21"; vLLM's key scope is still unverified).
 
 ## Cleanup
 

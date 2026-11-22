@@ -1,0 +1,12 @@
+{
+  "cmd": "docker",
+  "args": [
+    "cp",
+    "./output/lab-validation/2026-11-21/generated/ollama.Modelfile",
+    "ai-curriculum-lab-ollama-1:/tmp/Modelfile"
+  ],
+  "status": 0,
+  "signal": null,
+  "ms": 44,
+  "error": null
+}

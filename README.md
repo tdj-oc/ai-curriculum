@@ -1,6 +1,6 @@
 # AI Curriculum
 
-A dependency-free, 34-module interactive course with about 68 hours 54 minutes of guided study that explains local model inference from first principles through production operation. It serves newcomers, students, builders, operators, reviewers, and decision-makers with definitions, practical data, equations read in words, runnable workflows, and honest trade-offs—not just a list of tools.
+A dependency-free, 34-module interactive course with about 70 hours 44 minutes of guided study that explains local model inference from first principles through production operation. It serves newcomers, students, builders, operators, reviewers, and decision-makers with definitions, practical data, equations read in words, runnable workflows, and honest trade-offs—not just a list of tools.
 
 ## Run it
 
@@ -22,6 +22,10 @@ pnpm check
 ```
 
 The checks validate JavaScript syntax, the curriculum schema, unique navigation IDs, the strict quiz-bank standard (ids, answer shapes, per-module counts, objective coverage, and answer-position balance), required topic coverage, and the static document hooks used by the interaction layer.
+
+## Read the course as text
+
+`pnpm course:export --format md --module <module-id> --section <lesson-id>` prints one lesson as Markdown (add `--with-quiz` for questions without answers, `--with-companion` for the plain-language companion, `--format json` for structured data, `--out <dir>` to write files). `node scripts/export-course.mjs --site --out <empty dir> --base-url <https URL ending in />` builds the static renditions that the Pages workflow publishes next to the interactive course: Markdown and plain-HTML pages per lesson, `llms.txt`, `llms-full.txt`, `course.json`, `sitemap.xml` and `robots.txt`. Answer keys are never exported. See `docs/PUBLISHING.md`.
 
 ## Package supply-chain policy
 
@@ -106,7 +110,7 @@ The course code stores theme, learning-lens selection, progress, quiz choices, n
 
 ## License
 
-All rights reserved. The course text, quizzes, diagrams, scripts, and application code may not be copied, redistributed, modified, or used commercially without written permission; see [LICENSE](LICENSE). Contributions are accepted under the terms in [CONTRIBUTING.md](CONTRIBUTING.md). Version-sensitive lessons show the date on which their commands were last checked, and [CHANGELOG.md](CHANGELOG.md) records releases.
+All rights reserved. The course text, quizzes, diagrams, scripts, and application code may not be copied, redistributed, modified, or used commercially without written permission; see [LICENSE](LICENSE), whose “Automated access” paragraph allows an assistant to read the published site for one person and search engines to index it, and refuses use of the course to train, fine-tune, or evaluate models. Contributions are accepted under the terms in [CONTRIBUTING.md](CONTRIBUTING.md). Version-sensitive lessons show the date on which their commands were last checked, and [CHANGELOG.md](CHANGELOG.md) records releases.
 
 ## Repository note
 

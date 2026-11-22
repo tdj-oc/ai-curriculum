@@ -1,0 +1,2 @@
+FROM lab-32b
+PARAMETER num_ctx 8192

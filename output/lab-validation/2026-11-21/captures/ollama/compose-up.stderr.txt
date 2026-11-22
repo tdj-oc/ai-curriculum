@@ -1,0 +1,7 @@
+time="2026-11-21T18:11:13Z" level=warning msg="Found orphan containers (ai-curriculum-lab-llama-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container ai-curriculum-lab-ollama-1 Recreate 
+ Container ai-curriculum-lab-ollama-1 Recreated 
+ Container ai-curriculum-lab-ollama-1 Starting 
+ Container ai-curriculum-lab-ollama-1 Started 
+ Container ai-curriculum-lab-ollama-1 Waiting 
+ Container ai-curriculum-lab-ollama-1 Healthy 

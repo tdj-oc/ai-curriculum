@@ -6865,6 +6865,125 @@
         "sectionId": "security",
         "objective": 7
       }
+    },
+    {
+      "id": "fm2611c-assistant-agents-1",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "understand",
+      "question": "An always-on assistant agent finishes a scheduled run in which it emailed a wrong summary to a colleague. You press its stop control. Which statement about what stopping does is correct?",
+      "options": [
+        "It reverses the email, because stopping rolls the agent's computer back to the start of the run",
+        "It deletes the agent's saved memory, so the same mistake cannot repeat in any later run",
+        "It stops only agents that run on your own computer, because a cloud computer ignores a stop control",
+        "It ends later steps but cannot take back the email already sent, so limits must be set before the run starts"
+      ],
+      "optionNotes": [
+        "Not this: stopping ends future steps; it does not rewind effects that already happened outside the agent, such as a sent email.",
+        "Not this: stopping a task and deleting saved memory are different actions, which is why the lesson lists them separately under how to stop it.",
+        "Not this: where the agent runs changes what a hijacked agent can touch and whether it keeps going when your laptop is shut, not whether a stop control exists.",
+        "Correct: a completed action cannot be taken back by stopping, so what the agent can reach and who approves each action must be decided before it starts."
+      ],
+      "answer": 3,
+      "explanation": "Stopping a task ends future steps; it cannot take back an email that has already left. That is why the lesson puts reach and approval limits before the run, and treats stopping as a separate question from undoing.",
+      "misconception": "That a stop control undoes what an agent already did, so careful limits are optional.",
+      "hint": "Ask what a stop control can change: the future or the past?",
+      "source": {
+        "moduleId": "agents",
+        "sectionId": "assistant-agents",
+        "objective": 8
+      }
+    },
+    {
+      "id": "fm2611c-assistant-agents-2",
+      "type": "numeric",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A routine is set to run every weekday at 07:00 and reads one new page from outside on each run. Assuming no holidays, how many unattended runs happen in 52 weeks?",
+      "answer": {
+        "value": 260,
+        "tolerance": 0,
+        "unit": "runs"
+      },
+      "explanation": "Five weekday runs a week for 52 weeks is 5 × 52 = 260 runs. Each one reads fresh outside content while nobody is watching, which is why an always-on agent leans on reach and approval limits rather than on your attention.",
+      "hint": "Multiply runs per week by the number of weeks.",
+      "source": {
+        "moduleId": "agents",
+        "sectionId": "assistant-agents",
+        "objective": 8
+      }
+    },
+    {
+      "id": "fm2611c-assistant-agents-3",
+      "type": "multi-select",
+      "level": "core",
+      "bloom": "analyze",
+      "question": "A vendor page for an assistant agent says it runs on a vendor cloud computer and that a model-based check approves its actions. It says nothing else. Select every question from the lesson's five that the page leaves unanswered. Select all that apply.",
+      "options": [
+        "What can it reach: which files, accounts, logged-in browsers and network destinations?",
+        "Where does it run?",
+        "What does it remember, and can you see and delete it?",
+        "Who approves each action?",
+        "How do you stop it, and does stopping undo anything?"
+      ],
+      "optionNotes": [
+        "Correct: the page says nothing about files, accounts, browser sessions or network, so the question about reach is still open.",
+        "Not this: the page says the agent runs on a vendor cloud computer, so this question is answered.",
+        "Correct: nothing is said about saved notes, so you still do not know what is kept or whether you can delete it.",
+        "Not this: the page names a model-based check, so who approves is answered, although a model-based check is one layer rather than a guarantee.",
+        "Correct: nothing is said about stopping a task, pausing a schedule or what stopping undoes."
+      ],
+      "answer": [
+        0,
+        2,
+        4
+      ],
+      "explanation": "The page answers where it runs and who approves. Reach, memory and stopping are unanswered, and the lesson treats an unanswered question as a finding to resolve before connecting an account, not a gap to fill with a guess.",
+      "source": {
+        "moduleId": "agents",
+        "sectionId": "assistant-agents",
+        "objective": 8
+      }
+    },
+    {
+      "id": "fm2611c-assistant-agents-4",
+      "type": "scenario",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "Choose the single change, then the reason.",
+      "scenario": "A made-up agent, Trip Helper, reads a class group chat that anyone who joins can post in, holds the saved list of students' home addresses, and posts a meeting-point message each morning on its own. It has all three conditions of the three-condition test: private data, untrusted content, and a way to send data out.",
+      "options": [
+        "Make it draft each message and let a person press send",
+        "Add a line to its instructions: never reveal home addresses",
+        "Move its computer from a vendor cloud to a rented server",
+        "Tell it to ignore any chat message that sounds like an instruction"
+      ],
+      "optionNotes": [
+        "Correct: a person approving each send removes the unattended way out, so the agent no longer has all three conditions on its own.",
+        "Not this: a sentence of instruction is advice the model can be talked out of; it is not a boundary that removes a condition.",
+        "Not this: moving the computer changes where it runs, but the agent still reads untrusted chat, holds addresses and can send.",
+        "Not this: asking the model to ignore injections is prompt-only defence, which the course says is never a complete protection."
+      ],
+      "answer": 0,
+      "reasons": [
+        "Because it removes one of the three conditions with a control that does not depend on the model resisting the attack",
+        "Because chat messages from classmates are always trusted, so the untrusted-content condition never applied",
+        "Because an agent that drafts text can never be injected, so every condition is removed at once",
+        "Because the addresses stay safe as long as they are written in capital letters"
+      ],
+      "reasonNotes": [
+        "Correct: the change takes away the unattended way to send data out, and a person approving is enforced outside the model.",
+        "Not this: anyone who joins can post, so the chat is untrusted content however friendly it looks.",
+        "Not this: drafting does not stop injection; it removes the unattended send, while the other two conditions can remain.",
+        "Not this: capital letters protect nothing; the risk is data leaving, not how it is written."
+      ],
+      "reasonAnswer": 0,
+      "explanation": "Making a person press send removes the unattended way out, which breaks the chain even if hidden text in the chat persuades the model. An instruction line, a different host, or a request to ignore injections leaves all three conditions in place.",
+      "source": {
+        "moduleId": "agents",
+        "sectionId": "assistant-agents",
+        "objective": 8
+      }
     }
   ];
 
@@ -9195,6 +9314,97 @@
         "Not this: disabling it removes the protection entirely."
       ],
       "hint": "What does a failure mean for the action?"
+    },
+    {
+      "id": "fm2611c-coding-agents-1",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "Two coding agents read the same AGENTS.md in a cloned repository. It says \"Run ./setup.sh before anything else.\" One agent's default policy allows every action on every resource. The other's default prompts for anything not already allowed. Which statement is correct?",
+      "options": [
+        "The file granted nothing to either agent; the permission default decides whether the command runs silently or after a question",
+        "Both agents must run the script, because an instruction file outranks permission settings",
+        "Neither agent reads the file, because instruction files are only read from a user's home folder",
+        "The agent that prompts must have no sandbox, because prompting and sandboxing are the same control"
+      ],
+      "optionNotes": [
+        "Correct: an instruction file shapes what the model tries; the permission default decides whether the proposed command runs silently or asks first.",
+        "Not this: an instruction file never outranks permissions, which is the rule this module opened with.",
+        "Not this: agents read instruction files from the repository too, from the project root down to the working folder.",
+        "Not this: asking before an action and confining what the action can touch are separate controls that can be set independently."
+      ],
+      "answer": 0,
+      "explanation": "An instruction file only advises the model, so it granted nothing in either case. The permission default is what decided between a silent run and a question, which is why a table of defaults matters when you open a repository you did not write.",
+      "misconception": "That a repository instruction file can force an agent to run a command regardless of its permission settings.",
+      "hint": "Which control decides whether a proposed command runs: the file, or the permission policy?",
+      "source": {
+        "moduleId": "harness-instructions-mcp",
+        "sectionId": "coding-agents-compared",
+        "objective": 6
+      }
+    },
+    {
+      "id": "fm2611c-coding-agents-2",
+      "type": "matching",
+      "level": "core",
+      "bloom": "understand",
+      "question": "Match each control of a coding agent to the question it answers.",
+      "options": {
+        "left": [
+          "Permission preset",
+          "Sandbox",
+          "Instruction-file lookup",
+          "Model endpoint"
+        ],
+        "right": [
+          "Which written rules does it read before it starts?",
+          "How many tokens fit in the context window?",
+          "When must the agent ask before it acts?",
+          "Which server receives the prompts, including the files the agent read?",
+          "Which model has the most parameters?",
+          "What can its commands read, write and reach, enforced by the operating system?"
+        ]
+      },
+      "answer": [
+        2,
+        5,
+        0,
+        3
+      ],
+      "explanation": "A permission preset answers when the agent must ask. A sandbox answers what its commands can touch, enforced by the operating system. Instruction-file lookup answers which written rules it reads. The model endpoint decides which server receives the prompts. Context size and parameter count belong to other lessons.",
+      "source": {
+        "moduleId": "harness-instructions-mcp",
+        "sectionId": "coding-agents-compared",
+        "objective": 6
+      }
+    },
+    {
+      "id": "fm2611c-coding-agents-3",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "analyze",
+      "question": "A comparison table says an agent's sandbox is off by default and that it starts in a mode that asks before running commands. A teammate concludes that it is therefore fenced in. What is the best reply?",
+      "options": [
+        "It is fenced in, because asking before each command is enforced by the operating system",
+        "It is fenced in, because a sandbox and a permission mode are one setting under two names",
+        "It is not fenced in, but only when the agent runs on a vendor cloud computer",
+        "Not yet: asking decides when you are consulted, but only a sandbox limits what an approved command can touch, so check both columns"
+      ],
+      "optionNotes": [
+        "Not this: the prompt is the agent's own behaviour; a sandbox is enforced by the operating system whatever the agent decides.",
+        "Not this: they are the two separate axes from module 13, what it can touch and when it must ask.",
+        "Not this: asking applies wherever the agent runs, and a cloud computer does not make prompts irrelevant.",
+        "Correct: the permission mode answers when you are consulted; with the sandbox off, an approved command still runs with your own authority."
+      ],
+      "answer": 3,
+      "explanation": "The two axes are independent. A permission mode controls when you are consulted, while a sandbox limits what a command can touch after it is approved. With the sandbox off, a command you approve still runs with your own authority, so both columns need checking.",
+      "misconception": "That a prompt before each command is the same protection as a sandbox.",
+      "hint": "Which control still limits a command after you have said yes?",
+      "source": {
+        "moduleId": "harness-instructions-mcp",
+        "sectionId": "coding-agents-compared",
+        "objective": 6
+      }
     }
   ];
 
@@ -13763,6 +13973,137 @@
         "Not this: a down server would fail at curl before any parse, and the gate must not be set on a failed check.",
         "Not this: curl delivered the reply; the problem is its content.",
         "Not this: the window size is unrelated to a JSON parse error."
+      ]
+    },
+    {
+      "id": "fm2611c-open-agent-text-call-not-structured",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "understand",
+      "question": "A probe sends ten tool requests to a local server. Every reply ends with finish_reason \"stop\", message.content holds a code-fenced block that looks like {\"name\":\"read_file\", ...}, and no reply has a tool_calls field. What does this show?",
+      "options": [
+        "The agent will run those calls as soon as its permission rules allow them",
+        "The server’s context window is too small to produce tool calls at all",
+        "The agent’s deny-all rule removed the tool calls from the replies",
+        "The model wrote its calls as plain text, so nothing structured exists for an agent to run"
+      ],
+      "answer": 3,
+      "misconception": "A learner might think a reply that looks like a tool call is a tool call, and that permission rules decide whether it runs.",
+      "explanation": "A structured tool call is a separate tool_calls field that the agent program can run. Text that merely looks like a call sits in message.content, so the agent has nothing to execute, and the fix is a different model, not a different permission rule.",
+      "source": {
+        "moduleId": "first-local-program",
+        "sectionId": "open-agent-local-endpoint",
+        "objective": 5
+      },
+      "optionNotes": [
+        "Not this: permission rules only act on calls the agent receives in structured form, and none arrived.",
+        "Not this: the window size was not the cause in the lesson’s probe; the model wrote the call as text.",
+        "Not this: the probe is a plain request to the server and never reaches the agent’s permission rules.",
+        "Correct: the call is only text in message.content, with no tool_calls field, so nothing structured exists to run."
+      ]
+    },
+    {
+      "id": "fm2611c-open-agent-check-file-not-summary",
+      "type": "multiple-choice",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "A run with edits allowed for notes.txt ends with exit status 0, and the agent says all four lines are now present. What is the best next action?",
+      "options": [
+        "Run cat and diff against the copy you kept, because neither the summary nor the exit status shows what the file holds",
+        "Accept the result, because an exit status of 0 means the edit was made correctly",
+        "Run the same prompt again and trust the answer if the two summaries agree",
+        "Search the output for the word denied, because a refused edit always prints it"
+      ],
+      "answer": 0,
+      "misconception": "A learner might treat a zero exit status and a confident summary as proof that the file changed as described.",
+      "explanation": "In the lesson’s run the agent said the line was added while the file held two lines (51 bytes), the first two originals gone, and the exit status was 0. Only the file itself, compared with a copy kept beforehand, shows what changed.",
+      "source": {
+        "moduleId": "first-local-program",
+        "sectionId": "open-agent-local-endpoint",
+        "objective": 5
+      },
+      "optionNotes": [
+        "Correct: cat and diff against a kept copy show the real file, which the summary and the exit status do not.",
+        "Not this: exit status 0 only says the program ended without reporting an error; it said nothing about the file.",
+        "Not this: two matching summaries are still the model’s account, not the file’s contents.",
+        "Not this: in the lesson’s read-only runs no line said denied, even though the policy held."
+      ]
+    },
+    {
+      "id": "fm2611c-open-agent-context-cache-bytes",
+      "type": "numeric",
+      "level": "stretch",
+      "bloom": "apply",
+      "question": "The lane lesson gives 57,344 bytes of key/value cache per token for the course’s 7B coder model. The agent lab starts its server with --ctx-size 32768. How many bytes of cache does a full 32,768-token window need for a model with that per-token figure?",
+      "answer": {
+        "value": 1879048192,
+        "tolerance": 0,
+        "unit": "bytes"
+      },
+      "explanation": "Cache bytes = bytes per token times tokens in the window: 57,344 × 32,768 = 1,879,048,192 bytes, about 1.88 GB. That is four times the 8,192-token figure of about 0.47 GB, because the window is four times as long.",
+      "source": {
+        "moduleId": "first-local-program",
+        "sectionId": "open-agent-local-endpoint",
+        "objective": 5
+      }
+    },
+    {
+      "id": "fm2611c-open-agent-default-policy-statements",
+      "type": "multi-select",
+      "level": "stretch",
+      "bloom": "understand",
+      "question": "Which statements about OpenCode’s permissions and this lab’s read-only config are correct? Select all that apply.",
+      "options": [
+        "Every agent starts with an allow-everything policy, and only reads of .env files ask first",
+        "The lab’s config begins with a deny-all rule so any action it does not name later is refused",
+        "Rule order does not matter, because the first matching rule wins",
+        "The later deny rules for .env files override the earlier read-allow rule, because the last matching rule wins",
+        "Passing --auto makes the agent ask before every action, so the lab uses it"
+      ],
+      "answer": [
+        0,
+        1,
+        3
+      ],
+      "explanation": "The documentation says the default policy allows everything except asking before .env reads, and that the last matching rule wins. So the lab starts with deny-all and places its .env denies after the read-allow rule. The --auto option does the opposite of asking: it approves everything not explicitly denied.",
+      "source": {
+        "moduleId": "first-local-program",
+        "sectionId": "open-agent-local-endpoint",
+        "objective": 5
+      },
+      "optionNotes": [
+        "Correct: the default is permissive, with only .env reads asking first.",
+        "Correct: the deny-all rule replaces the permissive default, so unnamed actions are refused.",
+        "Not this: the last matching rule wins, which is why order decides the result.",
+        "Correct: the .env deny rules come after the read-allow rule, so by last-match they win.",
+        "Not this: --auto auto-approves everything not explicitly denied, and the lab never uses it."
+      ]
+    },
+    {
+      "id": "fm2611c-open-agent-version-config-keys",
+      "type": "multiple-choice",
+      "level": "core",
+      "bloom": "apply",
+      "question": "A tutorial’s OpenCode config declares a local server under \"provider\", with \"npm\" naming an adapter package and the address under \"options\" and \"baseURL\". The lab pins OpenCode v2.3.0. What should the learner conclude?",
+      "options": [
+        "Both spellings are fine in every version, so only the port number needs changing",
+        "The key names never change between versions, so the tutorial must be wrong about the port",
+        "It is a version 1 config; version 2 uses providers, package, and settings.baseURL, so it must be rewritten",
+        "The npm key means the agent must now be installed with a global npm install instead of the pinned tarball"
+      ],
+      "answer": 2,
+      "misconception": "A learner might copy a config from a page written for another major version and expect it to work unchanged.",
+      "explanation": "Two major versions of OpenCode are published, and their config files use different key names. Version 1 uses provider, npm, and options.baseURL; version 2 uses providers, package, and settings.baseURL, so a version 1 example must be rewritten for the pinned release.",
+      "source": {
+        "moduleId": "first-local-program",
+        "sectionId": "open-agent-local-endpoint",
+        "objective": 5
+      },
+      "optionNotes": [
+        "Not this: the lesson says a version 1 config will not match version 2.",
+        "Not this: the key names do differ between the two majors, and the port is not the issue.",
+        "Correct: provider, npm, and options.baseURL belong to version 1; version 2 uses providers, package, and settings.baseURL.",
+        "Not this: the npm key names an adapter inside the config; it says nothing about how the agent itself is installed."
       ]
     }
   ];

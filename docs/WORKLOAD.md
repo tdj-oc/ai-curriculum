@@ -4,11 +4,11 @@ This document gives an institution the arithmetic it needs to assign credit to t
 
 ## Total guided study time
 
-**4,134 minutes, or 68 hours 54 minutes**, across 34 modules. This is the sum of the authored `duration` field on every module object, verified by loading the course data with the same loader the test suite uses (`scripts/lib/load-course.mjs`) and summing `module.duration`. It matches the figure in `README.md`.
+**4,244 minutes, or 70 hours 44 minutes**, across 34 modules. This is the sum of the authored `duration` field on every module object, verified by loading the course data with the same loader the test suite uses (`scripts/lib/load-course.mjs`) and summing `module.duration`. It matches the figure in `README.md`.
 
 This total assumes a learner completes **one** hardware lane in the first-local-model practical (modules 20-24 share one lane; see the module table below). A learner who repeats the hardware-lane module's lane for a second or third lane adds time beyond this figure. Module 21's duration counts the shared model-size lesson and one lane, not all four lanes.
 
-On 2026-11-15 the total moved from 3,642 minutes (60h 42m) to 4,134 minutes (68h 54m), an increase of 492 minutes across all 34 modules. The release added 14 new lessons (a limits-and-responsible-use lesson, an attention-shapes lesson, launch examples, API keys, a concurrency sweep lab, instruction writing, durable memory, thinking in practice, reading a command, rules and frameworks, judge calibration, reading failures, an embedding lab, and capstone authentication and limits), expanded most existing lessons, and added 22 learning objectives. As before, each module's added minutes were set from the authoring agent's estimate of the reading and exercise time its additions need, then applied by the integrator; they were not recomputed from the formula below. Module durations changed in all 34 modules (the smallest change is +1 minute for gateway labs, the largest +40 for build-agent-harness and evaluation-regressions). The plain-language companion adds no minutes: it is an optional reading aid and is not part of the guided-study total. Before that, on 2026-11-01 the total moved from 3,405 minutes (56h 45m) to 3,642 minutes (60h 42m) when the frontier update added five lessons and extended 15 existing modules (237 minutes in all, set from each author's estimate of the reading and exercise time its additions need, not recomputed from the formula below). The 2026-10-04 restructure, described next, was the earlier change: the total had been 3,170 minutes (52h 50m) for 29 modules. The increase of 235 minutes comes from a restructure that moved the labs after the hosting module and split five dense modules in two (operations, harnesses, serving, training, and retrieval), adding the lessons that the split needed (request traces, alerts and labels, a structured-output lab, five adapter lessons, a metrics notation lesson, an index-settings lesson, and lessons on relative position, windows and sinks, and the env file). Durations were recomputed with the interface's own step-time formula (words divided by 180, plus 3 minutes per code block, 8 per lab, 6 per diagram, 4 per equation, and 0.3 per table row, plus the knowledge-check weight of the larger of 8 minutes and 1.5 times the questions presented). That formula gives content weight, and the authored durations across the course run about 1.0 to 3.1 times that weight because they include time to type commands, wait for runs, and think. To keep the new durations on the same scale as their neighbours, each split or changed module took its parent's authored-to-formula ratio (the parent's old duration divided by the formula weight of the lessons it held before the split) and applied it to its own formula weight, rounded to the nearest 5 minutes. Modules that only gained a lesson (tokens, context windows, local setup, first program) grew by the new lesson's weight at their own ratio. The formula weight alone would give about 1,900 minutes for the whole course (counting every hardware lane), which is a content-weight figure and not a study-time claim. This is a recomputation, not a figure fitted to a target length.
+On 2026-11-21 the total moved from 4,134 minutes (68h 54m) to 4,244 minutes (70h 44m), an increase of 110 minutes in three modules, from three new lessons: assistant agents (agents, +30), coding agents side by side (harness-instructions-mcp, +35), and pointing an open-source coding agent at a local model (first-local-program, +45). These minutes were set from the authoring estimate of reading and exercise time, not recomputed from the formula below. The release also added three learning objectives (149 to 152) and 12 pool questions (737 to 749; 363 presented, unchanged). On 2026-11-15 the total moved from 3,642 minutes (60h 42m) to 4,134 minutes (68h 54m), an increase of 492 minutes across all 34 modules. The release added 14 new lessons (a limits-and-responsible-use lesson, an attention-shapes lesson, launch examples, API keys, a concurrency sweep lab, instruction writing, durable memory, thinking in practice, reading a command, rules and frameworks, judge calibration, reading failures, an embedding lab, and capstone authentication and limits), expanded most existing lessons, and added 22 learning objectives. As before, each module's added minutes were set from the authoring agent's estimate of the reading and exercise time its additions need, then applied by the integrator; they were not recomputed from the formula below. Module durations changed in all 34 modules (the smallest change is +1 minute for gateway labs, the largest +40 for build-agent-harness and evaluation-regressions). The plain-language companion adds no minutes: it is an optional reading aid and is not part of the guided-study total. Before that, on 2026-11-01 the total moved from 3,405 minutes (56h 45m) to 3,642 minutes (60h 42m) when the frontier update added five lessons and extended 15 existing modules (237 minutes in all, set from each author's estimate of the reading and exercise time its additions need, not recomputed from the formula below). The 2026-10-04 restructure, described next, was the earlier change: the total had been 3,170 minutes (52h 50m) for 29 modules. The increase of 235 minutes comes from a restructure that moved the labs after the hosting module and split five dense modules in two (operations, harnesses, serving, training, and retrieval), adding the lessons that the split needed (request traces, alerts and labels, a structured-output lab, five adapter lessons, a metrics notation lesson, an index-settings lesson, and lessons on relative position, windows and sinks, and the env file). Durations were recomputed with the interface's own step-time formula (words divided by 180, plus 3 minutes per code block, 8 per lab, 6 per diagram, 4 per equation, and 0.3 per table row, plus the knowledge-check weight of the larger of 8 minutes and 1.5 times the questions presented). That formula gives content weight, and the authored durations across the course run about 1.0 to 3.1 times that weight because they include time to type commands, wait for runs, and think. To keep the new durations on the same scale as their neighbours, each split or changed module took its parent's authored-to-formula ratio (the parent's old duration divided by the formula weight of the lessons it held before the split) and applied it to its own formula weight, rounded to the nearest 5 minutes. Modules that only gained a lesson (tokens, context windows, local setup, first program) grew by the new lesson's weight at their own ratio. The formula weight alone would give about 1,900 minutes for the whole course (counting every hardware lane), which is a content-weight figure and not a study-time claim. This is a recomputation, not a figure fitted to a target length.
 
 "Guided study" here means time actually reading, calculating, and operating inside the course as authored. It does not include time an institution adds for graded assignments, discussion, office hours, or an oral defense; see "Reaching a full-module workload" below for how those are added on top.
 
@@ -28,18 +28,18 @@ On 2026-11-15 the total moved from 3,642 minutes (60h 42m) to 4,134 minutes (68h
 | 10 | CPU, GPU, NPU, bandwidth, and offload | Intermediate | 79 min |
 | 11 | Runtimes and model formats | Intermediate | 73 min |
 | 12 | APIs, routing, and reliable local endpoints | Advanced | 117 min |
-| 13 | Agents, tools, RAG, memory, and security | Advanced | 200 min |
+| 13 | Agents, tools, RAG, memory, and security | Advanced | 230 min |
 | 14 | Benchmarking, sizing, and what to watch | Advanced | 110 min |
 | 15 | Metrics, traces, alerts, and the cost of a local box | Advanced | 128 min |
 | 16 | What a harness is, interaction types, and the model ecosystem | Advanced | 85 min |
-| 17 | Instruction files, skills, commands, and MCP | Advanced | 115 min |
+| 17 | Instruction files, skills, commands, and MCP | Advanced | 150 min |
 | 18 | Context windows, recall, and memory | Advanced | 140 min |
 | 19 | Reasoning, thinking, and custom models | Advanced | 145 min |
 | 20 | Set up a bounded local machine | Applied | 112 min |
 | 21 | Choose and complete one hardware lane | Applied | 167 min |
 | 22 | Run and connect the model components | Applied | 130 min |
 | 23 | Gateway labs: one endpoint for routing, caching, reasoning levels, and sessions | Applied | 206 min |
-| 24 | Build, verify, and stop your first local program | Applied | 112 min |
+| 24 | Build, verify, and stop your first local program | Applied | 157 min |
 | 25 | Build a small agent harness from scratch | Applied | 265 min |
 | 26 | Artifacts, drivers, and troubleshooting | Applied | 175 min |
 | 27 | Evaluation that catches regressions | Applied | 200 min |
@@ -51,23 +51,23 @@ On 2026-11-15 the total moved from 3,642 minutes (60h 42m) to 4,134 minutes (68h
 | 33 | Performance engineering and profiling | Expert | 145 min |
 | 34 | Ship a bounded local AI service | Capstone | 150 min |
 
-**Total: 4,134 minutes (68h 54m).**
+**Total: 4,244 minutes (70h 44m).**
 
 ## By level tier
 
-`module.level` is an authored field on every module (it also drives the badge shown in the interface). Grouping the same 4,134 minutes by tier shows where the guided-study time actually sits:
+`module.level` is an authored field on every module (it also drives the badge shown in the interface). Grouping the same 4,244 minutes by tier shows where the guided-study time actually sits:
 
 | Level tier | Modules | Minutes | Share |
 |---|---|---|---|
-| Foundation | 1-2 (2 modules) | 136 | 3.3% |
-| Core | 3-6 (4 modules) | 295 | 7.1% |
-| Intermediate | 7-11 (5 modules) | 428 | 10.4% |
-| Advanced | 12-19 (8 modules) | 1,040 | 25.2% |
-| Applied | 20-27 (8 modules) | 1,367 | 33.1% |
-| Expert | 28-33 (6 modules) | 718 | 17.4% |
-| Capstone | 34 (1 module) | 150 | 3.6% |
+| Foundation | 1-2 (2 modules) | 136 | 3.2% |
+| Core | 3-6 (4 modules) | 295 | 7.0% |
+| Intermediate | 7-11 (5 modules) | 428 | 10.1% |
+| Advanced | 12-19 (8 modules) | 1,105 | 26.0% |
+| Applied | 20-27 (8 modules) | 1,412 | 33.3% |
+| Expert | 28-33 (6 modules) | 718 | 16.9% |
+| Capstone | 34 (1 module) | 150 | 3.5% |
 
-The **Applied + Capstone tiers together (1,367 + 150 = 1,517 minutes, 25h 17m, 36.7% of the course)** are where a learner installs software, downloads and verifies a real model file, runs it, writes a small agent harness, and operates a small service end to end. Everything below Applied (modules 1-19, 1,899 minutes) is conceptual: reading, worked numeric examples, and in-page calculators, with no requirement to run anything on real hardware.
+The **Applied + Capstone tiers together (1,412 + 150 = 1,562 minutes, 26h 2m, 36.8% of the course)** are where a learner installs software, downloads and verifies a real model file, runs it, writes a small agent harness, and operates a small service end to end. Everything below Applied (modules 1-19, 1,964 minutes) is conceptual: reading, worked numeric examples, and in-page calculators, with no requirement to run anything on real hardware.
 
 ## Activity-type breakdown (estimate, not a stopwatch measurement)
 
@@ -75,32 +75,34 @@ The course data does not tag every paragraph with an activity type, so this brea
 
 | Activity type | Minutes | Share | What it covers |
 |---|---|---|---|
-| Reading and explanation (including 34 term-first primers) | 1,253 | 30.3% | Prose sections with no code block, embedded equation, or in-page calculator |
-| Worked examples and command walkthroughs | 2,053 | 49.7% | Sections with a numeric worked example, a math notation walkthrough, or a shell/API command block |
-| Interactive calculators and checklists | 284 | 6.9% | Sections carrying an embedded interactive control panel (`section.lab` in the data; used across many modules, not only the hands-on hardware/hosting modules) |
-| Knowledge checks | 545 | 13.2% | The one knowledge check per module, using the app's own per-question time estimate |
+| Reading and explanation (including 34 term-first primers) | 1,299 | 30.6% | Prose sections with no code block, embedded equation, or in-page calculator |
+| Worked examples and command walkthroughs | 2,113 | 49.8% | Sections with a numeric worked example, a math notation walkthrough, or a shell/API command block |
+| Interactive calculators and checklists | 288 | 6.8% | Sections carrying an embedded interactive control panel (`section.lab` in the data; used across many modules, not only the hands-on hardware/hosting modules) |
+| Knowledge checks | 545 | 12.8% | The one knowledge check per module, using the app's own per-question time estimate |
 
 Two things to read carefully in this table:
 
 - **The hands-on hardware, hosting, and harness-building work (modules 20-27) mostly lands in "worked examples and command walkthroughs," not "interactive calculators."** Those modules are authored as ordered shell and API command sequences inside the lesson body (code blocks), which this methodology classifies the same way it classifies a math derivation with a worked number. The "interactive calculators" row is a distinct, smaller feature (in-page sliders and toggles) used across the whole course, including purely conceptual modules.
-- **Knowledge-check minutes (545 total) match "1.5 minutes × 363 presented questions" (544.5 min), rounded.** The category figures are rounded independently, so they add to within a minute of the 4,134-minute total. They come out equal here because we applied the app's `max(8, 1.5 × presented)` formula per module directly rather than rescaling it against each module's other content; see the script methodology note above for why a naive proportional rescaling produces an implausibly high quiz share.
+- **Knowledge-check minutes (545 total) match "1.5 minutes × 363 presented questions" (544.5 min), rounded.** The category figures are rounded independently, so they add to within a minute of the 4,244-minute total. They come out equal here because we applied the app's `max(8, 1.5 × presented)` formula per module directly rather than rescaling it against each module's other content; see the script methodology note above for why a naive proportional rescaling produces an implausibly high quiz share.
 
-219 sections in total across the course break down as 34 primers (one per module, the mandatory term-first opening required by `AGENTS.md`) and 185 further lesson sections.
+222 sections in total across the course break down as 34 primers (one per module, the mandatory term-first opening required by `AGENTS.md`) and 188 further lesson sections.
+
+**Recomputed on 2026-11-21 (method as described here; the 2026-11-15 table read 1,253, 2,053, 284 and 545 minutes).** The paragraph below describes the 2026-11-15 recomputation, whose method is unchanged.
 
 **Recomputed on 2026-11-15.** The activity table was recomputed from the 2026-11-15 tree with the rules above: a section with a `lab` counts as an interactive calculator, a section with a code block or an embedded equation counts as a worked example, and every other section counts as reading, with each module's authored duration minus its knowledge-check weight shared across its sections by `stepWeight()`. The script that produced the 2026-11-01 figures (1,322, 1,516 and 268 minutes) was not kept in the repository; applying these rules to the 2026-11-01 tree gives 1,335, 1,505 and 266, so the earlier and current tables differ by up to 13 minutes per category from method alone. The large move from reading to worked examples (30.3% against 36.3%, and 49.7% against 41.6%) reflects the release itself: most of the 14 new lessons and the expanded sections add commands, outputs and numeric traces.
 
 ## Converting to credit systems
 
-An institution applies its own credit-hour policy to notional study hours. The ratios below are the general policy figures, not this course's invention; converting 68h 54m through each gives the indicative range this course sits in under that system. **None of these numbers is a credit award.** Only the institution's own approval process assigns one.
+An institution applies its own credit-hour policy to notional study hours. The ratios below are the general policy figures, not this course's invention; converting 70h 44m through each gives the indicative range this course sits in under that system. **None of these numbers is a credit award.** Only the institution's own approval process assigns one.
 
-| System | Basis | Conversion of 68h 54m (4,134 min) |
+| System | Basis | Conversion of 70h 44m (4,244 min) |
 |---|---|---|
-| ECTS (European Credit Transfer System) | 25-30 notional hours per credit | 4,134 ÷ 1,800 (30h) = **2.30 ECTS**; 4,134 ÷ 1,500 (25h) = **2.76 ECTS** |
-| UK credit (SCQF/FHEQ convention) | 10 notional hours per credit | 4,134 ÷ 600 = **6.9 UK credits** |
-| US semester credit hour | approximately 45 hours per semester credit hour (34 CFR 600.2) | 4,134 ÷ 2,700 = **1.53 semester credit hours** |
+| ECTS (European Credit Transfer System) | 25-30 notional hours per credit | 4,244 ÷ 1,800 (30h) = **2.36 ECTS**; 4,244 ÷ 1,500 (25h) = **2.83 ECTS** |
+| UK credit (SCQF/FHEQ convention) | 10 notional hours per credit | 4,244 ÷ 600 = **7.1 UK credits** |
+| US semester credit hour | approximately 45 hours per semester credit hour (34 CFR 600.2) | 4,244 ÷ 2,700 = **1.57 semester credit hours** |
 | Australia | no fixed hours-per-credit-point ratio nationally | no arithmetic conversion applies; the institution's own unit-of-study workload policy governs |
 
-At roughly 2.3-2.8 ECTS, 6.9 UK credits, or about 1.5 US semester credit hours, this course is sized as a **micro-credential or a component contributing to a larger module**, not a stand-alone module at any of these institutions. A typical stand-alone module is sized around 125-150 notional hours (5 ECTS) or 200 notional hours (20 UK credits); this course covers roughly 46 to 55 percent of that at 5 ECTS and about 34 percent of that at 20 UK credits.
+At roughly 2.4-2.8 ECTS, 7.1 UK credits, or about 1.6 US semester credit hours, this course is sized as a **micro-credential or a component contributing to a larger module**, not a stand-alone module at any of these institutions. A typical stand-alone module is sized around 125-150 notional hours (5 ECTS) or 200 notional hours (20 UK credits); this course covers roughly 47 to 57 percent of that at 5 ECTS and about 35 percent of that at 20 UK credits.
 
 ### The US correspondence-education trap
 
@@ -108,13 +110,13 @@ Beyond the hours arithmetic, a self-paced online course that a US institution wa
 
 ## Reaching a full-module workload
 
-If an institution wants to award a standard full module's worth of credit (5 ECTS or 20 UK credits) using this course as the technical core, it must add assessed work on top of the 68h 54m of guided study; the guided study alone does not add up to enough hours. The gap:
+If an institution wants to award a standard full module's worth of credit (5 ECTS or 20 UK credits) using this course as the technical core, it must add assessed work on top of the 70h 44m of guided study; the guided study alone does not add up to enough hours. The gap:
 
-| Target | Full workload | Minus this course's 68h 54m (4,134 min = 68.9 h) | Additional hours to add |
+| Target | Full workload | Minus this course's 70h 44m (4,244 min = 70.7 h) | Additional hours to add |
 |---|---|---|---|
-| 5 ECTS at 25 h/credit | 125 h | 125 − 68.9 | **56.1 h** |
-| 5 ECTS at 30 h/credit | 150 h | 150 − 68.9 | **81.1 h** |
-| 20 UK credits at 10 h/credit | 200 h | 200 − 68.9 | **131.1 h** |
+| 5 ECTS at 25 h/credit | 125 h | 125 − 70.7 | **54.3 h** |
+| 5 ECTS at 30 h/credit | 150 h | 150 − 70.7 | **79.3 h** |
+| 20 UK credits at 10 h/credit | 200 h | 200 − 70.7 | **129.3 h** |
 
 Ways an institution could plausibly close that gap, all outside this repository's scope to provide:
 

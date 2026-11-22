@@ -1,0 +1,1 @@
+curl --fail --location --silent --show-error -A curl/8 -o ./models/nomic-embed-text-v1.5.Q8_0.gguf.part https://huggingface.co/nomic-ai/nomic-embed-text-v1.5-GGUF/resolve/0188c9bf409793f810680a5a431e7b899c46104c/nomic-embed-text-v1.5.Q8_0.gguf 

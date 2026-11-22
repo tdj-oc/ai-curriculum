@@ -96,6 +96,8 @@ kbd { padding: 0 .35em; border: 1px solid var(--rule); border-radius: 6px; font-
 .skip-link { position: fixed; top: .5rem; left: .75rem; z-index: 40; padding: .75rem 1rem; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--ink); font-weight: 600; }
 .skip-link:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .noscript { margin: 1rem; padding: 1rem; border: 1px solid var(--warn); border-radius: var(--radius); }
+.noscript p { margin: 0 0 .5rem; }
+.noscript p:last-child { margin-bottom: 0; }
 
 /* Plain labels: sentence case, never below 12 px. */
 .eyebrow { margin: 0 0 .35rem; color: var(--muted); font: 500 .875rem/1.4 var(--font-body); }
@@ -363,29 +365,29 @@ pre[tabindex]:focus-visible, .table-wrap:focus-visible, .diagram-stage:focus-vis
 
 /* Callouts. Note-like kinds are a quiet left rule; cautions sit on a soft panel beside the action. */
 .callout { margin: 2rem 0; padding: .1rem 0 .1rem 1.1rem; border-left: 3px solid var(--ink); font: 1rem/1.55 var(--font-body); }
-.callout h3 { margin: 0 0 .3rem; color: var(--ink); font: 600 1rem/1.4 var(--font-body); }
+.callout :is(h2, h3, h4) { margin: 0 0 .3rem; color: var(--ink); font: 600 1rem/1.4 var(--font-body); }
 .callout p { margin: 0; }
-.callout.definition h3::before { content: "Definition: "; color: var(--muted); font-weight: 500; }
-.callout.practice h3::before { content: "Practice: "; color: var(--muted); font-weight: 500; }
-.callout.formula h3::before { content: "Formula: "; color: var(--muted); font-weight: 500; }
-.callout.tradeoff h3::before { content: "Trade-off: "; color: var(--muted); font-weight: 500; }
-.callout.measurement h3::before { content: "Measurement: "; color: var(--muted); font-weight: 500; }
-.callout.experiment h3::before { content: "Try this: "; color: var(--muted); font-weight: 500; }
-.callout.info h3::before { content: "Note: "; color: var(--muted); font-weight: 500; }
+.callout.definition :is(h2, h3, h4)::before { content: "Definition: "; color: var(--muted); font-weight: 500; }
+.callout.practice :is(h2, h3, h4)::before { content: "Practice: "; color: var(--muted); font-weight: 500; }
+.callout.formula :is(h2, h3, h4)::before { content: "Formula: "; color: var(--muted); font-weight: 500; }
+.callout.tradeoff :is(h2, h3, h4)::before { content: "Trade-off: "; color: var(--muted); font-weight: 500; }
+.callout.measurement :is(h2, h3, h4)::before { content: "Measurement: "; color: var(--muted); font-weight: 500; }
+.callout.experiment :is(h2, h3, h4)::before { content: "Try this: "; color: var(--muted); font-weight: 500; }
+.callout.info :is(h2, h3, h4)::before { content: "Note: "; color: var(--muted); font-weight: 500; }
 .callout.warning, .callout.danger, .callout.security, .callout.pitfall, .callout.version, .callout.decision, .callout.runbook {
   padding: 1rem 1.25rem 1.05rem; border-left: 3px solid var(--rule); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; background: var(--panel);
 }
 .callout.warning { border-left-color: var(--warn); }
 .callout.danger { border-left: 8px double var(--warn); }
 .callout.security { border-left-color: var(--ink); }
-.callout.warning h3, .callout.danger h3 { color: var(--warn); }
-.callout.warning h3::before { content: "Caution: "; }
-.callout.danger h3::before { content: "Danger: "; }
-.callout.security h3::before { content: "Security: "; }
-.callout.pitfall h3::before { content: "Common mistake: "; color: var(--muted); }
-.callout.version h3::before { content: "Version check: "; color: var(--muted); }
-.callout.decision h3::before { content: "Decision: "; color: var(--muted); }
-.callout.runbook h3::before { content: "Runbook: "; color: var(--muted); }
+.callout.warning :is(h2, h3, h4), .callout.danger :is(h2, h3, h4) { color: var(--warn); }
+.callout.warning :is(h2, h3, h4)::before { content: "Caution: "; }
+.callout.danger :is(h2, h3, h4)::before { content: "Danger: "; }
+.callout.security :is(h2, h3, h4)::before { content: "Security: "; }
+.callout.pitfall :is(h2, h3, h4)::before { content: "Common mistake: "; color: var(--muted); }
+.callout.version :is(h2, h3, h4)::before { content: "Version check: "; color: var(--muted); }
+.callout.decision :is(h2, h3, h4)::before { content: "Decision: "; color: var(--muted); }
+.callout.runbook :is(h2, h3, h4)::before { content: "Runbook: "; color: var(--muted); }
 .callout.margin-note { border-left-color: var(--hairline-strong); }
 .callout.margin-note p { color: var(--muted); }
 
@@ -409,7 +411,7 @@ pre[tabindex]:focus-visible, .table-wrap:focus-visible, .diagram-stage:focus-vis
 .diagram-card { margin: 2.75rem 0; font: .9375rem/1.5 var(--font-body); }
 .diagram-card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; }
 .diagram-card > header > div { min-width: 0; }
-.diagram-card > header h3 { margin: 0 0 .35rem; font-size: clamp(1.25rem, 1.1rem + .6vw, 1.5rem); }
+.diagram-card > header :is(h2, h3, h4) { margin: 0 0 .35rem; font-weight: var(--weight-subheading); font-size: clamp(1.25rem, 1.1rem + .6vw, 1.5rem); }
 .diagram-card > header p:last-child { margin: 0; color: var(--muted); }
 .diagram-card .diagram-play { flex: 0 0 auto; min-width: 8.5rem; }
 .diagram-instruction { margin: .75rem 0 0; color: var(--muted); font-size: .9375rem; }
@@ -467,7 +469,7 @@ pre[tabindex]:focus-visible, .table-wrap:focus-visible, .diagram-stage:focus-vis
 
 /* Interactive calculators: a soft panel with the controls, then the results on hairlines. */
 .lab-card { margin: 2.75rem 0; padding: 1.25rem 1.5rem 1.5rem; border-radius: var(--radius-lg); background: var(--panel); font: .9375rem/1.5 var(--font-body); }
-.lab-card h3 { margin: 0 0 .4rem; font-size: clamp(1.25rem, 1.1rem + .6vw, 1.5rem); }
+.lab-card :is(h2, h3, h4) { margin: 0 0 .4rem; font-weight: var(--weight-subheading); font-size: clamp(1.25rem, 1.1rem + .6vw, 1.5rem); }
 .lab-card > p { color: var(--muted); }
 .lab-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem 1.5rem; margin: 1rem 0; }
 .lab-control { display: grid; gap: .3rem; color: var(--ink); }
@@ -889,7 +891,7 @@ fieldset, .quiz-question, .quiz-scenario, .quiz-body { min-width: 0; max-width: 
   .content-section > .lesson-heading, .content-section > .reviewed-note { grid-column: 1 / -1; }
   .content-section > .diagram-card, .content-section > .table-wrap, .content-section > .lab-card { grid-column: 1; }
   .content-section > .callout.margin-note { grid-column: 2; align-self: start; margin: .3rem 0 0; font-size: .875rem; line-height: 1.45; }
-  .content-section > .callout.margin-note h3 { font-size: .875rem; }
+  .content-section > .callout.margin-note :is(h2, h3, h4) { font-size: .875rem; }
   /* One group, centred beside the sidebar: the article block (measure, gutter, margin column) and the rail
      sit side by side, with equal free space on both sides, so pages do not jump sideways. The rail column
      is kept on pages without a rail so every view shares one position. */
@@ -1045,6 +1047,33 @@ fieldset, .quiz-question, .quiz-scenario, .quiz-body { min-width: 0; max-width: 
   .print-module:first-child { break-before: auto; }
   .print-answer-key { break-before: page; }
 }
+
+/* 9b. Static renditions (html/ pages made by scripts/export-course.mjs; no script runs there). ------------
+   They share the tokens above. With no theme script they follow the system setting, so the dark tokens
+   are repeated here under prefers-color-scheme. Calm reading column, hairlines, no boxes. */
+body.static-export { --measure: 46rem; min-width: 0; }
+@media screen and (prefers-color-scheme: dark) {
+  body.static-export {
+    color-scheme: dark; --paper: #111315; --panel: #1a1d20; --field: #202428; --code-bg: #1a1d20; --ink: #eceef0; --text: #b6bbc1;
+    --muted: #9ea4ab; --accent: #7aa9ff; --accent-tint: #1c2a44; --warn: #e6a860; --rule: #6d747b; --hairline: #2a2e32;
+    --hairline-strong: #3a3f44; --focus: #7aa9ff;
+  }
+}
+.static-export > header, .static-export > main { max-width: var(--measure); margin: 0 auto; padding: 0 1rem; }
+.static-export > header nav { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--hairline); font-size: .9375rem; }
+.static-export > main { padding-bottom: 4rem; font-size: 1.125rem; line-height: 1.6; }
+.static-export h1 { margin: 2rem 0 1rem; font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem); }
+.static-export h2 { margin: 2.5rem 0 .75rem; font-size: clamp(1.375rem, 1.2rem + .8vw, 1.75rem); }
+.static-export h3 { margin: 2rem 0 .5rem; font-size: 1.25rem; }
+.static-export h4 { margin: 0 0 .5rem; font-size: 1.0625rem; }
+.static-export pre { margin: 1rem 0; padding: .9rem 1rem; overflow-x: auto; border-radius: var(--radius); background: var(--code-bg); font-size: .875rem; line-height: 1.5; }
+.static-export table { display: block; max-width: 100%; margin: 1rem 0; overflow-x: auto; border-collapse: collapse; font-size: 1rem; }
+.static-export th, .static-export td { padding: .5rem .75rem; border-bottom: 1px solid var(--hairline-strong); text-align: left; vertical-align: top; }
+.static-export th { color: var(--ink); font-weight: 600; }
+.static-export .trace-step { margin: 1.25rem 0; padding: .25rem 0 .25rem 1rem; border-left: 1px solid var(--hairline-strong); }
+.static-export .trace-step p, .static-export .export-equation p { margin: .35rem 0; }
+.static-export li { margin: .25rem 0; }
+@media print { .static-export > header { display: none; } }
 
 /* 10. Reduced motion: no transitions, no pulses; diagrams advance one block per press. */
 @media (prefers-reduced-motion:no-preference) {

@@ -1,0 +1,26 @@
+{
+  "cmd": "docker",
+  "args": [
+    "run",
+    "-d",
+    "--name",
+    "ai-curriculum-lab-litellm",
+    "--network",
+    "ai-curriculum-lab-default",
+    "-p",
+    "127.0.0.1:4000:4000",
+    "-v",
+    "./output/lab-validation/2026-11-21/generated/litellm_config.lab.yaml:/app/config.yaml:ro",
+    "-e",
+    "OLLAMA_API_BASE=http://ollama:11434",
+    "-e",
+    "LITELLM_MASTER_KEY=<redacted>
+    "ghcr.io/berriai/litellm:v1.100.3",
+    "--config",
+    "/app/config.yaml"
+  ],
+  "status": 0,
+  "signal": null,
+  "ms": 1186,
+  "error": null
+}

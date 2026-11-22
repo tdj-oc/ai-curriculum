@@ -1,0 +1,45 @@
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:--cors-origins ORIGINS                  comma-separated list of allowed origins for CORS (default: *)
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        if set to special value 'localhost', reflect the Origin header only if
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        it is localhost
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:                                        (env: LLAMA_ARG_CORS_ORIGINS)
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:--cors-methods METHODS                  comma-separated list of allowed methods for CORS (default: GET, POST,
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        DELETE, OPTIONS)
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:                                        (env: LLAMA_ARG_CORS_METHODS)
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:--cors-headers HEADERS                  comma-separated list of allowed headers for CORS (default: *)
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:                                        (env: LLAMA_ARG_CORS_HEADERS)
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:--cors-credentials, --no-cors-credentials
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:                                        whether to allow credentials for CORS (default: enabled)
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:                                        note: if this is enabled and --cors-origins is set to * (default), the
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        Origin header will be echoed back, and credentials will always be
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        allowed
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:                                        (env: LLAMA_ARG_CORS_CREDENTIALS)
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout---api-prefix PREFIX                     prefix path the server serves from, without the trailing slash
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        (default: )
+--
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:                                        experimental: whether to enable MCP CORS proxy - do not enable in
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        untrusted environments (default: disabled)
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        (env: LLAMA_ARG_UI_MCP_PROXY)
+--
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:                                        note: for security reasons, this will limit --cors-origins to
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        localhost by default
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        (env: LLAMA_ARG_TOOLS)
+--
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:                                        note: for security reasons, this will limit --cors-origins to
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        localhost by default
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        (env: LLAMA_ARG_MCP_SERVERS_CONFIG)
+--
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:                                        note: for security reasons, this will limit --cors-origins to
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        localhost by default
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        (env: LLAMA_ARG_MCP_SERVERS_JSON)
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:-ag,   --agent, -no-ag, --no-agent      whether to enable CORS proxy and all built-in tools - do not enable in
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        untrusted environments (default: disabled)
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:                                        note: for security reasons, this will limit --cors-origins to
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        localhost by default
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        (env: LLAMA_ARG_AGENT)
+--
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:--api-key KEY                           API key to use for authentication, multiple keys can be provided as a
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        comma-separated list (default: none)
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        (env: LLAMA_API_KEY)
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout:--api-key-file FNAME                    path to file containing API keys, one per line; lines starting with a
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        hash are treated as comments (default: none)
+./output/lab-validation/2026-11-21/raw/manual/C/c0-help.stdout-                                        (env: LLAMA_ARG_API_KEY_FILE)

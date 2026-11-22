@@ -1,0 +1,11 @@
+{
+  "cmd": "docker",
+  "args": [
+    "compose",
+    "version"
+  ],
+  "status": 0,
+  "signal": null,
+  "ms": 73,
+  "error": null
+}

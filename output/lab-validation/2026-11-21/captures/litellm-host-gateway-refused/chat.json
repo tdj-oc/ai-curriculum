@@ -1,0 +1,8 @@
+{
+  "error": {
+    "message": "litellm.APIConnectionError: Ollama_chatException - Cannot connect to host host.docker.internal:11434 ssl:<ssl.SSLContext object at 0x742da6f74f50> [Connect call failed ('172.17.0.1', 11434)]. Received Model Group=local-general\nAvailable Model Group Fallbacks=None",
+    "type": null,
+    "param": null,
+    "code": "500"
+  }
+}

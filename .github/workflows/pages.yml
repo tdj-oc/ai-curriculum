@@ -32,7 +32,13 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm check
 
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+
       - name: Stage public files only
+        env:
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           install -d _site
           install -m 0644 index.html styles.css favicon.svg manifest.webmanifest sw.js app.js lms-adapters.js persona-data.js course-data*.js _site/
@@ -60,9 +66,25 @@ jobs:
           test -f _site/fonts/geist-mono-var.woff2
           test -f _site/fonts/Figtree-OFL.txt
           test -f _site/fonts/GeistMono-OFL.txt
-
-      - name: Configure Pages
-        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+          # Static renditions for readers that do not run JavaScript (Markdown, plain HTML, llms.txt, sitemap.xml,
+          # robots.txt, course.json). They are generated from the course data into a clean directory and then copied
+          # in, so nothing from the repository root (AGENTS.md, README, tests) can reach the site. Sitemap and llms.txt
+          # need absolute URLs, so the base URL comes from the Pages configuration, with a trailing slash.
+          test -n "$PAGES_BASE_URL"
+          node scripts/export-course.mjs --site --out _export --base-url "${PAGES_BASE_URL%/}/" --date "$(date -u +%F)"
+          cp -R _export/. _site/
+          rm -rf _export
+          test -f _site/llms.txt
+          test -f _site/llms-full.txt
+          test -f _site/sitemap.xml
+          test -f _site/robots.txt
+          test -f _site/html/index.html
+          test -f _site/html/mental-model/primer.html
+          test -f _site/md/mental-model/primer.md
+          test ! -e _site/AGENTS.md
+          test ! -e _site/CLAUDE.md
+          test ! -e _site/README.md
+          test ! -e _site/tests
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4

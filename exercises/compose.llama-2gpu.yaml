@@ -5,8 +5,18 @@
 # Pin the image to a reviewed tag or immutable digest before running this in
 # anything but a throwaway lab; the lesson that introduces this file records
 # the digest it validated against (hosting-labs, "Lab B: serve one GGUF with
-# llama.cpp", records it), and whether mixed GPU architectures worked in one image.
+# llama.cpp", records it). Mixed GPU architectures: on 2026-11-21 this pinned
+# image ran on a Blackwell-class card (RTX 5090) and an Ampere-class card
+# (RTX 3090 Ti) together in one container.
 # Two cards add CAPACITY (a bigger model or longer context), not speed.
+# Measured with a 7B model that fits one card (prompt ~1,244 tokens, 256
+# generated, median of 3): --tensor-split 7,4 with the 5090 first gave 174.0
+# decode tokens/s, 6,5 gave 167.3, 1,1 gave 164.1, and 7,4 with the 3090 Ti
+# first gave 159.3 (and cut prefill by 44%). Order and ratio matter.
+# Also measured on 2026-11-21 with the 34.8 GB Qwen2.5-Coder 32B Q8_0 file, which
+# fits neither card alone: all five split settings tried fit and decoded at
+# 29.0 to 33.9 tokens/s (4,3 with the 5090 first: 32.8). The 32 GB + 24 GB pair is
+# not two 24 GB cards, so this does not test the two-3090 estimate in the lesson.
 services:
   llama:
     # Pinned by digest (build b10920, CUDA 12.8.1, pulled 2026-09-12). A tag such as
@@ -63,7 +73,9 @@ services:
       # /health answers 503 while the model is still loading across both
       # cards and 200 once the server is ready, which is the readiness signal
       # we want; the image ships curl. The long start_period covers a slow
-      # two-card load.
+      # two-card load. Measured on 2026-11-21 with the 32B file: 9.2 to 12.3 s
+      # with the file already in the operating system's cache, 42.8 s for the
+      # first load of the run (read from an NVMe drive). Your disk will differ.
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 30s
       timeout: 5s

@@ -1,0 +1,21 @@
+{
+  "id": "chatcmpl-1a631147-b379-4afd-a6db-07abffda4910",
+  "created": 1795284726,
+  "model": "local-general",
+  "object": "chat.completion",
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "Hello",
+        "role": "assistant"
+      }
+    }
+  ],
+  "usage": {
+    "completion_tokens": 2,
+    "prompt_tokens": 35,
+    "total_tokens": 37
+  }
+}

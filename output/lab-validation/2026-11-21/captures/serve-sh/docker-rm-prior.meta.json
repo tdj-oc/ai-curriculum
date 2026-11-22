@@ -1,0 +1,12 @@
+{
+  "cmd": "docker",
+  "args": [
+    "rm",
+    "-f",
+    "ai-curriculum-lab-serve-sh"
+  ],
+  "status": 0,
+  "signal": null,
+  "ms": 47,
+  "error": null
+}

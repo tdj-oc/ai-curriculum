@@ -213,7 +213,7 @@
       },
       "hosting-labs": {
         "sectionId": "ollama-hosting-lab",
-        "basedOn": "7b1f99b8",
+        "basedOn": "f035af8e",
         "title": "How fast is my local AI actually writing?",
         "input": "Suppose the reply from the local server reports eval_count=5 (tokens written) and eval_duration=250000000 nanoseconds.",
         "action": "Turn the time into seconds (250000000 nanoseconds is 0.25 seconds), then divide: 5 ÷ 0.25.",
@@ -231,11 +231,11 @@
       },
       "first-local-program": {
         "sectionId": "first-lab",
-        "basedOn": "33822a14",
+        "basedOn": "f8631e6d",
         "title": "How do I know my first local test really worked?",
-        "input": "Ask the local server: Reply with only: ok, capped at 8 tokens. Representative reply: status 200, total 0.84s, usage 17 prompt tokens and 2 answer tokens.",
-        "action": "Check the status, the content, the reason it stopped, and that the token numbers add up: 17 + 2.",
-        "output": "Status 200, content ok, finish_reason stop, total_tokens 19. Representative output, not from a real run.",
+        "input": "Ask the local server: Reply with only: ok, capped at 8 tokens. Captured on 2026-11-21 (RTX 5090, one machine, numbers will differ): status 200, total 0.93s, usage 34 prompt tokens and 2 answer tokens.",
+        "action": "Check the status, the content, the reason it stopped, and that the token numbers add up: 34 + 2.",
+        "output": "Status 200, content OK, finish_reason stop, total_tokens 36. The prompt count is above the words you typed because the chat template adds its own text. Captured on 2026-11-21.",
         "meaning": "Four small checks together show the server answered, followed instructions, and stopped on its own. Record the time and the numbers in your notes."
       },
       "build-agent-harness": {
@@ -422,7 +422,7 @@
       },
       "runtimes": {
         "sectionId": "launch-examples",
-        "basedOn": "ffa3820d",
+        "basedOn": "e66dfa1f",
         "title": "Why does ollama ps show 4096 when I asked for 8192?",
         "input": "Launch with OLLAMA_CONTEXT_LENGTH=8192 ollama serve, then run ollama ps. Suppose the CONTEXT column shows 4096. The documented default is 4,096 tokens on cards under 24 GiB.",
         "action": "Compare the CONTEXT column with the setting you intended and with the documented default.",
@@ -595,7 +595,7 @@
       },
       "runtimes": {
         "sectionId": "launch-examples",
-        "basedOn": "ffa3820d",
+        "basedOn": "e66dfa1f",
         "title": "The server process exits before the port opens. What does the health check report?",
         "input": "llama-server -m Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf -c 8192 -ngl 99 --host 127.0.0.1 --port 8080. The 4.68 GB file plus an 8,192-token cache does not fit.",
         "action": "Read the exit and its out-of-memory message first. Lower -c or offload fewer layers, then start again.",
@@ -676,7 +676,7 @@
       },
       "hosting-labs": {
         "sectionId": "conversation",
-        "basedOn": "bf05bdd5",
+        "basedOn": "9fbf6688",
         "title": "What stops a reply that keeps going after the JSON object ends?",
         "input": "A chat request returns a JSON object, but output continues after it, possibly because the template metadata is wrong.",
         "action": "Set both a stop sequence and a client-side byte limit, besides a maximum output.",
@@ -757,7 +757,7 @@
       },
       "local-service-capstone": {
         "sectionId": "auth-and-limits",
-        "basedOn": "f16b5ec8",
+        "basedOn": "dca555c0",
         "title": "Which tests prove the front door enforces keys and limits?",
         "input": "Two client keys, alice and bob, in front of a front door that allows four simultaneous requests. A request arrives with no key, then a fifth simultaneous request from a valid key.",
         "action": "Send the keyless request, then open five requests at once. Then remove one client entry, restart, and retry the old key.",
@@ -831,7 +831,7 @@
       },
       "agents": {
         "sectionId": "security",
-        "basedOn": "d13a816a",
+        "basedOn": "b7208ce0",
         "title": "The loop keeps asking for the same file. What should stop it?",
         "input": "The model proposes read_file(config.json) three times in a row with the same arguments. A wall-clock deadline of 60 seconds also runs.",
         "action": "Apply the stall check: stop when the same tool call with the same arguments repeats several times in a row. Say which limit fired.",
@@ -959,7 +959,7 @@
       },
       "quantization": {
         "sectionId": "gguf-quant-names",
-        "basedOn": "a77a66e1",
+        "basedOn": "4bf198cd",
         "title": "The download is far bigger than planned. Which quantization did I fetch?",
         "input": "What if a download arrives at about 8.1 GB and its name carries the tag Q8_0? (A what-if; the lesson's representative name carries q4_k_m.) The plan expected Q4_K_M, about 4.6 GB for 7.62 B parameters.",
         "action": "Read the name: Q8_0 is 8-bit codes in blocks of 32 weights, 8 + 16 / 32 = 8.5 bits per weight, and 7.62 B x 8.5 / 8 is about 8.1 GB.",
@@ -977,7 +977,7 @@
       },
       "runtimes": {
         "sectionId": "launch-examples",
-        "basedOn": "ffa3820d",
+        "basedOn": "e66dfa1f",
         "title": "What if ollama ps showed CONTEXT 4096 after I asked for 8192?",
         "input": "Started with OLLAMA_CONTEXT_LENGTH=8192 ollama serve. What if the ollama ps row for qwen2.5-coder:7b, 5.9 GB, 100% GPU showed CONTEXT 4096? (A what-if; the lesson's representative row shows 8192.)",
         "action": "Read the CONTEXT column. If it shows 4096 instead of 8192, the setting did not reach the server process, so restart the server with the variable set where it starts, then run ollama ps again.",
@@ -995,12 +995,12 @@
       },
       "operations": {
         "sectionId": "sweep-lab",
-        "basedOn": "bb5d231e",
+        "basedOn": "3074774f",
         "title": "At what concurrency does p95 start to climb on a server with 8 slots?",
-        "input": "Sweep: seq 1 64 | xargs -P 8 -I{} ./one.sh against 127.0.0.1:8080. Representative p95 at -P 1, 8, 16: 0.030 s, 0.060 s, 0.120 s, with non200=0 each time.",
-        "action": "Change -P to 1, 8 and 16, sort the times, and read p95 at rank ceil(0.95 x 64) = 61 for each run.",
-        "output": "p95 doubles from 0.060 s to 0.120 s once 16 requests compete for 8 slots, and no request returns an error.",
-        "meaning": "Overload shows up as slow tails, not errors, so alert on p95 and cap concurrency at the slot count. These figures are illustrative; run your own sweep."
+        "input": "Sweep of 64-token replies (./gen.sh) on a server with -np 8 --metrics. Captured 2026-11-21 on one machine: p95 at -P 8, 16, 32 was 1.25, 2.46, 4.87 s, non200=0. Mid-run /metrics requests_processing/requests_deferred: 8/0, 8/8, 8/24.",
+        "action": "Change -P to 8, 16 and 32, sort the times, and read p95 at rank ceil(0.95 x 64) = 61 for each run. While each run is going, read the processing and deferred counters.",
+        "output": "Up to 8 at once nothing is deferred. Past 8 the deferred count appears and p95 doubles each time the concurrency doubles (1.25 s, 2.46 s, 4.87 s), and no request returns an error.",
+        "meaning": "Overload shows up as slow tails and a rising deferred count, not errors, so alert on p95 and cap concurrency at the slot count. A one-token request is too short to show this, so sweep with a reply as long as your real traffic. These figures are measurements on one machine; run your own sweep."
       },
       "observability-cost": {
         "sectionId": "observability-stack",
@@ -1031,7 +1031,7 @@
       },
       "hosting-labs": {
         "sectionId": "ollama-hosting-lab",
-        "basedOn": "7b1f99b8",
+        "basedOn": "f035af8e",
         "title": "Prove the server is local and healthy before adding a user interface",
         "input": "GET http://127.0.0.1:11434/api/tags from the same machine",
         "action": "The client connects through the loopback interface and requests the runtime model list.",
@@ -1168,11 +1168,11 @@
       },
       "quantization": {
         "sectionId": "gguf-quant-names",
-        "basedOn": "a77a66e1",
+        "basedOn": "4bf198cd",
         "title": "How many bits per weight does my Q4_K_M file really use?",
         "input": "The lab model's Q4_K_M file is 4,683,073,536 bytes for 7,615,616,512 parameters. The planning figure is 4.85 bits per weight.",
         "action": "Compute 4,683,073,536 × 8 ÷ 7,615,616,512. Then compare 7.62 B × 4.85 ÷ 8 = 4.62 GB with the real 4.68 GB.",
-        "output": "About 4.92 bits per weight, not exactly 4 and not exactly 4.85. The planning formula is off by about 1 percent.",
+        "output": "About 4.92 bits per weight, not exactly 4 and not exactly 4.85. The planning formula is off by about 1.4 percent (4.617 GB against 4.683 GB).",
         "meaning": "A Q4 name does not mean 4 bits: scales and higher-precision tensors add some. Use the real file size for memory plans and treat the formula as an estimate."
       },
       "hardware": {
@@ -1305,7 +1305,7 @@
       },
       "agents": {
         "sectionId": "security",
-        "basedOn": "d13a816a",
+        "basedOn": "b7208ce0",
         "title": "Can the inbox assistant also send replies on its own?",
         "input": "Proposed feature: it reads email from strangers [A], reads private mail [B], and can send messages [C].",
         "action": "Check it against the Agents Rule of Two: an agent may have no more than two of the three properties in one session.",
@@ -1442,11 +1442,11 @@
       },
       "serving": {
         "sectionId": "auth-and-keys",
-        "basedOn": "bce79548",
+        "basedOn": "d5009e4d",
         "title": "After switching on an API key, which routes still answer without one?",
-        "input": "llama-server runs on 127.0.0.1 port 8080 with --api-key-file. A health route is documented as open. vLLM's key covers only some route prefixes, and /metrics needs no key.",
+        "input": "llama-server runs on 127.0.0.1 port 8080 with --api-key-file. The README documents /health as open. vLLM's key covers only some route prefixes, and /metrics needs no key.",
         "action": "Send one request with the key and one without, then probe the routes you did not mean to expose, such as /health and /metrics.",
-        "output": "Representative result: with the key, 200. Without it, 401. The health route still answers with no key, and utility routes may too.",
+        "output": "Captured 2026-11-21 on llama.cpp build b10920: with the key, 200. Without it, 401. /health and /v1/health both answer 200 with no key; /v1/models, /props, /slots, /metrics and /tokenize give 401.",
         "meaning": "A key proves only who is calling. Test every route after enabling it, and put a reverse proxy in front that allows only the routes you mean to expose."
       },
       "agents": {
@@ -1523,7 +1523,7 @@
       },
       "hosting-labs": {
         "sectionId": "open-webui-compose-lab",
-        "basedOn": "b5833ea1",
+        "basedOn": "650dc916",
         "title": "Does this Compose file keep the chat stack on the local machine only?",
         "input": "compose.yaml publishes 127.0.0.1:11434:11434 and 127.0.0.1:3000:8080. WEBUI_AUTH is True and WEBUI_SECRET_KEY is required. Image tags are placeholders to pin.",
         "action": "Run docker compose config and filter for host_ip, published and target, then check each published port and the secret source.",
@@ -1795,7 +1795,7 @@
       },
       "hosting-labs": {
         "sectionId": "conversation",
-        "basedOn": "bf05bdd5",
+        "basedOn": "9fbf6688",
         "title": "Why does a JSON answer keep going after the closing brace?",
         "input": "Objective: bound a local request. A learner asks a local model to return JSON for 19+23 and sees extra text after the object. They assume the model will stop by itself.",
         "action": "Ask which two limits to configure and why the second one exists even when the first is set.",

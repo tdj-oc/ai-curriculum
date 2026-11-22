@@ -1,0 +1,461 @@
+[
+  {
+    "name": "single-3090ti",
+    "kind": "single",
+    "outcome": "loaded",
+    "timeoutSeconds": 420,
+    "lastContainerState": {
+      "status": "running",
+      "exitCode": 0,
+      "oomKilled": false,
+      "restartCount": 0
+    },
+    "loadSeconds": 42.8,
+    "vram": {
+      "gpuA": {
+        "index": "0",
+        "name": "NVIDIA GeForce RTX 5090",
+        "usedMiB": 0,
+        "totalMiB": 32607
+      },
+      "gpuB": {
+        "index": "2",
+        "name": "NVIDIA GeForce RTX 3090 Ti",
+        "usedMiB": 24270,
+        "totalMiB": 24564
+      },
+      "rows": 3
+    },
+    "measuredOk": true,
+    "measurement": {
+      "runs": [
+        {
+          "promptN": 1246,
+          "promptMs": 89234.181,
+          "prefillTokensPerSecond": 13.963259213417334,
+          "predictedN": 64,
+          "predictedMs": 191505.687,
+          "decodeTokensPerSecond": 0.3289719537154006,
+          "cacheN": 0,
+          "tokensCached": 1309,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        }
+      ],
+      "decodeTokensPerSecondMedian": 0.3289719537154006,
+      "prefillTokensPerSecondMedian": 13.963259213417334,
+      "promptNMedian": 1246,
+      "predictedNMedian": 64,
+      "cacheCheck": "pass",
+      "cacheCheckDetails": [],
+      "ok": true
+    }
+  },
+  {
+    "name": "7,4",
+    "kind": "two",
+    "outcome": "loaded",
+    "timeoutSeconds": 600,
+    "cold": true,
+    "tensorSplit": "7,4",
+    "reversed": false,
+    "lastContainerState": {
+      "status": "running",
+      "exitCode": 0,
+      "oomKilled": false,
+      "restartCount": 0
+    },
+    "loadSeconds": 12.3,
+    "vram": {
+      "gpuA": {
+        "index": "0",
+        "name": "NVIDIA GeForce RTX 5090",
+        "usedMiB": 22926,
+        "totalMiB": 32607
+      },
+      "gpuB": {
+        "index": "2",
+        "name": "NVIDIA GeForce RTX 3090 Ti",
+        "usedMiB": 12930,
+        "totalMiB": 24564
+      },
+      "rows": 3
+    },
+    "measuredOk": true,
+    "measurement": {
+      "runs": [
+        {
+          "promptN": 1245,
+          "promptMs": 356.19,
+          "prefillTokensPerSecond": 3495.325528510065,
+          "predictedN": 256,
+          "predictedMs": 7516.591,
+          "decodeTokensPerSecond": 33.92495347957605,
+          "cacheN": 0,
+          "tokensCached": 1500,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        },
+        {
+          "promptN": 1244,
+          "promptMs": 356.157,
+          "prefillTokensPerSecond": 3492.841640063231,
+          "predictedN": 256,
+          "predictedMs": 7518.063,
+          "decodeTokensPerSecond": 33.918311139451745,
+          "cacheN": 0,
+          "tokensCached": 1499,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        },
+        {
+          "promptN": 1239,
+          "promptMs": 357.466,
+          "prefillTokensPerSecond": 3466.0639053784134,
+          "predictedN": 256,
+          "predictedMs": 7530.1,
+          "decodeTokensPerSecond": 33.86409211033054,
+          "cacheN": 0,
+          "tokensCached": 1494,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        }
+      ],
+      "decodeTokensPerSecondMedian": 33.918311139451745,
+      "prefillTokensPerSecondMedian": 3492.841640063231,
+      "promptNMedian": 1244,
+      "predictedNMedian": 256,
+      "cacheCheck": "pass",
+      "cacheCheckDetails": [],
+      "ok": true
+    }
+  },
+  {
+    "name": "6,5",
+    "kind": "two",
+    "outcome": "loaded",
+    "timeoutSeconds": 600,
+    "tensorSplit": "6,5",
+    "reversed": false,
+    "lastContainerState": {
+      "status": "running",
+      "exitCode": 0,
+      "oomKilled": false,
+      "restartCount": 0
+    },
+    "loadSeconds": 12.3,
+    "vram": {
+      "gpuA": {
+        "index": "0",
+        "name": "NVIDIA GeForce RTX 5090",
+        "usedMiB": 19768,
+        "totalMiB": 32607
+      },
+      "gpuB": {
+        "index": "2",
+        "name": "NVIDIA GeForce RTX 3090 Ti",
+        "usedMiB": 16088,
+        "totalMiB": 24564
+      },
+      "rows": 3
+    },
+    "measuredOk": true,
+    "measurement": {
+      "runs": [
+        {
+          "promptN": 1245,
+          "promptMs": 418.496,
+          "prefillTokensPerSecond": 2974.9388285670598,
+          "predictedN": 256,
+          "predictedMs": 7900.008,
+          "decodeTokensPerSecond": 32.27844832562195,
+          "cacheN": 0,
+          "tokensCached": 1500,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        },
+        {
+          "promptN": 1241,
+          "promptMs": 419.61,
+          "prefillTokensPerSecond": 2957.5081623412216,
+          "predictedN": 256,
+          "predictedMs": 7885.562,
+          "decodeTokensPerSecond": 32.337581011981136,
+          "cacheN": 0,
+          "tokensCached": 1496,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        },
+        {
+          "promptN": 1244,
+          "promptMs": 419.983,
+          "prefillTokensPerSecond": 2962.024653378827,
+          "predictedN": 256,
+          "predictedMs": 7901.551,
+          "decodeTokensPerSecond": 32.272145051015926,
+          "cacheN": 0,
+          "tokensCached": 1499,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        }
+      ],
+      "decodeTokensPerSecondMedian": 32.27844832562195,
+      "prefillTokensPerSecondMedian": 2962.024653378827,
+      "promptNMedian": 1244,
+      "predictedNMedian": 256,
+      "cacheCheck": "pass",
+      "cacheCheckDetails": [],
+      "ok": true
+    }
+  },
+  {
+    "name": "1,1",
+    "kind": "two",
+    "outcome": "loaded",
+    "timeoutSeconds": 600,
+    "tensorSplit": "1,1",
+    "reversed": false,
+    "lastContainerState": {
+      "status": "running",
+      "exitCode": 0,
+      "oomKilled": false,
+      "restartCount": 0
+    },
+    "loadSeconds": 9.2,
+    "vram": {
+      "gpuA": {
+        "index": "0",
+        "name": "NVIDIA GeForce RTX 5090",
+        "usedMiB": 18188,
+        "totalMiB": 32607
+      },
+      "gpuB": {
+        "index": "2",
+        "name": "NVIDIA GeForce RTX 3090 Ti",
+        "usedMiB": 17666,
+        "totalMiB": 24564
+      },
+      "rows": 3
+    },
+    "measuredOk": true,
+    "measurement": {
+      "runs": [
+        {
+          "promptN": 1243,
+          "promptMs": 452.48,
+          "prefillTokensPerSecond": 2747.0827439886843,
+          "predictedN": 256,
+          "predictedMs": 8113.985,
+          "decodeTokensPerSecond": 31.42722102641304,
+          "cacheN": 0,
+          "tokensCached": 1498,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        },
+        {
+          "promptN": 1246,
+          "promptMs": 452.186,
+          "prefillTokensPerSecond": 2755.5032663549955,
+          "predictedN": 256,
+          "predictedMs": 8104.095,
+          "decodeTokensPerSecond": 31.46557388579477,
+          "cacheN": 0,
+          "tokensCached": 1501,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        },
+        {
+          "promptN": 1244,
+          "promptMs": 452.72,
+          "prefillTokensPerSecond": 2747.8353065912706,
+          "predictedN": 256,
+          "predictedMs": 8097.373,
+          "decodeTokensPerSecond": 31.49169489907406,
+          "cacheN": 0,
+          "tokensCached": 1499,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        }
+      ],
+      "decodeTokensPerSecondMedian": 31.46557388579477,
+      "prefillTokensPerSecondMedian": 2747.8353065912706,
+      "promptNMedian": 1244,
+      "predictedNMedian": 256,
+      "cacheCheck": "pass",
+      "cacheCheckDetails": [],
+      "ok": true
+    }
+  },
+  {
+    "name": "4,3",
+    "kind": "two",
+    "outcome": "loaded",
+    "timeoutSeconds": 600,
+    "tensorSplit": "4,3",
+    "reversed": false,
+    "lastContainerState": {
+      "status": "running",
+      "exitCode": 0,
+      "oomKilled": false,
+      "restartCount": 0
+    },
+    "loadSeconds": 9.2,
+    "vram": {
+      "gpuA": {
+        "index": "0",
+        "name": "NVIDIA GeForce RTX 5090",
+        "usedMiB": 20822,
+        "totalMiB": 32607
+      },
+      "gpuB": {
+        "index": "2",
+        "name": "NVIDIA GeForce RTX 3090 Ti",
+        "usedMiB": 15036,
+        "totalMiB": 24564
+      },
+      "rows": 3
+    },
+    "measuredOk": true,
+    "measurement": {
+      "runs": [
+        {
+          "promptN": 1243,
+          "promptMs": 399.281,
+          "prefillTokensPerSecond": 3113.095789681953,
+          "predictedN": 256,
+          "predictedMs": 7772.738,
+          "decodeTokensPerSecond": 32.80697226640085,
+          "cacheN": 0,
+          "tokensCached": 1498,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        },
+        {
+          "promptN": 1245,
+          "promptMs": 399.517,
+          "prefillTokensPerSecond": 3116.2628874365796,
+          "predictedN": 256,
+          "predictedMs": 7767.313,
+          "decodeTokensPerSecond": 32.82988595927574,
+          "cacheN": 0,
+          "tokensCached": 1500,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        },
+        {
+          "promptN": 1242,
+          "promptMs": 398.547,
+          "prefillTokensPerSecond": 3116.320032518122,
+          "predictedN": 256,
+          "predictedMs": 7772.973,
+          "decodeTokensPerSecond": 32.80598041444374,
+          "cacheN": 0,
+          "tokensCached": 1497,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        }
+      ],
+      "decodeTokensPerSecondMedian": 32.80697226640085,
+      "prefillTokensPerSecondMedian": 3116.2628874365796,
+      "promptNMedian": 1243,
+      "predictedNMedian": 256,
+      "cacheCheck": "pass",
+      "cacheCheckDetails": [],
+      "ok": true
+    }
+  },
+  {
+    "name": "7,4-reversed",
+    "kind": "two",
+    "outcome": "loaded",
+    "timeoutSeconds": 600,
+    "tensorSplit": "7,4",
+    "reversed": true,
+    "lastContainerState": {
+      "status": "running",
+      "exitCode": 0,
+      "oomKilled": false,
+      "restartCount": 0
+    },
+    "loadSeconds": 12.3,
+    "vram": {
+      "gpuA": {
+        "index": "0",
+        "name": "NVIDIA GeForce RTX 5090",
+        "usedMiB": 13188,
+        "totalMiB": 32607
+      },
+      "gpuB": {
+        "index": "2",
+        "name": "NVIDIA GeForce RTX 3090 Ti",
+        "usedMiB": 22666,
+        "totalMiB": 24564
+      },
+      "rows": 3
+    },
+    "measuredOk": true,
+    "measurement": {
+      "runs": [
+        {
+          "promptN": 1246,
+          "promptMs": 582.638,
+          "prefillTokensPerSecond": 2138.5491505875,
+          "predictedN": 256,
+          "predictedMs": 8803.061,
+          "decodeTokensPerSecond": 28.967196751220968,
+          "cacheN": 0,
+          "tokensCached": 1501,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        },
+        {
+          "promptN": 1245,
+          "promptMs": 587.782,
+          "prefillTokensPerSecond": 2118.1322326985173,
+          "predictedN": 256,
+          "predictedMs": 8762.661,
+          "decodeTokensPerSecond": 29.10074919022886,
+          "cacheN": 0,
+          "tokensCached": 1500,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        },
+        {
+          "promptN": 1242,
+          "promptMs": 570.435,
+          "prefillTokensPerSecond": 2177.285755607563,
+          "predictedN": 256,
+          "predictedMs": 8803.199,
+          "decodeTokensPerSecond": 28.966742657981488,
+          "cacheN": 0,
+          "tokensCached": 1497,
+          "truncated": false,
+          "promptCheck": "pass",
+          "cacheNCheck": "pass"
+        }
+      ],
+      "decodeTokensPerSecondMedian": 28.967196751220968,
+      "prefillTokensPerSecondMedian": 2138.5491505875,
+      "promptNMedian": 1245,
+      "predictedNMedian": 256,
+      "cacheCheck": "pass",
+      "cacheCheckDetails": [],
+      "ok": true
+    }
+  }
+]

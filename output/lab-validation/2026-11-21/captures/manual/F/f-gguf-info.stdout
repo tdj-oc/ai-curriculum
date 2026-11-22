@@ -1,0 +1,38 @@
+{
+  "file": "./models/qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+  "version": 3,
+  "fileBytes": 4683073536,
+  "tensorCount": 339,
+  "kvCount": 29,
+  "parameters": "7615616512",
+  "bitsPerWeight": 4.91944,
+  "tensorTypeElementCounts": {
+    "0": "333312",
+    "12": "6094061568",
+    "14": "1521221632"
+  },
+  "embeddingAndOutputTensors": [
+    {
+      "name": "token_embd.weight",
+      "elements": "544997376",
+      "type": 12
+    },
+    {
+      "name": "output.weight",
+      "elements": "544997376",
+      "type": 14
+    }
+  ],
+  "metadata": {
+    "general.architecture": "qwen2",
+    "general.name": "Qwen2.5 Coder 7B Instruct GGUF",
+    "qwen2.block_count": 28,
+    "qwen2.context_length": 131072,
+    "qwen2.embedding_length": 3584,
+    "qwen2.attention.head_count": 28,
+    "qwen2.attention.head_count_kv": 4,
+    "general.file_type": 15,
+    "tokenizer.chat_template": "{%- if tools %}\n    {{- '<|im_start|>system\\n' }}\n    {%- if messages[0]['role']...",
+    "general.quantization_version": 2
+  }
+}

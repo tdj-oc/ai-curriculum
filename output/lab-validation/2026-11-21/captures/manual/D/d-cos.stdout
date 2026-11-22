@@ -1,0 +1,4 @@
+length 768  norm 1.0000
+question vs leave chunk   0.895
+question vs expense chunk 0.526
+cut to 256, re-scaled:    0.907 0.559

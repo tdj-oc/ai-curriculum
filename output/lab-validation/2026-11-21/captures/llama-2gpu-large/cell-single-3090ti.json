@@ -1,0 +1,53 @@
+{
+  "name": "single-3090ti",
+  "kind": "single",
+  "outcome": "loaded",
+  "timeoutSeconds": 420,
+  "lastContainerState": {
+    "status": "running",
+    "exitCode": 0,
+    "oomKilled": false,
+    "restartCount": 0
+  },
+  "loadSeconds": 42.8,
+  "vram": {
+    "gpuA": {
+      "index": "0",
+      "name": "NVIDIA GeForce RTX 5090",
+      "usedMiB": 0,
+      "totalMiB": 32607
+    },
+    "gpuB": {
+      "index": "2",
+      "name": "NVIDIA GeForce RTX 3090 Ti",
+      "usedMiB": 24270,
+      "totalMiB": 24564
+    },
+    "rows": 3
+  },
+  "measuredOk": true,
+  "measurement": {
+    "runs": [
+      {
+        "promptN": 1246,
+        "promptMs": 89234.181,
+        "prefillTokensPerSecond": 13.963259213417334,
+        "predictedN": 64,
+        "predictedMs": 191505.687,
+        "decodeTokensPerSecond": 0.3289719537154006,
+        "cacheN": 0,
+        "tokensCached": 1309,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      }
+    ],
+    "decodeTokensPerSecondMedian": 0.3289719537154006,
+    "prefillTokensPerSecondMedian": 13.963259213417334,
+    "promptNMedian": 1246,
+    "predictedNMedian": 64,
+    "cacheCheck": "pass",
+    "cacheCheckDetails": [],
+    "ok": true
+  }
+}

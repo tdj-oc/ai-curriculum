@@ -1,0 +1,14 @@
+{
+  "cmd": "docker",
+  "args": [
+    "exec",
+    "ai-curriculum-lab-serve-sh",
+    "curl",
+    "-sf",
+    "http://127.0.0.1:8080/health"
+  ],
+  "status": 0,
+  "signal": null,
+  "ms": 84,
+  "error": null
+}

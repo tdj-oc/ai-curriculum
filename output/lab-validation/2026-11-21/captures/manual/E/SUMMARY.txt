@@ -1,0 +1,29 @@
+INFO e-front-door-sha256 6a3d109c0e3d0b6dd1374abea6635127bb724241d76dc0473342eac7507acdf9 (the repository file is run in place, read-only)
+INFO e-ready-after 3.0s
+INFO e-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+INFO e-slots total_slots=4 n_ctx=8192 (lesson: front door allows four at once, matching the concurrency target)
+PASS e-front-door-listening {"event":"listening","host":"127.0.0.1","port":8090}
+PASS e-probe1-200 
+INFO e-probe1-reply {"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"The refund window, also known as the refund period, is the time frame within which a customer can request a refund for a product or service they have purchased. The duration of the refund window can vary depending completion_tokens=117 (lesson representative: 11 tokens, 'The refund window is 30 days [S1].' - the front door runs no retrieval here, so the model has no policy text)
+PASS e-probe2-401-body {"error":"missing or wrong key"}
+INFO e-probe3-counts 200 x 4, 429 x 4, other: 0 (lesson: four 200 and four 429)
+PASS e-probe3-four-and-four 
+PASS e-output-cap-128 completion_tokens=128, finish_reason=length (asked 500)
+INFO e-body-big-ascii {"error":"request too large"} status 413  curl_exit=0 
+INFO e-body-big-euro {"error":"request too large"} status 413  curl_exit=0 
+INFO e-body-edge-ok {"choices":[{"finish_reason":"stop","index":0,"message":{"role":"assistant","content":"It seems like you have typed a very long string of 'a' characters. Is there a specific question or task you would curl_exit=0 
+PASS e-413-body-over-8192 
+PASS e-413-counts-bytes-not-characters 2,800 characters over 8,192 bytes refused
+PASS e-body-just-under-limit-200 about 8,0xx bytes accepted
+INFO e-400-1 body=not json -> {"error":"body is not JSON"} status 400 
+INFO e-400-2 body=[1,2] -> {"error":"body must be a JSON object"} status 400 
+INFO e-400-3 body=null -> {"error":"body must be a JSON object"} status 400 
+INFO e-400-4 body="text" -> {"error":"body must be a JSON object"} status 400 
+PASS e-400-not-a-json-object not-JSON and array both 400
+INFO e-guard-bad-client-keys exit=2 front-door: CLIENT_KEYS must look like alice:KEY,bob:KEY (a name, a colon, a key) (lesson: 'front-door: CLIENT_KEYS must look like ...')
+INFO e-guard-front-door-host exit=2 front-door: this program only listens on 127.0.0.1 (lesson: prints an error and exits instead of listening wider)
+PASS e-revoked-key bob 401, alice 200
+PASS e-upstream-502 {"error":"model server unavailable"}
+PASS e-log-no-key-no-prompt 42 log lines checked
+INFO e-log-sample {"at":"2026-11-21T18:18:57.142Z","client":"alice","status":200,"ms":1678} {"at":"2026-11-21T18:18:57.168Z","client":"none","status":401,"ms":1} 
+INFO finished 2026-11-21T18:19:04Z

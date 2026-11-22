@@ -1,0 +1,1 @@
+docker run -d --rm --name ai-curriculum-lab-d --gpus "device=0" -p 127.0.0.1:8081:8081 -v ./models:/models:ro ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:6ac921528d613deb0fd142c654735e594a446a1c37a069eeab08d8fd974d4bec -m /models/nomic-embed-text-v1.5.Q8_0.gguf -ngl 99 --host 0.0.0.0 --port 8081 --embedding 

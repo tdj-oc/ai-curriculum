@@ -1,0 +1,3 @@
+Verification run 2026-11-21, second card (16 GB class), llama.cpp b10920, Qwen2.5-Coder-7B Q4_K_M, -np 8 -c 16384 --metrics, lesson commands as printed with only the port substituted.
+gen.sh -P 16:
+p50=1.957449 p95=2.302174

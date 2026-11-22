@@ -1,0 +1,16 @@
+{
+  "cmd": "docker",
+  "args": [
+    "image",
+    "ls",
+    "--digests",
+    "--filter",
+    "reference=ollama/ollama",
+    "--format",
+    "{{.Repository}}:{{.Tag}}\t{{.Digest}}"
+  ],
+  "status": 0,
+  "signal": null,
+  "ms": 58,
+  "error": null
+}

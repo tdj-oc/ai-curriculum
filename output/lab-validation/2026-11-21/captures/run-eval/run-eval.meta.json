@@ -1,0 +1,10 @@
+{
+  "cmd": "~/.nvm/versions/node/v26.13.0/bin/node",
+  "args": [
+    "./exercises/eval-skeleton/run-eval.mjs"
+  ],
+  "status": 0,
+  "signal": null,
+  "ms": 1079,
+  "error": null
+}

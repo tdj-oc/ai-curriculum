@@ -24,7 +24,7 @@ To give a learner a working, first-principles understanding of how a local large
 
 ## Intended learning outcomes
 
-The course carries 149 module-level learning objectives (see `OUTCOME-MAP.md` for the complete list mapped to ABET student outcomes). At course level, a learner who completes the course should be able to:
+The course carries 152 module-level learning objectives (see `OUTCOME-MAP.md` for the complete list mapped to ABET student outcomes). At course level, a learner who completes the course should be able to:
 
 1. Explain, in plain language and with worked numeric examples, how a transformer-based local model processes a prompt and generates tokens, including tokenization, attention, the KV cache, and sampling.
 2. Estimate a model's memory footprint, throughput, and hardware fit before committing to a deployment, and explain the tradeoffs of quantization formats and hardware choices.

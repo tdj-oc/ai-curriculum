@@ -43,6 +43,14 @@
     return String(value == null ? '' : value).replace(htmlEscapeExpression, htmlEscapeReplacer);
   }
   function slug(value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''); }
+  // One <title> per route, so a tab, a history entry, a bookmark and a crawler that runs scripts each name the page:
+  // "<page> - <module> - AI Curriculum", or the page's own title for the overview.
+  var homeTitle = typeof document !== 'undefined' && document.title ? document.title : 'AI Curriculum';
+  function setPageTitle() {
+    if (typeof document === 'undefined') return;
+    var parts = Array.prototype.slice.call(arguments).map(function (part) { return String(part || '').replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+    document.title = parts.length ? parts.concat(['AI Curriculum']).join(' — ') : homeTitle;
+  }
   function profileById(id) {
     var resolved = (personaCatalog.aliases || {})[id] || id;
     return personaProfiles.find(function (profile) { return profile.id === resolved; }) || null;
@@ -1218,6 +1226,7 @@
     $('#moduleView').classList.remove('is-print-view');
   }
   function renderOverview() {
+    setPageTitle();
     cleanupDiagramAnimations();
     state.current = null;
     state.step = null;
@@ -1276,12 +1285,13 @@
     } else if (location.hash !== '#curriculum') resetRouteViewport($('#courseTitle'));
   }
 
-  function renderEquation(equation) {
+  // id (optional) is a stable anchor such as "equation-<module>-<section>-1"; the cheat sheet omits it.
+  function renderEquation(equation, id) {
     if (typeof equation === 'string') equation = { latex: equation };
     var symbols = (equation.symbols || []).map(function (entry) {
       return '<div class="notation-row"><dt><code>' + escapeHtml(entry[0]) + '</code></dt><dd>' + escapeHtml(entry[1]) + '</dd></div>';
     }).join('');
-    return '<figure class="equation-card"><header><span>' + escapeHtml(equation.label || 'Equation') +
+    return '<figure class="equation-card"' + (id ? ' id="' + escapeHtml(id) + '"' : '') + '><header><span>' + escapeHtml(equation.label || 'Equation') +
       '</span></header><div class="equation" role="math" tabindex="0" aria-label="' + escapeHtml(equation.read || equation.latex || '') + '">' + escapeHtml(equation.latex || '') + '</div>' +
       (equation.read ? '<p class="equation-reading"><strong>Read it aloud:</strong> ' + escapeHtml(equation.read) + '</p>' : '') +
       (equation.explain ? '<figcaption class="equation-explain"><strong>What it does:</strong> ' + escapeHtml(equation.explain) + '</figcaption>' : '') +
@@ -1296,7 +1306,8 @@
     var column = row % 2 ? columns - 1 - offset : offset;
     return { x: 24 + column * (nodeWidth + xGap), y: 24 + row * yGap };
   }
-  function renderDiagram(diagram, sectionId) {
+  function renderDiagram(diagram, sectionId, headingTag) {
+    headingTag = headingTag || 'h3';
     var steps = diagram.steps || [];
     if (!steps.length) return '';
     var example = diagram.example || { scenario: '', steps: [] };
@@ -1346,7 +1357,7 @@
       '<span class="diagram-data-arrow" aria-hidden="true">→</span><div class="diagram-data-cell diagram-data-action"><span>What happens</span><p class="diagram-trace-action">Press Play flow to follow these values through each block.</p></div>' +
       '<span class="diagram-data-arrow" aria-hidden="true">→</span><div class="diagram-data-cell"><span>Output data</span><code class="diagram-trace-output">Waiting for step 1</code></div></div>' +
       '<p class="diagram-trace-note">The example updates with the highlighted block; the numbered list keeps every result visible.</p></section>';
-    return '<figure class="diagram-card" data-flow-state="ready" data-flow-step="-1" data-flow-node="-1" data-flow-order="' + flowOrder.join(',') + '"><header><div><p class="eyebrow">Interactive building-block flow</p><h3>' + escapeHtml(diagram.title) + '</h3><p>' + escapeHtml(diagram.description || '') +
+    return '<figure class="diagram-card" data-flow-state="ready" data-flow-step="-1" data-flow-node="-1" data-flow-order="' + flowOrder.join(',') + '"><header><div><p class="eyebrow">Interactive building-block flow</p><' + headingTag + '>' + escapeHtml(diagram.title) + '</' + headingTag + '><p>' + escapeHtml(diagram.description || '') +
       '</p></div><button class="btn ghost diagram-play" type="button" aria-controls="' + diagramId + ' ' + traceId + '">Play flow</button></header>' +
       '<p class="diagram-instruction">Watch concrete data enter each highlighted block, see what changes, and inspect the resulting output. Pause at any point, or use the numbered list as the static version.</p>' +
       '<div class="diagram-stage" id="' + diagramId + '" tabindex="0" role="group" aria-label="Diagram: ' + escapeHtml(diagram.title) + ' (scrolls sideways on narrow screens)"><svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + escapeHtml(diagram.title) + '"><defs>' +
@@ -1566,9 +1577,18 @@
   // right-hand columns reachable at 320 px instead of clipped by the shell's overflow-x: clip.
   function wrapInlineTables(html, title) {
     var label = title ? 'Table in ' + title : 'Table in this lesson';
-    return String(html || '').replace(/<table\b([^>]*)>/g, function (match, attrs) {
+    return scopeInlineHeaders(String(html || '')).replace(/<table\b([^>]*)>/g, function (match, attrs) {
       return '<div class="table-wrap table-wrap-inline" tabindex="0" role="region" aria-label="' + escapeHtml(label) + '"><table class="inline-table"' + attrs + '>';
     }).replace(/<\/table>/g, '</table></div>');
+  }
+  // A header row (a <thead>, or a first row made only of <th> cells) gets scope="col" on each header cell
+  // that has no scope yet, so assistive technology and text extractors know which column a cell heads.
+  function scopeInlineHeaders(html) {
+    var addScope = function (row) { return row.replace(/<th\b(?![^>]*\sscope=)([^>]*)>/g, '<th scope="col"$1>'); };
+    return html.replace(/<table\b[^>]*>[\s\S]*?<\/table>/g, function (table) {
+      if (/<thead\b/.test(table)) return table.replace(/<thead\b[\s\S]*?<\/thead>/, addScope);
+      return table.replace(/<tr\b[^>]*>[\s\S]*?<\/tr>/, function (row) { return /<td\b/.test(row) ? row : addScope(row); });
+    });
   }
   function renderTable(table, title) {
     var label = table.caption || (title ? 'Table: ' + title : 'Comparison table');
@@ -1580,9 +1600,10 @@
         return (index === 0 ? '<th scope="row" role="rowheader"' : '<td role="cell"') + ' data-label="' + escapeHtml(label) + '">' + escapeHtml(cell) + (index === 0 ? '</th>' : '</td>');
       }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   }
-  function renderLab(lab, sectionId) {
+  function renderLab(lab, sectionId, headingTag) {
+    headingTag = headingTag || 'h3';
     var labId = slug(sectionId + '-' + lab.title);
-    return '<section class="lab-card" data-lab="' + labId + '"><p class="eyebrow">Interactive calculator</p><h3>' + escapeHtml(lab.title) + '</h3><p>' +
+    return '<section class="lab-card" data-lab="' + labId + '"><p class="eyebrow">Interactive calculator</p><' + headingTag + '>' + escapeHtml(lab.title) + '</' + headingTag + '><p>' +
       escapeHtml(lab.intro || '') + '</p><div class="lab-controls">' + (lab.controls || []).map(function (control) {
         var inputId = labId + '-' + control.id;
         return '<label class="lab-control" for="' + inputId + '"><span>' + escapeHtml(control.label) + '<output data-output-for="' + control.id + '">' +
@@ -1783,7 +1804,10 @@
 
   // idPrefix (print view only) is the module id; every module has a "primer" section, so the print-all
   // view would otherwise repeat id="section-primer". Lesson pages leave it empty, so their ids and links stay as they were.
-  function renderSection(section, index, headingLevel, standalone, idPrefix) {
+  // moduleId (optional) makes the callout and equation anchors stable: "callout-<module>-<section>" and
+  // "equation-<module>-<section>-<n>". The lesson's own headings (callout, diagram, lab) sit one level below
+  // the section heading, or directly below the page's h1 on a lesson page, which has no section heading.
+  function renderSection(section, index, headingLevel, standalone, idPrefix, moduleId) {
     var callout = section.callout;
     var isPrimer = section.id === 'primer';
     var isNotation = section.id.indexOf('notation-') === 0;
@@ -1795,11 +1819,14 @@
     // keep it inline there. Warnings, dangers, security and version cautions stay after the text as
     // ruled notes, next to the action they govern.
     var marginNote = callout && marginCalloutTypes.indexOf(callout.type) >= 0;
-    var calloutMarkup = callout ? '<aside class="callout ' + escapeHtml(callout.type || '') + (marginNote ? ' margin-note' : '') + '"><h3>' + escapeHtml(callout.title || 'Note') + '</h3><p>' + escapeHtml(callout.body || '') + '</p></aside>' : '';
+    var childTag = standalone ? 'h2' : (headingLevel === 'h3' ? 'h4' : 'h3');
+    var anchorBase = moduleId ? escapeHtml(moduleId) + '-' + escapeHtml(section.id) : '';
+    var calloutMarkup = callout ? '<aside class="callout ' + escapeHtml(callout.type || '') + (marginNote ? ' margin-note' : '') + '"' + (anchorBase ? ' id="callout-' + anchorBase + '"' : '') + '><' + childTag + '>' + escapeHtml(callout.title || 'Note') + '</' + childTag + '><p>' + escapeHtml(callout.body || '') + '</p></aside>' : '';
+    var equationMarkup = section.equations ? section.equations.map(function (equation, equationIndex) { return renderEquation(equation, anchorBase ? 'equation-' + anchorBase + '-' + (equationIndex + 1) : ''); }).join('') : '';
     return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + (isNotation ? ' notation-section' : '') + (marginNote ? ' has-margin-note' : '') + '" id="section-' + (idPrefix ? escapeHtml(idPrefix) + '-' : '') + escapeHtml(section.id) + '"' + (standalone ? ' aria-labelledby="lessonTitle"' : '') + '>' + heading + reviewed + (marginNote ? calloutMarkup : '') + '<div class="prose">' + wrapInlineTables(section.body, section.title) + '</div>' +
-      (section.equations ? '<div class="equations">' + section.equations.map(renderEquation).join('') + '</div>' : '') +
+      (section.equations ? '<div class="equations">' + equationMarkup + '</div>' : '') +
       (marginNote ? '' : calloutMarkup) +
-      (section.diagram ? renderDiagram(section.diagram, section.id) : '') + (section.table ? renderTable(section.table, section.title) : '') + (section.lab ? renderLab(section.lab, section.id) : '') + '</section>';
+      (section.diagram ? renderDiagram(section.diagram, section.id, childTag) : '') + (section.table ? renderTable(section.table, section.title) : '') + (section.lab ? renderLab(section.lab, section.id, childTag) : '') + '</section>';
   }
   // Callout types short and note-like enough for the margin. Every other type (warning, danger,
   // security, pitfall, version, decision, runbook, and any new type) stays inline by default.
@@ -2146,12 +2173,14 @@
   function renderTakeaways(module) {
     return '<section class="takeaways"><h2>Carry these forward</h2><ul>' + module.takeaways.map(function (takeaway) { return '<li>' + escapeHtml(takeaway) + '</li>'; }).join('') + '</ul></section>';
   }
-  function renderResources(module) {
+  // idSuffix (print-all view) keeps the heading id unique when many modules share one page.
+  function renderResources(module, idSuffix) {
     var resources = (Array.isArray(module.resources) ? module.resources : []).filter(function (resource) {
       return resource && typeof resource.href === 'string' && resource.href.indexOf('https://') === 0;
     });
     if (!resources.length) return '';
-    return '<section class="additional-resources" aria-labelledby="additionalResourcesTitle"><div class="additional-resources-heading"><div><p class="eyebrow">Continue learning</p><h2 id="additionalResourcesTitle">Additional resources</h2></div><p>These optional primary and official sources take the topic further. They are not required for the next module.</p></div><ul>' + resources.map(function (resource) {
+    var titleId = 'additionalResourcesTitle' + (idSuffix ? '-' + idSuffix : '');
+    return '<section class="additional-resources" aria-labelledby="' + titleId + '"><div class="additional-resources-heading"><div><p class="eyebrow">Continue learning</p><h2 id="' + titleId + '">Additional resources</h2></div><p>These optional primary and official sources take the topic further. They are not required for the next module.</p></div><ul>' + resources.map(function (resource) {
       var label = resource.title + ' — external site, opens in a new tab';
       return '<li><div><span class="resource-kind">' + escapeHtml(resource.kind) + '</span><a href="' + escapeHtml(resource.href) + '" target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer" aria-label="' + escapeHtml(label) + '">' + escapeHtml(resource.title) + ' <span aria-hidden="true">↗</span></a></div><p>' + escapeHtml(resource.why) + '</p></li>';
     }).join('') + '</ul><p class="external-resource-notice"><strong>External-site note:</strong> the course does not load these pages automatically. If you open one, that site’s privacy, cookie, account, and accessibility policies apply. Do not upload private course, work, or personal data to an interactive tool.</p></section>';
@@ -2184,9 +2213,10 @@
     $('#moduleView').classList.toggle('is-quiz-page', step.type === 'quiz');
     var content = $('#moduleContent');
     var steps = moduleSteps(module);
+    setPageTitle(step.type === 'quiz' ? 'Knowledge check' : step.title, 'Module ' + module.number + ': ' + module.title);
     var profile = selectedProfile();
     var condensedPrimer = profile && step.type === 'lesson' && step.id === 'primer' && !state.fullDetail && (profile.condensedModules || []).includes(module.id);
-    var fullLesson = step.type === 'quiz' ? renderQuiz(module) + renderTakeaways(module) + renderResources(module) : renderSection(step.section, step.sectionIndex, 'h2', true) + (step.id === 'primer' ? renderObjectives(module) : '');
+    var fullLesson = step.type === 'quiz' ? renderQuiz(module) + renderTakeaways(module) + renderResources(module) : renderSection(step.section, step.sectionIndex, 'h2', true, '', module.id) + (step.id === 'primer' ? renderObjectives(module) : '');
     var body = condensedPrimer ? condensedPrimerMarkup(module, step.section, profile) + '<details class="persona-full-foundation"><summary>Review every term, concrete example, and objective</summary><div>' + fullLesson + '</div></details>' : fullLesson;
     content.innerHTML = pageTocCompactMarkup + renderStepHeader(module, step, steps) + personaGuideMarkup(profile, module, step) + '<div class="lesson-page-body">' + lessonBodyMarkup(module, step, profile, body) + '</div>';
     $$('.lab-card', content).forEach(updateLab);
@@ -2458,6 +2488,7 @@
     if (route.id === 'glossary') renderGlossary($('#glossaryFilter') ? $('#glossaryFilter').value : '');
     if (route.id === 'cheatsheet') renderCheatsheet(route.cheatsheet);
     var heading = $('#' + route.headingId);
+    setPageTitle(heading ? heading.textContent : '');
     renderNavigation();
     renderPageToc(null);
     resetRouteViewport(heading);
@@ -2597,11 +2628,12 @@
     $('#moduleView').classList.add('is-print-view');
     renderPageToc(null);
     var single = moduleList.length === 1;
+    setPageTitle(single ? 'Printable version' : title, single ? 'Module ' + moduleList[0].number + ': ' + moduleList[0].title : '');
     var body = moduleList.map(function (module) {
-      var sections = module.sections.map(function (section, index) { return renderSection(section, index, single ? 'h2' : 'h3', false, single ? '' : module.id); }).join('');
+      var sections = module.sections.map(function (section, index) { return renderSection(section, index, single ? 'h2' : 'h3', false, single ? '' : module.id, module.id); }).join('');
       var quiz = '<section class="quiz print-quiz"><h2>Knowledge check: ' + escapeHtml(module.title) + '</h2>' + (module.quiz.length > presentedCountFor(module) ? '<p class="quiz-intro">Full question pool: ' + module.quiz.length + ' questions. Each online attempt draws ' + presentedCountFor(module) + ' of them.</p>' : '') + module.quiz.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, { total: module.quiz.length }); }).join('') + '</section>';
       var key = '<section class="print-answer-key"><h2>Answer key: ' + escapeHtml(module.title) + '</h2><ol>' + module.quiz.map(function (question) { return '<li>' + answerKeyMarkup(question) + '</li>'; }).join('') + '</ol></section>';
-      return '<article class="print-module">' + (single ? '' : '<h2 class="print-module-title">Module ' + module.number + ': ' + escapeHtml(module.title) + '</h2><p class="lede">' + escapeHtml(module.summary) + '</p>') + sections + quiz + key + renderTakeaways(module) + renderResources(module) + '</article>';
+      return '<article class="print-module">' + (single ? '' : '<h2 class="print-module-title">Module ' + module.number + ': ' + escapeHtml(module.title) + '</h2><p class="lede">' + escapeHtml(module.summary) + '</p>') + sections + quiz + key + renderTakeaways(module) + renderResources(module, single ? '' : module.id) + '</article>';
     }).join('');
     var lead = single ? moduleList[0] : null;
     var header = '<header class="module-header lesson-page-header"><a class="breadcrumb" href="' + (lead ? '#/module/' + encodeURIComponent(lead.id) + '/lesson/primer' : '#/') + '">← ' + (lead ? 'Back to the module' : 'Contents') + '</a><p class="eyebrow">' + (lead ? 'Module ' + String(lead.number).padStart(2, '0') + ' · ' : '') + 'Printable version</p><h1 id="lessonTitle" tabindex="-1">' + escapeHtml(lead ? lead.title : title) + '</h1><p class="lede">' + escapeHtml(lead ? lead.summary : 'Every module, lesson, knowledge check, and answer key in reading order. Use your browser’s print dialog to save a PDF.') + '</p><button class="btn primary" type="button" data-course-action="print">Print or save as PDF</button></header>';
@@ -2623,6 +2655,10 @@
     if (!scope.querySelectorAll) return;
     var blocks = scope.querySelectorAll('pre');
     Array.prototype.forEach.call(blocks, function (block) {
+      // Where the source names a language (<code class="language-x">), expose it as a label.
+      var codeElement = block.querySelector('code[class*="language-"]');
+      var named = codeElement && /(?:^|\s)language-([\w+#.-]+)/.exec(codeElement.className);
+      if (named && !block.hasAttribute('data-language')) block.setAttribute('data-language', named[1]);
       var overflows = block.scrollWidth > block.clientWidth + 1;
       if (overflows) {
         block.setAttribute('tabindex', '0');
@@ -3136,6 +3172,9 @@
     recordQuizResult: recordQuizResult,
     parseQuizNumber: parseQuizNumber,
     renderSection: renderSection,
+    renderResources: renderResources,
+    wrapInlineTables: wrapInlineTables,
+    setPageTitle: setPageTitle,
     plainCompanionMarkup: plainCompanionMarkup,
     personaExampleMarkup: personaExampleMarkup,
     searchCourseEntries: searchCourseEntries,

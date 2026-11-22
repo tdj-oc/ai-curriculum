@@ -1,0 +1,4 @@
+Download with curl from /resolve/<sha>/ instead of 'hf download ... --revision <commit> --local-dir ./models/embed' (no hf CLI assumed); the file lands in ./models, not ./models/embed. The revision is resolved from the Hugging Face API and recorded.
+Docker instead of a native binary: -p 127.0.0.1:8081:8081, --host 0.0.0.0 inside the container (lesson: --host 127.0.0.1), -ngl 99 added. No --pooling flag, as in the lesson, so the model file's own default applies.
+The three curl requests, head -c 150, and cos.mjs are the lesson text verbatim, run in a scratch directory (no ./ model path involved).
+Added probes: prefix-dropped comparison (cos-extra.mjs), the pooling value read from the GGUF header and the server log, and both failure messages caused on purpose.

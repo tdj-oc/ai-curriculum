@@ -1,0 +1,4 @@
+Docker instead of a native binary: pinned image, loopback-only publish, --host 0.0.0.0 inside the container, -ngl 99. --help is read from the same image (docker run --rm <image> --help).
+Default-port probe: no --port and no -c are passed; 127.0.0.1:8080 and 127.0.0.1:9931 are both published (loopback only) so the real default can be seen. Inside the container the default host is 127.0.0.1, so the server is reachable through a published port only if it binds wider: --host 0.0.0.0 is still passed.
+Context-shift and prefix-cache probes use --parallel 1 and a small -c (512 for context shift, 8192 for the cache) so the outcome is deterministic; not in any lesson command.
+Parameter count is read from the GGUF header by gguf-info.mjs (sum of tensor element counts) and cross-checked against the server's own load log.

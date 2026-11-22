@@ -1,0 +1,14 @@
+INFO b-ready-after 3.0s
+INFO b-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+INFO b-one-sh-runs 0.675067 200;0.257057 200;0.012028 200;0.009971 200; (lesson representative: 0.021 200)
+INFO b-P1 n=64 p50=0.010996 p95=0.020454 max=0.022600 non200=0
+INFO b-P8 n=64 p50=0.028076 p95=0.120873 max=0.181334 non200=0
+INFO b-P16 n=64 p50=0.026823 p95=0.047101 max=0.049946 non200=0
+PASS b-non200-zero all three runs
+INFO b-ratios p95(16)/p95(8)=0.39 (lesson: 2.0)  p50(8)/p50(1)=2.55 (lesson: 2.0)  p95(8)/p95(1)=5.91 (lesson: 2.0)
+FAIL b-shape-p95-roughly-doubles-above-slots p95(16)/p95(8)=0.39 (below 1.5: reword the lesson to what was measured)
+FAIL b-p50-barely-moves-1-to-8 p50(8)/p50(1)=2.55
+INFO b-deferred-metric after P16: llamacpp:requests_processing 0 llamacpp:requests_deferred 0  (lesson: extra requests are counted as deferred)
+INFO b-long-prompt repeats 580 prompt_tokens 1776 timings {"cache_n":325,"prompt_n":1451,"prompt_ms":166.938,"prompt_per_token_ms":0.11505031013094418,"prompt_per_second":8691.849668739293,"predicted_n":1,"predicted_ms":0.001,"predicted_per_token_ms":0,"predicted_per_second":0} times: 0.016748 200;0.015799 200;0.012663 200;0.012943 200;0.012697 200; (lesson: about 0.5 s per ~2,000-token request; 2,048 / 4,000)
+INFO b-batched-bench-present NOT listed by 'ls /app' in the pinned image; see image-ls-app.stdout. Lesson says llama.cpp ships it (true of the repository, not necessarily of this image)
+INFO finished 2026-11-21T18:17:49Z

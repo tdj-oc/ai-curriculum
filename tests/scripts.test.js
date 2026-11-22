@@ -611,3 +611,117 @@ test('the llama.cpp server image is pinned by digest, identically, in both compo
     assert.deepEqual(images, [LLAMA_IMAGE], `${overlay} must name exactly the pinned image the validator pulls`);
   }
 });
+
+// --- validate-labs.mjs driver changes from the 2026-11-21 hardware run (pure: no docker, no network) ---
+
+test('learnForeignContainers hides foreign containers but leaves public product names readable', async () => {
+  const { learnForeignContainers, newRedactionState, LAB_PREFIX } = await loadValidateLabs();
+  const state = newRedactionState({});
+  // A previous run (or an older driver) may already have mapped a product name; it must be forgotten.
+  state.containerMap.set('ollama', 'other-container-9');
+  learnForeignContainers(state, ['ollama', 'open-webui', 'llama-server', 'litellm', 'vllm', `${LAB_PREFIX}llama`, 'some-unrelated-service', '  ']);
+  for (const product of ['ollama', 'open-webui', 'llama-server', 'litellm', 'vllm']) {
+    assert.equal(state.containerMap.has(product), false, `${product} is a public product the course teaches, not an identifier to hide`);
+  }
+  assert.equal(state.containerMap.has(`${LAB_PREFIX}llama`), false, 'lab containers are ours and stay readable');
+  assert.deepEqual([...state.containerMap.keys()], ['some-unrelated-service'], 'only a genuinely foreign name is replaced');
+  assert.match(state.containerMap.get('some-unrelated-service'), /^other-container-\d+$/);
+});
+
+test('the generated lab overlay mounts the models directory read-only for Ollama only', async () => {
+  const { writeGeneratedOverlay, LAB_PREFIX } = await loadValidateLabs();
+  const dir = mkTmp('lab-overlay-');
+  try {
+    const modelsDir = path.join(dir, 'models');
+    const overlayPath = writeGeneratedOverlay({ evidenceRoot: path.join(dir, 'evidence'), modelsDir });
+    const text = fs.readFileSync(overlayPath, 'utf8');
+    const ollama = text.match(/^ {2}ollama:\n((?: {4}.*\n|\s*\n)+)/m);
+    assert.ok(ollama, 'the overlay has an ollama service block');
+    assert.ok(ollama[1].includes(`- ${modelsDir}:/models:ro`), 'Ollama imports the pinned GGUF from disk, read-only');
+    assert.equal((text.match(/:\/models/g) || []).length, 1, 'only one mount of the models directory, and it is Ollama\'s');
+    assert.equal(/:\/models(?!:ro)/.test(text), false, 'the models mount is never writable');
+    assert.match(text, new RegExp(`name: ${LAB_PREFIX}default`), 'the lab network keeps the lab prefix so clean can find it');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the generated LiteLLM config routes the local alias to the lab-model alias that the Modelfile creates', async () => {
+  const { writeGeneratedLitellmConfig } = await loadValidateLabs();
+  const dir = mkTmp('lab-litellm-');
+  try {
+    const configPath = writeGeneratedLitellmConfig({ evidenceRoot: path.join(dir, 'evidence') });
+    const text = fs.readFileSync(configPath, 'utf8');
+    assert.match(text, /model_name: local-general/);
+    assert.match(text, /model: ollama_chat\/lab-model\s*$/m, 'the gateway asks Ollama for the alias the lab created, not for a file name');
+    assert.match(text, /api_base: os\.environ\/OLLAMA_API_BASE/, 'the Ollama address still comes from the environment, never a literal');
+    assert.equal(/\.gguf/.test(text), false, 'no model file name leaks into the gateway config');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// --- validate-labs.mjs llama-2gpu-large decision helpers (pure: no docker, no GPU) ---
+
+test('parseLargeCells keeps comma-containing cell names whole and runs in canonical order', async () => {
+  const { parseLargeCells } = await loadValidateLabs();
+  assert.deepEqual(parseLargeCells('').cells, ['single-3090ti', '7,4', '6,5', '1,1', '4,3', '7,4-reversed'], 'unset means every cell');
+  assert.deepEqual(parseLargeCells(undefined).unknown, []);
+  assert.deepEqual(parseLargeCells('1,1,7,4-reversed,single-3090ti').cells, ['single-3090ti', '1,1', '7,4-reversed'], 'subset order follows the matrix, not the input');
+  assert.deepEqual(parseLargeCells('7,4').cells, ['7,4'], '7,4 does not also select the reversed cell');
+  const bad = parseLargeCells('1,1,nonsense');
+  assert.deepEqual(bad.cells, ['1,1']);
+  assert.deepEqual(bad.unknown, ['nonsense'], 'an unknown name is reported, not silently dropped');
+});
+
+test('positiveSeconds falls back on anything that is not a positive number', async () => {
+  const { positiveSeconds } = await loadValidateLabs();
+  assert.equal(positiveSeconds('90', 420), 90);
+  for (const bad of [undefined, '', 'abc', '0', '-5']) assert.equal(positiveSeconds(bad, 420), 420);
+});
+
+test('classifyContainerState flags exits, restarts and OOM kills but lets a loading container run', async () => {
+  const { parseInspectLine, classifyContainerState } = await loadValidateLabs();
+  assert.deepEqual(parseInspectLine('running|0|false|0'), { status: 'running', exitCode: 0, oomKilled: false, restartCount: 0 });
+  assert.equal(parseInspectLine(''), null);
+  assert.equal(parseInspectLine('garbage'), null);
+  assert.equal(classifyContainerState(null).verdict, 'unknown', 'no container yet is not a failure');
+  assert.equal(classifyContainerState(parseInspectLine('created|0|false|0')).verdict, 'running');
+  assert.equal(classifyContainerState(parseInspectLine('running|0|false|0')).verdict, 'running');
+  const exited = classifyContainerState(parseInspectLine('exited|137|true|0'));
+  assert.equal(exited.verdict, 'failed');
+  assert.match(exited.reason, /OOMKilled/);
+  assert.equal(classifyContainerState(parseInspectLine('restarting|1|false|2')).verdict, 'failed');
+  const looped = classifyContainerState(parseInspectLine('running|0|false|1'));
+  assert.equal(looped.verdict, 'failed', 'a running container with RestartCount > 0 is a crash loop');
+  assert.match(looped.reason, /RestartCount/);
+});
+
+test('parseGpuMemory returns the used and total MiB of exactly the two lab cards', async () => {
+  const { parseGpuMemory } = await loadValidateLabs();
+  const out = '0, NVIDIA GeForce RTX 5090, 21000, 32607\n1, NVIDIA GeForce RTX 3090 Ti, 17100, 24564\n2, Other, 5, 8000\n';
+  const parsed = parseGpuMemory(out, '0', '1');
+  assert.equal(parsed.gpuA.usedMiB, 21000);
+  assert.equal(parsed.gpuA.totalMiB, 32607);
+  assert.equal(parsed.gpuB.usedMiB, 17100);
+  assert.equal(parseGpuMemory(out, '9', '1').gpuA, null, 'a missing card is null, not a guess');
+});
+
+test('summarizeLargeCells passes only when 1,1 and another A-first cell loaded and measured', async () => {
+  const { summarizeLargeCells } = await loadValidateLabs();
+  const good = (name) => ({ name, outcome: 'loaded', measuredOk: true });
+  const base = [
+    { name: 'single-3090ti', outcome: 'load-failed' },
+    good('7,4'), good('6,5'), good('1,1'), good('4,3'),
+    { name: '7,4-reversed', outcome: 'timeout' }
+  ];
+  assert.equal(summarizeLargeCells(base).status, 'pass', 'recorded failures are fine for the single-card and reversed cells');
+  assert.equal(summarizeLargeCells(base.map((cell) => (cell.name === 'single-3090ti' ? { ...cell, outcome: 'loaded', measuredOk: false } : cell))).status, 'pass', 'a spilled single-card load with a failed measurement is still a recorded outcome');
+  assert.equal(summarizeLargeCells(base.map((cell) => (cell.name === '6,5' ? { name: '6,5', outcome: 'load-failed' } : cell))).status, 'fail', 'an A-first cell may not fail to load');
+  assert.equal(summarizeLargeCells(base.map((cell) => (cell.name === '4,3' ? { ...cell, measuredOk: false } : cell))).status, 'fail', 'an A-first cell must also measure');
+  assert.equal(summarizeLargeCells(base.map((cell) => (cell.name === '7,4-reversed' ? { name: cell.name, outcome: 'error' } : cell))).status, 'fail', 'an unrecorded outcome fails even for an optional cell');
+  assert.equal(summarizeLargeCells([good('1,1')]).status, 'fail', '1,1 alone is not enough');
+  assert.equal(summarizeLargeCells([good('7,4'), good('6,5')]).status, 'fail', '1,1 is required');
+  assert.equal(summarizeLargeCells([good('1,1'), good('7,4')]).status, 'pass', 'a subset run can pass with 1,1 plus one other');
+  assert.equal(summarizeLargeCells([]).status, 'fail');
+});

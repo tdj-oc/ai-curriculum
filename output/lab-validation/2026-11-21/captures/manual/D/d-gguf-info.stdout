@@ -1,0 +1,31 @@
+{
+  "file": "./models/nomic-embed-text-v1.5.Q8_0.gguf",
+  "version": 3,
+  "fileBytes": 146146432,
+  "tensorCount": 112,
+  "kvCount": 23,
+  "parameters": "136727040",
+  "bitsPerWeight": 8.55113,
+  "tensorTypeElementCounts": {
+    "0": "39936",
+    "8": "136687104"
+  },
+  "embeddingAndOutputTensors": [
+    {
+      "name": "token_embd.weight",
+      "elements": "23440896",
+      "type": 8
+    }
+  ],
+  "metadata": {
+    "general.architecture": "nomic-bert",
+    "general.name": "nomic-embed-text-v1.5",
+    "nomic-bert.block_count": 12,
+    "nomic-bert.context_length": 2048,
+    "nomic-bert.embedding_length": 768,
+    "nomic-bert.attention.head_count": 12,
+    "general.file_type": 7,
+    "nomic-bert.pooling_type": 1,
+    "general.quantization_version": 2
+  }
+}

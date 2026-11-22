@@ -1,0 +1,2 @@
+NAME              ID              SIZE     PROCESSOR          CONTEXT    UNTIL              
+lab-32b:latest    21e1c0223cc6    70 GB    22%/78% CPU/GPU    131072     4 minutes from now    

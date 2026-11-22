@@ -1,0 +1,11 @@
+GET /health 200
+GET /v1/health 200
+GET /v1/models 401
+GET /models 401
+GET /props 401
+GET /slots 401
+GET /metrics 401
+GET /api/tags 401
+GET / 415
+POST /tokenize 401
+POST /v1/chat/completions 401

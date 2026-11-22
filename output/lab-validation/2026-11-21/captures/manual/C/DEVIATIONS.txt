@@ -1,0 +1,4 @@
+Docker instead of a native binary (pinned image, loopback publish only, --host 0.0.0.0 inside the container, -ngl 99, -c 8192 to bound KV memory; the lesson's command has no -c, so the model's own 131072-token window would be used).
+--api-key-file ./keys.txt becomes --api-key-file /keys/keys.txt: the directory holding keys.txt is mounted read-only at /keys. The lesson commands that read keys.txt (cat keys.txt) run in that directory unchanged.
+Generated keys are registered for scrubbing: every .cmd/.stdout/.stderr/.log has them replaced by <name>. --api-key servers receive the key as a docker run argument (visible in the host process list while the container runs); LLAMA_API_KEY servers receive it via the environment.
+Added probes: route sweep (which routes need a key), wrong/empty/odd Authorization headers, CORS preflight and Origin reflection, --cors-origins, key file with comment lines and several keys.

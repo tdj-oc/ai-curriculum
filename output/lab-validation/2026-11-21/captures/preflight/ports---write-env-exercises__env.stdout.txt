@@ -1,0 +1,11 @@
+ollama   11434 free
+llama    8080 free
+webui    3000 free
+litellm  4000 free
+vllm     8000 free
+dev      4173 free
+
+Load the values into your shell before running a lab:
+  set -a; . exercises/.env; set +a
+Or point Compose at them directly:
+  docker compose --env-file exercises/.env -f exercises/compose.yaml up -d

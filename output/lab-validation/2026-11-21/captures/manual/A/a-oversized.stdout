@@ -1,0 +1,3 @@
+wrote big.json, 45133 characters
+{"choices":[{"finish_reason":"length","index":0,"message":{"role":"assistant","content":" lorem ipsum dolor lorem ipsum dolor lorem ipsum"}}],"created":1795285051,"model":"/models/qwen2.5-coder-7b-instruct-q4_k_m.gguf","system_fingerprint":"b10920-eafe15a5e","object":"chat.completion","usage":{"completion_tokens":8,"prompt_tokens":7535,"total_tokens":7543,"prompt_tokens_details":{"cached_tokens":0}},"id":"chatcmpl-BiFdjs9tADhX2satk0cTaNNw7SDlLwon","timings":{"cache_n":0,"prompt_n":7535,"prompt_ms":887.151,"prompt_per_token_ms":0.11773735899137358,"prompt_per_second":8493.480816681715,"predicted_n":8,"predicted_ms":54.397,"predicted_per_token_ms":7.771,"predicted_per_second":128.68356710848025}}
+status 200

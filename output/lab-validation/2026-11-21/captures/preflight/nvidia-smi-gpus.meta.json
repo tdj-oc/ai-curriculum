@@ -1,0 +1,11 @@
+{
+  "cmd": "nvidia-smi",
+  "args": [
+    "--query-gpu=index,name,uuid,memory.used,memory.total",
+    "--format=csv,noheader"
+  ],
+  "status": 0,
+  "signal": null,
+  "ms": 71,
+  "error": null
+}

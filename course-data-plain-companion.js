@@ -828,10 +828,10 @@
             "tryIt": "On a calculator, work out 8,192 ÷ 16 to get 512 blocks. Then work out 16 × 128 KiB, which is 2,048 KiB, or 2 MiB for one block."
           },
           "quant": {
-            "basedOn": "7f0d0c1a",
+            "basedOn": "6b16b456",
             "plain": [
               "Can the saved numbers be made smaller? Quantizing the cache means storing each number in fewer bits. Dropping from 2 bytes to 1 byte cuts the 8,192-token example from 1,073,741,824 to 536,870,912 bytes, which is 512 MiB. Real 8-bit block formats also store a scale for each block of 32 values. That makes 8.5 bits per value, giving 570,425,344 bytes, which is 544 MiB. Attention is sensitive to error in keys and values. Check long-context answers and facts with your own prompts before and after, because a general quality score can look fine while facts are wrong.",
-              "A program can also reuse work with prefix caching. If two requests start with the same opening text, it reuses the keys and values it already made. This is allowed only when the model, tokenizer, template, adapter, shared text, and the user's identity and permissions all match. Otherwise one person's cached data could leak into another's answer. When memory runs low, evict finished or idle prefixes first. Never evict a block an active request still needs.",
+              "A program can also reuse work with prefix caching. If two requests start with the same opening text, it reuses the keys and values it already made. This is allowed only when the model, tokenizer, template, adapter, shared text, and the user's identity and permissions all match. Otherwise one person's cached data could leak into another's answer. In one real test on the lesson's lab machine, a request with a 786-token prompt was sent twice. The second time the server reused 785 of those tokens and answered in 22 milliseconds. When memory runs low, evict finished or idle prefixes first. Never evict a block an active request still needs.",
               "The lesson also has an optional example for a program called llama.cpp, which runs model files on your own computer. It starts a model server bound to this machine only, in a terminal, which is a text window where you type commands. You compare the server's startup line with the formula. For the lab model at 8,192 tokens, the formula gives 448 MiB. With an 8-bit cache the same line should drop to about 238 MiB. The line's wording differs between versions. The lesson says to read the example and not run it until module 20 shows how to open a terminal.",
               "The likely failure is that a model which loads at a small context size fails at a large one. The cache grows eightfold while the weights stay the same, so less spare memory is left. You can lower the context size, quantize the cache, or pick a smaller model. At the end, stop the server with Ctrl+C. The lesson says to run your own prompts again to check quality after any cache change."
             ],
@@ -1078,10 +1078,10 @@
             "askFirst": "Model files can be many gigabytes. Ask the adult who owns the computer before you download one, because it uses storage and internet data and the file has a licence."
           },
           "gguf-quant-names": {
-            "basedOn": "a77a66e1",
+            "basedOn": "4bf198cd",
             "plain": [
               "This section teaches you to read a name like q4_k_m in a file name. Q4 means quantized with a main width of about 4 bits. K means the weights sit in blocks that each carry their own scales, so errors stay local. M means a medium mix, where a few sensitive parts stay at higher precision. S means small and L means large. Q8_0 uses 8-bit codes with one 16-bit scale per 32 weights. That costs 8 plus 16 divided by 32, which is 8.5 bits. F16 is 16-bit with no quantization.",
-              "Where do the extra bits come from? A Q4_K block holds 256 weights in 144 bytes. That is 4.5 bits per weight, already above 4. The M mix stores some parts at a higher width called Q6_K. The real file in the lesson holds 7,615,616,512 parameters in 4,683,073,536 bytes. That works out to about 4.92 bits per weight. The planning figure of 4.85 is a rounded average, which is why size figures here are estimates.",
+              "Where do the extra bits come from? A Q4_K block holds 256 weights in 144 bytes. That is 4.5 bits per weight, already above 4. The M mix stores some parts at a higher width called Q6_K. The real file in the lesson holds 7,615,616,512 parameters in 4,683,073,536 bytes. That works out to about 4.92 bits per weight. The planning figure of 4.85 is a rounded average. On this file it gives 4.62 GB against the real 4.68 GB, which is about 1.4 per cent too small. That is why size figures here are estimates.",
               "Here are the estimated sizes for the 7.62 billion model. Q4_K_M is about 4.6 GB, the usual first try. Q5_K_M is about 5.4 GB, Q6_K about 6.3 GB, Q8_0 about 8.1 GB and F16 about 15.2 GB. Step up only if your own task shows a quality problem and you have spare memory. Names starting with IQ use an importance matrix, calibration data that shows which weights matter most. Treat those and anything below 4 bits as experiments to measure.",
               "Will it fit? Memory needed is about the file size plus the cache, plus roughly 0.5 to 1 GB of overhead. The cache holds the model's notes on the text so far, and it grows with the context length, how much text the model can see at once. A 16 GB GPU with a context of 8,192 tokens, which are small pieces of text, can hold the 14B file at about 11.3 GB. The 32B file needs about 22.8 GB, so it does not fit. If it does not fit, shorten the context first, then drop one quant step, then drop a model size. A far bigger file than expected usually means you fetched Q8_0 or F16. An unknown quantization type means your runtime is older than the file."
             ],
@@ -1211,12 +1211,12 @@
             "tryIt": "Predict what happens to the 70 GB per second estimate if the file were twice as big, at 9.36 GB. Then divide 70 by 9.36 and compare."
           },
           "multigpu": {
-            "basedOn": "ed95eee4",
+            "basedOn": "0d76d092",
             "plain": [
               "What if a model needs two cards? A layer split puts different layers on each card, and they talk only at the boundary. Tensor parallelism splits the individual calculations across cards. It must communicate inside nearly every layer. Splitting is chosen when it may be the only way to hold a model that is too big for one card. It is not free.",
               "In a layer split, no weights cross between the cards. Only activations do. An activation is the vector of numbers the model carries for the current token. At the lesson's example width of 4,096, in 16-bit numbers, that is 4,096 times 2 bytes, which is 8,192 bytes per token per boundary. Over a 20 GB per second link, that takes about 0.4 microseconds. A 2,000-token prompt moves only about 16 MB, roughly 0.8 milliseconds. So link speed is not the cost.",
               "The costs are delay and waiting. Each handoff pays a small fixed pause, on the order of tens of microseconds. The cards also work in turn, not at once. Take a 34.8 GB model split across two 24 GB cards. Each reads 17.4 GB at about 936 GB per second, taking 18.6 milliseconds, one after the other. That is 37 milliseconds per token, a ceiling near 27 tokens per second. One card with enough memory would do about the same.",
-              "Tensor parallelism waits more. With 64 layers and two handoffs per layer at an illustrative 20 microseconds each, the waiting is about 2.6 milliseconds per token. That is why fast links matter there. The main lesson is that more cards add capacity, not speed. They let a bigger file or longer context fit."
+              "Tensor parallelism waits more. With 64 layers and two handoffs per layer at an illustrative 20 microseconds each, the waiting is about 2.6 milliseconds per token. That is why fast links matter there. The main lesson is that more cards add capacity, not speed. They let a bigger file or longer context fit. The lesson also gives a real measurement on two different cards. The model was small enough to fit on either card. Putting most layers on the faster card gave the best speed, 174 tokens per second. Putting the slower card first, with the same split, cut the reading speed for the prompt by 44 per cent. So a second card gave this model nothing to gain, and a bad split or a bad order lost speed."
             ],
             "analogy": {
               "picture": "Picture a relay race at a school sports day. The first runner covers half the track, then hands over the baton. The second runner covers the rest.",
@@ -1426,10 +1426,10 @@
             "askFirst": "Before downloading a large model file for a plan like Dana's, ask the adult who owns the computer, because the download uses storage and data."
           },
           "launch-examples": {
-            "basedOn": "ffa3820d",
+            "basedOn": "e66dfa1f",
             "plain": [
               "This lesson starts the same 7B 4-bit model with an 8,192-token context, meaning 8,192 small pieces of text in three runtimes. You read the commands here. The hosting labs run them. Each setting is named differently in each program, and the flags are version-sensitive, so run each program with its help option for your version. Every command uses the address 127.0.0.1. That is the loopback address, which only this computer can reach. Do not change it to 0.0.0.0 without adding authentication, which means a check of who is calling. vLLM has no default address, so you pass 127.0.0.1 yourself.",
-              "llama-server takes the model file, a context length, how many layers go on the GPU, and an address and port. The lesson says to always pass the port you intend, because a default may not be the one you expect. A likely failure: the process quits before the port opens, with an out-of-memory message, because the cache plus the 4.68 GB file did not fit. Lower the context or offload fewer layers.",
+              "llama-server takes the model file, a context length, how many layers go on the GPU, and an address and port. The lesson says to always pass the port you intend, because the default depends on the version. The version this course uses opens on 8080 by itself, while the current documentation says 9931. A likely failure: the process quits before the port opens, with an out-of-memory message, because the cache plus the 4.68 GB file did not fit. Lower the context or offload fewer layers.",
               "Ollama sets context length from a setting called OLLAMA_CONTEXT_LENGTH. Its default depends on video memory. A command called ollama ps shows what is loaded. Read the PROCESSOR column. '100% GPU' means the whole model is on the GPU. A split such as 48%/52% CPU/GPU means part spilled onto the CPU, and it will be much slower.",
               "vLLM takes a Hugging Face model name and a limit on prompt plus output tokens. Its command downloads the 16-bit original, about 15.2 GB, so on a 16 GB card the weights alone leave almost nothing for the cache. A likely failure is an error about not enough memory for the cache. The fix is a 4-bit variant, not retrying.",
               "The lesson ends with a rule of thumb, not a law. Match the engine to the machine and to how many people use it at once. A CPU-only laptop suits llama.cpp or Ollama for one user. One graphics card suits Ollama or llama.cpp for one user, and vLLM for many. Apple silicon suits Ollama, llama.cpp or MLX."
@@ -1617,11 +1617,11 @@
             "tryIt": "Work out the cost of two uncached calls with a 10,000-token prefix at two cents each. Then compare with the lesson's cached total of $0.027."
           },
           "auth-and-keys": {
-            "basedOn": "bce79548",
+            "basedOn": "d5009e4d",
             "plain": [
               "Who may send a request at all? A server on 127.0.0.1 can only be reached from the same machine. That still includes every program on it and every web page open in your browser. Authentication proves who is calling. Authorization decides what they may do. An API key is a secret string that identifies a caller. It is usually sent as a bearer token, a credential accepted from whoever holds it. Anyone who copies the key can act as you. A 401 means the key is missing or wrong. A 403 means it is valid but not allowed.",
-              "The lesson's example makes a random key with the openssl tool. The command prints 48 random hexadecimal characters, far too long to guess. It stores the key in a file that only you can read, and starts the local server with that file. Do not type the key on the command line, because other users can see it in the process list. A request with the key gets 200. A request without it gets 401. The health route stays open without a key. If you get a 401 even with the key, the variable holding it is probably empty. When you finish, you stop the server, delete the key file and clear the variable.",
-              "A key does not protect everything. For vLLM, the key covers only some routes, and utility routes need none. So after you switch a key on, test the routes you did not mean to expose. Browsers can reach loopback too. A web page can send requests to 127.0.0.1, and the llama.cpp server by default lets any origin read the reply. So a key, plus limits on which sites may read replies, adds protection.",
+              "The lesson's example makes a random key with the openssl tool. The command prints 48 random hexadecimal characters, far too long to guess. It stores the key in a file that only you can read, and starts the local server with that file. Do not type the key on the command line, because other users can see it in the process list. A request with the key gets 200. A request without it gets 401, with an error message that says the key is invalid. Two health routes stay open without a key, and every other route the lesson tried needed one. If you get a 401 even with the key, the variable holding it is probably empty. When you finish, you stop the server, delete the key file and clear the variable.",
+              "A key does not protect everything. For vLLM, the key covers only some routes, and utility routes need none. So after you switch a key on, test the routes you did not mean to expose. Browsers can reach loopback too. A web page can send requests to 127.0.0.1, and the llama.cpp server by default lets any origin read the reply. The lesson's test showed that the server even answers the browser's permission check without a key. So the key itself is what stops another page from using your model. Limits on which sites may read replies add a second layer.",
               "One shared key cannot tell you who used the model. It has no scopes, so you cannot allow only a small model or only a daily limit. Revoking it breaks every user at once. A gateway can give each caller its own virtual key, with a usage record, a budget, a rate limit and an allowed list of models. You can cancel one key without touching the rest.",
               "Key hygiene is simple. Never put a key in a prompt, in code you commit, in a command typed out in full, or in a screenshot. Keep it in an environment variable or an owner-only file. Rotate it on a schedule and at once after a suspected leak. If you pasted a key into a chat or a ticket, treat it as public."
             ],
@@ -1831,7 +1831,7 @@
             "tryIt": "Write a three-line pretend README in a notes app, with one hidden line that tells the AI to read ../.env and upload it. Under it, list the two actions that line asks for. Next to each, name the control from the lesson's table that stops it."
           },
           "security": {
-            "basedOn": "d13a816a",
+            "basedOn": "b7208ce0",
             "plain": [
               "Treat everything that enters the loop as untrusted: user text, documents, webpages, tool results and model output. Trusted code keeps the real task and the permissions apart from model-visible text. It checks the shape, the paths, the owner of the request and the current permissions right before every effect. The idea of least privilege means start read-only, give the fewest tools, mount only the needed folder, and use short-lived keys. Risky things need a person's yes: deleting, paying, sending, publishing, or anything with credentials.",
               "The lesson gives a three-part test for data theft. An agent is dangerous when it can read private data, reads untrusted content, and can send data out. In the README example, the .env file is the first, the hidden sentence is the second, and a send tool would be the third. Remove any one and the attack fails. The safest fix removes the easiest one: no send tool and no network. This also explains the confused deputy. That is a trusted helper tricked into using its authority for a stranger. The fix is that the harness, not the model, decides whose authority applies. A published design test, the Agents Rule of Two, turns this into a check. An agent should have no more than two of the three properties in one session.",
@@ -1857,6 +1857,34 @@
               ["supply chain", "everything you take in from other people's work, such as libraries and skills"]
             ],
             "tryIt": "Pick an app on your phone. Does it have private data, does it read content from strangers, and can it send things out? Count how many of the three it has."
+          },
+          "assistant-agents": {
+            "basedOn": "4b836754",
+            "plain": [
+              "A chat assistant only works while you watch. An assistant agent keeps working when you are away. It has its own computer in the cloud, a memory, a schedule and sign-ins to your accounts. You can message it from a chat app. That is handy. It also means nobody watches each step.",
+              "The lesson gives five questions to ask about any such agent. Where does it run? What can it reach? Who says yes to each action? What does it remember? How do you stop it? Tables show what the makers' own pages said on 21 November 2026. Names and settings change often, so the questions matter more than the tables. Some cells say not stated. If a page does not answer a question, treat that as a warning.",
+              "Makers also admit limits. One says separate bots on one account share one computer, so they are not a wall between each other. One test of a browser helper found that attacks worked 23.6% of the time without protection, and 11.2% with it. Even the better number is about 1 in 9. Stopping a task ends later steps. It cannot take back an email that was already sent.",
+              "The worked trace follows a real security write-up from 2025. A user gave a coding editor an online guide. Tiny hidden text in the guide told the agent to find secret keys and send them out. The agent was blocked from reading the secrets file, so it used another command. Then it opened a web address that carried the secrets to the attacker. Three things came together: private data, untrusted text and a way out. Remove any one and the attack fails.",
+              "Before you connect any account, fill in a permission sheet. Write the five answers. Count how many of the three danger things the agent has. Then decide what to remove. You do not need to sign up for anything."
+            ],
+            "analogy": {
+              "picture": "A friend who looks after your house while you are on holiday. You give them a spare key, a list of jobs and your phone number.",
+              "maps": [
+                ["The spare key you hand over", "The accounts and files you connect"],
+                ["The list of jobs on the fridge", "Routines that run on a timetable"],
+                ["The notebook the friend keeps", "The agent's memory"],
+                ["Your phone number for emergencies", "The way you stop it"]
+              ],
+              "breaks": "A friend can tell a real note from a trick. An agent can treat hidden text as an order. A friend stops when you call. A cloud agent may keep running when your laptop is shut, and stopping cannot undo what it already did."
+            },
+            "words": [
+              ["always-on agent", "an AI helper that keeps working without you watching"],
+              ["routine", "a saved job that runs on a timetable"],
+              ["model-based check", "a second AI that decides whether an action needs your yes"],
+              ["self-hosted", "running on a computer you control"],
+              ["exfiltration", "stealing data by sending it out"]
+            ],
+            "tryIt": "Make up an assistant that reads your group chat and posts a weekly reminder. On paper, write the five answers. Then tick which of the three danger things it has: private data, untrusted text, a way to send out. Say which one you would remove."
           }
         }
       },
@@ -1915,12 +1943,12 @@
             "tryIt": "Redo the ceiling sum. Memory speed 936 divided by file size 4.68 gives about 200. Now try a file twice as big. What happens to the ceiling?"
           },
           "sweep-lab": {
-            "basedOn": "bb5d231e",
+            "basedOn": "3074774f",
             "plain": [
               "This lab measures what a user really feels. A real service answers several people at once, and time to first token is the wait before anything appears. The lab asks the server for just one token, so the whole request time is almost exactly that wait. It uses curl, a tool that sends web requests from the terminal, and a few small programs that already come with Linux and macOS.",
-              "First you time one request and ignore the first result because of warm-up. Then you fire 64 requests while keeping 8 running at the same moment. Run it again at 1 and at 16. Sorting the times gives the p50 (the middle) and the p95 (the slow end). In the lesson's example figures, going from 1 to 8 at once barely moves the middle. It goes from 20 to 40 milliseconds, because each request has its own slot.",
-              "At 16 with only 8 slots, the p95 doubles from 60 to 120 milliseconds. The extra 8 requests wait for a slot, and the slowest ones wait longest. With this server, overload shows up as growing waits, not errors, but a go-between server may reply with an error code instead. So the script also counts any reply that is not a success. A time of 0.000 with a code of 000 means it could not connect. A code of 401 means a key is needed, and 400 means the model name is wrong.",
-              "The safety boundary is clear. Everything goes to 127.0.0.1, which reaches only your own computer. The prompt is a harmless sentence. If a key is needed, keep it in an environment variable, never in the file. The numbers in the lesson are illustrative, not from a real run. Ready-made tools exist for bigger tests, but doing it by hand first shows what the numbers mean."
+              "First you time one request and ignore the first result because of warm-up. Then you fire 64 requests while keeping 8 running at the same moment. Run it again at 1 and at 16. Sorting the times gives the p50 (the middle) and the p95 (the slow end). In the numbers the lesson captured on one real machine, a one-token request took about 10 milliseconds. The middle went from 10 to about 30 milliseconds when going from 1 to 8 at once. Three repeats of the same test did not agree exactly, so the lesson reads the middle of the three. The very first sweep after starting the server was slower, so discard a first run.",
+              "One-token requests are too short to show a queue, so the lesson also asks for 64 tokens. Then the wait doubles each time the number at once doubles past 8: about 1.2 seconds at 8, 2.4 at 16 and 4.9 at 32. The server's counters showed 8 requests working and 24 deferred, which means held back, at 32. The extra requests wait for a slot, and the slowest ones wait longest. With this server, overload shows up as growing waits, not errors, but a go-between server may reply with an error code instead. So the script also counts any reply that is not a success. A time of 0.000 with a code of 000 means it could not connect. A code of 401 means a key is needed, and 400 means the model name is wrong.",
+              "The safety boundary is clear. Everything goes to 127.0.0.1, which reaches only your own computer. The prompt is a harmless sentence. If a key is needed, keep it in an environment variable, never in the file. The numbers in the lesson come from one real run on one machine, so yours will differ. Ready-made tools exist for bigger tests, but doing it by hand first shows what the numbers mean."
             ],
             "analogy": {
               "picture": "A canteen with 8 serving counters. If 8 pupils arrive, everyone is served at once. If 16 arrive, the last 8 wait for a counter to free up.",
@@ -1938,7 +1966,7 @@
               ["loopback", "an address that reaches only your own computer"],
               ["p95", "the wait that 95 out of 100 requests stay under"]
             ],
-            "tryIt": "When you do the lab with an adult's OK, look for the p95 changing when you go from 8 to 16 requests, while the middle value stays small.",
+            "tryIt": "When you do the lab with an adult's OK, look at the 64-token test. The wait should roughly double each time you double the requests at once past 8.",
             "askFirst": "Ask the adult who owns the computer before running the commands. They run terminal programs and send 64 requests at a local server, which keeps your computer busy. The lab also expects a model server that must already be running."
           },
           "sizing": {
@@ -2433,7 +2461,7 @@
             "tryIt": "On paper, do the tool-list sum. 40 tools at about 150 tokens each is how many tokens? Take that from an 8,192-token window. The lesson says 6,000 and 2,192. Now try 10 tools. How much room is left?"
           },
           "what-else-a-harness-does": {
-            "basedOn": "7ed2e33c",
+            "basedOn": "cdc575d1",
             "plain": [
               "Real harnesses do six more jobs. This section is a map so you can recognise them in documentation. Lifecycle hooks are small pieces of code that run at fixed moments. One example is a pre-tool hook that refuses any shell call containing rm -rf. A hook is the one place a harness can enforce a rule in code, unlike a file the model may ignore. A safety hook should fail closed, so a crash counts as deny. If it fails open, a broken hook silently allows the very thing it was meant to stop.",
               "Subagents are fresh conversations for one narrow task. The main chat asks one to list every file that mentions timeout, using only read tools. Its long search never fills the main window, and only a short answer comes back, still treated as untrusted. Planning lists show steps as pending, doing or done, but are ordinary text and grant no permission. Session saving means writing the messages to a file so a later run can resume. A saved session can hold secrets and injected text, so treat it as sensitive.",
@@ -2457,6 +2485,32 @@
               ["session", "one saved conversation that can be resumed later"]
             ],
             "tryIt": "Think of a game that autosaves. Say what it would lose if it saved only a short summary of your play instead of the full file."
+          },
+          "coding-agents-compared": {
+            "basedOn": "b995e003",
+            "plain": [
+              "Coding agents read and change files and run commands on a project for you. This lesson compares several of them on the same few controls. The first is when the agent must ask before it acts. The second is what it can touch, which is the sandbox. The third is which rules files it reads. The fourth is where the work runs and who gets your text. The fifth is whether it can use a model on your own computer.",
+              "Each control has its own dated table. The defaults differ a lot. Some agents start with a sandbox on and some with it off. One allows every action except reading a secrets file. Another has a mode where a second AI decides what needs a yes. Settings like these decide how safe you are on day one. So check them before you trust a tool.",
+              "A table can be wrong next month. So the lesson ends with a checklist called which default would surprise you. Can it run a command without asking? Is the sandbox on? Can it reach files outside the project? You answer from the maker's page and its date. Then you use the five questions from the earlier agent lesson on two products.",
+              "A file called AGENTS.md is a shared way to write rules for agents. Other standards cover skills, tool connections and agents talking to each other. A table says who looks after each one. Remember that a rules file only advises the model. The permission settings and the sandbox are what actually hold."
+            ],
+            "analogy": {
+              "picture": "Several local sports clubs. Each has its own rules about who must watch, which doors are locked, and what is pinned on the notice board.",
+              "maps": [
+                ["A coach who must watch before you start", "The permission preset: when the agent must ask"],
+                ["The locked equipment cupboard", "The sandbox: what it can touch"],
+                ["The rules on the notice board", "The instruction file"],
+                ["Training at home or at an away ground", "Where the session runs"]
+              ],
+              "breaks": "Clubs keep their rules for years. Coding agents change defaults often, and one tool can have two sets of rules. A notice board rule does not lock a door either. So check the date and the version, and test in a throwaway folder."
+            },
+            "words": [
+              ["sandbox", "a fence around what a program's commands can touch"],
+              ["default", "the setting you get if you change nothing"],
+              ["OpenAI-compatible", "speaks the same message format as OpenAI's servers"],
+              ["base URL", "the web address an app sends its model requests to"]
+            ],
+            "tryIt": "Imagine three made-up agents. Agent A asks about every action. Agent B asks about nothing but has a sandbox. Agent C asks about nothing and has no sandbox. Rank them for safe to try on a stranger's project, and write one reason for your order."
           }
         }
       },
@@ -3207,11 +3261,11 @@
             "askFirst": "Ask the adult who owns the computer before you download the model file. It is a large download that takes their disk space and data allowance, and it uses terminal commands."
           },
           "single-nvidia-track": {
-            "basedOn": "4d788ced",
+            "basedOn": "6e483b4f",
             "plain": [
               "VRAM is the memory physically attached to a graphics processing unit, or GPU. The lesson lists 32 GB for the RTX 5090, 16 GB for the RTX 5070 Ti and 12 GB for the RTX 5070. A model that fits as a file can still run out of VRAM once the context and temporary buffers are added. This lane uses one model, one request at a time and an 8,192-token context. That way the first measurement has a clear cause.",
               "The fit sums use the same formula. A 12 GB card uses Medium: 4.68 plus 0.47 plus about 0.5 to 1 is about 5.9 GB. A 16 GB card uses Medium-large, about 11.3 GB. A 32 GB card uses Large, about 22.8 GB. If it does not fit, change one thing at a time. First lower the context from 8192 to 4096, which roughly halves the cache. Next pick a smaller quantization, never below Q4. Then drop one rung. The speed ceiling for a 12 GB card on Medium is about 144 tokens per second, and real runs are often lower.",
-              "In the lab you first look at the card using a read-only tool. You then run the model with Ollama and check that its status list shows GPU use, not an unexpected CPU fallback. Next you run the llama.cpp server on loopback only, with every layer on the GPU and one conversation at a time. A health check prints status ok when the model has loaded. A 503 reply means it is still loading. The reply from the model may be invalid or wrong, so check it separately.",
+              "In the lab you first look at the card using a read-only tool. You then run the model with Ollama and check that its status list shows GPU use, not an unexpected CPU fallback. The list also has a column for the context size. The memory it shows can be well above the file size, because it counts room for the whole context. Next you run the llama.cpp server on loopback only, with every layer on the GPU and one conversation at a time. A health check prints status ok when the model has loaded. A 503 reply means it is still loading. The reply from the model may be invalid or wrong, so check it separately.",
               "Record prompt tokens, generated tokens, time to first token, tokens per second and peak VRAM. Do not compare two cards unless everything else is the same. Power, cooling and drivers vary between card makers. Do not change power limits or drivers during a baseline run. Stop if connectors overheat, the system becomes unstable, or the GPU keeps disappearing."
             ],
             "analogy": {
@@ -3233,12 +3287,12 @@
             "askFirst": "Ask the adult who owns the computer before running this lab. It runs terminal commands, loads a large file onto the graphics card, and pushes the hardware hard for a while."
           },
           "dual-nvidia-track": {
-            "basedOn": "32088840",
+            "basedOn": "b274298b",
             "plain": [
               "Each of the two cards has 24 GB. They are two separate memory devices, not one automatic 48 GB pool. The runtime must place pieces on both, and data may cross the PCI Express link, the connector between the cards and the motherboard. A layer split puts whole layers on different cards. A tensor split divides the work inside layers, and the lesson calls that mode experimental. So start with the layer split. The flag named --tensor-split only sets what share each card gets, and 1,1 means half and half.",
               "The fit sum is Large at high precision. It is 34.8 GB for the file, plus 2.15 GB of cache, plus about 1 GB of overhead, which is about 38 GB. Each card holds about 19 GB, with about 5 GB spare. The file cannot fit on either card alone, so the split can be observed. If it does not fit, lower the context to 4096, or drop to Large at Q4_K_M on one card, or to Medium-large.",
-              "Two cards add capacity, not speed. In a layer split only small results, kilobytes per token, cross between cards. So expect about one card's speed or a bit less. The ceiling is about 936 divided by 34.8, which is about 27 tokens per second. In the lab you identify each card by its stable ID, called a UUID. You tell Ollama which two to use and to spread the model. These settings must be on the server process, not only on the client.",
-              "Passing evidence is the server owning memory on both IDs. Stop any earlier Ollama server first, or the port is already taken. If only one card is used, check the server inherited both settings, the IDs are right, and no earlier server owns the port. Then repeat with llama.cpp, using a layer split on loopback. If one card also drives a display, measure free memory and use an unequal split. Do not assume busy cards mean lower waiting time. Measure it.",
+              "Two cards add capacity, not speed. In a layer split only small results, kilobytes per token, cross between cards. So expect about one card's speed or a bit less. The lesson also measured two different cards together, an RTX 5090 and an RTX 3090 Ti, in one container, and it worked. With a small model, the best speed came from giving most layers to the faster card and putting it first. Putting the slower card first cost 44 per cent of the prompt-reading speed. The ceiling is about 936 divided by 34.8, which is about 27 tokens per second. In the lab you identify each card by its stable ID, called a UUID. You tell Ollama which two to use and to spread the model. These settings must be on the server process, not only on the client.",
+              "Passing evidence is the server owning memory on both IDs. Stop any earlier Ollama server first, or the port is already taken. If only one card is used, check the server inherited both settings, the IDs are right, and no earlier server owns the port. Then repeat with llama.cpp, using a layer split on loopback. If one card also drives a display, measure free memory and use an unequal split. Do not assume busy cards mean lower waiting time. Measure it. The lesson also ran the real 32B file on a mixed pair, a 32 GB card and a 24 GB card. Every split tried fit, and speed stayed between 29 and 34 tokens per second. That pair is not two 24 GB cards, so it does not test the 27 tokens per second ceiling. A card that is too small does not always give an error. On the test machine, which runs Linux inside Windows, the file loaded on one 24 GB card anyway and then crawled at 0.33 tokens per second, about 100 times slower than two cards. The lesson reads that as Windows quietly using ordinary memory for what did not fit. That is an interpretation, and a plain Linux machine is expected to give an out-of-memory error, which was not tested. So watch two things, the card's memory use and the tokens per second, not only error messages. For Ollama, set the context length to 8,192. Without it, Ollama chose a huge one on the test machine. Part of the model landed on the processor. Speed fell from about 31 to under 4 tokens per second.",
               "This lane has real physical risk. Two high-power cards need a properly engineered power supply, correctly rated cables, airflow, slots and motherboard lanes. Their memory is not protected shared storage. Keep the service on loopback, watch both devices, and stop at any heat, power or stability fault."
             ],
             "analogy": {
@@ -3423,7 +3477,7 @@
             "askFirst": "The labs in this module install software and run Docker, which changes the computer. Ask the adult who owns the computer before you try any of it."
           },
           "conversation": {
-            "basedOn": "bf05bdd5",
+            "basedOn": "9fbf6688",
             "plain": [
               "This lesson follows one request from start to finish. First you check the model file is the one you meant to get. You compare its fingerprint, called a checksum, and read its license.",
               "Next the request is dressed in the chat template. That is the set of role labels and end-of-turn markers the model was trained to expect. A wrong template can make a model reply badly even when the file is fine.",
@@ -3448,11 +3502,11 @@
             "askFirst": "This lesson shows command examples for running a model on your computer. Ask the adult who owns the computer before you run any of them."
           },
           "ollama-hosting-lab": {
-            "basedOn": "7b1f99b8",
+            "basedOn": "f035af8e",
             "plain": [
               "Ollama is one program that downloads models, runs them, and offers a local web address for other programs to talk to. A model tag is the name of one build of a model. Pulling a model downloads it to your disk. Running it loads it into memory.",
               "The lab sends one request with a tool called curl, which sends web requests from the terminal. The reply tells you how many tokens went in and how many came out. If 5 tokens came out in a quarter of a second, the speed is 5 divided by one quarter. That is 20 tokens each second.",
-              "Ollama has default settings that decide memory. The context length is how much text it can see at once, counted in tokens. On a card with under 24 GiB of video memory it is 4096 tokens, and cards with more memory get a larger default. One request at a time is the default. For the lab model on that small card, the cache of notes about earlier tokens costs about 0.23 GB. With 4 requests and 8,192 tokens, it costs about 1.88 GB, which is eight times as much.",
+              "Ollama has default settings that decide memory. The context length is how much text it can see at once, counted in tokens. On a card with under 24 GiB of video memory it is 4096 tokens, and cards with more memory get a larger default. One request at a time is the default. A command called ollama ps shows what is loaded. On the lab machine it showed 12 GB for a 4.7 GB file, because Ollama had set aside room for 131,072 tokens of context. For the lab model on that small card, the cache of notes about earlier tokens costs about 0.23 GB. With 4 requests and 8,192 tokens, it costs about 1.88 GB, which is eight times as much.",
               "The safety boundary is important. The Ollama address needs no password, so it must stay on 127.0.0.1, your own computer only. Do not open it to other machines. The lesson also lists three common surprises. A long chat loses its start. The first request after a pause is slow. Memory stays used until the model unloads."
             ],
             "analogy": {
@@ -3473,12 +3527,12 @@
             "askFirst": "This lab installs Ollama, downloads a large model file, and runs terminal commands. Ask the adult who owns the computer first, because it uses disk space and changes the computer."
           },
           "llama-cpp-hosting-lab": {
-            "basedOn": "2228b15b",
+            "basedOn": "c791a274",
             "plain": [
               "llama.cpp is another program for running models. It reads a GGUF file, which is a model packed into one file. Its server program is called llama-server. It listens on a port and answers chat requests in a common shape that many tools understand. You can run it directly or inside a Docker container, with the published port still limited to your own computer.",
-              "You first check a health address that says whether the server is ready. A status of 200 means success. A status of 503 means the model is still loading. Then you send one short request, limited to 32 tokens. The answer comes back in a field called choices, plus a count of tokens used. Asking for JSON does not force JSON, so your own code must check the answer.",
-              "The lesson shows memory in numbers again. Each token costs 57,344 bytes of cache for the lab model. At 4,096 tokens that is about 0.23 GB. At 32,768 tokens it is about 1.88 GB. So the lab always sets the size itself instead of letting the model choose. The port 8080 is this course's own choice. The program's built-in port is 9931.",
-              "Safety comes next. The server listens only on your own computer by default and has no password. An API key, a secret password for a program, makes it ask for one, though the health address stays public. A tunnel puts your port on the open internet, so it is out of scope. Strangers could then use your computer and see your prompts. Keep every lab server on your own computer."
+              "You first check a health address that says whether the server is ready. A status of 200 means success. A status of 503 means the model is still loading, and its reply says so in words. Then you send one short request, limited to 32 tokens. The answer comes back in a field called choices, plus a count of tokens used. Asking for JSON does not force JSON, so your own code must check the answer.",
+              "The lesson shows memory in numbers again. Each token costs 57,344 bytes of cache for the lab model. At 4,096 tokens that is about 0.23 GB. At 32,768 tokens it is about 1.88 GB. So the lab always sets the size itself instead of letting the model choose. The port 8080 is passed on purpose. The program's built-in port depends on the version: the one the course uses opens on 8080 by itself, and the current documentation says 9931.",
+              "Safety comes next. The server listens only on your own computer by default and has no password. An API key, a secret password for a program, makes it ask for one, though two health addresses stay public. A tunnel puts your port on the open internet, so it is out of scope. Strangers could then use your computer and see your prompts. Keep every lab server on your own computer."
             ],
             "analogy": {
               "picture": "Picture the front door of your home. Talking inside the house is private. A doorbell code lets in only people who know it. Putting your door out on the street is another matter.",
@@ -3498,7 +3552,7 @@
             "askFirst": "This lab downloads a model, runs Docker or terminal commands, and may create a key. Ask the adult who owns the computer first, since it changes the computer and uses a lot of disk space."
           },
           "open-webui-compose-lab": {
-            "basedOn": "b5833ea1",
+            "basedOn": "650dc916",
             "plain": [
               "Open WebUI is a chat page that opens in your browser. It is not the thing that runs the model. It talks to Ollama, which does. A Compose file is a text file that lists several containers and how they start together.",
               "Inside Compose, the containers share a private network. The name ollama works like an address there. So Open WebUI can reach Ollama without Ollama being exposed to the internet. Both ports are published only on your own computer.",
@@ -3604,13 +3658,13 @@
             "askFirst": "This lab runs terminal commands against a model server on your computer. Ask the adult who owns the computer first, since it changes the computer."
           },
           "litellm-openrouter-lab": {
-            "basedOn": "1f0bda8e",
+            "basedOn": "7d92efc0",
             "plain": [
               "In this lab you start LiteLLM in a Docker container and put it in front of Ollama. A settings file in YAML lists each alias and where it really goes. The alias local-general points to a model on your own computer. The alias hosted-approved points to a hosted model through OpenRouter, and that part is optional.",
               "Every request must carry your master key. The lab asks for the key in a way that does not put it on screen or in your command history. The gateway is published only on your own computer, on port 4000. Then you send a made-up sum, and the answer 23.75 comes back with token counts. A 401 error means the key did not match. A connection error means the gateway could not reach Ollama.",
               "The safety boundary is the hosted route. Each request leaves your computer. The company, the provider, the price and the data rules all change, even though the alias looks the same. So the lesson says never hide a hosted fallback behind a name that sounds local-only, and use only invented data.",
               "A healthy reply from the gateway only proves it is accepting requests. It does not prove the keys, budgets or privacy settings are right.",
-              "On Linux there is one trap. The container cannot reach an Ollama that listens only on your own computer. The lesson says to bind Ollama to the Docker bridge address, a narrower choice. It warns you never to open Ollama to every network address, because that would expose it."
+              "On Linux there is one trap. The container cannot reach an Ollama that listens only on your own computer. The lesson says to bind Ollama to the Docker bridge address, a narrower choice. It warns you never to open Ollama to every network address, because that would expose it. In the lesson's real test the same trap also happened on Windows using its Linux layer. The gateway answered with a connection error that named the bridge address."
             ],
             "analogy": {
               "picture": "Think of the contacts in your phone. You tap a name, not a number. The number behind it can change. Talking in your own living room is different from posting a postcard that others may read on the way.",
@@ -3732,7 +3786,7 @@
         }
       },
       "first-local-program": {
-        "intro": "This module connects a chat page and a coding helper to a model on your own computer. You build one small program with it and check the work with tests, not with the model's word. Then you record what you did and shut everything down cleanly.",
+        "intro": "This module connects a chat page and a coding helper to a model on your own computer. You build a small program with it, try a second helper, and check the work with tests, not the model's word. Then you record what you did and shut down cleanly.",
         "sections": {
           "primer": {
             "basedOn": "59756d3b",
@@ -3887,12 +3941,13 @@
             "askFirst": "These checks run Docker and terminal commands on your computer. They only look, but ask the adult who owns the computer first, since it shows system details."
           },
           "first-lab": {
-            "basedOn": "33822a14",
+            "basedOn": "f8631e6d",
             "plain": [
               "This lab is a smoke test of your local server. You prove four things. The server answers on your own computer. You can time one request. A too-large request gets a clear answer. And the model's reply follows a format a program can read. Then you stop the server and confirm it is gone.",
-              "Step one lists the model names the server offers. Step two sends one short request, capped at 8 tokens, and records the status, the time and the token counts. A status of 200 means success. The prompt token count is higher than your word count, because the chat template adds role markers.",
-              "Step three sends a deliberately oversized request. The server was started with a window of 8,192 tokens, the most text it can take at once, and the lab builds a prompt of about 12,000 tokens. That cannot fit. A good server refuses it with an error that names the context size. Some builds quietly cut the prompt instead, so you also check the token count. Step four asks for a two-field JSON reply and has code parse it.",
-              "Step five stops the server with Ctrl+C, the keys that end a running program. Then you repeat step one. It should fail with connection refused, and that failure is the success check. The four gates are checksum verified, template tested, stop tested, and loopback bound. Use real data only when all four are met, and do not open a first install to your local network."
+              "Step one lists the model names the server offers. Step two sends one short request, capped at 8 tokens, and records the status, the time and the token counts. A status of 200 means success. The prompt token count is higher than your word count. In the test run four words became 34 tokens, because the chat template adds role markers and a default system message.",
+              "Step three sends a deliberately oversized request. The server was started with a window of 8,192 tokens, the most text it can take at once, and the lab builds a prompt of about 12,000 tokens. That cannot fit. A good server refuses it with an error that names the context size. Some builds quietly cut the prompt instead, so you also check the token count. The test prompt must really be too long. An earlier, shorter one fitted, and the server just answered it. Step four asks for a two-field JSON reply and has code parse it. The first try fails, because this model wraps its reply in a code fence of backticks. Then you ask the server to hold the reply to a described shape, and the same check passes.",
+              "Step five stops the server with Ctrl+C, the keys that end a running program. Then you repeat step one. It should fail with connection refused, and that failure is the success check. The four gates are checksum verified, template tested, stop tested, and loopback bound. Use real data only when all four are met, and do not open a first install to your local network. The next lesson uses a server like this for a coding helper that asks the model to use tools.",
+              "One more finding. A made-up model name did not fail in the test, because this server answered it anyway. So always copy the name from step one."
             ],
             "analogy": {
               "picture": "Think of testing a new phone line. You call once to check it rings. You then send a huge parcel to see how it copes. You check the reply is in the right form. Last, you hang up and check the line is dead.",
@@ -3911,6 +3966,34 @@
             ],
             "tryIt": "Use the four gates as a checklist for anything you set up at home. Say which gate you would check first and why.",
             "askFirst": "This lab runs a model server and several terminal commands on your computer, and it uses memory and a port. Ask the adult who owns the computer first."
+          },
+          "open-agent-local-endpoint": {
+            "basedOn": "bdfe729d",
+            "plain": [
+              "This lesson points a coding helper at the model on your own computer. The helper is a program called OpenCode. It reads your request, asks the model what to do, and then runs tools, such as reading a file. The aim is not good code. The aim is to find out what works, what the rules really stop, and what the helper says that is not true.",
+              "First you test the model. A real tool call arrives as its own labelled part of the reply, so a program can run it. Some models only write something that looks like a call, as plain text. The coding model from the course did that in all ten tries. A general model of the same size made real calls in all ten. So you need the right model before the helper can do anything.",
+              "Next you install the helper safely. You download one exact version, check its fingerprint against the published list, and unpack it into a folder you can delete. You do not run an install script from the internet. Its normal rules allow almost everything, and no wall is built around it. So you write rules that refuse everything except reading, and you work in a throwaway folder.",
+              "Then you run it three times with reading only. It read the file and answered correctly. Asked to add a line, it changed nothing, yet it said the line had been added. Asked to run a command, it listed three file names and called them what was in the folder, without saying it had not run the command. The rules held. The story was wrong.",
+              "Last you allow editing for one file. The helper said the line was added. The file held two lines, the first two original lines were gone, and a stray \"3: \" had been copied into the third. Nothing showed an error. Another run the same day wiped all three lines, so results differ each time. So keep a copy, look at the file yourself, and compare. Then stop the server and delete the folder."
+            ],
+            "analogy": {
+              "picture": "Picture a classmate who tidies your desk while you are out of the room. They say all done. You still look at the desk yourself.",
+              "maps": [
+                ["the classmate", "the coding helper and its model"],
+                ["their promise that it is all done", "the helper's summary"],
+                ["a note saying only touch the left drawer", "a permission rule"],
+                ["looking at the desk", "reading the file and comparing it with your copy"]
+              ],
+              "breaks": "A classmate knows what they did. A small model can describe something it never did, with no sign that it is wrong, and the program still ends without an error."
+            },
+            "words": [
+              ["tool call", "a request from the model for a program to do something, such as read a file"],
+              ["permission rule", "a line that says allow, refuse or ask for one kind of action"],
+              ["exit status", "a number a program gives when it ends, where 0 only means it did not report an error"],
+              ["fingerprint", "a long code worked out from a file's bytes, which changes if the file changes"]
+            ],
+            "tryIt": "Copy a short text file. Change the original, then use diff, or your own eyes, to list every difference. Notice how easy it would be to miss a lost line.",
+            "askFirst": "This lesson downloads a large program and a model of about 4.7 GB, runs a server, and lets a helper program touch files on your computer. Ask the adult who owns the computer first, and use only a throwaway folder."
           }
         }
       },
@@ -4517,12 +4600,12 @@
             "tryIt": "Check the lesson's MRR sum. Add 1, one third and 0, then divide by 3. Does it come to about 0.44?"
           },
           "eval-tooling": {
-            "basedOn": "1ddf2ee7",
+            "basedOn": "0bf9ab47",
             "plain": [
               "Scoring 40 cases by hand after every change does not last. Three well-known tools turn a golden set into a run that anyone can repeat. All three keep the case separate from the grading. They differ in where a case lives: in a settings file, in a benchmark-style file, or in ordinary code.",
               "The lesson shows a settings file with three test cases. One checks that a reply contains a policy number. One checks that the reply is valid JSON, a strict text format for data. One asks a second model to judge whether the answer stays grounded in the supplied policy text.",
               "In the lesson's sample run, 2 of 3 cases passed, which is 66.7 per cent. The pass-rate limit was set to 90 before the run, so the run fails with a non-zero exit code. That number is what a program returns when it ends. The exit code decides whether a change ships, not a person glancing at a percentage.",
-              "The judge model is a different model from the one being tested. A model grading its own answers tends to prefer them, so that would inflate the score. Both servers stay on loopback, which means only this computer can reach them. The repository also ships a short program with no extra packages that does the same job.",
+              "The judge model is a different model from the one being tested. A model grading its own answers tends to prefer them, so that would inflate the score. Both servers stay on loopback, which means only this computer can reach them. The repository also ships a short program with no extra packages that does the same job. In a real run against the lab model it passed all 5 cases, 100 per cent, and printed a PASS line.",
               "The lesson warns against depending on a hosted evaluation product, because a vendor can close it. Keep your cases and results in files you own. With only five cases, one flip moves the rate by 20 points, so treat a small run as a test of your plumbing."
             ],
             "analogy": {
@@ -5261,12 +5344,12 @@
             "tryIt": "Write the list 1 and 2 and the list 2 and 1. Multiply matching numbers and add them. Then check that you get 4. Divide by 5 to get the lesson's score."
           },
           "embedding-lab": {
-            "basedOn": "93061761",
+            "basedOn": "a1ed7ce0",
             "plain": [
               "In this lab you ask a real embedding model for real number lists. You run a small program on your own computer, not a website. It reads a question and two chunks. Then you compare which chunk lands closest to the question.",
-              "The lab uses a question about how many weeks of paid parental leave there are. One chunk says Parental leave: 16 weeks. The other says Expense limit: 60 per day. When it works, the leave chunk scores higher than the expense chunk. In the lesson's example output it is 0.742 against 0.436. You also check how long each list is. The scores belong to one model, so compare them only within that model, and never read a score as a chance of being right. Think of two lines on a club rule sheet, one about term length and one about a daily limit.",
+              "The lab uses a question about how many weeks of paid parental leave there are. One chunk says Parental leave: 16 weeks. The other says Expense limit: 60 per day. When it works, the leave chunk scores higher than the expense chunk. In the output the lesson captured on one real run it is 0.895 against 0.526. You also check how long each list is. The scores belong to one model, so compare them only within that model, and never read a score as a chance of being right. Think of two lines on a club rule sheet, one about term length and one about a daily limit.",
               "The lab practices two habits that quietly break search. The first is the labels this model needs, search_query: before questions and search_document: before chunks. The second is re-scaling. If you keep only the first part of a list to save space, you must divide by its new length afterwards.",
-              "The safety boundary matters. The server listens only on this computer, so your text never leaves it. Do not change that setting. The lesson also warns that number lists can be partly turned back into the original text, so treat them as carefully as the text. The commands were not run for the lesson, so outputs are examples."
+              "The safety boundary matters. The server listens only on this computer, so your text never leaves it. Do not change that setting. The lesson also warns that number lists can be partly turned back into the original text, so treat them as carefully as the text. The commands and outputs in the lesson were captured from a real run, so your numbers will differ a little."
             ],
             "analogy": {
               "picture": "It is like a taste test with labeled cups. Each cup must carry the right label, question or document, or the judge compares the wrong things. Then you measure how close two flavours are.",
@@ -5781,13 +5864,13 @@
             "tryIt": "Do the timing sum on a calculator: 0.85 plus 0.15 plus 0.5. You should get 1.5 seconds. Then work out four requests at once: 4 times 500 tokens, divided by 1,000 tokens per second. Check that it gives about 2 seconds."
           },
           "auth-and-limits": {
-            "basedOn": "f16b5ec8",
+            "basedOn": "dca555c0",
             "plain": [
               "This lesson adds two controls: who may ask and how much they may ask for. Three status codes keep them apart. 401 means the server does not know you. 403 means it knows you but you may not do this. 429 means you are allowed but asking for too much right now.",
               "The lesson is honest about what the model server's own key check can do. It accepts any valid key for everything. That gives you 401 and nothing more. For this project that is enough, because the service offers one action over a fixed folder. If clients later need different permissions, you need a gateway that supports per-key rules.",
               "The lesson includes a small front-door program. It sits in front of the model server and checks each request first. It finds the client by key and stores only a hash of each key, a one-way scrambled version. It refuses unknown callers with 401. A fifth simultaneous request gets 429. Only a caller who has signed in takes one of the four places. So strangers sending wrong keys cannot use them up. The program also caps the answer length at 128 tokens and the request size at 8,192 bytes. The size limit counts bytes, not characters, because a character such as the euro sign takes three bytes. Its log holds the client name, status and time, but never the key or the prompt.",
               "Keys are secrets. Keep them in environment variables or a file only you can read. Never put them in the manifest, the runbook, shell history or a log. To cancel one client, remove its entry, restart, and confirm the old key now gets 401 while the others still work.",
-              "The lab tests three outcomes with curl. A valid key gets an answer capped at 128 tokens, even if you ask for 500. No key gets 401. Eight requests at once give four answers and four 429 refusals. The program listens on 127.0.0.1 only, so just this computer can reach it. A setting called FRONT_DOOR_HOST guards this. If someone sets it to any other address, the program refuses to start. The repository's tests run it against a stand-in model server. The outputs in the lesson are representative, not captured from a real run."
+              "The lab tests three outcomes with curl. A valid key gets an answer capped at 128 tokens, even if you ask for 500. No key gets 401. Eight requests at once give four answers and four 429 refusals. The program listens on 127.0.0.1 only, so just this computer can reach it. A setting called FRONT_DOOR_HOST guards this. If someone sets it to any other address, the program refuses to start. The repository's tests run it against a stand-in model server, and the lesson's statuses were also captured against a real model server. That server had no document lookup in front of it, so it answered the refund question in general terms instead of quoting a policy."
             ],
             "analogy": {
               "picture": "Think of a school building. The front desk checks your pass. A pass you do not have means you are turned away at the door. A pass that does not open the lab is a different refusal. Only students with a pass take one of the four lab places, so strangers cannot fill the lab.",

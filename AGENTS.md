@@ -13,6 +13,7 @@ Maintain a dependency-free, interactive course that teaches local and agentic AI
 - Use the `audit-ai-curriculum-content` skill when analysing the repository, fact-checking lessons, labs, equations, or quiz keys, or looking for coverage gaps. Start with its repository map.
 - Use the `validate-ai-curriculum-browser` skill for real-browser, keyboard, mobile, reduced-motion, storage, or compatibility verification.
 - Use the `create-ai-curriculum-quizzes` skill when producing custom practice material from canonical lessons; use `manage-ai-curriculum` as well only if the user asks to integrate those questions into the site.
+- Reading the course as text: the supported way for an agent in a clone to read a lesson is `pnpm course:export --format md --module <module-id> --section <section-id>` (add `--with-quiz` for questions without answers, `--with-companion` for the ages 13 to 15 companion as a separate labelled file; `--format json` for structured data; `--out <dir>` to write files). The data files do not match the loaded text, so do not parse them by hand. `node scripts/export-course.mjs --site --out <dir> --base-url <https URL ending in />` builds the publishable text tree (Markdown and static HTML per lesson, `llms.txt`, `llms-full.txt`, `course.json`, `sitemap.xml`, `robots.txt`). Quiz answer keys are never exported by either mode.
 - The canonical skills live in `.claude/skills`. `.agents/skills` is a repository symlink to the same directory so Codex and Claude use one source of truth.
 
 ## Teaching contract

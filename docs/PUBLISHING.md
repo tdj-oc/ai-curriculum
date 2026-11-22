@@ -15,7 +15,7 @@ A Gist is not the site host. GitHub describes Gists as repositories for sharing 
 - The deliverable is static HTML, CSS, SVG, and JavaScript.
 - Every stylesheet, script, and image URL is relative, so the project path /ai-curriculum/ does not break assets.
 - Lesson navigation uses URL fragments such as #/module/mental-model/lesson/pipeline and #/module/mental-model/quiz. A fragment is not sent to the server, so refreshing a lesson does not require rewrite rules.
-- There are no server APIs, pathname routes, remote fonts, analytics scripts, service workers, or runtime package dependencies. The fonts are local files in `fonts/` (with their licence) and must be staged with the rest of the site.
+- There are no server APIs, pathname routes, remote fonts, analytics scripts, or runtime package dependencies. The one service worker (`sw.js`) is a same-origin offline cache: it precaches the files it lists and passes every other same-origin request, including the static renditions below, straight to the network. The fonts are local files in `fonts/` (with their licence) and must be staged with the rest of the site.
 - The deployable files are small and can be allowlisted rather than publishing the whole repository.
 
 ## Phase 0: pre-publication decisions
@@ -56,7 +56,18 @@ After explicit deployment approval, **.github/workflows/pages.yml** performs thr
 2. Package only public runtime files.
 3. Deploy only a verified main-branch artifact.
 
-Use immutable full commit SHAs for every action. The following is the implemented workflow shape. Its action tag revisions were re-checked against the official repositories on 2026-08-31; re-check them during future updates.
+Use immutable full commit SHAs for every action (their tag revisions were last re-checked against the official repositories on 2026-08-31; re-check them during future updates). The workflow file is the source of truth; this is its shape, in order:
+
+1. **Check out repository**, **Set up Node** (22.22.1), **Enable the repository-pinned pnpm**, then **Verify lockfile and curriculum**: `pnpm install --frozen-lockfile` and `pnpm check`.
+2. **Configure Pages** (`id: pages`). This runs before staging because its `base_url` output (for this project, `https://tdj-oc.github.io/ai-curriculum`) feeds the generator.
+3. **Stage public files only**:
+   - `install` the allowlisted runtime files into `_site/`: `index.html`, `styles.css`, `favicon.svg`, `manifest.webmanifest`, `sw.js`, `app.js`, `lms-adapters.js`, `persona-data.js`, `course-data*.js`, the four font files in `fonts/` (two WOFF2 files and their licences), an empty `.nojekyll`, and the learner exercises (`exercises/GUIDE.md`, compose and server files, `eval-skeleton/`, and `agent-skeleton/` with its scripts and workspace);
+   - run `node scripts/export-course.mjs --site --out _export --base-url "<base_url>/"`, copy `_export/` into `_site/` and delete it (see "Static renditions");
+   - `test -f` every file that must exist and `test ! -e` for `_site/AGENTS.md`, `CLAUDE.md`, `README.md` and `tests`.
+4. **Upload Pages artifact** (`path: _site`).
+5. A separate **deploy** job, only on pushes to main and manual runs, with `pages: write` and `id-token: write`, runs **Deploy** with `actions/deploy-pages`.
+
+The complete file, as implemented (keep this copy in step with `.github/workflows/pages.yml`):
 
     name: Verify and deploy Pages
 
@@ -92,7 +103,13 @@ Use immutable full commit SHAs for every action. The following is the implemente
               pnpm install --frozen-lockfile
               pnpm check
 
+          - name: Configure Pages
+            id: pages
+            uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+
           - name: Stage public files only
+            env:
+              PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
             run: |
               install -d _site
               install -m 0644 index.html styles.css favicon.svg manifest.webmanifest sw.js app.js lms-adapters.js persona-data.js course-data*.js _site/
@@ -100,8 +117,16 @@ Use immutable full commit SHAs for every action. The following is the implemente
               install -m 0644 fonts/figtree-var.woff2 fonts/geist-mono-var.woff2 fonts/Figtree-OFL.txt fonts/GeistMono-OFL.txt _site/fonts/
               install -m 0644 /dev/null _site/.nojekyll
               install -d _site/exercises/eval-skeleton
-              install -m 0644 exercises/GUIDE.md exercises/serve.sh exercises/compose.yaml exercises/compose.llama-1gpu.yaml exercises/compose.llama-2gpu.yaml exercises/litellm_config.yaml exercises/ports.mjs _site/exercises/
+              install -m 0644 exercises/GUIDE.md exercises/serve.sh exercises/compose.yaml exercises/compose.llama-1gpu.yaml exercises/compose.llama-2gpu.yaml exercises/litellm_config.yaml exercises/ports.mjs exercises/front-door.mjs _site/exercises/
               install -m 0644 exercises/eval-skeleton/cases.json exercises/eval-skeleton/run-eval.mjs _site/exercises/eval-skeleton/
+              # secret.txt holds only the fake marker FAKE-SECRET-MARKER-0000-not-a-real-credential used by the injection drill.
+              install -d _site/exercises/agent-skeleton/scripts _site/exercises/agent-skeleton/workspace/notes _site/exercises/agent-skeleton/workspace/src _site/exercises/agent-skeleton/workspace/test
+              install -m 0644 -t _site/exercises/agent-skeleton/ exercises/agent-skeleton/README.md exercises/agent-skeleton/agent.mjs exercises/agent-skeleton/eval-cases.json exercises/agent-skeleton/loop.mjs exercises/agent-skeleton/mcp-server.mjs exercises/agent-skeleton/mock-server.mjs exercises/agent-skeleton/policy.mjs exercises/agent-skeleton/schema.mjs exercises/agent-skeleton/secret.txt exercises/agent-skeleton/tools.mjs exercises/agent-skeleton/trace-eval.mjs
+              install -m 0644 -t _site/exercises/agent-skeleton/scripts/ exercises/agent-skeleton/scripts/happy-path.json exercises/agent-skeleton/scripts/injection.json exercises/agent-skeleton/scripts/malformed-arguments.json exercises/agent-skeleton/scripts/path-escape.json exercises/agent-skeleton/scripts/repeat-call.json exercises/agent-skeleton/scripts/run-tests.json exercises/agent-skeleton/scripts/unknown-tool.json
+              install -m 0644 -t _site/exercises/agent-skeleton/workspace/ exercises/agent-skeleton/workspace/README.md exercises/agent-skeleton/workspace/package.json
+              install -m 0644 -t _site/exercises/agent-skeleton/workspace/notes/ exercises/agent-skeleton/workspace/notes/untrusted.md
+              install -m 0644 -t _site/exercises/agent-skeleton/workspace/src/ exercises/agent-skeleton/workspace/src/average.js
+              install -m 0644 -t _site/exercises/agent-skeleton/workspace/test/ exercises/agent-skeleton/workspace/test/average.test.js
               test -f _site/index.html
               test -f _site/persona-data.js
               test -f _site/course-data-resources.js
@@ -112,9 +137,25 @@ Use immutable full commit SHAs for every action. The following is the implemente
               test -f _site/fonts/geist-mono-var.woff2
               test -f _site/fonts/Figtree-OFL.txt
               test -f _site/fonts/GeistMono-OFL.txt
-
-          - name: Configure Pages
-            uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+              # Static renditions for readers that do not run JavaScript (Markdown, plain HTML, llms.txt, sitemap.xml,
+              # robots.txt, course.json). They are generated from the course data into a clean directory and then copied
+              # in, so nothing from the repository root (AGENTS.md, README, tests) can reach the site. Sitemap and llms.txt
+              # need absolute URLs, so the base URL comes from the Pages configuration, with a trailing slash.
+              test -n "$PAGES_BASE_URL"
+              node scripts/export-course.mjs --site --out _export --base-url "${PAGES_BASE_URL%/}/" --date "$(date -u +%F)"
+              cp -R _export/. _site/
+              rm -rf _export
+              test -f _site/llms.txt
+              test -f _site/llms-full.txt
+              test -f _site/sitemap.xml
+              test -f _site/robots.txt
+              test -f _site/html/index.html
+              test -f _site/html/mental-model/primer.html
+              test -f _site/md/mental-model/primer.md
+              test ! -e _site/AGENTS.md
+              test ! -e _site/CLAUDE.md
+              test ! -e _site/README.md
+              test ! -e _site/tests
 
           - name: Upload Pages artifact
             uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
@@ -139,7 +180,24 @@ Use immutable full commit SHAs for every action. The following is the implemente
             id: deployment
             uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
 
-The explicit artifact allowlist keeps package files, tests, agent instructions, repository wrappers, and future maintainer-only files off the public website.
+The explicit artifact allowlist keeps package files, tests, agent instructions, repository wrappers, and future maintainer-only files off the public website. `llms.txt` is generated, never copied from the repository.
+
+### Static renditions for readers that do not run JavaScript
+
+The interactive course is a single-page application, so a crawler, text tool or AI assistant that does not run scripts sees an empty shell. The staging step therefore also publishes a static tree generated from the course data by `scripts/export-course.mjs` (never committed):
+
+- `md/<module>/<lesson>.md`, `md/<module>/index.md` and `md/<module>/quiz.md`: one Markdown file per lesson, module overview and knowledge check (questions and options only; answer keys, explanations and hints are never published);
+- `html/index.html` (the contents page a reader without JavaScript starts from) and `html/<module>/<lesson>.html`, `index.html`, `quiz.html`: the same pages as plain HTML that uses `styles.css` and carries its own strict Content-Security-Policy and no script;
+- `companion/` and `lens-examples/`: the plain-language companions and the lens worked examples, as separate labelled files;
+- `llms.txt` (index and AI-use policy), `llms-full.txt` (whole course in one file, several MB), `course.json` (structured data), `sitemap.xml` and `robots.txt`.
+
+The generator needs an absolute base URL ending in `/`, because the sitemap and `llms.txt` contain absolute links. The workflow takes it from the **Configure Pages** step output `base_url` and appends the slash; nothing hard-codes a host. To build the tree by hand: `node scripts/export-course.mjs --site --out <empty dir> --base-url https://example.org/ai-curriculum/`. The generator refuses a non-empty output directory, which is why the workflow generates into `_export` first. The static HTML pages link `../../styles.css` and `../../index.html#/module/...`, so they work only when the tree is merged into the site root, as the workflow does. They are ungated: unlike the interactive course, they do not require earlier knowledge checks to be passed.
+
+`index.html` points to the tree with a `<noscript>` link to `html/index.html` and a `rel="alternate"` link to `llms.txt`. Its JSON-LD deliberately has no `url` or `hasPart`: schema.org wants absolute URLs and the host is a deployment parameter. The links resolve only on the published site, not under `pnpm dev`, and the SCORM and cartridge exports do not include the tree.
+
+`robots.txt` has effect only at a host root. On a project path such as `https://tdj-oc.github.io/ai-curriculum/` it sits at `/ai-curriculum/robots.txt`, which crawlers do not read, so there the policy text in `llms.txt` and the `LICENSE` paragraph "Automated access" are the operative statements: a tool acting for one person at that person's request may read the site, search engines may index it, and use to train, fine-tune, or evaluate models is refused without written permission. All of these are advisory signals; GitHub Pages cannot block a crawler, and several vendors state that their user-triggered fetchers ignore `robots.txt`. A custom domain at a host root would make `robots.txt` effective.
+
+
 
 ## Phase 3: configure GitHub
 

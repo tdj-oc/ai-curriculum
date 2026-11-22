@@ -1,0 +1,6 @@
+ Container ai-curriculum-lab-llama-1 Stopping 
+ Container ai-curriculum-lab-llama-1 Stopped 
+ Container ai-curriculum-lab-llama-1 Removing 
+ Container ai-curriculum-lab-llama-1 Removed 
+ Network ai-curriculum-lab-default Removing 
+ Network ai-curriculum-lab-default Removed 

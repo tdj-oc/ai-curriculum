@@ -177,7 +177,8 @@ test('every module ends with curated HTTPS resources from primary or canonical s
     'docs.litellm.ai', 'openrouter.ai', 'developers.openai.com', 'opentelemetry.io', 'ml-explore.github.io',
     'www.apache.org', 'platform.claude.com', 'ai.google.dev', 'www.promptfoo.dev', 'inspect.aisi.org.uk', 'alexgarcia.xyz', 'qdrant.tech',
     'aistudio.google.com', 'www.anthropic.com', 'ai.meta.com', 'blog.google', 'saif.google', 'adk.dev', 'digital-strategy.ec.europa.eu',
-    'www.unesco.org', 'ai4k12.org', 'ailiteracyframework.org', 'experience-ai.org', 'ai-act-service-desk.ec.europa.eu'
+    'www.unesco.org', 'ai4k12.org', 'ailiteracyframework.org', 'experience-ai.org', 'ai-act-service-desk.ec.europa.eu',
+    'www.promptarmor.com', 'claude.com', 'docs.x.ai', 'support.google.com', 'code.claude.com', 'learn.chatgpt.com', 'antigravity.google', 'opencode.ai', 'agents.md'
   ]);
   const kinds = new Set();
   for (const module of loadCourse().modules) {

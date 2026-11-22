@@ -1,0 +1,4 @@
+Docker instead of a native binary (pinned image, loopback publish, --host 0.0.0.0 inside the container, -ngl 99).
+Server flags: -np 8 --alias local-7b (lesson) plus -c 32768 (so each of 8 slots has 4096 tokens, enough for the lesson's optional 2,000-token prefill probe) and --metrics (so the lesson's 'deferred' claim can be read from /metrics).
+llama-batched-bench: lesson gives only '-npl 1,2,4,8,16'; the tool also needs -m, and this script adds -c 8192 -ngl 99 -npp 128 -ntg 32. It runs in a separate container after the server is stopped.
+curl prints time_total with six decimals; the lesson's illustrative figures have three. No change made to the lesson's commands.

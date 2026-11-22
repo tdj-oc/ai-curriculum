@@ -1,0 +1,12 @@
+time=2026-11-21T21:40:34.197Z level=WARN source=runner.go:726 msg="if GPUs are not correctly discovered, unset and try again"
+time=2026-11-21T21:40:36.835Z level=INFO source=types.go:32 msg="inference compute" id=0 filter_id=GPU-<a> library=CUDA compute=12.0 name=CUDA0 description="NVIDIA GeForce RTX 5090" libdirs=ollama,cuda_v13 driver=13.5 pci_id=00
+time=2026-11-21T21:40:36.835Z level=INFO source=types.go:32 msg="inference compute" id=1 filter_id=GPU-<c> library=CUDA compute=8.6 name=CUDA1 description="NVIDIA GeForce RTX 3090 Ti" libdirs=ollama,cuda_v13 driver=13.5 pci_id=
+time=2026-11-21T21:41:23.319Z level=INFO source=sched.go:625 msg="gpu memory" id=0 library=CUDA available="29.8 GiB" free="30.2 GiB" minimum="457.0 MiB" overhead="0 B"
+time=2026-11-21T21:41:23.319Z level=INFO source=sched.go:625 msg="gpu memory" id=1 library=CUDA available="22.3 GiB" free="22.7 GiB" minimum="457.0 MiB" overhead="0 B"
+common_params_fit_impl: filling dense layers back-to-front:
+common_params_fit_impl:   - CUDA1 (NVIDIA GeForce RTX 3090 Ti): 22 layers,  22227 MiB used,   1053 MiB free
+common_params_fit_impl:   - CUDA0 (NVIDIA GeForce RTX 5090)   : 29 layers,  29847 MiB used,   1079 MiB free
+load_tensors: offloading output layer to GPU
+load_tensors: offloading 50 repeating layers to GPU
+load_tensors: offloaded 51/65 layers to GPU
+llama_kv_cache: size = 32768.00 MiB (131072 cells,  64 layers,  1/1 seqs), K (f16): 16384.00 MiB, V (f16): 16384.00 MiB

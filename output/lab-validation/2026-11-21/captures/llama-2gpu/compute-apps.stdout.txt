@@ -1,0 +1,4 @@
+403, /usr/lib/ollama//llama-server, [N/A], GPU-<a>
+1, /app//llama-server, [N/A], GPU-<a>
+1, /app//llama-server, [N/A], GPU-<a>
+1, /app//llama-server, [N/A], GPU-<c>

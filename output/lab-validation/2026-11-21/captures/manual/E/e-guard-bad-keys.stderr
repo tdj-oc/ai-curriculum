@@ -1,0 +1,1 @@
+front-door: CLIENT_KEYS must look like alice:KEY,bob:KEY (a name, a colon, a key)

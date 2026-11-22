@@ -1,0 +1,98 @@
+{
+  "checkedAt": "2026-11-21T21:28:44.480Z",
+  "platform": "linux",
+  "hosts": [
+    "127.0.0.1",
+    "0.0.0.0"
+  ],
+  "ownerTools": [
+    "docker ps --format '{{.Names}}\\t{{.Ports}}'",
+    "ss -ltnp",
+    "lsof -nP -iTCP:<port> -sTCP:LISTEN",
+    "PowerShell Get-NetTCPConnection"
+  ],
+  "services": [
+    {
+      "id": "ollama",
+      "env": "OLLAMA_PORT",
+      "canonical": 11434,
+      "suggested": 11434,
+      "busy": false,
+      "owner": null,
+      "range": [
+        11434,
+        11533
+      ]
+    },
+    {
+      "id": "llama",
+      "env": "LLAMA_PORT",
+      "canonical": 8080,
+      "suggested": 8080,
+      "busy": false,
+      "owner": null,
+      "range": [
+        8080,
+        8179
+      ]
+    },
+    {
+      "id": "webui",
+      "env": "WEBUI_PORT",
+      "canonical": 3000,
+      "suggested": 3000,
+      "busy": false,
+      "owner": null,
+      "range": [
+        3000,
+        3099
+      ]
+    },
+    {
+      "id": "litellm",
+      "env": "LITELLM_PORT",
+      "canonical": 4000,
+      "suggested": 4000,
+      "busy": false,
+      "owner": null,
+      "range": [
+        4000,
+        4099
+      ]
+    },
+    {
+      "id": "vllm",
+      "env": "VLLM_PORT",
+      "canonical": 8000,
+      "suggested": 8000,
+      "busy": false,
+      "owner": null,
+      "range": [
+        8000,
+        8099
+      ]
+    },
+    {
+      "id": "dev",
+      "env": "DEV_PORT",
+      "canonical": 4173,
+      "suggested": 4173,
+      "busy": false,
+      "owner": null,
+      "range": [
+        4173,
+        4272
+      ]
+    }
+  ],
+  "moved": [],
+  "env": {
+    "OLLAMA_PORT": 11434,
+    "LLAMA_PORT": 8080,
+    "WEBUI_PORT": 3000,
+    "LITELLM_PORT": 4000,
+    "VLLM_PORT": 8000,
+    "DEV_PORT": 4173,
+    "OLLAMA_API_BASE": "http://host.docker.internal:11434"
+  }
+}

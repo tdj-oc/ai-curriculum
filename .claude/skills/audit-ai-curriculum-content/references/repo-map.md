@@ -41,6 +41,7 @@ A static, dependency-free website that teaches local and agentic AI in 34 module
 
 - `pnpm check` — syntax check, strict quiz-bank validation, and the full test suite.
 - `node scripts/export-quiz-bank.mjs --format markdown --answer-key --module <id>` — a readable question pool with keys.
+- `pnpm course:export --format md --module <id> --section <id>` — one lesson (or `--module` alone for a module) as loaded text with every block spelled out, diagram traces included; `--with-quiz` lists questions without keys; `--format json` for structured data. Prefer it to reading the data files.
 - `node scripts/export-glossary.mjs --format markdown` — every primer term in course order, useful for define-before-use checks.
 - `node .claude/skills/audit-ai-curriculum-personas/scripts/search-course.mjs --persona <id> --query "<words>"` — ranked section search.
 

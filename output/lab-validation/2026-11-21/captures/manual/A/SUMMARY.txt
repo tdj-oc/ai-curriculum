@@ -1,0 +1,42 @@
+INFO a-ready-after 3.0s
+INFO a-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+INFO a-total_slots 4
+INFO a-n_ctx-per-slot 8192
+INFO a-model-id /models/qwen2.5-coder-7b-instruct-q4_k_m.gguf (lesson representative: qwen2.5-coder-7b-instruct-q4_k_m)
+INFO a-models-keys ["models","object","data"]  first-entry-keys=["id","aliases","tags","object","created","owned_by","meta"]
+INFO a-short-first-line status 200, total 0.933159s
+INFO a-short-repeat-line status 200, total 0.019062s
+PASS a-usage-adds-up 34 + 2 = 36 (lesson shows 17 + 2 = 19)
+INFO a-reply content=ok finish_reason=stop
+PASS a-short-status-200 
+PASS a-finish-reason-stop 
+INFO a-first-vs-repeat-time first: status 200, total 0.933159s | repeat: status 200, total 0.019062s (lesson: first request slow only while the model is still loading)
+INFO a-short-response-keys ["choices","created","model","system_fingerprint","object","usage","id","timings"] timings=["cache_n","prompt_n","prompt_ms","prompt_per_token_ms","prompt_per_second","predicted_n","predicted_ms","predicted_per_token_ms","predicted_per_second"]
+INFO a-oversized-wrote wrote big.json, 45133 characters (lesson: 47200 characters)
+FAIL a-oversized-status-400 status 200
+FAIL a-oversized-error-type 
+INFO a-oversized-message  n_prompt_tokens= n_ctx= (lesson: about 12,000 tokens, 8,192 window)
+INFO a-json-content ```json
+{"sessions":3,"totalMinutes":75}
+```
+FAIL a-json-parse stdout= stderr=<anonymous_script>:1
+```json
+^
+
+SyntaxError: Unexpected token '`', "```json
+{""... is not valid JSON
+    at JSON.parse (<anonymous>)
+    at file://./lab/tmp-A.5lvens/check-json.mjs:3:19
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:interna
+INFO a-fail-length finish_reason=length (lesson: length)
+INFO a-fail-wrong-model status 200 (lesson: a 400-class error naming the model)
+PASS a-port-closed curl exit 7: curl: (7) Failed to connect to 127.0.0.1 port 8080 after 0 ms: Could not connect to server
+INFO a-stop-time docker stop -t 10 status=0 (Ctrl+C equivalent is SIGTERM; see server-a.log tail)
+INFO akey-ready-after 3.0s
+INFO akey-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+INFO a-key-models-nokey curl exit 22 stderr=curl: (22) The requested URL returned error: 401 (lesson: HTTP 401 means the server expects a key)
+PASS a-401-without-key-chat 
+PASS a-key-header-works lesson: add the Authorization header to every curl
+INFO a-summary-note vLLM and other steps are not part of A. Compare a-short-*.stdout, a-oversized.stdout, a-json-*.stdout to the lesson's representative blocks.
+INFO finished 2026-11-21T18:17:39Z

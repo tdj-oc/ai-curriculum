@@ -1,0 +1,37 @@
+INFO f-help-port --port PORT port to listen (default: 8080) (env: LLAMA_ARG_PORT) --reuse-port allow multiple sockets to bind to the same port (default: disabled)   (lesson: built-in default 9931; README read 2026-11-15)
+INFO f-help-ctx-size   (lesson: default 0 = size recorded in the model file)
+INFO f-help-host --host HOST ip address to listen, or bind to an UNIX socket if the address ends with .sock (default: 127.0.0.1) (env: LLAMA_ARG_HOST)   (lesson: default 127.0.0.1)
+INFO f-help-context-shift --context-shift, --no-context-shift whether to use context shift on infinite text generation (default: disabled) (env: LLAMA_ARG_CONTEXT_SHIFT)   (lesson: disabled by default)
+INFO f-help-jinja --jinja, --no-jinja whether to use jinja template engine for chat (default: enabled) (env: LLAMA_ARG_JINJA) --reasoning-format FORMAT controls whether thought tags are allowed and/or extracted from the -- only commonly used templates are accepted (unless --jinja is set before this flag): list of bui  (lesson: enabled by default)
+INFO f-help-parallel 
+INFO f-help-cache-prompt --cache-prompt, --no-cache-prompt whether to enable prompt caching (default: enabled) (env: LLAMA_ARG_CACHE_PROMPT) --cache-reuse N min chunk size to attempt reusing from the cache via KV shifting, requires prompt caching to be enabled (default: 0) [(card)](https://ggml.ai/f0.png) 
+INFO f-context-shift-default help lists --context-shift; read the default text in f-help-context-shift above and confirm with the behavioural test in F4
+INFO f-bpw-header file_bytes=4683073536 parameters=7615616512 bits_per_weight=4.91944 (lesson: 4,683,073,536 B and 7,615,616,512 params -> 4.92)
+PASS f-file-bytes 4,683,073,536
+PASS f-parameter-count 7,615,616,512
+PASS f-bpw-measured-4.92 4.91944
+INFO f-bpw-nominal-4.85 4.85 x params / 8 = 4.617 GB (lesson: 4.62 GB) vs real 4.683 GB; gap 1.4% (lesson: about 1%)
+INFO f-file-type 15 (llama.cpp enum 15 = MOSTLY_Q4_K_M)
+FAIL f-default-port server answered on 8080, not 9931 (lesson says 9931)
+INFO f-listening-line 0.03.129.365 I srv  llama_server: listening on http://0.0.0.0:8080 
+INFO f-both-ports 8080 -> 200 (curl exit 0), 9931 -> 000 (curl exit 56)
+INFO f-default-ctx n_ctx=131072 total_slots=4 model context_length=131072 (lesson: default -c 0 takes the size from the model; per-slot size may be context/slots)
+INFO f-default-jinja  (lesson: --jinja enabled by default)
+INFO f-load-log-size 
+INFO f-load-log-layers 
+INFO f2-ready-after 3.0s
+INFO f2-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+INFO f-ctx-default {"completion":{"status":200,"tokens_evaluated":18,"tokens_predicted":494,"truncated":true,"stop_type":"limit","keys":"index,content,tokens,id_slot,stop,model,tokens_predicted,tokens_evaluated,generation_settings,prompt,has_new_line,truncated,stop_type,stopping_word,tokens_cached,timings"},"chat":{"status":200,"finish_reason":"length","usage":{"completion_tokens":465,"prompt_tokens":47,"total_tokens":512,"prompt_tokens_details":{"cached_tokens":0}},"keys":"choices,created,model,system_fingerprint,object,usage,id,timings"}}
+PASS f-context-shift-off-by-default generation ended at 494 tokens of 900 asked with -c 512; truncated=true (lesson: disabled by default, a truncated field reports it)
+INFO f3-ready-after 3.0s
+INFO f3-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+INFO f-ctx-shift {"completion":{"status":200,"tokens_evaluated":18,"tokens_predicted":900,"truncated":true,"stop_type":"limit","keys":"index,content,tokens,id_slot,stop,model,tokens_predicted,tokens_evaluated,generation_settings,prompt,has_new_line,truncated,stop_type,stopping_word,tokens_cached,timings"},"chat":{"status":200,"finish_reason":"length","usage":{"completion_tokens":900,"prompt_tokens":47,"total_tokens":947,"prompt_tokens_details":{"cached_tokens":0}},"keys":"choices,created,model,system_fingerprint,object,usage,id,timings"}}
+PASS f-context-shift-flag-continues with --context-shift generation reached 900 tokens (> the 512 window)
+INFO f4-ready-after 3.0s
+INFO f4-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+INFO f-cache-rows {"request":"1 first, cache_prompt true","status":200,"wall_ms":1017,"prompt_tokens":786,"prompt_n":786,"cache_n":0,"prompt_ms":742.248,"predicted_n":2,"timings_keys":"cache_n,prompt_n,prompt_ms,prompt_per_token_ms,prompt_per_second,predicted_n,predicted_ms,predicted_per_token_ms,predicted_per_second"}|{"request":"2 identical, cache_prompt true","status":200,"wall_ms":22,"prompt_tokens":786,"prompt_n":1,"cache_n":785,"prompt_ms":8.768,"predicted_n":2,"timings_keys":"cache_n,prompt_n,prompt_ms,prompt_per_token_ms,prompt_per_second,predicted_n,predicted_ms,predicted_per_token_ms,predicted_per_second"}|{"request":"3 same prefix, new tail, cache_prompt true","status":200,"wall_ms":38,"prompt_tokens":786,"prompt_n":6,"cache_n":780,"prompt_ms":15.09,"predicted_n":3,"timings_keys":"cache_n,prompt_n,prompt_ms,prompt_per_token_ms,prompt_per_second,predicted_n,predicted_ms,predicted_per_token_ms,predicted_per_second"}|{"request":"4 identical, cache_prompt false","status":200,"wall_ms":118,"prompt_tokens":786,"prompt_n":786,"cache_n":0,"prompt_ms":95.197,"predicted_n":3,"timings_keys":"cache_n,prompt_n,prompt_ms,prompt_per_token_ms,prompt_per_second,predicted_n,predicted_ms,predicted_per_token_ms,predicted_per_second"}|{"request":"5 identical, field omitted","status":200,"wall_ms":25,"prompt_tokens":786,"prompt_n":1,"cache_n":785,"prompt_ms":6.793,"predicted_n":3,"timings_keys":"cache_n,prompt_n,prompt_ms,prompt_per_token_ms,prompt_per_second,predicted_n,predicted_ms,predicted_per_token_
+PASS f-prefix-cache-identical-request request 2 reused cache_n=785 of prompt_n=786 (recomputed prompt_n=1)
+PASS f-prefix-cache-shared-prefix request 3 reused cache_n=780, recomputed prompt_n=6 (the tail)
+PASS f-cache-prompt-false-disables-reuse cache_n=0
+INFO f-cache-prompt-default field omitted -> cache_n=785 (greater than 0 means cache_prompt is on by default in this build)
+INFO finished 2026-11-21T18:19:51Z

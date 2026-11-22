@@ -1,0 +1,11 @@
+{
+  "cmd": "nvidia-smi",
+  "args": [
+    "--query-gpu=driver_version",
+    "--format=csv,noheader"
+  ],
+  "status": 0,
+  "signal": null,
+  "ms": 77,
+  "error": null
+}

@@ -1,0 +1,10 @@
+HTTP/1.1 200 OK
+Server: llama.cpp
+Access-Control-Allow-Origin: https://example.invalid
+Access-Control-Allow-Credentials: true
+Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS
+Access-Control-Allow-Headers: *
+Content-Type: text/html
+Keep-Alive: timeout=5, max=100
+Content-Length: 0
+

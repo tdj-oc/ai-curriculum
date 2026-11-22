@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Red and blue."
+      }
+    }
+  ],
+  "created": 1795284477,
+  "model": "/models/qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+  "system_fingerprint": "b10920-eafe15a5e",
+  "object": "chat.completion",
+  "usage": {
+    "completion_tokens": 5,
+    "prompt_tokens": 33,
+    "total_tokens": 38,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "id": "chatcmpl-LpYpPsDfC1fRi7LSDIgQlKsPKrYoPM0y",
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 33,
+    "prompt_ms": 772.425,
+    "prompt_per_token_ms": 23.40681818181818,
+    "prompt_per_second": 42.72259442664337,
+    "predicted_n": 5,
+    "predicted_ms": 72.705,
+    "predicted_per_token_ms": 18.17625,
+    "predicted_per_second": 55.016848909978684
+  }
+}

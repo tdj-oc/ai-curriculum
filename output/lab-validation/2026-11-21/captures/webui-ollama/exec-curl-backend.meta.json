@@ -1,0 +1,20 @@
+{
+  "cmd": "docker",
+  "args": [
+    "compose",
+    "-p",
+    "ai-curriculum-lab",
+    "--env-file",
+    "./exercises/.env",
+    "exec",
+    "-T",
+    "open-webui",
+    "curl",
+    "-sf",
+    "http://ollama:11434/api/tags"
+  ],
+  "status": 0,
+  "signal": null,
+  "ms": 143,
+  "error": null
+}

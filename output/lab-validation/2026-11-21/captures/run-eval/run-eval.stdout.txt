@@ -1,0 +1,7 @@
+PASS json-two-fields: "{\"sessions\":3,\"totalMinutes\":75}"
+PASS exact-string: "dual-gpu-ready"
+PASS arithmetic: "42"
+PASS json-id-field: "{\"id\":\"T-100\"}"
+PASS one-word-reply: "ready"
+5/5 passed (100.0%)
+gate: pass rate 100.0% >= threshold 100% -> PASS

@@ -1,0 +1,3 @@
+Docker instead of a native llama-server (pinned image, 127.0.0.1:8080 publish, --host 0.0.0.0 inside, -ngl 99, -c 8192 added: the lesson's command has no -c). Lesson 'option B' keeps llama-server keyless; the front door runs natively on the host with node.
+front-door.mjs runs from ./exercises/front-door.mjs (repository unchanged); its stdout log is kept in front-door.log with the client keys scrubbed.
+Added probes: a long answer asked with max_tokens 500 (to show the 128-token cap actually biting), a multi-byte body just over 8,192 bytes but under 8,192 characters, a body that is JSON but not an object, startup guards (bad CLIENT_KEYS, FRONT_DOOR_HOST), and the 429 probe repeated.

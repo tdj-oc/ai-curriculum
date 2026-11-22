@@ -1,0 +1,81 @@
+{
+  "name": "6,5",
+  "kind": "two",
+  "outcome": "loaded",
+  "timeoutSeconds": 600,
+  "tensorSplit": "6,5",
+  "reversed": false,
+  "lastContainerState": {
+    "status": "running",
+    "exitCode": 0,
+    "oomKilled": false,
+    "restartCount": 0
+  },
+  "loadSeconds": 12.3,
+  "vram": {
+    "gpuA": {
+      "index": "0",
+      "name": "NVIDIA GeForce RTX 5090",
+      "usedMiB": 19768,
+      "totalMiB": 32607
+    },
+    "gpuB": {
+      "index": "2",
+      "name": "NVIDIA GeForce RTX 3090 Ti",
+      "usedMiB": 16088,
+      "totalMiB": 24564
+    },
+    "rows": 3
+  },
+  "measuredOk": true,
+  "measurement": {
+    "runs": [
+      {
+        "promptN": 1245,
+        "promptMs": 418.496,
+        "prefillTokensPerSecond": 2974.9388285670598,
+        "predictedN": 256,
+        "predictedMs": 7900.008,
+        "decodeTokensPerSecond": 32.27844832562195,
+        "cacheN": 0,
+        "tokensCached": 1500,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      },
+      {
+        "promptN": 1241,
+        "promptMs": 419.61,
+        "prefillTokensPerSecond": 2957.5081623412216,
+        "predictedN": 256,
+        "predictedMs": 7885.562,
+        "decodeTokensPerSecond": 32.337581011981136,
+        "cacheN": 0,
+        "tokensCached": 1496,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      },
+      {
+        "promptN": 1244,
+        "promptMs": 419.983,
+        "prefillTokensPerSecond": 2962.024653378827,
+        "predictedN": 256,
+        "predictedMs": 7901.551,
+        "decodeTokensPerSecond": 32.272145051015926,
+        "cacheN": 0,
+        "tokensCached": 1499,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      }
+    ],
+    "decodeTokensPerSecondMedian": 32.27844832562195,
+    "prefillTokensPerSecondMedian": 2962.024653378827,
+    "promptNMedian": 1244,
+    "predictedNMedian": 256,
+    "cacheCheck": "pass",
+    "cacheCheckDetails": [],
+    "ok": true
+  }
+}

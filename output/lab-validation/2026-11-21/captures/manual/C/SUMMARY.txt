@@ -1,0 +1,37 @@
+INFO c-help-api-key 2 matching lines; flags: --api-key --api-key-file --cors-credentials --cors-headers --cors-methods --cors-origins 
+INFO c-help-cors-origins-flag present=1 (lesson recommends --cors-origins localhost)
+INFO c0-ready-after 2.8s
+INFO c0-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+PASS c-cors-default-reflects-origin Access-Control-Allow-Origin: https://example.invalid | 
+INFO c-cors-preflight HTTP/1.1 200 OK Access-Control-Allow-Origin: https://example.invalid Access-Control-Allow-Credentials: true Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS Access-Control-Allow-Headers: * 
+INFO c0b-ready-after 2.8s
+INFO c0b-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+PASS c-cors-origins-localhost-blocks-other-origin no ACAO header for https://example.invalid; localhost origin got: Access-Control-Allow-Origin: http://localhost
+INFO c1-ready-after 2.8s
+INFO c1-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+PASS c1-right-key-200 
+PASS c1-no-key-401 {"error":{"message":"Invalid API Key","type":"authentication_error","code":401}}
+INFO c1-401-body-vs-lesson observed: {"error":{"message":"Invalid API Key","type":"authentication_error","code":401}} | lesson: {"error":{"code":401,"message":"Invalid API Key","type":"authentication_error"}}
+PASS c1-wc-49 echo $LOCAL_API_KEY | wc -c = 49
+PASS c1-wrong-key-401 
+PASS c1-empty-variable-401 lesson: a 401 even with the key usually means the variable is empty
+PASS c1-health-open-without-key GET /health -> 200
+INFO c1-routes-without-key GET /health 200;GET /v1/health 200;GET /v1/models 401;GET /models 401;GET /props 401;GET /slots 401;GET /metrics 401;GET /api/tags 401;GET / 415;POST /tokenize 401;POST /v1/chat/completions 401;
+INFO c1-routes-with-key GET /health 200;GET /v1/health 200;GET /v1/models 200;GET /models 200;GET /props 200;GET /slots 200;GET /metrics 501;GET /api/tags 404;GET / 415;POST /tokenize 200;POST /v1/chat/completions 200;
+PASS c1-v1-models-needs-key GET /v1/models without key -> 401 (the hosting lab's 401/200 pair uses this route)
+INFO c1-other-unprotected-routes routes answering 200 without a key: GET /health;GET /v1/health; (lesson claims only /health is open)
+INFO c1-preflight-with-key-enabled HTTP/1.1 200 OK Access-Control-Allow-Origin: https://example.invalid Access-Control-Allow-Credentials: true Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS Access-Control-Allow-Headers: *  (lesson: a key stops an arbitrary page; a preflight carries no key)
+INFO c3-ready-after 2.8s
+INFO c3-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+PASS c3-keyfile-several-keys both keys 200 (lesson: one key per line, several allowed)
+PASS c3-comment-line-is-not-a-key 401 when the comment text is sent as the key
+INFO c2-ready-after 2.8s
+INFO c2-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+PASS c2-two-keys-both-200 
+INFO c2-joined-and-wrong joined string -> 401, wrong -> 401
+INFO c2-routes GET /health 200;GET /v1/health 200;GET /v1/models 200;GET /models 200;GET /props 200;GET /slots 200;GET /metrics 501;GET /api/tags 404;GET / 415;POST /tokenize 200;POST /v1/chat/completions 200;
+INFO c4-ready-after 2.8s
+INFO c4-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+PASS c4-hosting-lab-401-then-200 401 then 200 (lesson: 401 no key, 200 right key, on /v1/models)
+INFO c-vllm vLLM was not run: image vllm/vllm-openai is not present locally and is not pulled by this script (lesson claims: --api-key covers /v1, /v2, /inference, /cohere only)
+INFO finished 2026-11-21T18:18:27Z

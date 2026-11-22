@@ -1,0 +1,1 @@
+sha256sum ./models/nomic-embed-text-v1.5.Q8_0.gguf 

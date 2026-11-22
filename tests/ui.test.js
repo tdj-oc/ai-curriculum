@@ -62,7 +62,8 @@ test('every class the stylesheet styles is emitted by the page, the app, or less
   const data = fs.readdirSync(root).filter((name) => /^course-data.*\.js$/.test(name)).map((name) => fs.readFileSync(path.join(root, name), 'utf8')).join('\n');
   const sources = html + app + data;
   const selectors = new Set([...css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\([^)]*\)/g, '').matchAll(/\.([a-z][a-z0-9-]*)/g)].map((match) => match[1]));
-  const dynamic = new Set(['quiz-type-multi-select', 'is-in-progress', 'is-locked', 'is-passed']);
+  // static-export, trace-step and export-equation are emitted by scripts/export-course.mjs (the static pages), not by the app.
+  const dynamic = new Set(['quiz-type-multi-select', 'is-in-progress', 'is-locked', 'is-passed', 'static-export', 'trace-step', 'export-equation']);
   const unused = [...selectors].filter((name) => !dynamic.has(name) && !/^\d/.test(name) && !sources.includes(name));
   assert.deepEqual(unused, [], 'dead selectors must be deleted');
 });
@@ -181,8 +182,8 @@ test('note-like callouts hang in the right margin on very wide screens; cautions
   assert.match(css, /\.lesson-page-body > \.lesson-version,/, 'the version wrapper is not capped at the measure, or the margin column squeezes the prose');
   assert.match(css, /@media \(min-width:2200px\) \{ html \{ font-size: 112\.5%; \} \}/);
   assert.match(css, /@media \(min-width:2800px\) \{ html \{ font-size: 125%; \} \}/);
-  assert.match(css, /\.callout\.warning h3::before \{ content: "Caution: "; \}/, 'caution and danger differ by label text and rule, not colour alone');
-  assert.match(css, /\.callout\.danger h3::before \{ content: "Danger: "; \}/);
+  assert.match(css, /\.callout\.warning :is\(h2, h3, h4\)::before \{ content: "Caution: "; \}/, 'caution and danger differ by label text and rule, not colour alone');
+  assert.match(css, /\.callout\.danger :is\(h2, h3, h4\)::before \{ content: "Danger: "; \}/);
   assert.match(css, /\.callout\.danger \{[^}]*border-left: 8px double/);
 });
 
@@ -339,7 +340,7 @@ test('the next-module control is gated behind the quiz pass rule with an accessi
 
 test('optional external resources are explicit, privacy-safe, and mobile readable', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-  assert.match(app, /function renderResources\(module\)/);
+  assert.match(app, /function renderResources\(module, idSuffix\)/);
   assert.match(app, /target="_blank" rel="external noopener noreferrer" referrerpolicy="no-referrer"/);
   assert.match(app, /the course does not load these pages automatically/);
   assert.match(app, /Do not upload private course, work, or personal data/);
@@ -674,6 +675,70 @@ test('fonts are local files in the offline cache and every packaging list; nothi
   }
   for (const match of css.matchAll(/url\(\s*["']?([^"')]+)/g)) assert.match(match[1], /^fonts\/[a-z-]+\.woff2$/, `only relative font URLs: ${match[1]}`);
   assert.doesNotMatch(css + html, /fonts\.googleapis|fonts\.gstatic|@import/, 'no remote font service');
-  assert.match(sw, /var CACHE_NAME = 'ai-curriculum-v13';/, 'a new cache name so installed copies pick up the fonts');
+  assert.match(sw, /var CACHE_NAME = 'ai-curriculum-v14';/, 'a new cache name so installed copies pick up the fonts');
   for (const file of files.filter((name) => name.endsWith('.woff2'))) assert.equal(fs.readFileSync(path.join(root, file)).subarray(0, 4).toString('latin1'), 'wOF2', `${file} is a WOFF2 file`);
+});
+
+test('every route sets a page title, and lesson pages name the lesson, the module and the course', () => {
+  const vm = require('node:vm');
+  const sandbox = { window: {} };
+  for (const filename of ['persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js']) vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
+  sandbox.document = { title: '' };
+  const { setPageTitle } = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
+  setPageTitle('Agentic versus non-agentic', 'Module 13: Agents');
+  assert.equal(sandbox.document.title, 'Agentic versus non-agentic — Module 13: Agents — AI Curriculum');
+  setPageTitle('Glossary');
+  assert.equal(sandbox.document.title, 'Glossary — AI Curriculum');
+  setPageTitle();
+  assert.ok(sandbox.document.title.includes('AI Curriculum'));
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  for (const fn of ['renderOverview', 'renderCourseStep', 'renderPrintView', 'renderSiteInfoRoute']) {
+    const start = app.indexOf(`function ${fn}(`);
+    assert.ok(start > 0 && app.slice(start, app.indexOf('\n  }\n', start)).includes('setPageTitle('), `${fn} sets the page title`);
+  }
+});
+
+test('callouts and equations carry stable unique anchors, and lesson headings never skip a level', () => {
+  const { course, internals } = loadCourseWithApp();
+  const ids = [];
+  for (const module of course.modules) {
+    for (const section of module.sections) {
+      const markup = internals.renderSection(section, 0, 'h3', false, module.id, module.id);
+      for (const m of markup.matchAll(/\sid="((?:callout|equation)-[^"]+)"/g)) ids.push(m[1]);
+      if (section.callout) assert.ok(markup.includes(`id="callout-${module.id}-${section.id}"`), `callout anchor for ${module.id}/${section.id}`);
+      (section.equations || []).forEach((_, i) => assert.ok(markup.includes(`id="equation-${module.id}-${section.id}-${i + 1}"`), `equation anchor ${i + 1} for ${module.id}/${section.id}`));
+      // Whole-course view: module h2, section h3, so callout, diagram and lab headings are h4. A lesson page has only the page h1, so they are h2.
+      assert.doesNotMatch(markup.replace(/<h3 class="lesson-heading">[\s\S]*?<\/h3>/, ''), /<h3>/, 'print-all blocks sit below the section heading');
+      const page = internals.renderSection(section, 0, 'h2', true, '', module.id);
+      assert.doesNotMatch(page, /<h3[ >]/, `${module.id}/${section.id}: a lesson page goes from h1 to h2`);
+    }
+  }
+  assert.ok(ids.length > 50);
+  assert.equal(new Set(ids).size, ids.length, 'anchors are unique across the whole course');
+  // Without a module id (the cheat sheet) no id is emitted.
+  assert.doesNotMatch(internals.renderEquation({ latex: 'a=b' }), /\sid=/);
+});
+
+test('whole-course view repeats no id, and inline tables get column scope', () => {
+  const { course, internals } = loadCourseWithApp();
+  const seen = new Map();
+  for (const module of course.modules) {
+    const markup = internals.renderSection(module.sections[0], 0, 'h3', false, module.id, module.id) + internals.renderResources(module, module.id);
+    for (const m of markup.matchAll(/\sid="([^"]+)"/g)) seen.set(m[1], (seen.get(m[1]) || 0) + 1);
+  }
+  assert.deepEqual([...seen].filter(([, n]) => n > 1), []);
+  const wrapped = internals.wrapInlineTables('<table><thead><tr><th>A</th><th scope="row">B</th></tr></thead><tbody><tr><th>x</th><td>1</td></tr></tbody></table><table><tr><th>C</th></tr><tr><td>2</td></tr></table>', 'T');
+  assert.equal((wrapped.match(/<th scope="col">/g) || []).length, 2, 'header cells without scope get scope="col"');
+  assert.match(wrapped, /<th scope="row">B<\/th>/, 'an existing scope is kept');
+  assert.match(wrapped, /<tbody><tr><th>x<\/th>/, 'body row headers are left alone');
+});
+
+test('index.html points readers without JavaScript to the static pages and keeps exactly one inline script', () => {
+  assert.equal([...html.matchAll(/<script>[\s\S]*?<\/script>/g)].length, 1, 'still exactly one inline script');
+  const noscript = html.match(/<noscript>([\s\S]*?)<\/noscript>/);
+  assert.ok(noscript, 'a noscript block exists');
+  assert.match(noscript[1], /JavaScript/);
+  assert.match(noscript[1], /<a href="html\/index\.html">/, 'it links the static contents page');
+  assert.match(html, /<link rel="alternate" type="text\/markdown" href="llms\.txt"/);
+  assert.doesNotMatch(html, /"hasPart"|"url":/, 'JSON-LD has no absolute URL: the host is a deployment parameter');
 });

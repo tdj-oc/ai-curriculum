@@ -1,0 +1,11 @@
+{
+  "data": [
+    {
+      "id": "local-general",
+      "object": "model",
+      "created": 1677610602,
+      "owned_by": "openai"
+    }
+  ],
+  "object": "list"
+}

@@ -2,6 +2,51 @@
 
 All notable changes to the AI Curriculum are recorded here. Dates are ISO 8601. Version-sensitive lesson content also carries its own "checked on" date inside the lesson.
 
+## 0.5.0 - 2026-11-21
+
+This release adds three lessons about coding and assistant agents, an agent-readable (text) rendition of the course, a licence paragraph about automated access, and corrections to sixteen lab lessons after the labs were run on real hardware. Totals move to 34 modules, 222 lessons, 152 learning objectives, a pool of 749 knowledge-check questions (363 presented, unchanged) and 4,244 minutes (70h 44m) of guided study, from 219 lessons, 149 objectives, 737 questions and 4,134 minutes (68h 54m). The three new lessons add 110 minutes (agents +30, harness-instructions-mcp +35, first-local-program +45), set from the authors' estimate of reading and exercise time. The README, `docs/WORKLOAD.md`, `docs/SYLLABUS.md`, `docs/MODULE-DESCRIPTOR.md`, `docs/INSTRUCTOR-GUIDE.md`, `docs/QUIZ-POOL.md`, `docs/OUTCOME-MAP.md`, the JSON-LD workload in `index.html` and the totals pinned in tests were recomputed from the loaded course data.
+
+### Licence and AI-use wording (a licence change)
+
+- `LICENSE` gains an "Automated access" paragraph. A tool acting for one person at that person's request (for example an assistant that fetches a lesson to answer its user's question) may read the published site, and search engines may index it and show short excerpts with a link. No part of the course may be used to train, fine-tune, or evaluate a machine-learning model, or be added to a dataset made for that purpose, without the copyright holder's prior written permission. The paragraph does not permit republishing. Everything else in the licence is unchanged.
+- `llms.txt` (generated) and the README repeat this policy. `robots.txt` is also generated, but on a project path it has no effect, so the policy text is the operative statement; all of these are advisory signals, and GitHub Pages cannot block a crawler.
+
+### Added: new lessons
+
+- `agents/assistant-agents`: five questions to ask of an assistant agent that has its own computer, memory and schedule, dated tables of what each vendor's own pages say, a worked trace of a documented prompt-injection incident, and a permission sheet. Cells the pages did not answer say "not stated on the pages read".
+- `harness-instructions-mcp/coding-agents-compared`: coding agents side by side on permission presets, sandbox, instruction files, session location and model endpoint, with the five questions applied to two products.
+- `first-local-program/open-agent-local-endpoint`: points a pinned open-source coding agent (OpenCode v2.3.0) at the local model after a probe that counts structured tool calls, with deny-by-default permissions, four runs, and a lesson in checking files instead of the agent's account.
+- Each new lesson has a plain-language companion entry, and the three modules gained 12 pool questions in total and one learning objective each.
+
+### Added: agent-readable export and static pages
+
+- `scripts/export-course.mjs` (`pnpm course:export`) writes the course as Markdown (one file per lesson, module overview and knowledge check) or JSON, to stdout or a directory. Quiz answer keys, explanations and hints are never exported. `--with-companion` writes the ages 13 to 15 companion as a separate labelled file.
+- `--site` builds the publishable tree: Markdown and static HTML per lesson (no script, strict Content-Security-Policy), `llms.txt`, `llms-full.txt`, `course.json`, `sitemap.xml` and `robots.txt`. The Pages workflow generates it into a clean directory, copies it into the site and checks that repository files such as `AGENTS.md` cannot reach it; the base URL comes from the Configure Pages step. Two builds are byte-identical.
+- `tests/export-course.test.js` checks block counts in and out, that no answer material appears, link resolution, the policy text, and the fence handling of code blocks that contain fenced text. Static tables are wrapped in a focusable, named region so keyboard users can scroll them.
+
+### Hardware validation
+
+The tier-one lab driver passed all eight labs on an RTX 5090 and an RTX 3090 Ti, and steps A to F of the 2026-11-15 list were run by hand against the pinned llama.cpp image (build b10920), Ollama 0.34.4, Open WebUI v0.11.4 and LiteLLM v1.100.3. The agent lab was then run with the lesson's own commands. Results and the method are in `docs/LAB-VALIDATION.md`; evidence is under `output/lab-validation/2026-11-21/`. Not run: the vLLM lab and its key check, Open WebUI first-account signup and model list, and the Pi harness against the local model. The 32B two-card lab was run later the same day (Qwen2.5-Coder-32B Q8_0, 34.8 GB, on an RTX 5090 and an RTX 3090 Ti): five split cells all fit and decoded at 29.0 to 33.9 tokens per second; one 3090 Ti alone did not fail but loaded and ran at 0.33 tokens per second (about 100 times slower; probably the Windows driver spilling into system memory under WSL2, an interpretation); Ollama with no context setting chose a 131,072-token window and ran at 3.76 tokens per second, against 30.93 with `num_ctx` 8192. The two-card lesson gained a 32B table, a section on a card that is too small, the Ollama context setting and load times; the lab driver gained `LAB_LARGE_CELLS`, `LAB_LARGE_SINGLE_TIMEOUT_S` and `LAB_LARGE_LOAD_TIMEOUT_S` and marks the first cell run as cold. What the evidence corrected:
+
+- Default port: the pinned build listens on 8080 with no `--port`, while the current llama.cpp README documents 9931. The lessons say the default differs by build and still pass `--port`.
+- `make-big.mjs` (first-lab): the repeat count was raised from 2,500 to 4,000 so the request exceeds the 8,192-token window; it measured 12,035 tokens (72,133 characters) and was refused with a 400.
+- Concurrency sweep: p50 1.16, 2.43 and 4.85 s at 8, 16 and 32 requests at once, with `requests_deferred` 0, 8 and 24 mid-run (needs `--metrics`); one-token requests are too short to queue; the very first sweep after a start is slower and is discarded.
+- Embedding lab: scores 0.895 and 0.526 (0.907 and 0.559 after cutting to 256 values and re-scaling); the 501 and 400 failure bodies are in the lesson.
+- Memory: 4.919 bits per weight measured; the 4.85 planning figure is 1.4% below the real file size. Without `-c` the context is 131,072 tokens with 4 slots; `ollama ps` now has a `CONTEXT` column and showed 12 GB for a 4.7 GB file because the whole window was allocated.
+- Keys and health: `/health` and `/v1/health` are open without a key; every other probed route needs it; the `/health` 503 body while loading is recorded.
+- Two cards, one image: the pinned image ran on Blackwell and Ampere cards together; the slower card first cost 44% of prefill and about 8% of decode.
+- Capstone front door: the shipped `front-door.mjs` does no retrieval, so the lesson's cited `[S1]` reply was wrong; the lesson and the file's comment now say so.
+- LiteLLM: the lab joins the Compose network and reaches Ollama by service name, because the `host-gateway` route was refused.
+- Agent lab: the course's lab model, Qwen2.5-Coder-7B Q4_K_M, wrote 0 of 10 tool calls as structured calls on this build; Qwen2.5-7B-Instruct wrote 10 of 10. In runs 2 to 4 of the agent lesson the model's account of what it did differed from the files.
+
+### Interface fixes for browser agents
+
+- Each route sets its own document title; callouts, diagrams and calculators use heading levels that follow the page outline; callouts and equations have stable anchors; inline table header cells carry `scope`; the additional-resources heading id is unique in the print view; code blocks expose their language; `index.html` links to the static pages and `llms.txt` and its no-script notice points to them. The service worker cache name is now `ai-curriculum-v14`.
+
+### Lab driver fixes
+
+- Names of the products the course teaches are no longer treated as foreign when scrubbing evidence; image listing is filtered per repository; the generated overlay mounts the models directory read-only into the Ollama service; LiteLLM uses the alias `lab-model` on the lab network; the split matrix records a failed cell as an error instead of stopping.
+
 ## 0.4.0 - 2026-11-15
 
 This release is the result of a read-only audit of the whole course followed by eight implementation branches, two fix-up passes and a late batch. The audit covered every lesson, every one of the 580 quiz keys, prerequisite order and every dated fact, and was checked against current published guidance from Anthropic, OpenAI, Google and DeepMind, Meta, Mistral, xAI, the open-weights labs, MCP (revision 2026-07-28), the OWASP Top 10 for LLM Applications, the NIST AI Risk Management Framework and the EU AI Act. The release also redesigns the interface; see the first block under Changed.

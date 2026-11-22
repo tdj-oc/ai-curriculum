@@ -1,0 +1,28 @@
+INFO d-revision 0188c9bf409793f810680a5a431e7b899c46104c (https://huggingface.co/api/models/nomic-ai/nomic-embed-text-v1.5-GGUF)
+INFO d-hf-listing size=146146432 lfs_sha256=3e24342164b3d94991ba9692fdc0dd08e3fd7362e0aacc396a9a5c54a544c3b7 (added query ?blobs=true to read the file listing sizes)
+INFO d-download downloaded from /resolve/0188c9bf409793f810680a5a431e7b899c46104c/
+INFO d-file size_bytes=146146432 size_MiB=139.4 sha256=3e24342164b3d94991ba9692fdc0dd08e3fd7362e0aacc396a9a5c54a544c3b7 (lesson: about 140 MiB)
+PASS d-sha256-matches-hf-listing 3e24342164b3d94991ba9692fdc0dd08e3fd7362e0aacc396a9a5c54a544c3b7
+INFO d-gguf-metadata {"general.architecture":"nomic-bert","general.name":"nomic-embed-text-v1.5","nomic-bert.block_count":12,"nomic-bert.context_length":2048,"nomic-bert.embedding_length":768,"nomic-bert.attention.head_count":12,"general.file_type":7,"nomic-bert.pooling_type":1,"general.quantization_version":2} bits_per_weight=8.55113
+INFO d-gguf-pooling-type [["nomic-bert.pooling_type",1]] (llama.cpp enum: 0 none, 1 mean, 2 cls, 3 last, 4 rank)
+INFO d-ready-after 1.8s
+INFO d-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+INFO d-health-body {"status":"ok"} (lesson: {"status":"ok"})
+PASS d-health-status-ok 
+PASS d-health-503-while-loading body: {"error":{"message":"Loading model","type":"unavailable_error","code":503}} (lesson: a 503 reply with a loading message)
+INFO d-pooling-in-server-log 
+INFO d-head-c-150 {"model":"nomic","object":"list","usage":{"prompt_tokens":14,"total_tokens":14},"data":[{"embedding":[0.04325560852885246,0.04811098054051399,-0.17772
+PASS d-vector-length 768
+PASS d-norm 1.0000
+PASS d-ranking-leave-above-expense leave=0.895 expense=0.526 (lesson placeholders: 0.742, 0.436)
+INFO d-cut-256 re-scaled cut: 0.907 0.559 (lesson placeholders: 0.731 0.452); full: 0.895 0.526
+INFO d-bytes-per-vector 3072 bytes in float32 (lesson: 768 x 4 = 3,072)
+INFO d-prefix-effect with prefixes     leave 0.895 expense 0.526|question no prefix, chunks prefixed: leave 0.874 expense 0.491|nothing prefixed  leave 0.801 expense 0.493|cut to 256 without re-scaling: norm 0.5987 dot with cut chunk 0.321| (lesson: scores move a little, ranking worse over many chunks, no error)
+PASS d-port-closed-after-stop curl exit 7: curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Could not connect to server
+INFO dfail1-ready-after 3.0s
+INFO dfail1-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+INFO d-fail-not-embedding-model {"error":{"code":501,"message":"This server does not support embeddings. Start it with `--embeddings`","type":"not_supported_error"}} status 501  (lesson: an error saying the endpoint does not support embeddings)
+INFO dfail2-ready-after 1.8s
+INFO dfail2-health-first-non200 status=503 body={"error":{"message":"Loading model","type":"unavailable_error","code":503}}
+INFO d-fail-pooling-none {"error":{"code":400,"message":"Pooling type 'none' is not OAI compatible. Please use a different pooling type","type":"invalid_request_error"}} status 400  (lesson: an error saying the endpoint does not support embeddings; /v1/embeddings needs pooling other than none)
+INFO finished 2026-11-21T18:18:50Z

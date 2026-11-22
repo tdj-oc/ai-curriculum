@@ -1,0 +1,1 @@
+docker run -d --rm --name ai-curriculum-lab-c2 --gpus "device=0" -p 127.0.0.1:8080:8080 -v ./models:/models:ro ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:6ac921528d613deb0fd142c654735e594a446a1c37a069eeab08d8fd974d4bec -m /models/qwen2.5-coder-7b-instruct-q4_k_m.gguf -ngl 99 --host 0.0.0.0 --port 8080 -c 8192 --api-key <KEY_ALICE>,<KEY_BOB> 

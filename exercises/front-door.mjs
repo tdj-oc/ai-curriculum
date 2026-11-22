@@ -67,8 +67,8 @@ const server = http.createServer((req, res) => {
     if (job === null || typeof job !== 'object' || Array.isArray(job)) return reply(res, 400, 'body must be a JSON object');
     const asked = Number.isFinite(job.max_tokens) ? job.max_tokens : MAX_TOKENS;
     job.max_tokens = Math.max(1, Math.min(asked, MAX_TOKENS));   // output cap
-    // The retrieval step of the previous lesson runs here. Its folder is a constant in this
-    // program, never a value taken from the request.
+    // This file does no retrieval: the request is forwarded as received. A retrieval step would go
+    // here, and its folder would be a constant in this program, never a value from the request.
     const upstream = http.request({ host: UPSTREAM_HOST, port: UPSTREAM_PORT, path: '/v1/chat/completions', method: 'POST',
       headers: { 'Content-Type': 'application/json' } }, (answer) => {
       res.writeHead(answer.statusCode, { 'Content-Type': 'application/json' });

@@ -1,0 +1,12 @@
+
+Both methods will give you the reversed string, but the slicing method is g
+generally more Pythonic and efficient.
+
+total duration:       22.02128182s
+load duration:        10.582001027s
+prompt eval count:    39 token(s)
+prompt eval duration: 118.601ms
+prompt eval rate:     328.83 tokens/s
+eval count:           350 token(s)
+eval duration:        11.316904s
+eval rate:            30.93 tokens/s

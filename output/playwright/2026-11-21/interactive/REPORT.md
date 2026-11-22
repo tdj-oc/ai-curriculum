@@ -1,0 +1,4 @@
+# Interactive browser validation, 2026-11-21 (read-only)
+Chromium 151 headless and Firefox 153 headless (Playwright 1.62.1), fresh profile per context, 320x640 and 1280x900, light and dark. All pages: no page-level horizontal scroll (scrollWidth equals innerWidth), zero console errors/warnings, zero failed requests; service worker cache `ai-curriculum-v14` registered in both engines.
+Screenshots in this folder: <lesson>-320-light.png, <lesson>-1280-dark.png for the three new lessons, static-*-320-light.png, teen-open-agent-local-endpoint-1280-light.png, loops-reduced-1280-light.png, skip-link-focus-320-light.png.
+Findings: new lessons' modules have no sectionGroups so there is no stage heading to list them under; static page at 320 shows a focusable table wrapper whose table is stacked (nothing scrolls); breadcrumb current item is ellipsis-truncated at 320 (intentional).

@@ -13,6 +13,14 @@ Running the repository locally to evaluate or propose a contribution under
 CONTRIBUTING.md is permitted; any contribution is provided under the terms
 stated there.
 
+Automated access. A tool acting for one person at that person's request (for
+example, an assistant that fetches a lesson to answer its user's question) may
+read the published course site, and search engines may index it and show short
+excerpts with a link to it. No part of the Course may be used to train,
+fine-tune, or evaluate a machine-learning model, or be added to a dataset made
+for that purpose, without the prior written permission of the copyright
+holder. Nothing in this paragraph permits republishing the Course.
+
 Third-party names, products, models, and documentation referenced in the
 Course remain the property of their respective owners and are cited for
 identification and education only.

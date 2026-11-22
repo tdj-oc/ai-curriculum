@@ -1,0 +1,210 @@
+[
+  {
+    "tensorSplit": "7,4",
+    "reversed": false,
+    "runs": [
+      {
+        "promptN": 1245,
+        "promptMs": 91.324,
+        "prefillTokensPerSecond": 13632.779992115984,
+        "predictedN": 256,
+        "predictedMs": 1460.84,
+        "decodeTokensPerSecond": 174.55710413186935,
+        "cacheN": 0,
+        "tokensCached": 1500,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      },
+      {
+        "promptN": 1241,
+        "promptMs": 91.534,
+        "prefillTokensPerSecond": 13557.803657657263,
+        "predictedN": 256,
+        "predictedMs": 1468.597,
+        "decodeTokensPerSecond": 173.6351088828317,
+        "cacheN": 0,
+        "tokensCached": 1496,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      },
+      {
+        "promptN": 1244,
+        "promptMs": 92.227,
+        "prefillTokensPerSecond": 13488.457826883667,
+        "predictedN": 256,
+        "predictedMs": 1465.843,
+        "decodeTokensPerSecond": 173.96133146592095,
+        "cacheN": 0,
+        "tokensCached": 1499,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      }
+    ],
+    "decodeTokensPerSecondMedian": 173.96133146592095,
+    "prefillTokensPerSecondMedian": 13557.803657657263,
+    "promptNMedian": 1244,
+    "predictedNMedian": 256,
+    "cacheCheck": "pass",
+    "cacheCheckDetails": [],
+    "ok": true
+  },
+  {
+    "tensorSplit": "6,5",
+    "reversed": false,
+    "runs": [
+      {
+        "promptN": 1242,
+        "promptMs": 107.945,
+        "prefillTokensPerSecond": 11505.859465468526,
+        "predictedN": 256,
+        "predictedMs": 1528.761,
+        "decodeTokensPerSecond": 166.80174337257426,
+        "cacheN": 0,
+        "tokensCached": 1497,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      },
+      {
+        "promptN": 1244,
+        "promptMs": 108.336,
+        "prefillTokensPerSecond": 11482.794269679514,
+        "predictedN": 256,
+        "predictedMs": 1524.295,
+        "decodeTokensPerSecond": 167.29045230746019,
+        "cacheN": 0,
+        "tokensCached": 1499,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      },
+      {
+        "promptN": 1245,
+        "promptMs": 108.079,
+        "prefillTokensPerSecond": 11519.351585414373,
+        "predictedN": 256,
+        "predictedMs": 1520.273,
+        "decodeTokensPerSecond": 167.73303215935562,
+        "cacheN": 0,
+        "tokensCached": 1500,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      }
+    ],
+    "decodeTokensPerSecondMedian": 167.29045230746019,
+    "prefillTokensPerSecondMedian": 11505.859465468526,
+    "promptNMedian": 1244,
+    "predictedNMedian": 256,
+    "cacheCheck": "pass",
+    "cacheCheckDetails": [],
+    "ok": true
+  },
+  {
+    "tensorSplit": "1,1",
+    "reversed": false,
+    "runs": [
+      {
+        "promptN": 1244,
+        "promptMs": 113.453,
+        "prefillTokensPerSecond": 10964.892951266162,
+        "predictedN": 256,
+        "predictedMs": 1553.995,
+        "decodeTokensPerSecond": 164.09319206303752,
+        "cacheN": 0,
+        "tokensCached": 1499,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      },
+      {
+        "promptN": 1244,
+        "promptMs": 113.825,
+        "prefillTokensPerSecond": 10929.057764111576,
+        "predictedN": 256,
+        "predictedMs": 1549.981,
+        "decodeTokensPerSecond": 164.51814570630222,
+        "cacheN": 0,
+        "tokensCached": 1499,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      },
+      {
+        "promptN": 1246,
+        "promptMs": 114.078,
+        "prefillTokensPerSecond": 10922.351373621557,
+        "predictedN": 256,
+        "predictedMs": 1562.477,
+        "decodeTokensPerSecond": 163.20240233936244,
+        "cacheN": 0,
+        "tokensCached": 1501,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      }
+    ],
+    "decodeTokensPerSecondMedian": 164.09319206303752,
+    "prefillTokensPerSecondMedian": 10929.057764111576,
+    "promptNMedian": 1244,
+    "predictedNMedian": 256,
+    "cacheCheck": "pass",
+    "cacheCheckDetails": [],
+    "ok": true
+  },
+  {
+    "tensorSplit": "7,4",
+    "reversed": true,
+    "runs": [
+      {
+        "promptN": 1245,
+        "promptMs": 164.845,
+        "prefillTokensPerSecond": 7552.549364554582,
+        "predictedN": 256,
+        "predictedMs": 1571.783,
+        "decodeTokensPerSecond": 162.23613564976844,
+        "cacheN": 0,
+        "tokensCached": 1500,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      },
+      {
+        "promptN": 1244,
+        "promptMs": 164.747,
+        "prefillTokensPerSecond": 7550.972096608739,
+        "predictedN": 256,
+        "predictedMs": 1622.803,
+        "decodeTokensPerSecond": 157.13552415173004,
+        "cacheN": 0,
+        "tokensCached": 1499,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      },
+      {
+        "promptN": 1249,
+        "promptMs": 166.336,
+        "prefillTokensPerSecond": 7508.897652943439,
+        "predictedN": 256,
+        "predictedMs": 1600.62,
+        "decodeTokensPerSecond": 159.31326610938262,
+        "cacheN": 0,
+        "tokensCached": 1504,
+        "truncated": false,
+        "promptCheck": "pass",
+        "cacheNCheck": "pass"
+      }
+    ],
+    "decodeTokensPerSecondMedian": 159.31326610938262,
+    "prefillTokensPerSecondMedian": 7550.972096608739,
+    "promptNMedian": 1245,
+    "predictedNMedian": 256,
+    "cacheCheck": "pass",
+    "cacheCheckDetails": [],
+    "ok": true
+  }
+]

@@ -199,3 +199,16 @@ test('the SCORM packager lists every public file and writes a readable zip', asy
   for (const file of files) assert.ok(fs.statSync(file).size > 500000, 'package must contain the course files');
   fs.rmSync(temp, { recursive: true, force: true });
 });
+
+test('the Pages workflow generates the static renditions from the Pages base URL and still stages no repository guidance', () => {
+  const workflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'pages.yml'), 'utf8');
+  assert.match(workflow, /id: pages\n\s+uses: actions\/configure-pages@/, 'Configure Pages has an id so its base_url output is available');
+  assert.ok(workflow.indexOf('id: pages') < workflow.indexOf('Stage public files only'), 'Configure Pages runs before staging');
+  assert.match(workflow, /PAGES_BASE_URL: \$\{\{ steps\.pages\.outputs\.base_url \}\}/);
+  assert.match(workflow, /node scripts\/export-course\.mjs --site --out _export --base-url "\$\{PAGES_BASE_URL%\/\}\/"/);
+  assert.match(workflow, /cp -R _export\/\. _site\//);
+  for (const f of ['llms.txt', 'sitemap.xml', 'robots.txt', 'html/index.html', 'html/mental-model/primer.html', 'md/mental-model/primer.md']) assert.ok(workflow.includes(`test -f _site/${f}`), `asserts _site/${f}`);
+  for (const f of ['AGENTS.md', 'CLAUDE.md', 'README.md', 'tests']) assert.ok(workflow.includes(`test ! -e _site/${f}`), `asserts _site/${f} is absent`);
+  assert.doesNotMatch(workflow, /(?:cp|install)[^\n]*(?:README|AGENTS|CLAUDE|llms\.txt)[^\n]*_site/, 'llms.txt is generated, never copied');
+  assert.doesNotMatch(workflow, /github\.io/, 'no hard-coded host');
+});

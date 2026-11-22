@@ -1,0 +1,12 @@
+{
+  "cmd": "~/.nvm/versions/node/v26.13.0/bin/node",
+  "args": [
+    "./exercises/ports.mjs",
+    "--write-env",
+    "exercises/.env"
+  ],
+  "status": 0,
+  "signal": null,
+  "ms": 138,
+  "error": null
+}

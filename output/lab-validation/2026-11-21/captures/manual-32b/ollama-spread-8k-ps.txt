@@ -1,0 +1,2 @@
+NAME                 ID              SIZE     PROCESSOR    CONTEXT    UNTIL              
+lab-32b-8k:latest    f212d83255e5    37 GB    100% GPU     8192       4 minutes from now    

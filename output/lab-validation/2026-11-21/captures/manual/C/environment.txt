@@ -1,0 +1,9 @@
+--- 2026-11-21T18:17:50Z
+ghcr.io/ggml-org/llama.cpp@sha256:6ac921528d613deb0fd142c654735e594a446a1c37a069eeab08d8fd974d4bec
+index, name, memory.total [MiB], driver_version
+0, NVIDIA GeForce RTX 5090, 32607 MiB, 621.24
+1, NVIDIA GeForce RTX 5070 Ti, 16303 MiB, 621.24
+2, NVIDIA GeForce RTX 3090 Ti, 24564 MiB, 621.24
+v26.13.0
+curl 8.18.0 (x86_64-pc-linux-gnu) libcurl/8.18.0 OpenSSL/3.5.5 zlib/1.3.1 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.68.0 librtmp/2.3 mit-krb5/1.22.1 OpenLDAP/2.6.10
+jq absent

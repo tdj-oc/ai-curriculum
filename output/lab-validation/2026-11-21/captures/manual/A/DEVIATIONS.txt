@@ -1,0 +1,5 @@
+Docker instead of a native binary: the pinned image runs llama-server; docker run -d --rm --name ai-curriculum-lab-a --gpus '"device=0"' -p 127.0.0.1:8080:8080 -v models:/models:ro <image> -m /models/<file> -ngl 99 --host 0.0.0.0 --port 8080 --ctx-size 8192.
+--host 0.0.0.0 inside the container (lesson native command: --host 127.0.0.1); the host publish is loopback only.
+-ngl 99 added (all layers on the one GPU); no --parallel flag, so the build's default slot count applies (see props.stdout).
+Placeholder <loaded-model> replaced by the id returned by /v1/models.
+Added probes not in the lesson: finish_reason length (max_tokens 8 with a long ask), a wrong model name, and a keyed server (LLAMA_API_KEY env var) for the 401 failure mode.

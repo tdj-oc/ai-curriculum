@@ -62,7 +62,10 @@ function usage() {
     '  LAB_EVIDENCE_DIR        default output/lab-validation/<YYYY-MM-DD>/ under the repo root',
     '  LAB_GPU_A / LAB_GPU_B   override GPU name substrings ("5090" / "3090") or UUIDs',
     '  LAB_TIER2_STOPPED      set to 1 after manually stopping other VRAM consumers',
-    '  LAB_MODEL_32B_PATH     path to a locally supplied 32B Q8_0 GGUF (tier 2)',
+    '  LAB_MODEL_32B_PATH     absolute path to a locally supplied 32B Q8_0 GGUF (tier 2, lab llama-2gpu-large)',
+    '  LAB_LARGE_CELLS        comma-separated subset of llama-2gpu-large cells: single-3090ti, 7,4, 6,5, 1,1, 4,3, 7,4-reversed (default all)',
+    '  LAB_LARGE_SINGLE_TIMEOUT_S  load time-box for the single-card cell (default 420)',
+    '  LAB_LARGE_LOAD_TIMEOUT_S    load time-box for each two-card cell (default 600)',
     '',
     'Exit codes: 0 ok, 1 a lab failed, 2 usage error / refusal, 3 a step needs an owner decision.'
   ].join('\n');
@@ -94,15 +97,26 @@ export function newRedactionState({ modelsDirPath, repoRootPath, homeDirPath } =
   const paths = [
     homeDirPath ? { find: homeDirPath, replace: '~' } : null,
     repoRootPath ? { find: repoRootPath, replace: '.' } : null,
-    modelsDirPath ? { find: modelsDirPath, replace: './models' } : null
+    modelsDirPath ? { find: modelsDirPath, replace: './models' } : null,
+    // Manual steps keep their scratch folders beside the models directory, so
+    // the directory that holds it is replaced as well (after the models rule,
+    // which is longer and therefore matched first).
+    modelsDirPath && path.dirname(modelsDirPath) !== path.parse(modelsDirPath).root ? { find: path.dirname(modelsDirPath), replace: './lab' } : null
   ].filter(Boolean).sort((a, b) => b.find.length - a.find.length);
   return { uuidMap: new Map(), nextLetter: 0, paths, labPrefix: LAB_PREFIX, containerMap: new Map(), nextContainer: 0 };
 }
 
 // Every container on the host that is not ours gets a neutral placeholder,
 // learned at run time from docker itself so no foreign name is ever in code.
+// A container that is simply named after a public product the course itself
+// teaches is not an identifier worth hiding, and replacing that word would
+// garble every capture that mentions the product (the first hardware run
+// turned the Ollama image name into a placeholder).
+const PUBLIC_PRODUCT_NAMES = new Set(['ollama', 'open-webui', 'llama-server', 'litellm', 'vllm']);
+
 export function learnForeignContainers(state, names) {
-  const foreign = [...new Set(names.map((name) => name.trim()).filter((name) => name && !name.startsWith(state.labPrefix)))];
+  for (const name of PUBLIC_PRODUCT_NAMES) state.containerMap.delete(name);
+  const foreign = [...new Set(names.map((name) => name.trim()).filter((name) => name && !name.startsWith(state.labPrefix) && !PUBLIC_PRODUCT_NAMES.has(name)))];
   foreign.sort((a, b) => b.length - a.length);
   for (const name of foreign) {
     if (!state.containerMap.has(name)) state.containerMap.set(name, `other-container-${++state.nextContainer}`);
@@ -370,13 +384,16 @@ async function pull(ctx) {
     repoDigest = (parsed?.RepoDigests || [])[0] || null;
     cudaLabel = parsed?.Config?.Labels || null;
   } catch { /* leave nulls; captured raw for a human to inspect */ }
-  const others = runCapture(ctx, 'pull', 'docker-image-ls-others', 'docker', ['image', 'ls', '--digests', '--format', '{{.Repository}}:{{.Tag}}\t{{.Digest}}']);
+  // One filtered listing per course image. An unfiltered `docker image ls`
+  // would copy every other image name on the machine into the evidence.
   const otherDigests = {};
-  for (const line of (others.stdout || '').split('\n')) {
-    const [ref, digest] = line.split('\t');
-    if (!ref) continue;
-    for (const repo of OTHER_IMAGES) {
-      if (ref.startsWith(repo + ':')) otherDigests[repo] = { ref, digest };
+  for (const repo of OTHER_IMAGES) {
+    const label = `docker-image-ls-${repo.replace(/[^a-z0-9]+/gi, '-')}`;
+    const listed = runCapture(ctx, 'pull', label, 'docker', ['image', 'ls', '--digests', '--filter', `reference=${repo}`, '--format', '{{.Repository}}:{{.Tag}}\t{{.Digest}}']);
+    for (const line of (listed.stdout || '').split('\n')) {
+      const [ref, digest] = line.split('\t');
+      if (!ref || !ref.startsWith(repo + ':') || ref.endsWith(':<none>')) continue;
+      otherDigests[repo] = { ref, digest };
     }
   }
   const status = pullResult.status === 0 ? 'ok' : 'fail';
@@ -430,7 +447,7 @@ function localImageRef(ctx, repo, fallback) {
   return found ? found.ref : fallback;
 }
 
-function writeGeneratedOverlay(ctx) {
+export function writeGeneratedOverlay(ctx) {
   const dir = path.join(ctx.evidenceRoot, 'generated');
   ensureDir(dir);
   const ollamaImage = localImageRef(ctx, 'ollama/ollama', 'ollama/ollama:latest');
@@ -439,6 +456,10 @@ function writeGeneratedOverlay(ctx) {
 services:
   ollama:
     image: ${ollamaImage}
+    # The lab imports the pinned GGUF from disk instead of downloading a model,
+    # so the Ollama container needs the models directory, read-only.
+    volumes:
+      - ${ctx.modelsDir}:/models:ro
   open-webui:
     image: ${webuiImage}
 volumes:
@@ -455,7 +476,7 @@ networks:
   return overlayPath;
 }
 
-function writeGeneratedLitellmConfig(ctx) {
+export function writeGeneratedLitellmConfig(ctx) {
   const dir = path.join(ctx.evidenceRoot, 'generated');
   ensureDir(dir);
   // Local-only alias; the checked-in exercises/litellm_config.yaml hardcodes
@@ -463,7 +484,7 @@ function writeGeneratedLitellmConfig(ctx) {
   const config = `model_list:
   - model_name: local-general
     litellm_params:
-      model: ollama_chat/${MODEL.file.replace(/\.gguf$/, '')}
+      model: ollama_chat/lab-model
       api_base: os.environ/OLLAMA_API_BASE
 litellm_settings:
   cache: false
@@ -674,6 +695,31 @@ async function labLlama1Gpu(ctx) {
   return llamaLab(ctx, 'llama-1gpu', 'compose.llama-1gpu.yaml');
 }
 
+// Shared request/median code for every measurement cell (7B split matrix and the 32B lab): an
+// optional warm-up request (discarded), then `runs` timed requests. Every request carries its own
+// leading nonce so none can be served from the prompt cache. Defaults reproduce the original
+// measureSplit exactly (warm-up, 3 runs, 256 generated tokens, 120 s per request).
+async function runMeasurement(ctx, lab, port, label, { warmup = true, runs = 3, nPredict = 256, timeoutMs = 120000 } = {}) {
+  const request = async (nonce) => {
+    const body = { prompt: buildMeasurementPrompt(1500, nonce), n_predict: nPredict, temperature: 0, seed: 42, cache_prompt: false };
+    const response = await fetchWithTimeout(`http://127.0.0.1:${port}/completion`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, timeoutMs);
+    return response.json();
+  };
+  const nonce = (name) => `${label}-${name}-${crypto.randomUUID()}`;
+  const responses = [];
+  try {
+    if (warmup) await request(nonce('warmup')); // warm-up, discarded
+    for (let i = 0; i < runs; i++) {
+      const result = await request(nonce(`run-${i}`));
+      writeCapture(ctx, lab, `${label}-run-${i}`, result);
+      responses.push(result);
+    }
+  } catch (error) {
+    return { error: String(error?.cause || error) };
+  }
+  return { summary: summarizeMeasurementRuns(responses) };
+}
+
 // Runs one measurement cell: set TENSOR_SPLIT/order, recreate the container,
 // one warm-up request (discarded), then three timed runs. Every request carries
 // its own leading nonce so none can be served from the prompt cache, and the
@@ -690,22 +736,15 @@ async function measureSplit(ctx, port, tensorSplit, gpuA, gpuB, reversed) {
   };
   const label = `split-${tensorSplit.replace(',', '-')}${reversed ? '-rev' : ''}`;
   const up = runCapture(ctx, 'llama-2gpu', `${label}-up`, 'docker', composeArgs(ctx, files, ['up', '-d', '--wait']), { env, timeout: 20 * 60 * 1000 });
-  if (up.status !== 0) return { tensorSplit, reversed, ok: false };
-  const request = async (nonce) => {
-    const body = { prompt: buildMeasurementPrompt(1500, nonce), n_predict: 256, temperature: 0, seed: 42, cache_prompt: false };
-    const response = await fetchWithTimeout(`http://127.0.0.1:${port}/completion`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 120000);
-    return response.json();
-  };
-  const nonce = (name) => `${label}-${name}-${crypto.randomUUID()}`;
-  await request(nonce('warmup')); // warm-up, discarded
-  const responses = [];
-  for (let i = 0; i < 3; i++) {
-    const result = await request(nonce(`run-${i}`));
-    writeCapture(ctx, 'llama-2gpu', `${label}-run-${i}`, result);
-    responses.push(result);
-  }
-  const summary = summarizeMeasurementRuns(responses);
-  return { tensorSplit, reversed, ...summary };
+  if (up.status !== 0) return { tensorSplit, reversed, ok: false, error: 'compose up failed' };
+  // Recreating the container closes the previous container's connections;
+  // poll /health so a stale pooled socket fails here (and is retried), not in
+  // the warm-up request.
+  const ready = await waitForHealth(`http://127.0.0.1:${port}/health`);
+  if (!ready.ok) return { tensorSplit, reversed, ok: false, error: 'server did not become healthy after the split change' };
+  const measured = await runMeasurement(ctx, 'llama-2gpu', port, label);
+  if (measured.error) return { tensorSplit, reversed, ok: false, error: measured.error };
+  return { tensorSplit, reversed, ...measured.summary };
 }
 
 async function labLlama2Gpu(ctx) {
@@ -718,7 +757,7 @@ async function labLlama2Gpu(ctx) {
   for (const split of ['7,4', '6,5', '1,1']) matrix.push(await measureSplit(ctx, port, split, gpuA, gpuB, false));
   matrix.push(await measureSplit(ctx, port, '7,4', gpuA, gpuB, true));
   writeCapture(ctx, 'llama-2gpu', 'matrix', matrix);
-  return { ...base, notes: { ...base.notes, matrix } };
+  return { ...base, status: matrix.every((cell) => cell.ok) ? base.status : 'fail', notes: { ...base.notes, matrix } };
 }
 
 async function webuiLab(ctx, name, backendService) {
@@ -753,10 +792,15 @@ async function labLitellm(ctx) {
   runCapture(ctx, 'litellm', 'docker-rm-prior', 'docker', ['rm', '-f', containerName]);
   const run = runCapture(ctx, 'litellm', 'docker-run', 'docker', [
     'run', '-d', '--name', containerName,
-    '--add-host', 'host.docker.internal:host-gateway',
+    // The lab's Ollama runs in Compose and publishes on host loopback only, so
+    // the host-gateway address (the Docker bridge) is refused, exactly the
+    // failure mode the gateway lesson describes for native Linux. The driver
+    // joins the lab's Compose network and uses the service name instead; the
+    // 2026-11-21 evidence keeps the refused attempt as litellm-host-gateway-refused.
+    '--network', `${LAB_PREFIX}default`,
     '-p', `127.0.0.1:${env.LITELLM_PORT || '4000'}:4000`,
     '-v', `${config}:/app/config.yaml:ro`,
-    '-e', `OLLAMA_API_BASE=http://host.docker.internal:${env.OLLAMA_PORT || '11434'}`,
+    '-e', 'OLLAMA_API_BASE=http://ollama:11434',
     '-e', `LITELLM_MASTER_KEY=${masterKey}`,
     litellmImageRef, '--config', '/app/config.yaml'
   ]);
@@ -780,7 +824,7 @@ async function labLitellm(ctx) {
       chat = { error: String(error) };
     }
   }
-  return { lab: 'litellm', status: health.ok && chat && !chat.error ? 'ok' : 'fail', notes: { health, modelsCount: Array.isArray(models?.data) ? models.data.length : null } };
+  return { lab: 'litellm', status: health.ok && chat && !chat.error ? 'ok' : 'fail', notes: { health, modelsCount: Array.isArray(models?.data) ? models.data.length : null, method: 'gateway joined the lab Compose network and reached Ollama by service name, not through host.docker.internal', chatError: chat?.error ? String(chat.error.message || chat.error).slice(0, 300) : null } };
 }
 
 async function labRunEval(ctx) {
@@ -842,6 +886,184 @@ function tier2Gate(name, extraCheck) {
   return extraCheck ? extraCheck() : null;
 }
 
+// ---------------------------------------------------------------------------
+// llama-2gpu-large: a 34.8 GB GGUF on two unlike cards. Pure decision helpers
+// first (exported for tests), then the docker-facing driver.
+// ---------------------------------------------------------------------------
+
+// Run order matters: the single-card cell goes first (cheap to fail), so it is the
+// cell that does the cold 35 GB load from disk; later cells find the file in the
+// operating system's cache. The first cell run is the one marked cold.
+export const LARGE_CELLS = [
+  { name: 'single-3090ti', kind: 'single' },
+  { name: '7,4', kind: 'two', split: '7,4', reversed: false },
+  { name: '6,5', kind: 'two', split: '6,5', reversed: false },
+  { name: '1,1', kind: 'two', split: '1,1', reversed: false },
+  { name: '4,3', kind: 'two', split: '4,3', reversed: false },
+  { name: '7,4-reversed', kind: 'two', split: '7,4', reversed: true }
+];
+// Cells where the large card goes first and the model is expected to load.
+export const LARGE_A_FIRST_CELLS = ['7,4', '6,5', '1,1', '4,3'];
+export const LARGE_OUTCOMES = ['loaded', 'load-failed', 'timeout'];
+
+/** LAB_LARGE_CELLS -> cell names in canonical run order; unset or empty means all. Unknown names are reported, never run. */
+export function parseLargeCells(value) {
+  const all = LARGE_CELLS.map((cell) => cell.name);
+  // Names such as "7,4" contain a comma, so scan for known names (longest first) instead of splitting on commas.
+  const known = [...all].sort((x, y) => y.length - x.length).map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const names = (String(value || '').match(new RegExp(`${known.join('|')}|[^,\\s]+`, 'g')) || []);
+  if (!names.length) return { cells: all, unknown: [] };
+  return { cells: all.filter((name) => names.includes(name)), unknown: [...new Set(names.filter((name) => !all.includes(name)))] };
+}
+
+/** Seconds from an env value; anything non-positive or non-numeric falls back. */
+export function positiveSeconds(value, fallback) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+/** Parse the `status|exitCode|oomKilled|restartCount` line produced by the docker inspect --format below. */
+export function parseInspectLine(line) {
+  const parts = String(line || '').trim().split('|');
+  if (parts.length !== 4 || !parts[0]) return null;
+  return { status: parts[0], exitCode: Number(parts[1]), oomKilled: parts[2] === 'true', restartCount: Number(parts[3]) };
+}
+
+/**
+ * Crash-loop guard decision. Both overlays use restart: unless-stopped, so a failed load would
+ * reload 35 GB forever: any exit, restart in progress, or RestartCount > 0 is a failure.
+ */
+export function classifyContainerState(state) {
+  if (!state || typeof state.status !== 'string') return { verdict: 'unknown', reason: 'no inspect data yet' };
+  if (state.status === 'exited' || state.status === 'dead') return { verdict: 'failed', reason: `container ${state.status} (exit code ${state.exitCode}${state.oomKilled ? ', OOMKilled' : ''})` };
+  if (state.status === 'restarting') return { verdict: 'failed', reason: 'container is restarting' };
+  if (state.restartCount > 0) return { verdict: 'failed', reason: `RestartCount is ${state.restartCount}` };
+  if (state.oomKilled) return { verdict: 'failed', reason: 'container was OOMKilled' };
+  return { verdict: 'running', reason: `container ${state.status}` };
+}
+
+/** Pull the two lab cards' used/total MiB out of `nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv,noheader,nounits`. */
+export function parseGpuMemory(stdout, indexA, indexB) {
+  const rows = String(stdout || '').trim().split('\n').filter(Boolean).map((line) => {
+    const [index, name, used, total] = line.split(',').map((cell) => cell.trim());
+    return { index, name, usedMiB: Number(used), totalMiB: Number(total) };
+  });
+  const pick = (index) => rows.find((row) => row.index === String(index)) || null;
+  return { gpuA: pick(indexA), gpuB: pick(indexB), rows: rows.length };
+}
+
+/**
+ * Lab status from the cells array. Recorded failures are acceptable for the single-card and
+ * reversed cells only; every A-first two-card cell that ran must have loaded and measured, and
+ * `1,1` plus at least one other A-first cell must have done so.
+ */
+export function summarizeLargeCells(cells) {
+  const list = Array.isArray(cells) ? cells : [];
+  const reasons = [];
+  const good = (cell) => cell && cell.outcome === 'loaded' && cell.measuredOk === true;
+  for (const cell of list) {
+    if (!LARGE_OUTCOMES.includes(cell.outcome)) reasons.push(`${cell.name}: no recorded outcome (${cell.outcome || 'missing'})`);
+    else if (LARGE_A_FIRST_CELLS.includes(cell.name) && !good(cell)) reasons.push(`${cell.name}: expected a loaded and measured cell, got ${cell.outcome}${cell.outcome === 'loaded' ? ' without a passing measurement' : ''}`);
+  }
+  const byName = (name) => list.find((cell) => cell.name === name);
+  if (!good(byName('1,1'))) reasons.push('1,1: missing or not loaded and measured');
+  if (!LARGE_A_FIRST_CELLS.some((name) => name !== '1,1' && good(byName(name)))) reasons.push('no other A-first cell loaded and measured');
+  return { status: reasons.length ? 'fail' : 'pass', reasons };
+}
+
+function quietDocker(ctx, args, env) {
+  ctx.webuiSecret = ctx.webuiSecret || ('lab-' + crypto.randomBytes(12).toString('hex'));
+  return spawnSync('docker', args, { encoding: 'utf8', timeout: 60000, env: { ...process.env, WEBUI_SECRET_KEY: ctx.webuiSecret, ...env } });
+}
+
+// One cell: fresh container (down, then up with this cell's settings), wait for /health while
+// guarding against the restart: unless-stopped crash loop, record VRAM, measure, always tear down.
+async function runLargeCell(ctx, cell, setup) {
+  const { gpuA, gpuB, port, files, modelsDirLarge, modelFile, cold } = setup;
+  const lab = 'llama-2gpu-large';
+  const label = `cell-${cell.name.replace(/,/g, '-')}`;
+  const timeoutS = cell.kind === 'single' ? positiveSeconds(process.env.LAB_LARGE_SINGLE_TIMEOUT_S, 420) : positiveSeconds(process.env.LAB_LARGE_LOAD_TIMEOUT_S, 600);
+  const first = cell.reversed ? gpuB : gpuA;
+  const second = cell.reversed ? gpuA : gpuB;
+  const env = {
+    GPU_A: cell.kind === 'single' ? gpuB.uuid : first.uuid,
+    GPU_B: cell.kind === 'single' ? '' : second.uuid,
+    MODEL_FILE: modelFile,
+    MODELS_DIR: modelsDirLarge,
+    TENSOR_SPLIT: cell.split || '1,1'
+  };
+  const down = (suffix) => runCapture(ctx, lab, `${label}-down${suffix}`, 'docker', composeArgs(ctx, files.get(cell.kind), ['down']), { env, timeout: 5 * 60 * 1000 });
+  const result = { name: cell.name, kind: cell.kind, outcome: 'error', timeoutSeconds: timeoutS, ...(cold ? { cold: true } : {}), ...(cell.split ? { tensorSplit: cell.split, reversed: cell.reversed } : {}) };
+  try {
+    down('-before');
+    const up = runCapture(ctx, lab, `${label}-up`, 'docker', composeArgs(ctx, files.get(cell.kind), ['up', '-d', 'llama']), { env, timeout: 5 * 60 * 1000 });
+    if (up.status !== 0) {
+      result.outcome = 'load-failed';
+      result.reason = 'compose up failed';
+      return result;
+    }
+    const started = Date.now();
+    const deadline = started + timeoutS * 1000;
+    let containerId = '';
+    let loaded = false;
+    // up -d (without --wait) returns once the container starts; /health answers 503 while the
+    // model loads and 200 when ready. Poll health and the container state together.
+    for (;;) {
+      try {
+        const response = await fetchWithTimeout(`http://127.0.0.1:${port}/health`, {}, 5000);
+        if (response.ok) { loaded = true; break; }
+      } catch { /* not up yet */ }
+      if (!containerId) {
+        const ps = quietDocker(ctx, composeArgs(ctx, files.get(cell.kind), ['ps', '-a', '-q', 'llama']), env);
+        containerId = (ps.stdout || '').trim().split('\n')[0] || '';
+      }
+      let state = null;
+      if (containerId) {
+        const inspect = quietDocker(ctx, ['inspect', '--format', '{{.State.Status}}|{{.State.ExitCode}}|{{.State.OOMKilled}}|{{.RestartCount}}', containerId], env);
+        state = parseInspectLine(inspect.stdout);
+        result.lastContainerState = state;
+      }
+      const verdict = classifyContainerState(state);
+      if (verdict.verdict === 'failed') {
+        // Capture the first failure's logs before anything restarts the container again.
+        runCapture(ctx, lab, `${label}-logs`, 'docker', ['logs', '--tail', '200', containerId], { timeout: 60000 });
+        result.outcome = 'load-failed';
+        result.reason = verdict.reason;
+        result.secondsToFailure = Math.round((Date.now() - started) / 100) / 10;
+        return result;
+      }
+      if (Date.now() >= deadline) {
+        if (containerId) runCapture(ctx, lab, `${label}-logs`, 'docker', ['logs', '--tail', '200', containerId], { timeout: 60000 });
+        result.outcome = 'timeout';
+        result.reason = `no healthy response within ${timeoutS} s`;
+        return result;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+    result.outcome = 'loaded';
+    result.loadSeconds = Math.round((Date.now() - started) / 100) / 10;
+    const smi = runCapture(ctx, lab, `${label}-vram`, 'nvidia-smi', ['--query-gpu=index,name,memory.used,memory.total', '--format=csv,noheader,nounits']);
+    result.vram = parseGpuMemory(smi.stdout, gpuA.index, gpuB.index);
+    // One short run for the single-card cell (it is not expected to be fast or even stable);
+    // the same three-timed-run measurement as the 7B lab everywhere else.
+    const options = cell.kind === 'single' ? { warmup: false, runs: 1, nPredict: 64, timeoutMs: 600000 } : { timeoutMs: 600000 };
+    const measured = await runMeasurement(ctx, lab, port, label, options);
+    if (measured.error) {
+      result.measuredOk = false;
+      result.measurement = { error: measured.error };
+    } else {
+      result.measuredOk = measured.summary.ok === true;
+      result.measurement = measured.summary;
+    }
+  } catch (error) {
+    result.error = String(error?.cause || error);
+  } finally {
+    try { down(''); } catch (error) { result.downError = String(error); }
+    writeCapture(ctx, lab, label, result);
+  }
+  return result;
+}
+
 async function labLlama2GpuLarge(ctx) {
   const gate = tier2Gate('llama-2gpu-large');
   if (gate) return gate;
@@ -855,10 +1077,44 @@ async function labLlama2GpuLarge(ctx) {
       }
     };
   }
-  // Beyond this point the owner has already made both calls; the rest mirrors
-  // labLlama2Gpu against the larger file (left for the driver run to fill in
-  // once the file and confirmation are in place).
-  return { lab: 'llama-2gpu-large', status: 'fail', notes: { error: 'not yet run: implement the OOM-then-split-matrix pass once LAB_MODEL_32B_PATH is confirmed present' } };
+  const lab = 'llama-2gpu-large';
+  const { gpuA, gpuB } = selectGpus(ctx);
+  if (gpuA.error) return { lab, status: 'fail', notes: { gpuError: gpuA.error } };
+  if (gpuB.error) return { lab, status: 'fail', notes: { gpuError: gpuB.error } };
+  const { cells: wanted, unknown } = parseLargeCells(process.env.LAB_LARGE_CELLS);
+  if (unknown.length) return { lab, status: 'fail', notes: { error: `LAB_LARGE_CELLS names unknown cells: ${unknown.join(', ')}` } };
+  // The models directory and file for this lab only come from LAB_MODEL_32B_PATH; ctx and the
+  // other labs keep using LAB_MODELS_DIR and the 7B file.
+  const absolute = path.resolve(largePath);
+  const modelFile = path.basename(absolute);
+  const modelsDirLarge = path.dirname(absolute);
+  const modelBytes = fs.statSync(absolute).size;
+  const composeOverlay = writeGeneratedOverlay(ctx);
+  const base = path.join(ctx.repoRoot, 'exercises', 'compose.yaml');
+  const files = new Map([
+    ['single', [base, path.join(ctx.repoRoot, 'exercises', 'compose.llama-1gpu.yaml'), composeOverlay]],
+    ['two', [base, path.join(ctx.repoRoot, 'exercises', 'compose.llama-2gpu.yaml'), composeOverlay]]
+  ]);
+  const port = readEnvFile(ctx).LLAMA_PORT || '8080';
+  const cells = [];
+  let firstCell = true;
+  for (const cell of LARGE_CELLS.filter((candidate) => wanted.includes(candidate.name))) {
+    console.log(`lab ${lab}: cell ${cell.name}...`);
+    const cold = firstCell;
+    firstCell = false;
+    let result;
+    try {
+      result = await runLargeCell(ctx, cell, { gpuA, gpuB, port, files, modelsDirLarge, modelFile, cold });
+    } catch (error) {
+      result = { name: cell.name, outcome: 'error', error: String(error?.cause || error) };
+    }
+    console.log(`lab ${lab}: cell ${cell.name}: ${result.outcome}${result.measuredOk === false ? ' (measurement failed)' : ''}`);
+    cells.push(result);
+  }
+  const verdict = summarizeLargeCells(cells);
+  writeCapture(ctx, lab, 'cells', cells);
+  // 'ok' (not 'pass') because every other lab, the exit-code check and `all` use 'ok' for success.
+  return { lab, status: verdict.status === 'pass' ? 'ok' : 'fail', notes: { model: { file: modelFile, sizeBytes: modelBytes }, cells, failureReasons: verdict.reasons } };
 }
 
 async function labVllm(ctx) {

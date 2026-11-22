@@ -1,0 +1,13 @@
+--cors-origins ORIGINS                  comma-separated list of allowed origins for CORS (default: *)
+                                        if set to special value 'localhost', reflect the Origin header only if
+                                        it is localhost
+                                        (env: LLAMA_ARG_CORS_ORIGINS)
+--cors-methods METHODS                  comma-separated list of allowed methods for CORS (default: GET, POST,
+                                        DELETE, OPTIONS)
+                                        (env: LLAMA_ARG_CORS_METHODS)
+--cors-headers HEADERS                  comma-separated list of allowed headers for CORS (default: *)
+                                        (env: LLAMA_ARG_CORS_HEADERS)
+--cors-credentials, --no-cors-credentials
+                                        whether to allow credentials for CORS (default: enabled)
+                                        note: if this is enabled and --cors-origins is set to * (default), the
+                                        Origin header will be echoed back, and credentials will always be

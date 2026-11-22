@@ -1,0 +1,10 @@
+{
+  "cmd": "docker",
+  "args": [
+    "--version"
+  ],
+  "status": 0,
+  "signal": null,
+  "ms": 49,
+  "error": null
+}

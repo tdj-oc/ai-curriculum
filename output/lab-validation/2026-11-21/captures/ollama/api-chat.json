@@ -1,0 +1,17 @@
+{
+  "model": "lab-model",
+  "created_at": "2026-11-21T18:11:51.62132652Z",
+  "message": {
+    "role": "assistant",
+    "content": "23.75"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 30016864307,
+  "load_duration": 15412587757,
+  "prompt_eval_count": 50,
+  "prompt_eval_cached_count": 0,
+  "prompt_eval_duration": 13775117000,
+  "eval_count": 6,
+  "eval_duration": 826256000
+}

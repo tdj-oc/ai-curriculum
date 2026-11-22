@@ -1,0 +1,11 @@
+case.
+
+total duration:       1m13.964380665s
+load duration:        911.095µs
+prompt eval count:    39 token(s)
+prompt eval cached:   24 token(s)
+prompt eval duration: 463.477ms
+prompt eval rate:     32.36 tokens/s
+eval count:           276 token(s)
+eval duration:        1m13.496444s
+eval rate:            3.76 tokens/s
