@@ -380,7 +380,9 @@ async function main(argv) {
     process.stdout.write(renderText(services));
   }
   if (args.writeEnv) {
-    fs.writeFileSync(args.writeEnv, renderEnv(services));
+    // The file can later hold keys, so it is readable by this user only (the mode applies when the file is created; chmod covers an existing file).
+    fs.writeFileSync(args.writeEnv, renderEnv(services), { mode: 0o600 });
+    try { fs.chmodSync(args.writeEnv, 0o600); } catch { /* a filesystem without modes, such as on Windows */ }
     const shown = path.relative(process.cwd(), args.writeEnv);
     console.error(`Wrote ${shown && !shown.startsWith('..') ? shown : args.writeEnv}`);
   }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Static figures (course-data-figures.js) and the companion's big idea and sketch. See AGENTS.md and
+// Static figures (data/course-data-figures.js) and the companion's big idea and sketch. See AGENTS.md and
 // scripts/lib/figures.mjs (the shared validator and serializer).
 //
 //   node scripts/figures.mjs check                          every lesson figure and companion sketch; exit 1 on any problem

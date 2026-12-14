@@ -95,7 +95,7 @@ function excerpt(text, needles) {
 }
 
 function search(course, persona, query, limit, catalog) {
-  // Ranking lives in persona-data.js (rankSections) so the browser search box and this script agree.
+  // Ranking lives in data/persona-data.js (rankSections) so the browser search box and this script agree.
   const queryTerms = catalog.searchGroups(query).map((group) => group.label);
   const entries = [];
   const sources = [];
@@ -111,9 +111,9 @@ function search(course, persona, query, limit, catalog) {
         context: context.toLocaleLowerCase('en'),
         terms: [...(table.headers || []), ...(table.rows || []).flat()].map((cell) => plainText(cell).toLocaleLowerCase('en')),
         text: text.toLocaleLowerCase('en'),
-        // Same companion text as the browser search (course.plainCompanionText in course-data-plain-companion.js).
+        // Same companion text as the browser search (course.plainCompanionText in data/course-data-plain-companion.js).
         // The selected lens's own worked example for this lesson (course.lensExampleText in
-        // course-data-lens-examples.js) joins the same field, as in the browser; other lenses and no lens are unchanged.
+        // data/course-data-lens-examples.js) joins the same field, as in the browser; other lenses and no lens are unchanged.
         plain: [course.plainCompanionText ? course.plainCompanionText(module.id, section.id) : '', persona && course.lensExampleText ? course.lensExampleText(persona.id, module.id, section.id) : ''].filter(Boolean).join(' ').toLocaleLowerCase('en')
       });
       sources.push({ module, section, text: context + ' ' + text });

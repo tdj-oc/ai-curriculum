@@ -33,25 +33,32 @@ Project-level pnpm configuration requires every direct and transitive package re
 
 The project pins pnpm 11.22.0 through `packageManager`. `minimumReleaseAgeStrict: true` fails when no allowed version satisfies the cooldown, `minimumReleaseAgeIgnoreMissingTime: false` prevents missing registry dates from bypassing it, and no exclusions are configured. Use Corepack to activate the pinned client. pnpm 11 requires Node.js 22 or newer.
 
+## Repository layout
+
+- Root: the site shell and its service worker (`index.html`, `app.js`, `styles.css`, `sw.js`, `lms-adapters.js`, `manifest.webmanifest`, `favicon.svg`), the project files tools look for there (`README.md`, `LICENSE`, `AGENTS.md`, `CLAUDE.md`, `package.json`, the pnpm files, `.gitignore`, `repo-git`).
+- `data/` — the 14 course data files (`persona-data.js` and `course-data*.js`), loaded in the order listed in `AGENTS.md`.
+- `docs/` — guides, claims, the publishing notes and `docs/CHANGELOG.md`; `.github/` holds the workflows, `CONTRIBUTING.md`, `SECURITY.md` and `CODEOWNERS`.
+- `scripts/`, `tests/`, `exercises/`, `fonts/`, `LICENSES/` and `.claude/skills/` — tools, tests, learner lab files, bundled fonts, licence texts and agent workflows. The file-by-file list is under Architecture below.
+
 ## Architecture
 
 - `index.html` — semantic application shell and accessibility landmarks
 - `styles.css` — one ordered stylesheet: an airy white light theme and a near-black dark theme from one token set (one blue accent), the bundled fonts, and responsive, print, reduced-motion, and forced-colour rules
 - `fonts/` — Figtree and Geist Mono (Latin subset, WOFF2), their SIL Open Font License files, `Figtree-OFL.txt` and `GeistMono-OFL.txt`, and `SOURCES.md` recording where each file came from; served with the site, never from a font service
-- `persona-data.js` — shared learning lenses, recommended canonical paths, assumptions, emphasis, and practical examples
-- `course-data.js` — core curriculum from tensor math through customization
-- `course-data-practical.js` — the build-your-own agent harness module, diagnosis, evaluation, architecture families, and capstone modules
-- `course-data-advanced.js` — training math, end-to-end RAG, and performance engineering
-- `course-data-hosting-labs.js` — security-conscious native, Docker, Compose, Ollama, llama.cpp, Open WebUI, and vLLM walkthroughs
-- `course-data-hardware-practicals.js` — the model-size ladder plus one-card NVIDIA, dual-card NVIDIA, Mac mini, and CPU-only or small-GPU lanes that converge on one Open WebUI, Pi, and tested coding practical
-- `course-data-primers.js` — term-first primers loaded before every module’s deeper lessons
-- `course-data-math-notes.js` — notation primers plus spoken, symbol-level, shape/unit, and worked-example guides for every equation
-- `course-data-flow-examples.js` — concrete input, transformation, output, and interpretation data for every animated diagram step
-- `course-data-figures.js` — optional static figures for lessons (flow, cycle, compare, stack, scale, or grid), plain data drawn as HTML and CSS, validated and imported with `scripts/figures.mjs`
-- `course-data-resources.js` — curated original papers, standards, official documentation, and established further-learning guides for every module
-- `course-data-quiz-bank.js` — the canonical knowledge-check bank, one machine-graded question set per module
-- `course-data-plain-companion.js` — the plain-language companion for ages 13 to 15: one entry per lesson with plain paragraphs and an analogy, fingerprinted against the lesson it paraphrases and maintained with `scripts/plain-companion.mjs`
-- `course-data-lens-examples.js` — one worked example per module on each audience lens's recommended path, fingerprinted against the lesson it is anchored to and maintained with `scripts/lens-examples.mjs`
+- `data/persona-data.js` — shared learning lenses, recommended canonical paths, assumptions, emphasis, and practical examples
+- `data/course-data.js` — core curriculum from tensor math through customization
+- `data/course-data-practical.js` — the build-your-own agent harness module, diagnosis, evaluation, architecture families, and capstone modules
+- `data/course-data-advanced.js` — training math, end-to-end RAG, and performance engineering
+- `data/course-data-hosting-labs.js` — security-conscious native, Docker, Compose, Ollama, llama.cpp, Open WebUI, and vLLM walkthroughs
+- `data/course-data-hardware-practicals.js` — the model-size ladder plus one-card NVIDIA, dual-card NVIDIA, Mac mini, and CPU-only or small-GPU lanes that converge on one Open WebUI, Pi, and tested coding practical
+- `data/course-data-primers.js` — term-first primers loaded before every module’s deeper lessons
+- `data/course-data-math-notes.js` — notation primers plus spoken, symbol-level, shape/unit, and worked-example guides for every equation
+- `data/course-data-flow-examples.js` — concrete input, transformation, output, and interpretation data for every animated diagram step
+- `data/course-data-figures.js` — optional static figures for lessons (flow, cycle, compare, stack, scale, or grid), plain data drawn as HTML and CSS, validated and imported with `scripts/figures.mjs`
+- `data/course-data-resources.js` — curated original papers, standards, official documentation, and established further-learning guides for every module
+- `data/course-data-quiz-bank.js` — the canonical knowledge-check bank, one machine-graded question set per module
+- `data/course-data-plain-companion.js` — the plain-language companion for ages 13 to 15: one entry per lesson with plain paragraphs and an analogy, fingerprinted against the lesson it paraphrases and maintained with `scripts/plain-companion.mjs`
+- `data/course-data-lens-examples.js` — one worked example per module on each audience lens's recommended path, fingerprinted against the lesson it is anchored to and maintained with `scripts/lens-examples.mjs`
 - `sw.js` and `manifest.webmanifest` — offline cache of the static course files and installable-app metadata
 - `lms-adapters.js` — opt-in SCORM and xAPI reporting, inert unless an LMS or self-hosted configuration enables it
 - `app.js` — persona-aware paths, one-lesson-per-route rendering, previous/next navigation, lesson-level search, exact-step progress, quizzes, diagrams, and calculators
@@ -95,7 +102,7 @@ Use $create-ai-curriculum-quizzes to make a 12-question first-time-learner quiz 
 
 ## Offline use and optional LMS export
 
-Once opened over HTTP, the site registers a service worker that caches every course file, so lessons, quizzes, and progress keep working without a network connection; nothing outside the course is ever cached or requested. `#/print` renders the whole course, and `#/module/<id>/print` one module, as a printable handout with an answer key. `node scripts/build-scorm.mjs --out dist/scorm` packages the site as SCORM 1.2 and SCORM 2004 zips for a learning-management system, with one unit per module so a gradebook records a score per module. `pnpm qti:export` writes the question bank as QTI 3.0 for a platform to hold and mark itself, `pnpm cartridge:export` writes a Common Cartridge of the course structure, and `pnpm badge:export` writes an Open Badges achievement definition with an unsigned credential template. The optional `lms-adapters.js` reports module results and per-question interactions when an LMS exposes its SCORM API to the page, or when a self-hosted copy defines `window.LOCAL_AI_COURSE_CONFIG = { xapi: { endpoint, auth, actor } }`; it sends identifiers, types, responses and correctness, never question or option text, and the public site configures neither.
+Once opened over HTTP, the site registers a service worker that caches every course file, so lessons, quizzes, and progress keep working without a network connection; nothing outside the course is ever cached or requested. `#/print` renders the whole course, and `#/module/<id>/print` one module, as a printable handout whose questions carry no answers; every answer and explanation sits in one "Appendix: answers" on a new page at the very end. `node scripts/build-scorm.mjs --out dist/scorm` packages the site as SCORM 1.2 and SCORM 2004 zips for a learning-management system, with one unit per module so a gradebook records a score per module. `pnpm qti:export` writes the question bank as QTI 3.0 for a platform to hold and mark itself, `pnpm cartridge:export` writes a Common Cartridge of the course structure, and `pnpm badge:export` writes an Open Badges achievement definition with an unsigned credential template. The optional `lms-adapters.js` reports module results and per-question interactions when an LMS exposes its SCORM API to the page, or when a self-hosted copy defines `window.LOCAL_AI_COURSE_CONFIG = { xapi: { endpoint, auth, actor } }`; it sends identifiers, types, responses and correctness, never question or option text, and the public site configures neither.
 
 ## Publishing
 
@@ -107,11 +114,13 @@ The course code stores theme, learning-lens selection, progress, quiz choices, n
 
 ## Contributing
 
-[The contribution guide](CONTRIBUTING.md) explains how to propose substantive teaching material through a pull request. Useful additions include reproducible multi-GPU guides, larger-model measurements, different local runtimes or harnesses, significant security corrections, and complete practical exercises. Typo-only pull requests are intentionally out of scope so reviewer time stays focused on material that changes what learners can understand or do.
+[The contribution guide](.github/CONTRIBUTING.md) explains how to propose substantive teaching material through a pull request. Useful additions include reproducible multi-GPU guides, larger-model measurements, different local runtimes or harnesses, significant security corrections, and complete practical exercises. Typo-only pull requests are intentionally out of scope so reviewer time stays focused on material that changes what learners can understand or do.
 
 ## License
 
-All rights reserved. The course text, quizzes, diagrams, scripts, and application code may not be copied, redistributed, modified, or used commercially without written permission; see [LICENSE](LICENSE), whose “Automated access” paragraph allows an assistant to read the published site for one person and search engines to index it, and refuses use of the course to train, fine-tune, or evaluate models. Contributions are accepted under the terms in [CONTRIBUTING.md](CONTRIBUTING.md). Version-sensitive lessons show the date on which their commands were last checked, and [CHANGELOG.md](CHANGELOG.md) records releases.
+The course content (lesson text, quizzes, figures, diagrams and data traces, the plain-language companion, the learning-lens examples and the documents) is licensed under [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/). The code (the application, scripts, tests, lab code and workflows) is under the MIT licence. The bundled fonts keep their own SIL Open Font License files. [LICENSE](LICENSE) states exactly which files are which, and the full texts are in [LICENSES/](LICENSES/).
+
+To credit the content, give the title (“AI Curriculum”), the author (tdj-oc), a link to the original (<https://tdj-oc.github.io/ai-curriculum/>), the licence (CC BY-SA 4.0), and say what you changed. Contributions are accepted under the same two licences; see [CONTRIBUTING.md](.github/CONTRIBUTING.md). Vulnerabilities go through GitHub's private reporting, described in [.github/SECURITY.md](.github/SECURITY.md). Version-sensitive lessons show the date on which their commands were last checked, and [docs/CHANGELOG.md](docs/CHANGELOG.md) records releases.
 
 ## Repository note
 

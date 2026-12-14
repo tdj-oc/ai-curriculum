@@ -122,7 +122,7 @@ select, input[type="search"], input[type="text"] {
 }
 input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--accent); }
 /* Stand-alone links (not inside a sentence) keep at least a 24 px target. */
-.module-meta a, .site-footer-brand, a.breadcrumb, .quiz-answer-key a, .print-answer-key a, .skill-list dt a, .readiness-primer-hint a, .course-history-list a, .cheatsheet-source a, .additional-resources li a, .cheatsheet-security-list small a { display: inline-block; min-height: 24px; padding-block: .1rem; }
+.module-meta a, .site-footer-brand, a.breadcrumb, .quiz-answer-key a, .print-appendix a, .skill-list dt a, .readiness-primer-hint a, .course-history-list a, .cheatsheet-source a, .additional-resources li a, .cheatsheet-security-list small a { display: inline-block; min-height: 24px; padding-block: .1rem; }
 
 /* 3. Layout shell ------------------------------------------------------------------------------ */
 .app-shell {
@@ -467,7 +467,7 @@ pre[tabindex]:focus-visible, .table-wrap:focus-visible, .diagram-stage:focus-vis
 @keyframes buildingBlockPulse { 50% { transform:scale(1.02); } }
 @keyframes diagramDataIn { from { opacity: .5; } }
 
-/* Figures: a static picture drawn from plain data (course-data-figures.js on a lesson, a companion entry's
+/* Figures: a static picture drawn from plain data (data/course-data-figures.js on a lesson, a companion entry's
    sketch). Hairlines, neutral greys and the one accent; nothing moves. A marked item adds a heavier
    border and its note, so meaning never rests on colour alone. Inner rules carry .figure-card so the
    companion's own p, h3 and dl rules do not restyle a sketch.
@@ -791,6 +791,7 @@ details.plain-companion[open] > summary { border-bottom: 1px solid var(--hairlin
 .plain-companion-breaks { margin-top: 1rem; }
 .plain-companion-ask { margin: 2rem 0 0; }
 .callout.plain-companion-ask h3::before { content: none; }
+.plain-companion-adult { color: var(--muted); font-size: .9375rem; }
 .plain-companion .callout h3 { margin: 0 0 .3rem; font: 600 1rem/1.4 var(--font-body); }
 .plain-companion-divider { max-width: var(--measure); margin: 3.5rem 0 1.5rem; font-size: clamp(1.5rem, 1.3rem + 1vw, 2rem); }
 
@@ -1028,9 +1029,13 @@ fieldset, .quiz-question, .quiz-scenario, .quiz-body { min-width: 0; max-width: 
 .quiz-attempt-history ol { margin: 0 0 .5rem; padding-left: 1.4em; color: var(--muted); }
 .quiz-attempt-history li { padding: .25rem 0; }
 .quiz-attempt-history time { display: block; font-size: .875rem; }
-.print-answer-key { font-family: var(--font-body); overflow-wrap: anywhere; }
-.print-answer-key ol { padding-left: 1.4em; }
-.print-answer-key li { margin: 0 0 .9rem; }
+.print-appendix { margin-top: 3rem; font-family: var(--font-body); overflow-wrap: anywhere; }
+.print-appendix h3 { margin: 2rem 0 .5rem; }
+.print-answer-list { margin: 0; padding: 0; list-style: none; }
+.print-answer-entry { margin: 0 0 1.1rem; padding-top: .75rem; border-top: 1px solid var(--hairline); }
+.print-answer-number { margin: 0 0 .25rem; font-size: 1.0625rem; }
+.print-answer-notes { margin: .25rem 0 .5rem; padding-left: 1.2em; color: var(--muted); font-size: .9375rem; }
+.print-only { display: none; }
 
 /* 7. Secondary views: search palette, lens preview, site information, glossary, cheat sheets ---- */
 .command-palette { position: fixed; inset: 0; z-index: 30; display: grid; grid-template-columns: minmax(0, 40rem); justify-content: center; align-items: start; padding: 12vh 1rem 1rem; background: var(--scrim); }
@@ -1288,7 +1293,15 @@ fieldset, .quiz-question, .quiz-scenario, .quiz-body { min-width: 0; max-width: 
   .additional-resources a::after { content:' (' attr(href) ')'; color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
   .print-module { break-before: page; }
   .print-module:first-child { break-before: auto; }
-  .print-answer-key { break-before: page; }
+  /* Answers appear only in the one closing appendix, on a new page. Anything on the page that could reveal
+     one (a key shown by the instructor lens, feedback, per-option notes, marks from a graded question,
+     results and history) is hidden, so a lesson or quiz printed with Ctrl+P is also free of keys. */
+  .print-appendix { break-before: page; margin-top: 0; }
+  .print-only { display: block; }
+  .print-answer-entry { break-inside: avoid; }
+  .print-appendix h2, .print-appendix h3, .print-answer-number { break-after: avoid; }
+  .quiz-answer-key, .feedback, .quiz-option-note, .quiz-mark, .quiz-result-panel, .quiz-attempt-history, .quiz-check-note { display: none !important; }
+  .quiz-option.is-correct, .quiz-option.is-incorrect, .quiz-option.is-missed, .quiz-numeric-row.is-correct, .quiz-numeric-row.is-incorrect, .quiz-ordering li.is-correct, .quiz-ordering li.is-incorrect, .quiz-match-row.is-correct, .quiz-match-row.is-incorrect { border: 0; }
 }
 
 /* 9b. Static renditions (html/ pages made by scripts/export-course.mjs; no script runs there). ------------

@@ -105,5 +105,7 @@ services:
       # start and then ignores these variables; turning persistent config off
       # makes the overlay's connection appear even on an existing volume.
       ENABLE_PERSISTENT_CONFIG: "False"
-      # With persistent config off, a sign-up switch flipped in the browser reverts on restart.
-      # After you create the first account, add ENABLE_SIGNUP: "False" here and recreate the container.
+      # With persistent config off, a sign-up switch flipped in the browser reverts on restart, and the
+      # sign-up that the admin settings of the base file closed reopens (measured on v0.11.4, 2026-12-14),
+      # so the overlay keeps sign-ups closed itself.
+      ENABLE_SIGNUP: "False"

@@ -271,7 +271,7 @@ test('front door: a missing or malformed CLIENT_KEYS stops it with one line, and
 
 test('the capstone lesson excerpt of front-door.mjs matches the file line for line and marks every gap', () => {
   const sandbox = { window: {} };
-  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js']) {
+  for (const filename of ['data/course-data.js', 'data/course-data-practical.js', 'data/course-data-advanced.js', 'data/course-data-hosting-labs.js', 'data/course-data-hardware-practicals.js', 'data/course-data-primers.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   }
   const module = sandbox.window.LOCAL_AI_COURSE.modules.find((m) => m.id === 'local-service-capstone');

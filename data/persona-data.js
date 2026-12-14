@@ -230,7 +230,7 @@
         short: 'Every lesson opens with a plain-language version and an everyday analogy written for ages 13 to 15; the full lesson follows below it.',
         startingPoint: 'Uses phones, games, chat applications, and school mathematics; may not have used a terminal or written code.',
         goal: 'Understand what AI is actually doing, in plain words first, and complete a small, safe local project with an adult’s OK.',
-        lens: 'Read the plain-language version and its analogy first, including where the analogy stops working, then the full lesson with every command and symbol explained.',
+        lens: 'Read the plain-language version and its analogy first, including where the analogy stops working, then the full lesson with every command and symbol explained. Never install, sign up, pay or run a server on your own: when a lesson has an Ask first box, show it to the adult who owns the device or account, and ask them to read the full lesson’s warning boxes before anything is installed or run.',
         // Serializable rendering hint read by app.js: 'open' shows the plain-language companion
         // (course-data-plain-companion.js) open above each lesson; other lenses get it closed.
         plainCompanion: 'open',

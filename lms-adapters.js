@@ -32,7 +32,7 @@
 
   // xAPI extension keys must be IRIs, and a record store may hold statements from many sources, so an
   // unowned namespace risks colliding with another vendor's key. These hang off the project's own
-  // published site (see docs/PUBLISHING.md) so they are unambiguous and resolvable.
+  // published site (see docs/PUBLISHING.md) so they are unambiguous. They are identifiers, not web pages: they need not resolve (nothing is published at that address).
   var XAPI_EXT = 'https://tdj-oc.github.io/ai-curriculum/xapi/';
 
   // A single, type-aware string encoding of a stored response value (never the option or question

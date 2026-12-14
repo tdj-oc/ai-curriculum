@@ -23,7 +23,7 @@ const VERSIONED_PRODUCT_TERMS = [
 
 function loadCourse() {
   const sandbox = { window: {} };
-  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js']) {
+  for (const filename of ['data/course-data.js', 'data/course-data-practical.js', 'data/course-data-advanced.js', 'data/course-data-hosting-labs.js', 'data/course-data-hardware-practicals.js', 'data/course-data-primers.js', 'data/course-data-math-notes.js', 'data/course-data-flow-examples.js', 'data/course-data-figures.js', 'data/course-data-resources.js', 'data/course-data-quiz-bank.js', 'data/course-data-plain-companion.js', 'data/course-data-lens-examples.js']) {
     const source = fs.readFileSync(path.join(root, filename), 'utf8');
     vm.runInNewContext(source, sandbox, { filename });
   }
@@ -59,8 +59,8 @@ test('every section that names a versioned 2026 product carries a parseable revi
 });
 
 test('no [VERIFY] marker survives in any course data file', () => {
-  const files = fs.readdirSync(root).filter((name) => /^course-data.*\.js$/.test(name));
+  const files = fs.readdirSync(path.join(root, "data")).filter((name) => /^course-data.*\.js$/.test(name));
   assert.ok(files.length >= 10, 'expected the course data files to be found');
-  const offenders = files.filter((name) => fs.readFileSync(path.join(root, name), 'utf8').includes('[VERIFY]'));
+  const offenders = files.filter((name) => fs.readFileSync(path.join(root, "data", name), 'utf8').includes('[VERIFY]'));
   assert.deepEqual(offenders, [], `unresolved [VERIFY] markers in: ${offenders.join(', ')}`);
 });

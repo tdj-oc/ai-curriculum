@@ -32,7 +32,7 @@ function stemJaccard(left, right) {
 
 // The number of questions one attempt presents for a module: module.quizPresented, clamped to the
 // pool size, falling back to the whole pool when unset or out of range. Mirrors
-// course.quizPresentedCount (course-data-quiz-bank.js) so a course object without it attached
+// course.quizPresentedCount (data/course-data-quiz-bank.js) so a course object without it attached
 // (a hand-built fixture in a test) still behaves the same way.
 function presentedCountOf(course, module) {
   if (course && typeof course.quizPresentedCount === 'function') return course.quizPresentedCount(module);

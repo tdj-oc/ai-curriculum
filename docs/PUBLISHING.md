@@ -22,7 +22,7 @@ A Gist is not the site host. GitHub describes Gists as repositories for sharing 
 
 Before enabling Pages:
 
-1. Choose and add an explicit content and code license. Public visibility does not itself grant reuse rights.
+1. Licences are chosen and added (2026-12-14): course content under CC BY-SA 4.0 and code under MIT, stated in `LICENSE` with the full texts in `LICENSES/`. Check that `package.json` still declares `(MIT AND CC-BY-SA-4.0)` and that the third-party exceptions in `LICENSE` (fonts, model output captured under `output/`) are still accurate.
 2. Review model names, links, screenshots, and examples for third-party trademark and license implications.
 3. Confirm that no real credentials, private endpoints, internal model locations, learner records, or personal data exist in the Git history or deployable files.
 4. Decide who owns version reviews for Docker, Ollama, llama.cpp, Open WebUI, vLLM, model formats, and security guidance.
@@ -61,7 +61,7 @@ Use immutable full commit SHAs for every action (their tag revisions were last r
 1. **Check out repository**, **Set up Node** (22.22.1), **Enable the repository-pinned pnpm**, then **Verify lockfile and curriculum**: `pnpm install --frozen-lockfile` and `pnpm check`.
 2. **Configure Pages** (`id: pages`). This runs before staging because its `base_url` output (for this project, `https://tdj-oc.github.io/ai-curriculum`) feeds the generator.
 3. **Stage public files only**:
-   - `install` the allowlisted runtime files into `_site/`: `index.html`, `styles.css`, `favicon.svg`, `manifest.webmanifest`, `sw.js`, `app.js`, `lms-adapters.js`, `persona-data.js`, `course-data*.js`, the four font files in `fonts/` (two WOFF2 files and their licences), an empty `.nojekyll`, and the learner exercises (`exercises/GUIDE.md`, compose and server files, `eval-skeleton/`, and `agent-skeleton/` with its scripts and workspace);
+   - `install` the allowlisted runtime files into `_site/`: `index.html`, `styles.css`, `favicon.svg`, `manifest.webmanifest`, `sw.js`, `app.js`, `lms-adapters.js`, `LICENSE` and `LICENSES/` (the licence files; `LICENSE` is also copied into `_site/exercises/` so the lab archive carries the MIT notice), the four font files in `fonts/` (two WOFF2 files and their licences), an empty `.nojekyll`, and the learner exercises (`exercises/GUIDE.md`, compose and server files, `eval-skeleton/`, and `agent-skeleton/` with its scripts and workspace);
    - pack the staged `_site/exercises/` tree (with `serve.sh` made executable) into `_site/exercises.zip` and write its SHA-256 to `_site/exercises.zip.sha256`, then check that pair with `sha256sum -c`; the archive adds no file that is not already staged, and the tools-and-route lesson in the local-setup module teaches learners to download and check both;
    - run `node scripts/export-course.mjs --site --out _export --base-url "<base_url>/"`, copy `_export/` into `_site/` and delete it (see "Static renditions");
    - `test -f` every file that must exist and `test ! -e` for `_site/AGENTS.md`, `CLAUDE.md`, `README.md` and `tests`.
@@ -113,7 +113,9 @@ The complete file, as implemented (keep this copy in step with `.github/workflow
               PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
             run: |
               install -d _site
-              install -m 0644 index.html styles.css favicon.svg manifest.webmanifest sw.js app.js lms-adapters.js persona-data.js course-data*.js _site/
+              install -m 0644 index.html styles.css favicon.svg manifest.webmanifest sw.js app.js lms-adapters.js _site/
+              install -d _site/data
+              install -m 0644 data/persona-data.js data/course-data*.js _site/data/
               install -d _site/fonts
               install -m 0644 fonts/figtree-var.woff2 fonts/geist-mono-var.woff2 fonts/Figtree-OFL.txt fonts/GeistMono-OFL.txt _site/fonts/
               install -m 0644 /dev/null _site/.nojekyll
@@ -135,12 +137,12 @@ The complete file, as implemented (keep this copy in step with `.github/workflow
               (cd _site && python3 -I -m zipfile -c exercises.zip exercises && sha256sum exercises.zip > exercises.zip.sha256)
               (cd _site && sha256sum -c exercises.zip.sha256)
               test -f _site/index.html
-              test -f _site/persona-data.js
-              test -f _site/course-data-figures.js
-              test -f _site/course-data-resources.js
-              test -f _site/course-data-quiz-bank.js
-              test -f _site/course-data-plain-companion.js
-              test -f _site/course-data-lens-examples.js
+              test -f _site/data/persona-data.js
+              test -f _site/data/course-data-figures.js
+              test -f _site/data/course-data-resources.js
+              test -f _site/data/course-data-quiz-bank.js
+              test -f _site/data/course-data-plain-companion.js
+              test -f _site/data/course-data-lens-examples.js
               test -f _site/fonts/figtree-var.woff2
               test -f _site/fonts/geist-mono-var.woff2
               test -f _site/fonts/Figtree-OFL.txt
@@ -197,13 +199,13 @@ The interactive course is a single-page application, so a crawler, text tool or 
 - `md/<module>/<lesson>.md`, `md/<module>/index.md` and `md/<module>/quiz.md`: one Markdown file per lesson, module overview and knowledge check (questions and options only; answer keys, explanations and hints are never published);
 - `html/index.html` (the contents page a reader without JavaScript starts from) and `html/<module>/<lesson>.html`, `index.html`, `quiz.html`: the same pages as plain HTML that uses `styles.css` and carries its own strict Content-Security-Policy and no script;
 - `companion/` and `lens-examples/`: the plain-language companions and the lens worked examples, as separate labelled files;
-- `llms.txt` (index and AI-use policy), `llms-full.txt` (whole course in one file, several MB), `course.json` (structured data), `sitemap.xml` and `robots.txt`.
+- `llms.txt` (index and licence statement), `llms-full.txt` (whole course in one file, several MB), `course.json` (structured data), `sitemap.xml` and `robots.txt`.
 
 The generator needs an absolute base URL ending in `/`, because the sitemap and `llms.txt` contain absolute links. The workflow takes it from the **Configure Pages** step output `base_url` and appends the slash; nothing hard-codes a host. To build the tree by hand: `node scripts/export-course.mjs --site --out <empty dir> --base-url https://example.org/ai-curriculum/`. The generator refuses a non-empty output directory, which is why the workflow generates into `_export` first. The static HTML pages link `../../styles.css` and `../../index.html#/module/...`, so they work only when the tree is merged into the site root, as the workflow does. They are ungated: unlike the interactive course, they do not require earlier knowledge checks to be passed.
 
 `index.html` points to the tree with a `<noscript>` link to `html/index.html` and a `rel="alternate"` link to `llms.txt`. Its JSON-LD deliberately has no `url` or `hasPart`: schema.org wants absolute URLs and the host is a deployment parameter. The links resolve only on the published site, not under `pnpm dev`, and the SCORM and cartridge exports do not include the tree.
 
-`robots.txt` has effect only at a host root. On a project path such as `https://tdj-oc.github.io/ai-curriculum/` it sits at `/ai-curriculum/robots.txt`, which crawlers do not read, so there the policy text in `llms.txt` and the `LICENSE` paragraph "Automated access" are the operative statements: a tool acting for one person at that person's request may read the site, search engines may index it, and use to train, fine-tune, or evaluate models is refused without written permission. All of these are advisory signals; GitHub Pages cannot block a crawler, and several vendors state that their user-triggered fetchers ignore `robots.txt`. A custom domain at a host root would make `robots.txt` effective.
+The export states the licence (CC BY-SA 4.0 for content, MIT for code) in `llms.txt`, `course.json` (field `licence`), the contents page and the reader note that opens every Markdown and HTML file. `robots.txt` carries only a licence comment, the allow rule and the sitemap: a Creative Commons licence cannot carry an extra ban on particular uses, so the earlier per-crawler Disallow groups and the training refusal were removed on 2026-12-14. Reuse with credit and share-alike is permitted.
 
 
 
@@ -265,12 +267,23 @@ For an Actions deployment, manage the domain through repository settings rather 
 - Keep dependencies at zero unless justified. Continue the seven-day cooldown, lockfile review, provenance checks, and pinned action SHAs.
 - GitHub Pages hosting has its own availability, request logging, and platform limits. “No analytics in the course code” must not be presented as “no server logs exist.”
 
+## Shared origin, service worker and framing
+
+Added 2026-12-14 after the security review.
+
+- Project sites under one `github.io` account (`<owner>.github.io/<repository>`) share one web origin. Cache Storage and `localStorage` belong to the origin, not to the path, so another project site of the same owner can read and overwrite this course's progress record and can write into its caches. The progress record holds only done flags, answer positions, counts and timestamps (no free text, no identity), so reading it is low risk, but a sibling page could still alter it. A custom domain, or a separate account or organisation for the course, removes the sharing.
+- For that reason `sw.js` deletes only caches whose names start with `ai-curriculum-` (never another site's) and looks files up only in its own cache. A sibling site that writes into the `ai-curriculum-<n>` cache could plant a file, and could do so again after a bump (the cache name is public in `sw.js`); a bump only removes what was planted. Only a dedicated origin prevents it, so a sibling with scripts on the same origin is a risk to accept knowingly.
+- Bump `CACHE_NAME` in `sw.js` whenever any precached file changes. The check is manual (a test pins only its pattern); if the bump is forgotten, returning learners keep the old files, including a lesson you corrected for safety.
+- Kill switch, to retire a bad deploy: publish an `sw.js` that calls `self.skipWaiting()` on `install`, on `activate` deletes every cache whose name starts with `ai-curriculum-` and calls `self.clients.claim()`, and has no `fetch` handler, so every request goes to the network. Do not unregister the worker and do not reload pages: `app.js` registers `sw.js` on every page load, so a worker that unregisters itself and reloads pages would be registered again and loop. A tab that is already open reloads itself once when the new worker takes over (`app.js` does this on every page except the quiz step, where it shows a notice instead), and the reload fetches from the network because the caches are gone. The kill-switch worker leaves offline support off until a normal `sw.js` with a new cache name is published. Browsers re-check the worker script on navigation, so returning learners pick it up. This recipe is not tested by the course (documented, not run, 2026-12-14).
+- The offline copy and rollback: a plain revert can leave the cache name unchanged if the bad commit did not bump it, and clients whose cache name did not change keep the bad copy. Roll back with a new commit that restores the good content and bumps the cache name forward, never back.
+- Framing: the page's Content-Security-Policy is a `<meta>` element, and browsers ignore the `frame-ancestors` directive there (it works only in a real HTTP response header; the same is true of `report-uri` and `sandbox`). GitHub Pages does not let a site set response headers, so this site cannot refuse to be framed. The risk is low (no sign-in, no payments, progress is local). A custom domain behind a service that adds headers would allow `frame-ancestors`. Do not add frame-busting script: the LMS packages depend on framing.
+
 ## Rollback
 
 If the deployed site is broken:
 
 1. Disable or pause the Pages source in repository settings if content is unsafe.
-2. Revert the faulty commit through a normal reviewed commit; do not rewrite main.
+2. Revert the faulty commit through a normal reviewed commit, and bump `CACHE_NAME` in `sw.js` forward in the same commit (a revert alone can leave returning learners on the bad cached copy); do not rewrite main.
 3. Confirm the revert passes pnpm check.
 4. Let the workflow deploy the last known-good artifact.
 5. Record the failure mode and add a regression test before resuming content changes.

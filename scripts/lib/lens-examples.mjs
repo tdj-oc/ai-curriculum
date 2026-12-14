@@ -4,7 +4,7 @@
 // (course.sectionFingerprint in course-data-plain-companion.js): one rule decides when a lesson changed.
 import { allStrings, markupProblems } from './plain-companion.mjs';
 
-export const LENS_EXAMPLES_FILE = 'course-data-lens-examples.js';
+export const LENS_EXAMPLES_FILE = 'data/course-data-lens-examples.js';
 
 // The lenses that get one worked example per recommended module. Two lenses are excluded on purpose:
 //   - `teenager` is served by the plain-language companion (course-data-plain-companion.js), which opens
@@ -48,7 +48,7 @@ export function stampHint(id) {
 }
 
 // course.lensExamples and course.sectionFingerprint come from the loaded data files; profiles come from
-// persona-data.js. Pure. Lens/module/section ids are reported as "lens/module".
+// data/persona-data.js. Pure. Lens/module/section ids are reported as "lens/module".
 export function auditLensExamples(course, profiles, lensIds = COVERED_LENSES) {
   const data = (course && course.lensExamples) || {};
   const found = { unknownLenses: [], orphanModules: [], missing: [], badSection: [], stale: [], shape: [] };
@@ -59,7 +59,7 @@ export function auditLensExamples(course, profiles, lensIds = COVERED_LENSES) {
   }
   for (const lensId of lensIds) {
     const profile = byId.get(lensId);
-    if (!profile) { found.unknownLenses.push(lensId + ' (covered but not in persona-data.js)'); continue; }
+    if (!profile) { found.unknownLenses.push(lensId + ' (covered but not in data/persona-data.js)'); continue; }
     const path = profile.recommendedModules || [];
     const block = data[lensId] || {};
     for (const moduleId of Object.keys(block)) {

@@ -5,7 +5,7 @@
 
 import { figureLines, figureProblems } from './figures.mjs';
 
-export const COMPANION_FILE = 'course-data-plain-companion.js';
+export const COMPANION_FILE = 'data/course-data-plain-companion.js';
 export const READABILITY = { meanWords: 16, maxWords: 28 };
 // idea (one sentence, "The big idea") and sketch (a small figure, scripts/lib/figures.mjs in teen mode)
 // are required on every entry, like tryIt (a range problem: import accepts a draft, check and the tests report it).

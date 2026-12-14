@@ -1,4 +1,4 @@
-// The per-lens worked examples (course-data-lens-examples.js), scripts/lens-examples.mjs, and the
+// The per-lens worked examples (data/course-data-lens-examples.js), scripts/lens-examples.mjs, and the
 // app.js renderer and search that use them. Real-data tests check coverage and currency; script tests
 // run on a temporary fixture repository so no fixture content ever lands in the data file.
 const fs = require('node:fs');
@@ -12,10 +12,10 @@ const { pathToFileURL } = require('node:url');
 
 const root = path.resolve(__dirname, '..');
 const COURSE_FILES = [
-  'course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js',
-  'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-  'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js',
-  'course-data-lens-examples.js'
+  'data/course-data.js', 'data/course-data-practical.js', 'data/course-data-advanced.js', 'data/course-data-hosting-labs.js',
+  'data/course-data-hardware-practicals.js', 'data/course-data-primers.js', 'data/course-data-math-notes.js',
+  'data/course-data-flow-examples.js', 'data/course-data-figures.js', 'data/course-data-resources.js', 'data/course-data-quiz-bank.js', 'data/course-data-plain-companion.js',
+  'data/course-data-lens-examples.js'
 ];
 const lib = () => import(pathToFileURL(path.join(root, 'scripts', 'lib', 'lens-examples.mjs')).href);
 const companionLib = () => import(pathToFileURL(path.join(root, 'scripts', 'lib', 'plain-companion.mjs')).href);
@@ -26,7 +26,7 @@ const textDocument = { createElement: () => ({ set innerHTML(html) { this.textCo
 // `afterLoad` globals are added once every file has run, so app.js does not try to initialise a page.
 function loadAll(withApp, afterLoad = {}) {
   const sandbox = { window: {} };
-  for (const filename of ['persona-data.js', ...COURSE_FILES, ...(withApp ? ['app.js'] : [])]) {
+  for (const filename of ['data/persona-data.js', ...COURSE_FILES, ...(withApp ? ['app.js'] : [])]) {
     vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   }
   Object.assign(sandbox, afterLoad);
@@ -42,7 +42,7 @@ test('covered lenses are an explicit list of nine, excluding the teenager and ac
   const { COVERED_LENSES } = await lib();
   assert.deepEqual(COVERED_LENSES, ['first-time-learner', 'university-student', 'software-engineer', 'agent-builder', 'local-ai-operator', 'systems-learner', 'product-manager', 'security-reviewer', 'instructor-editor']);
   const ids = loadAll(false).AI_CURRICULUM_PERSONAS.profiles.map((profile) => profile.id);
-  for (const id of COVERED_LENSES) assert.ok(ids.includes(id), `${id} is a lens in persona-data.js`);
+  for (const id of COVERED_LENSES) assert.ok(ids.includes(id), `${id} is a lens in data/persona-data.js`);
   assert.ok(!COVERED_LENSES.includes('teenager') && !COVERED_LENSES.includes('accessible-mobile-learner'));
   const source = fs.readFileSync(path.join(root, 'scripts', 'lib', 'lens-examples.mjs'), 'utf8');
   assert.match(source, /teenager[\s\S]{0,200}plain-language companion/, 'the exclusion is explained next to the list');
@@ -107,20 +107,20 @@ test('the data file is generated in the documented shape and exposes lensExample
 
 test('every loader lists the lens examples after the companion and before app.js, and every export ships it', async () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(html, /<script src="course-data-plain-companion\.js" defer><\/script>\s*<script src="course-data-lens-examples\.js" defer><\/script>\s*<script src="app\.js" defer><\/script>/);
+  assert.match(html, /<script src="data\/course-data-plain-companion\.js" defer><\/script>\s*<script src="data\/course-data-lens-examples\.js" defer><\/script>\s*<script src="app\.js" defer><\/script>/);
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.ok(sw.indexOf('course-data-plain-companion.js') < sw.indexOf('course-data-lens-examples.js') && sw.indexOf('course-data-lens-examples.js') < sw.indexOf("'app.js'"), 'sw.js cache list order');
+  assert.ok(sw.indexOf('data/course-data-plain-companion.js') < sw.indexOf('data/course-data-lens-examples.js') && sw.indexOf('data/course-data-lens-examples.js') < sw.indexOf("'app.js'"), 'sw.js cache list order');
   const { courseFiles } = await import(pathToFileURL(path.join(root, 'scripts', 'lib', 'load-course.mjs')).href);
   assert.deepEqual(courseFiles, COURSE_FILES, 'scripts/lib/load-course.mjs courseFiles');
   const { publicFiles } = await import(pathToFileURL(path.join(root, 'scripts', 'build-scorm.mjs')).href);
-  assert.ok(publicFiles.includes('course-data-lens-examples.js'), 'SCORM and cartridge exports ship the lens examples');
+  assert.ok(publicFiles.includes('data/course-data-lens-examples.js'), 'SCORM and cartridge exports ship the lens examples');
   for (const file of ['.github/workflows/pages.yml', 'docs/PUBLISHING.md']) {
-    assert.match(fs.readFileSync(path.join(root, file), 'utf8'), /test -f _site\/course-data-lens-examples\.js/, `${file} checks the deployed file`);
+    assert.match(fs.readFileSync(path.join(root, file), 'utf8'), /test -f _site\/data\/course-data-lens-examples\.js/, `${file} checks the deployed file`);
   }
   for (const file of fs.readdirSync(path.join(root, 'tests')).filter((name) => name.endsWith('.test.js') && !['plain-companion.test.js', 'lens-examples.test.js'].includes(name))) {
     const text = fs.readFileSync(path.join(root, 'tests', file), 'utf8');
-    for (const line of text.match(/'course-data-quiz-bank\.js'\s*[,\]][^\n]*/g) || []) {
-      assert.match(line, /'course-data-plain-companion\.js', 'course-data-lens-examples\.js'/, `tests/${file} loads the course files without the lens examples`);
+    for (const line of text.match(/'data\/course-data-quiz-bank\.js'\s*[,\]][^\n]*/g) || []) {
+      assert.match(line, /'data\/course-data-plain-companion\.js', 'data\/course-data-lens-examples\.js'/, `tests/${file} loads the course files without the lens examples`);
     }
   }
   assert.match(fs.readFileSync(path.join(root, 'tests', 'claims.test.js'), 'utf8'), /lensExamples/, 'the claims test scans the lens examples');
@@ -154,17 +154,18 @@ test.after(() => { for (const dir of fixtureDirs) fs.rmSync(dir, { recursive: tr
 async function makeFixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lens-examples-'));
   fixtureDirs.push(dir);
-  fs.writeFileSync(path.join(dir, 'persona-data.js'), `window.AI_CURRICULUM_PERSONAS = { profiles: ${JSON.stringify(FIXTURE_PROFILES)} };\n`);
+  fs.mkdirSync(path.join(dir, "data"));
+  fs.writeFileSync(path.join(dir, 'data/persona-data.js'), `window.AI_CURRICULUM_PERSONAS = { profiles: ${JSON.stringify(FIXTURE_PROFILES)} };\n`);
   for (const file of COURSE_FILES.slice(1, -2)) fs.writeFileSync(path.join(dir, file), '/* fixture */\n');
   const { renderCompanionSource } = await companionLib();
-  fs.writeFileSync(path.join(dir, 'course-data-plain-companion.js'), renderCompanionSource([]));
-  fs.writeFileSync(path.join(dir, 'course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Original lesson.'));
+  fs.writeFileSync(path.join(dir, 'data/course-data-plain-companion.js'), renderCompanionSource([]));
+  fs.writeFileSync(path.join(dir, 'data/course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Original lesson.'));
   const writers = path.join(dir, 'writers');
   fs.mkdirSync(writers);
   for (const profile of FIXTURE_PROFILES.slice(0, 9)) fs.writeFileSync(path.join(writers, profile.id + '.json'), JSON.stringify(writerFile(profile.id), null, 1));
   const prints = path.join(writers, 'fingerprints.json');
   const sandbox = { window: {} };
-  for (const file of ['persona-data.js', 'course-data.js', 'course-data-plain-companion.js']) vm.runInNewContext(fs.readFileSync(path.join(dir, file), 'utf8'), sandbox);
+  for (const file of ['data/persona-data.js', 'data/course-data.js', 'data/course-data-plain-companion.js']) vm.runInNewContext(fs.readFileSync(path.join(dir, file), 'utf8'), sandbox);
   const course = sandbox.window.LOCAL_AI_COURSE;
   fs.writeFileSync(prints, JSON.stringify(Object.fromEntries(course.modules.map((module) => [module.id, Object.fromEntries(module.sections.map((section) => [section.id, course.sectionFingerprint(section)]))]))));
   return { dir, writers, prints };
@@ -173,7 +174,7 @@ function run(dir, ...args) {
   const result = spawnSync(process.execPath, [path.join(root, 'scripts', 'lens-examples.mjs'), '--root', dir, ...args], { encoding: 'utf8' });
   return { status: result.status, out: result.stdout + result.stderr };
 }
-const dataFile = (dir) => path.join(dir, 'course-data-lens-examples.js');
+const dataFile = (dir) => path.join(dir, 'data/course-data-lens-examples.js');
 
 test('script: import assembles a deterministic, stamped data file in persona and course order, and check passes', async () => {
   const { dir, writers, prints } = await makeFixture();
@@ -274,7 +275,7 @@ test('script: import accepts a draft with range problems as warnings, and check 
 test('script: a lesson change makes its example stale, stamp fixes only that example, and there is no stamp-all or stamp-by-lens', async () => {
   const { dir, writers, prints } = await makeFixture();
   assert.equal(run(dir, 'import', writers, '--fingerprints', prints).status, 0);
-  fs.writeFileSync(path.join(dir, 'course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Changed lesson.'));
+  fs.writeFileSync(path.join(dir, 'data/course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Changed lesson.'));
   const check = run(dir, 'check');
   assert.equal(check.status, 1);
   assert.match(check.out, /agent-builder\/alpha/);
@@ -419,7 +420,7 @@ test('script: a figure-only lesson change makes its examples stale, and stale pr
   assert.equal(run(dir, 'import', writers, '--fingerprints', prints).status, 0);
   assert.equal(run(dir, 'check').status, 0);
   // Adding a figure to alpha/one leaves the lesson body as it was; only the figure lines show the change.
-  fs.writeFileSync(path.join(dir, 'course-data-figures.js'), renderFiguresSource([['alpha', [['one', figure('An edited caption.')]]]]));
+  fs.writeFileSync(path.join(dir, 'data/course-data-figures.js'), renderFiguresSource([['alpha', [['one', figure('An edited caption.')]]]]));
   const stale = run(dir, 'stale');
   assert.equal(stale.status, 1);
   assert.match(stale.out, /agent-builder\/alpha — lesson one/);

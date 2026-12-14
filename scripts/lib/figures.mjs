@@ -6,7 +6,7 @@
 //
 // Deliberately imports nothing from the companion library, which imports this file.
 
-export const FIGURES_FILE = 'course-data-figures.js';
+export const FIGURES_FILE = 'data/course-data-figures.js';
 export const FORMS = ['flow', 'cycle', 'compare', 'stack', 'scale', 'grid'];
 export const FIGURE_KEYS = ['form', 'title', 'caption', 'items', 'loop', 'ends', 'columns', 'rows', 'marks'];
 export const ITEM_KEYS = ['label', 'note', 'value', 'display', 'mark'];

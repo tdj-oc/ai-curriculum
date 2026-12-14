@@ -1,6 +1,6 @@
 # Open WebUI + Ollama for a single learner. Both ports publish on loopback only.
 # Both images are pinned by tag plus digest: the releases the course ran on 2026-11-21. Re-pin deliberately.
-# Set WEBUI_SECRET_KEY in your shell, never here. Compose also stops unless MODELS_DIR names the folder that holds the model file.
+# Set WEBUI_SECRET_KEY, WEBUI_ADMIN_EMAIL and WEBUI_ADMIN_PASSWORD in your shell, never here. Compose also stops unless MODELS_DIR names the folder that holds the model file.
 services:
   ollama:
     image: ollama/ollama:0.34.4@sha256:8262851b2846b87c649eddf3e76beb270c52f4d1bc94559f47efde16b0841551
@@ -38,6 +38,10 @@ services:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
       WEBUI_AUTH: "True"
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY}
+      # With both set, Open WebUI creates the administrator at its first start and switches new sign-ups off, so nobody
+      # can claim the first account. Measured on v0.11.4 (2026-12-14). Ignored once any account exists in the volume.
+      WEBUI_ADMIN_EMAIL: ${WEBUI_ADMIN_EMAIL:?set WEBUI_ADMIN_EMAIL, for example export WEBUI_ADMIN_EMAIL=lab@example.invalid}
+      WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD:?set WEBUI_ADMIN_PASSWORD in your shell, never in this file}
     volumes:
       - open-webui-data:/app/backend/data
 

@@ -428,6 +428,7 @@ repository and has not been added to it.
   1,535-token request returned 200. On this build the window is divided across the slots: each request
   gets 2,048 tokens.
 - The container started and served with `--security-opt no-new-privileges --cap-drop ALL`.
+- Model server with and without its own key (2026-12-14, llama.cpp server build b10920 in the pinned container, one GPU, loopback only, removed afterwards; all requests made with `curl`, none from a browser). Without a key: a chat request carrying `Origin: https://evil.example` returned 200 with `Access-Control-Allow-Origin: https://evil.example`; an `OPTIONS` preflight returned 200 allowing `GET, POST, DELETE, OPTIONS` and any header; a `text/plain` chat request returned 200. With `--api-key-file`: `/health` 200 without a key; chat with no key or a wrong key 401, with the key 200; `/v1/models`, `/props`, `/slots` and `/metrics` 401 without a key; `GET /` 415 without a key (not investigated). Front door with `UPSTREAM_API_KEY` set: 200 for a client key, 401 without one; front door without `UPSTREAM_API_KEY` against the keyed server: 401 even for a valid client key; the upstream key did not appear in the front door's log. Limits of this run: the key file was made readable to all users (mode 644) so the container could read the mounted file, which a learner's native run with `umask 077` does not need; the capstone's command block (`API_KEY_FILE=llama.key ... ./exercises/serve.sh`) was not run end to end, only checked with a stand-in program that printed the arguments (`--api-key-file llama.key` was passed).
 - `MODELS_DIR` fails closed (2026-12-14; `docker compose config`, and afterwards the `llama` service of the one-GPU overlay was started alone once more: refused with the message when `MODELS_DIR` was unset, healthy after 5 s when it was set, then removed; nothing pulled): with `MODELS_DIR` unset, `WEBUI_SECRET_KEY=x docker compose -f compose.yaml config` and both llama overlays (with `GPU_A=x GPU_B=y MODEL_FILE=m.gguf`) exit 1 with `required variable MODELS_DIR is missing a value: set MODELS_DIR to the full path of the folder that holds the model file, for example export MODELS_DIR=/path/to/models`; with `MODELS_DIR=/mnt/nvme/ai-curriculum-lab/models` all three render and exit 0. Before the change an unset variable rendered `./models` relative to `exercises/`.
 - With `--api-key-file`, a request without the key got 401; a request whose header came from a file
   (`curl -H @file`, the file holding `Authorization: Bearer <key>`, written under `umask 077` with `printf`) got 200.
@@ -561,6 +562,48 @@ from what a lesson currently claims, at minimum:
   added there as an owner-lookup source);
 - any `--n-gpu-layers` / `--parallel` default claims the lessons make (partly resolved: with no `-c` the context is the model's 131,072 and there are 4 slots).
 - the 2026-11-15 steps A to F above: the oversized-request error body, the `-np 8` sweep shape, the key behaviour (401 versus 200, public `/health`, what a key does not cover), the embedding length, norm and ranking, and the front door's 200, 400, 401, 413, 429 and 502 outcomes (resolved 2026-11-21 for everything that ran: see "Run of 2026-11-21"; vLLM's key scope is still unverified).
+
+## Run of 2026-12-14: the LiteLLM gateway under container hardening flags
+
+Owner-approved single use of the already-present image
+`ghcr.io/berriai/litellm:v1.100.5@sha256:4ccf5b803be3d8d3b932a21d41230b5e9713962e567a5562a66cc75af545801a`
+(`--pull never`; nothing pulled; it is inside four High advisories fixed in 1.103.0 to 1.111.0, see the lesson note).
+`docker image inspect` showed the image runs as `root` with entrypoint `docker/prod_entrypoint.sh`, command `--port 4000`.
+Setup: loopback publish on a random free port (4000 was taken by an unrelated container), a throwaway generated master key
+passed with `--env LITELLM_MASTER_KEY`, `OPENROUTER_API_KEY=dummy-not-a-key`, the checked-in `exercises/litellm_config.yaml`
+(mode 644) mounted read-only, `OLLAMA_API_BASE=http://127.0.0.1:9` (nothing listens, so the chat request must fail upstream),
+no Compose network and no real model server (the one Ollama on this machine is a container published on loopback only,
+which a container cannot reach without changing it). Four runs, each removed afterwards (none left):
+
+| Run | Extra flags | Ready after | Log lines | Permission errors | `/v1/models` no key / key | Chat to `local-general` |
+|---|---|---|---|---|---|---|
+| baseline | none (the lesson as it was) | 11.5 s | 120 | none | 401 / 200, both aliases | 500, connection refused at 127.0.0.1:9 |
+| caps | `--cap-drop ALL --security-opt no-new-privileges` | 10.6 s | 120 | none | 401 / 200 | same 500 |
+| ro | caps + `--read-only --tmpfs /tmp` | 10.4 s | 120 | none | 401 / 200 | same 500 |
+| user | ro + `--user 65534:65534` (`id` showed `nobody`) | 9.7 s | 120 | none | 401 / 200 | same 500 |
+
+`/health/readiness` returned `{"status":"healthy","db":"Not connected"}` and `/health/liveliness` 200 in every run. The logs
+differed only in timestamps, memory addresses and a random banner line. All four options were then put in the lesson's two
+`docker run` blocks. Not run: a live Ollama or any real model answer, the hosted OpenRouter route, the cache and reasoning
+labs (they need the gateway to answer or to write nothing more, but were not exercised under the flags), the Compose network
+route, the macOS form and Docker Desktop, `--user` with a mode 600 config file, any longer soak, and the exercise driver
+`scripts/validate-labs.mjs`, whose own `docker run` for LiteLLM does not carry the flags. Transcript with keys removed: kept
+outside the repository by the reviewer; the figures above are copied from it.
+
+## Run of 2026-12-14: Open WebUI administrator created from environment variables
+
+Owner-approved use of the already-present image `ghcr.io/open-webui/open-webui:v0.11.4@sha256:9591b13f13843c7721c2b8eaf7382846c81b3ffe126526d1888d1fed50c6a33f`
+(nothing pulled; the two Medium advisories noted in the lesson apply; a throwaway account and volume on loopback only). Compose project
+`ai-curriculum-lab-webui`, Open WebUI alone (`up --no-deps open-webui`, no model backend), port 3917, secret key and admin password generated in the shell,
+all requests with `curl` against `/health`, `/api/config` and `/api/v1/auths/...`, none from a browser. Full transcript: the owner's review folder, `lab/webui/RESULTS.md`.
+
+- Without `WEBUI_ADMIN_PASSWORD`, `docker compose config` stops with `required variable WEBUI_ADMIN_PASSWORD is missing a value: set WEBUI_ADMIN_PASSWORD in your shell, never in this file`.
+- First start with both variables: `/api/config` reports version 0.11.4 and `enable_signup: false`; sign-in with the email and password 200 (role admin, name "Admin"); a wrong password 400; a sign-up for a second account 403.
+- After `docker compose restart`: sign-in 200, sign-up 403.
+- A second `up` with a different password in the shell and the same volume: the original password still signs in (200), the new one 400, sign-up 403 (the variables apply only while no account exists).
+- With `ENABLE_PERSISTENT_CONFIG=False` and nothing else: on a fresh volume the first start closed sign-ups (403), but after a restart `enable_signup` was true and a sign-up returned 200 (role pending); on the volume of the earlier test the admin still signed in (200) and a sign-up returned 200. With `ENABLE_SIGNUP: "False"` added, a fresh volume stayed closed after a restart (sign-up 403, admin sign-in 200). The overlays now set it.
+- Cleanup: `down -v` for the one project; no `ai-curriculum-lab-webui` container, network or volume remained.
+- Not run: the browser sign-in page, the Ollama connection and model list in the browser, the web-page (cross-origin) claim of the first account, the llama overlays as complete Compose stacks with these variables (only their rendered configuration is tested), and a Mac run.
 
 ## Cleanup
 

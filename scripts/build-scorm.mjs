@@ -16,7 +16,9 @@ import { findRepositoryRoot, loadCourse, courseFiles, personaFile } from './lib/
 
 // The bundled Figtree and Geist Mono fonts (and their licences) live in fonts/; styles.css loads them by relative path.
 export const fontFiles = ['fonts/figtree-var.woff2', 'fonts/geist-mono-var.woff2', 'fonts/Figtree-OFL.txt', 'fonts/GeistMono-OFL.txt'];
-export const publicFiles = ['index.html', 'styles.css', ...fontFiles, 'favicon.svg', 'manifest.webmanifest', 'sw.js', 'app.js', 'lms-adapters.js', personaFile, ...courseFiles];
+// LICENSE and LICENSES/ travel with every package so the content carries its CC BY-SA 4.0 notice and the code its MIT notice.
+export const licenceFiles = ['LICENSE', 'LICENSES/CC-BY-SA-4.0.txt', 'LICENSES/MIT.txt'];
+export const publicFiles = ['index.html', 'styles.css', ...fontFiles, 'favicon.svg', 'manifest.webmanifest', 'sw.js', 'app.js', 'lms-adapters.js', personaFile, ...courseFiles, ...licenceFiles];
 
 // index.html carries a Content-Security-Policy meta tag with connect-src 'self'. Inside an LMS the course
 // is served from the LMS origin, and lms-adapters.js may POST xAPI statements to a learner-configured

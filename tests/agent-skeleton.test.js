@@ -169,6 +169,51 @@ test('the max-turns limit fires', async () => {
   });
 });
 
+test('a reply with more tool calls than the per-reply cap runs none of them', async () => {
+  // Alternating calls would never trip the stall check, so only the per-reply cap can stop this reply.
+  const calls = [];
+  for (let i = 0; i < 20; i++) calls.push({ name: 'list_files', arguments: { path: i % 2 ? '.' : 'src' } });
+  await withAgent({ turns: [{ tool_calls: calls }, { content: 'late' }] }, { loop: { stallLimit: 99 } }, ({ result, mock }) => {
+    assert.equal(result.status, 'too_many_calls');
+    assert.match(result.reason, /20 tool calls in one reply; the limit is 8/);
+    assert.equal(result.toolCalls.length, 0);
+    assert.equal(mock.requests.length, 1);
+  });
+  // A reply exactly at the cap still runs, and the cap is a named option.
+  await withAgent({ turns: [{ tool_calls: calls.slice(0, 3) }, { content: 'ok' }] }, { loop: { stallLimit: 99, maxCallsPerTurn: 3 } }, ({ result }) => {
+    assert.equal(result.status, 'final');
+    assert.equal(result.toolCalls.length, 3);
+  });
+  await withAgent({ turns: [{ tool_calls: calls.slice(0, 4) }, { content: 'ok' }] }, { loop: { stallLimit: 99, maxCallsPerTurn: 3 } }, ({ result }) => {
+    assert.equal(result.status, 'too_many_calls');
+    assert.equal(result.toolCalls.length, 0);
+  });
+});
+
+test('the deadline is checked before each call inside one reply', async () => {
+  const { createTools } = await load('tools.mjs');
+  const { createPolicy } = await load('policy.mjs');
+  const { runAgent } = await load('loop.mjs');
+  const { startMockServer } = await load('mock-server.mjs');
+  const mock = await startMockServer({ turns: [{ tool_calls: [
+    { name: 'list_files', arguments: { path: '.' } }, { name: 'list_files', arguments: { path: 'src' } }, { name: 'list_files', arguments: { path: 'test' } }
+  ] }, { content: 'late' }] });
+  const tools = createTools(path.join(dir, 'workspace'));
+  // Make the first call take longer than the whole deadline by wrapping the tool.
+  const realList = tools.get('list_files');
+  const original = realList.run;
+  realList.run = async (...args) => { await new Promise((resolve) => setTimeout(resolve, 300)); return original(...args); };
+  try {
+    const result = await runAgent({ task: 't', endpoint: mock.endpoint, tools, policy: createPolicy({ auditPath: path.join(os.tmpdir(), `deadline-${process.pid}.jsonl`) }), deadlineMs: 150, stallLimit: 99 });
+    assert.equal(result.status, 'deadline');
+    assert.equal(result.toolCalls.length, 1); // the second and third calls never started
+  } finally {
+    realList.run = original;
+    await mock.close();
+    fs.rmSync(path.join(os.tmpdir(), `deadline-${process.pid}.jsonl`), { force: true });
+  }
+});
+
 test('the wall-clock deadline fires', async () => {
   const script = { turns: [{ tool_calls: [{ name: 'list_files', arguments: {} }], delayMs: 400 }, { content: 'late' }] };
   await withAgent(script, { loop: { deadlineMs: 150 } }, ({ result }) => {
@@ -520,7 +565,7 @@ test('the MCP server answers lines that are not request objects instead of crash
 // with a line that starts with "// ...".
 test('every lesson excerpt matches its file line for line and marks every gap', () => {
   const sandbox = { window: {} };
-  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js']) {
+  for (const filename of ['data/course-data.js', 'data/course-data-practical.js', 'data/course-data-advanced.js', 'data/course-data-hosting-labs.js', 'data/course-data-hardware-practicals.js', 'data/course-data-primers.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   }
   const harness = sandbox.window.LOCAL_AI_COURSE.modules.find((m) => m.id === 'build-agent-harness');

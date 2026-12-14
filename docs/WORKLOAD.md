@@ -1,6 +1,6 @@
 # Workload and credit arithmetic
 
-This document gives an institution the arithmetic it needs to assign credit to the AI Curriculum course. It does not claim a credit value. **The institution determines credit, never the vendor.** The numbers below are inputs to that determination, derived directly from the shipped course data (34 modules, `course-data*.js`), not estimates made for this document. See [`MODULE-DESCRIPTOR.md`](MODULE-DESCRIPTOR.md) for how an institution might record its own credit decision, and [`SYLLABUS.md`](SYLLABUS.md) for a week-by-week schedule built on these figures.
+This document gives an institution the arithmetic it needs to assign credit to the AI Curriculum course. It does not claim a credit value. **The institution determines credit, never the vendor.** The numbers below are inputs to that determination, derived directly from the shipped course data (34 modules, `data/course-data*.js`), not estimates made for this document. See [`MODULE-DESCRIPTOR.md`](MODULE-DESCRIPTOR.md) for how an institution might record its own credit decision, and [`SYLLABUS.md`](SYLLABUS.md) for a week-by-week schedule built on these figures.
 
 ## Total guided study time
 
@@ -124,6 +124,6 @@ Ways an institution could plausibly close that gap, all outside this repository'
 - **Instructor-marked written work**: a design document, an incident post-mortem, or a benchmark report modeled on the evidence artifacts modules 14, 25, 26, 27, and 34 already ask a learner to produce informally.
 - **Facilitated seminar or discussion hours**: scheduled synchronous sessions built on the discussion prompts in `INSTRUCTOR-GUIDE.md`, which also serve the RSI requirement above.
 - **Supervised or invigilated assessment**: because the built-in knowledge checks are open-book and the answer key is one print route or one learning-lens selection away from any learner (see `INSTRUCTOR-GUIDE.md`), a credit-bearing course needs a separate, supervised or orally-defended assessment component if it wants any high-stakes summative weight beyond the practical evidence artifacts.
-- **Independent extension reading or research**, sized and graded by the institution, using `course-data-resources.js`'s citations as a starting bibliography.
+- **Independent extension reading or research**, sized and graded by the institution, using `data/course-data-resources.js`'s citations as a starting bibliography.
 
 None of this is prescriptive. The institution's own workload and assessment policy governs how these additions are sized and weighted; this section only shows the size of the gap and plausible categories of work that could close it.

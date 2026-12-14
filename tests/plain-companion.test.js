@@ -1,4 +1,4 @@
-// The plain-language companion (course-data-plain-companion.js) and its pairing with the canonical
+// The plain-language companion (data/course-data-plain-companion.js) and its pairing with the canonical
 // lessons. Tests 1-7 follow the companion spec; the rest cover scripts/plain-companion.mjs on a
 // temporary fixture repository and the app.js renderer.
 const fs = require('node:fs');
@@ -12,21 +12,21 @@ const { pathToFileURL } = require('node:url');
 
 const root = path.resolve(__dirname, '..');
 const COURSE_FILES = [
-  'course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js',
-  'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-  'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js'
+  'data/course-data.js', 'data/course-data-practical.js', 'data/course-data-advanced.js', 'data/course-data-hosting-labs.js',
+  'data/course-data-hardware-practicals.js', 'data/course-data-primers.js', 'data/course-data-math-notes.js',
+  'data/course-data-flow-examples.js', 'data/course-data-figures.js', 'data/course-data-resources.js', 'data/course-data-quiz-bank.js', 'data/course-data-plain-companion.js', 'data/course-data-lens-examples.js'
 ];
 const lib = () => import(pathToFileURL(path.join(root, 'scripts', 'lib', 'plain-companion.mjs')).href);
 const script = () => import(pathToFileURL(path.join(root, 'scripts', 'plain-companion.mjs')).href);
 
 function loadAll(withApp) {
   const sandbox = { window: {} };
-  for (const filename of ['persona-data.js', ...COURSE_FILES, ...(withApp ? ['app.js'] : [])]) {
+  for (const filename of ['data/persona-data.js', ...COURSE_FILES, ...(withApp ? ['app.js'] : [])]) {
     vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   }
   return sandbox.window;
 }
-const companionSource = () => fs.readFileSync(path.join(root, 'course-data-plain-companion.js'), 'utf8');
+const companionSource = () => fs.readFileSync(path.join(root, 'data/course-data-plain-companion.js'), 'utf8');
 const show = (list, limit = 40) => list.slice(0, limit).join('\n  ') + (list.length > limit ? `\n  … and ${list.length - limit} more` : '');
 
 test('fingerprint matches the reference FNV-1a vectors', () => {
@@ -45,7 +45,7 @@ test('1. every lesson has a companion entry, every module an intro, and there ar
   const { auditCompanion } = await lib();
   const found = auditCompanion(loadAll(false).LOCAL_AI_COURSE, companionSource());
   assert.deepEqual(found.duplicates, [], `Duplicate ids or keys:\n  ${show(found.duplicates)}`);
-  assert.deepEqual(found.missingIntro, [], `Modules without a companion intro in course-data-plain-companion.js:\n  ${show(found.missingIntro)}`);
+  assert.deepEqual(found.missingIntro, [], `Modules without a companion intro in data/course-data-plain-companion.js:\n  ${show(found.missingIntro)}`);
   assert.deepEqual(found.missing, [], `Lessons without a companion entry (${found.missing.length}). Write each entry (AGENTS.md, "Plain-language companion"), or import the writers' files with \`node scripts/plain-companion.mjs import <dir> --fingerprints <json>\`, then stamp new entries:\n  ${show(found.missing)}`);
   assert.deepEqual(found.orphans, [], `Companion entries whose lesson no longer exists; remove or move them:\n  ${show(found.orphans)}`);
 });
@@ -164,34 +164,34 @@ test('askFirst rule: a learner-run <pre> command requires it; a mention or an in
 
 test('6. the claims test also scans the companion file', () => {
   const claims = fs.readFileSync(path.join(root, 'tests', 'claims.test.js'), 'utf8');
-  assert.match(claims, /course-data-plain-companion\.js/);
+  assert.match(claims, /data\/course-data-plain-companion\.js/);
   assert.match(claims, /plainCompanion/);
 });
 
 test('7. every loader lists the companion after the quiz bank and before app.js', async () => {
   const after = (text, label) => {
-    const bank = text.indexOf('course-data-quiz-bank.js');
-    const companion = text.indexOf('course-data-plain-companion.js');
-    assert.ok(bank >= 0 && companion > bank, `${label}: course-data-plain-companion.js must follow course-data-quiz-bank.js`);
+    const bank = text.indexOf('data/course-data-quiz-bank.js');
+    const companion = text.indexOf('data/course-data-plain-companion.js');
+    assert.ok(bank >= 0 && companion > bank, `${label}: data/course-data-plain-companion.js must follow data/course-data-quiz-bank.js`);
     const app = text.indexOf('app.js', companion);
     if (text.includes("'app.js'") || text.includes('"app.js"')) assert.ok(app > companion, `${label}: app.js must follow the companion`);
   };
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   after(html, 'index.html');
-  assert.match(html, /<script src="course-data-plain-companion\.js" defer><\/script>\s*<script src="course-data-lens-examples\.js" defer><\/script>\s*<script src="app\.js" defer><\/script>/);
+  assert.match(html, /<script src="data\/course-data-plain-companion\.js" defer><\/script>\s*<script src="data\/course-data-lens-examples\.js" defer><\/script>\s*<script src="app\.js" defer><\/script>/);
   after(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), 'sw.js');
   const { courseFiles } = await import(pathToFileURL(path.join(root, 'scripts', 'lib', 'load-course.mjs')).href);
   assert.deepEqual(courseFiles, COURSE_FILES, 'scripts/lib/load-course.mjs courseFiles');
   const { publicFiles } = await import(pathToFileURL(path.join(root, 'scripts', 'build-scorm.mjs')).href);
-  assert.ok(publicFiles.includes('course-data-plain-companion.js'), 'SCORM and cartridge exports ship the companion');
+  assert.ok(publicFiles.includes('data/course-data-plain-companion.js'), 'SCORM and cartridge exports ship the companion');
   for (const file of ['.github/workflows/pages.yml', 'docs/PUBLISHING.md']) {
-    assert.match(fs.readFileSync(path.join(root, file), 'utf8'), /test -f _site\/course-data-plain-companion\.js/, `${file} checks the deployed companion`);
+    assert.match(fs.readFileSync(path.join(root, file), 'utf8'), /test -f _site\/data\/course-data-plain-companion\.js/, `${file} checks the deployed companion`);
   }
   for (const file of fs.readdirSync(path.join(root, 'tests')).filter((name) => name.endsWith('.test.js') && name !== 'plain-companion.test.js')) {
     const text = fs.readFileSync(path.join(root, 'tests', file), 'utf8');
-    if (/'course-data-quiz-bank\.js'\s*[,\]]/.test(text)) {
-      const lists = text.match(/'course-data-quiz-bank\.js'\s*[,\]][^\n]*/g);
-      for (const line of lists) assert.match(line, /'course-data-quiz-bank\.js', 'course-data-plain-companion\.js'/, `tests/${file} loads the course files without the companion`);
+    if (/'data\/course-data-quiz-bank\.js'\s*[,\]]/.test(text)) {
+      const lists = text.match(/'data\/course-data-quiz-bank\.js'\s*[,\]][^\n]*/g);
+      for (const line of lists) assert.match(line, /'data\/course-data-quiz-bank\.js', 'data\/course-data-plain-companion\.js'/, `tests/${file} loads the course files without the companion`);
     }
   }
 });
@@ -214,9 +214,10 @@ test.after(() => { for (const dir of fixtureDirs) fs.rmSync(dir, { recursive: tr
 function makeFixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plain-companion-'));
   fixtureDirs.push(dir);
-  fs.writeFileSync(path.join(dir, 'persona-data.js'), 'window.AI_CURRICULUM_PERSONAS = { profiles: [] };\n');
+  fs.mkdirSync(path.join(dir, "data"));
+  fs.writeFileSync(path.join(dir, 'data/persona-data.js'), 'window.AI_CURRICULUM_PERSONAS = { profiles: [] };\n');
   for (const file of COURSE_FILES.slice(1, -2)) fs.writeFileSync(path.join(dir, file), '/* fixture */\n');
-  fs.writeFileSync(path.join(dir, 'course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Original lesson.'));
+  fs.writeFileSync(path.join(dir, 'data/course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Original lesson.'));
   const writers = path.join(dir, 'writers');
   fs.mkdirSync(writers);
   fs.writeFileSync(path.join(writers, 'alpha.json'), JSON.stringify({ moduleId: 'alpha', intro: 'Alpha is about one thing. It matters.', sections: { primer: writerEntry(), one: writerEntry({ tryIt: 'Count the bells today.' }) } }, null, 1));
@@ -240,9 +241,9 @@ test('script: import assembles a deterministic, stamped data file and check pass
   fs.writeFileSync(prints, JSON.stringify(await fixtureFingerprints(dir)));
   const first = run(dir, 'import', writers, '--fingerprints', prints);
   assert.equal(first.status, 0, first.out);
-  const generated = fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8');
+  const generated = fs.readFileSync(path.join(dir, 'data/course-data-plain-companion.js'), 'utf8');
   assert.equal(run(dir, 'import', writers, '--fingerprints', prints).status, 0);
-  assert.equal(fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8'), generated, 'import is deterministic');
+  assert.equal(fs.readFileSync(path.join(dir, 'data/course-data-plain-companion.js'), 'utf8'), generated, 'import is deterministic');
   assert.ok(generated.indexOf('"alpha"') < generated.indexOf('"beta"'), 'modules in course order');
   assert.match(generated, /^ {12}"basedOn": "[0-9a-f]{8}",$/m, 'one readable field per line');
   const check = run(dir, 'check');
@@ -259,7 +260,7 @@ test('script: import refuses writer files with basedOn, unknown sections, or dup
   assert.equal(result.status, 1);
   assert.match(result.out, /duplicate key sections\.primer/);
   assert.match(result.out, /"ghost" is not a lesson/);
-  assert.ok(!fs.existsSync(path.join(dir, 'course-data-plain-companion.js')), 'nothing written on refusal');
+  assert.ok(!fs.existsSync(path.join(dir, 'data/course-data-plain-companion.js')), 'nothing written on refusal');
 });
 
 test('script: a lesson change makes its entry stale, stamp fixes only that entry, and there is no --all', async () => {
@@ -267,7 +268,7 @@ test('script: a lesson change makes its entry stale, stamp fixes only that entry
   const prints = path.join(writers, 'fingerprints-at-dump.json');
   fs.writeFileSync(prints, JSON.stringify(await fixtureFingerprints(dir)));
   assert.equal(run(dir, 'import', writers, '--fingerprints', prints).status, 0);
-  fs.writeFileSync(path.join(dir, 'course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Changed lesson.'));
+  fs.writeFileSync(path.join(dir, 'data/course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Changed lesson.'));
   const check = run(dir, 'check');
   assert.equal(check.status, 1);
   assert.match(check.out, /alpha\/one/);
@@ -277,12 +278,12 @@ test('script: a lesson change makes its entry stale, stamp fixes only that entry
   assert.match(stale.out, /Changed lesson\./);
   assert.match(stale.out, /This is a short paragraph\./);
   assert.equal(run(dir, 'stamp', '--all').status, 2);
-  const before = fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8').split('\n');
+  const before = fs.readFileSync(path.join(dir, 'data/course-data-plain-companion.js'), 'utf8').split('\n');
   const stamped = run(dir, 'stamp', 'alpha/one', 'beta/primer');
   assert.equal(stamped.status, 0, stamped.out);
   assert.match(stamped.out, /Stamped 1: alpha\/one/);
   assert.match(stamped.out, /Already current: beta\/primer/);
-  const after = fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8').split('\n');
+  const after = fs.readFileSync(path.join(dir, 'data/course-data-plain-companion.js'), 'utf8').split('\n');
   const changed = after.map((line, index) => line !== before[index] ? index : -1).filter((index) => index >= 0);
   assert.equal(changed.length, 1, 'exactly one line changes');
   assert.match(after[changed[0]], /"basedOn"/);
@@ -298,7 +299,7 @@ test('script: check reports missing entries, orphans, and a missing askFirst', a
   fs.writeFileSync(path.join(writers, 'beta.json'), JSON.stringify({ moduleId: 'beta', intro: 'Beta is a lab.', sections: { primer: writerEntry(), lab: writerEntry() } }));
   fs.rmSync(path.join(writers, 'alpha.json'));
   assert.equal(run(dir, 'import', writers, '--fingerprints', prints).status, 0);
-  fs.writeFileSync(path.join(dir, 'course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'x').replace("{ id: 'primer', title: 'Beta terms', body: '<p>Terms.</p>' },", ''));
+  fs.writeFileSync(path.join(dir, 'data/course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'x').replace("{ id: 'primer', title: 'Beta terms', body: '<p>Terms.</p>' },", ''));
   const check = run(dir, 'check');
   assert.equal(check.status, 1);
   assert.match(check.out, /Modules without an intro \(1\):\n {2}- alpha/);
@@ -336,8 +337,8 @@ test('renderer: open section for the teenager lens, closed details otherwise, es
   assert.match(open, /<p class="plain-companion-intro">Intro &lt;script&gt;alert\(1\)&lt;\/script&gt;<\/p>/, 'the module intro leads on the primer step');
   assert.ok(open.indexOf('plain-companion-intro') < open.indexOf('First'), 'intro before the paragraphs');
   // Order: the module intro leads on the primer step, then the analogy (picture, mapping, where it
-  // stops working), then the plain paragraphs, words, try-it, and the ask-first boundary.
-  const order = ['plain-companion-intro', '<h3>Picture it like this</h3>', 'plain-companion-map', 'Where the picture stops working', '<h3>In plain words</h3>', 'First', '<h3>Words to know</h3>', '<h3>Try it</h3>', 'Ask first', 'plain-companion-divider'];
+  // stops working), then the plain paragraphs, words, the ask-first boundary, and the try-it step it guards.
+  const order = ['plain-companion-intro', '<h3>Picture it like this</h3>', 'plain-companion-map', 'Where the picture stops working', '<h3>In plain words</h3>', 'First', '<h3>Words to know</h3>', 'Ask first', 'plain-companion-adult', '<h3>Try it</h3>', 'plain-companion-divider'];
   const positions = order.map((needle) => open.indexOf(needle));
   assert.ok(positions.every((position) => position >= 0), `every part is present: ${JSON.stringify(positions)}`);
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b), 'the analogy comes before the plain paragraphs');
@@ -346,6 +347,10 @@ test('renderer: open section for the teenager lens, closed details otherwise, es
   assert.match(open, /Where the picture stops working/);
   assert.match(open, /<h3>Words to know<\/h3>/);
   assert.match(open, /<h3>Try it<\/h3><p>Try &lt;this&gt;\.<\/p>/);
+  const adult = open.match(/<p class="plain-companion-adult">([^<]*)<\/p>/);
+  assert.ok(adult && adult[1].split(/\s+/).length <= 28, 'one fixed adult line of at most 28 words follows the ask-first note');
+  assert.match(adult[1], /warnings/);
+  assert.doesNotMatch(internals.plainCompanionMarkup(module, steps[1], teen), /plain-companion-adult/, 'no ask-first note, no adult line');
   assert.match(open, /<aside class="callout warning plain-companion-ask"><h3>Ask first<\/h3>/);
   assert.doesNotMatch(open, /<script|<b>|<i>|style=/);
 
@@ -355,6 +360,7 @@ test('renderer: open section for the teenager lens, closed details otherwise, es
     assert.doesNotMatch(closed, /<details[^>]* open/);
     assert.match(closed, /<h2 id="plain-companion-title" class="sr-only">Plain-language version<\/h2>/, 'the closed form keeps the heading for assistive tech; the summary is its visible label');
     assert.ok(closed.indexOf('Picture it like this') < closed.indexOf('In plain words'), 'the same analogy-first order when closed');
+    assert.ok(closed.indexOf('Ask first') < closed.indexOf('<h3>Try it</h3>'), 'the ask-first note sits before the step it guards, in the closed form too');
     assert.doesNotMatch(closed, /The full lesson|style=/);
   }
   const lesson = internals.plainCompanionMarkup(module, steps[1], teen);
@@ -406,7 +412,7 @@ test('script: check reports a picture family used in more than two section pictu
   const { dir, writers } = makeFixture();
   const course = `window.LOCAL_AI_COURSE = { modules: [ { id: 'alpha', level: 'Foundation', sections: [
     { id: 'primer', title: 'A', body: '<p>x</p>' }, { id: 'two', title: 'B', body: '<p>x</p>' }, { id: 'three', title: 'C', body: '<p>x</p>' } ] } ] };`;
-  fs.writeFileSync(path.join(dir, 'course-data.js'), course);
+  fs.writeFileSync(path.join(dir, 'data/course-data.js'), course);
   for (const file of fs.readdirSync(writers)) fs.rmSync(path.join(writers, file));
   const picture = (text) => writerEntry({ analogy: { picture: text, maps: [['a', 'b'], ['c', 'd']], breaks: 'It breaks here.' } });
   const sections = { primer: picture('A busy kitchen.'), two: picture('A chef at work.'), three: picture('A small restaurant.') };
@@ -431,21 +437,21 @@ test('script: import keeps the big idea and sketch in field order; check counts 
   fs.writeFileSync(prints, JSON.stringify(await fixtureFingerprints(dir)));
   const imported = run(dir, 'import', writers, '--fingerprints', prints);
   assert.equal(imported.status, 0, imported.out);
-  const generated = fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8');
+  const generated = fs.readFileSync(path.join(dir, 'data/course-data-plain-companion.js'), 'utf8');
   const keys = ['"basedOn"', '"idea"', '"sketch"', '"plain"', '"analogy"', '"words"', '"tryIt"'].map((key) => generated.indexOf(key, generated.indexOf('"one": {')));
   assert.deepEqual(keys, [...keys].sort((a, b) => a - b), 'basedOn, idea, sketch, plain, analogy, words, tryIt');
   const check = run(dir, 'check');
   assert.equal(check.status, 0, check.out);
   assert.match(check.out, /4 with a big idea, 4 with a sketch/);
-  fs.writeFileSync(path.join(dir, 'course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Changed lesson.'));
+  fs.writeFileSync(path.join(dir, 'data/course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Changed lesson.'));
   const stale = run(dir, 'stale');
   assert.match(stale.out, /\[idea\] Small steps add up\./);
   assert.match(stale.out, /\[sketch\] Three steps \(flow\)/);
   assert.match(stale.out, /\[sketch\] Caption: One leads to the next\./);
-  const before = fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8').split('\n');
+  const before = fs.readFileSync(path.join(dir, 'data/course-data-plain-companion.js'), 'utf8').split('\n');
   const stamped = run(dir, 'stamp', 'alpha/one');
   assert.equal(stamped.status, 0, stamped.out);
-  const after = fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8').split('\n');
+  const after = fs.readFileSync(path.join(dir, 'data/course-data-plain-companion.js'), 'utf8').split('\n');
   const changed = after.map((line, index) => (line !== before[index] ? index : -1)).filter((index) => index >= 0);
   assert.equal(changed.length, 1, 'stamping an entry with a sketch changes only its basedOn line');
   assert.match(after[changed[0]], /"basedOn"/);
@@ -456,13 +462,13 @@ test('script: a figure-only lesson change makes its entry stale, and stale print
   const { dir, writers } = makeFixture();
   const { renderFiguresSource } = await import(pathToFileURL(path.join(root, 'scripts', 'lib', 'figures.mjs')).href);
   const figure = (caption) => ({ form: 'flow', title: 'Bells in order', caption, items: [{ label: 'First bell' }, { label: 'Second bell', note: 'lunch starts' }, { label: 'Last bell' }] });
-  fs.writeFileSync(path.join(dir, 'course-data-figures.js'), renderFiguresSource([['alpha', [['one', figure('The original caption.')]]]]));
+  fs.writeFileSync(path.join(dir, 'data/course-data-figures.js'), renderFiguresSource([['alpha', [['one', figure('The original caption.')]]]]));
   const prints = path.join(writers, 'fingerprints-at-dump.json');
   fs.writeFileSync(prints, JSON.stringify(await fixtureFingerprints(dir)));
   assert.equal(run(dir, 'import', writers, '--fingerprints', prints).status, 0);
   assert.equal(run(dir, 'check').status, 0, 'current before the figure changes');
   // Only the figure caption changes: the lesson body is identical, so the figure lines are the only visible change.
-  fs.writeFileSync(path.join(dir, 'course-data-figures.js'), renderFiguresSource([['alpha', [['one', figure('An edited caption.')]]]]));
+  fs.writeFileSync(path.join(dir, 'data/course-data-figures.js'), renderFiguresSource([['alpha', [['one', figure('An edited caption.')]]]]));
   const stale = run(dir, 'stale');
   assert.equal(stale.status, 1);
   assert.match(stale.out, /alpha\/one/);

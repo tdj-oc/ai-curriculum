@@ -3,21 +3,21 @@ import path from 'node:path';
 import vm from 'node:vm';
 
 // The browser loads these files in exactly this order; every loader must match it (see AGENTS.md).
-export const personaFile = 'persona-data.js';
+export const personaFile = 'data/persona-data.js';
 export const courseFiles = [
-  'course-data.js',
-  'course-data-practical.js',
-  'course-data-advanced.js',
-  'course-data-hosting-labs.js',
-  'course-data-hardware-practicals.js',
-  'course-data-primers.js',
-  'course-data-math-notes.js',
-  'course-data-flow-examples.js',
-  'course-data-figures.js',
-  'course-data-resources.js',
-  'course-data-quiz-bank.js',
-  'course-data-plain-companion.js',
-  'course-data-lens-examples.js'
+  'data/course-data.js',
+  'data/course-data-practical.js',
+  'data/course-data-advanced.js',
+  'data/course-data-hosting-labs.js',
+  'data/course-data-hardware-practicals.js',
+  'data/course-data-primers.js',
+  'data/course-data-math-notes.js',
+  'data/course-data-flow-examples.js',
+  'data/course-data-figures.js',
+  'data/course-data-resources.js',
+  'data/course-data-quiz-bank.js',
+  'data/course-data-plain-companion.js',
+  'data/course-data-lens-examples.js'
 ];
 
 export function findRepositoryRoot(start) {

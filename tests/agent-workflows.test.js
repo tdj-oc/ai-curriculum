@@ -67,18 +67,18 @@ test('persona search loads the full course and returns relevant section evidence
 
   assert.equal(report.persona.id, 'security-reviewer');
   assert.deepEqual(report.searchedFiles, [
-    'persona-data.js',
-    'course-data.js',
-    'course-data-practical.js',
-    'course-data-advanced.js',
-    'course-data-hosting-labs.js',
-    'course-data-hardware-practicals.js',
-    'course-data-primers.js',
-    'course-data-math-notes.js',
-    'course-data-flow-examples.js',
-    'course-data-figures.js',
-    'course-data-resources.js',
-    'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js'
+    'data/persona-data.js',
+    'data/course-data.js',
+    'data/course-data-practical.js',
+    'data/course-data-advanced.js',
+    'data/course-data-hosting-labs.js',
+    'data/course-data-hardware-practicals.js',
+    'data/course-data-primers.js',
+    'data/course-data-math-notes.js',
+    'data/course-data-flow-examples.js',
+    'data/course-data-figures.js',
+    'data/course-data-resources.js',
+    'data/course-data-quiz-bank.js', 'data/course-data-plain-companion.js', 'data/course-data-lens-examples.js'
   ]);
   assert.ok(report.matches.length >= 3);
   assert.ok(report.matches.some((match) => match.moduleId === 'hosting-labs'));
@@ -141,7 +141,7 @@ test('publication workflow verifies and allowlists the complete static Pages sit
   assert.match(plan, /GitHub Pages still requires the repository setting/);
   assert.equal(fs.existsSync(workflowPath), true);
 
-  for (const filename of ['index.html', 'styles.css', 'favicon.svg', 'manifest.webmanifest', 'sw.js', 'app.js', 'lms-adapters.js', 'persona-data.js', 'course-data*.js']) {
+  for (const filename of ['index.html', 'styles.css', 'favicon.svg', 'manifest.webmanifest', 'sw.js', 'app.js', 'lms-adapters.js', 'data/persona-data.js', 'data/course-data*.js']) {
     assert.ok(workflow.includes(filename), `Pages artifact must include ${filename}`);
   }
   for (const sha of [
@@ -168,7 +168,7 @@ test('publication workflow verifies and allowlists the complete static Pages sit
 });
 
 test('contribution guide accepts substantive teaching work and rejects typo-only pull requests', () => {
-  const guide = fs.readFileSync(path.join(root, 'CONTRIBUTING.md'), 'utf8');
+  const guide = fs.readFileSync(path.join(root, '.github', 'CONTRIBUTING.md'), 'utf8');
   for (const required of [
     /multi-GPU/i, /larger-model/i, /maintained local runtime/i, /coding harness/i,
     /input or starting state/i, /representative output/i, /prompt-injection inputs/i,

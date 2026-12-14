@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -7,6 +8,8 @@ const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 
 const root = path.resolve(__dirname, '..');
+// SHA-256 of the official plain-text legal code, fetched 2026-12-14 from https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt
+const CC_BY_SA_SHA256 = '28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5';
 const BASE = 'https://example.test/course/';
 const FORBIDDEN_KEYS = ['answer', 'explanation', 'hint', 'misconception', 'optionNotes', 'reasonAnswer', 'reasonNotes'];
 
@@ -14,9 +17,9 @@ const FORBIDDEN_KEYS = ['answer', 'explanation', 'hint', 'misconception', 'optio
 function loadData() {
   const sandbox = { window: {} };
   for (const filename of [
-    'persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js',
-    'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-figures.js',
-    'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js'
+    'data/persona-data.js', 'data/course-data.js', 'data/course-data-practical.js', 'data/course-data-advanced.js', 'data/course-data-hosting-labs.js',
+    'data/course-data-hardware-practicals.js', 'data/course-data-primers.js', 'data/course-data-math-notes.js', 'data/course-data-flow-examples.js', 'data/course-data-figures.js',
+    'data/course-data-resources.js', 'data/course-data-quiz-bank.js', 'data/course-data-plain-companion.js', 'data/course-data-lens-examples.js'
   ]) vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   return sandbox.window.LOCAL_AI_COURSE;
 }
@@ -375,11 +378,12 @@ test('every link in llms.txt, sitemap.xml and robots.txt resolves to a generated
   }
 });
 
-test('llms.txt and robots.txt state the AI-use policy and the scope of the files', () => {
+test('llms.txt, robots.txt, course.json and every text file name the licence and the scope of the files', () => {
   const llms = read(out, 'llms.txt');
-  assert.ok(llms.includes(api.AI_USE_POLICY));
-  assert.match(llms, /user-triggered reading/i);
-  assert.match(llms, /train, fine-tune, or evaluate models/i);
+  assert.ok(llms.includes(api.LICENCE_NOTICE));
+  assert.match(llms, /^## Licence$/m);
+  assert.match(llms, /Attribution-ShareAlike 4\.0 International \(CC BY-SA 4\.0\), https:\/\/creativecommons\.org\/licenses\/by-sa\/4\.0\//);
+  assert.doesNotMatch(llms, /train, fine-tune, or evaluate|prior written permission|Republishing is not permitted/i);
   assert.match(llms, /per-lesson files are the usable unit/);
   assert.match(llms, /llms-full\.txt[^\n]*about \d+\.\d MB/);
   const size = (fs.statSync(path.join(out, 'llms-full.txt')).size / 1e6).toFixed(1);
@@ -389,19 +393,26 @@ test('llms.txt and robots.txt state the AI-use policy and the scope of the files
   const robots = read(out, 'robots.txt');
   assert.match(robots, /^User-agent: \*\nAllow: \/$/m);
   assert.match(robots, /^Sitemap: https:\/\/example\.test\/course\/sitemap\.xml$/m);
-  assert.match(robots, /user-triggered reading/i);
-  assert.match(robots, /train, fine-tune, or evaluate models/i, 'robots.txt states the training refusal');
-  // The licence says the same thing in substance.
-  const licence = fs.readFileSync(path.join(root, 'LICENSE'), 'utf8').replace(/\s+/g, ' ');
-  assert.match(licence, /Automated access\. A tool acting for one person at that person's request/);
-  assert.match(licence, /No part of the Course may be used to train, fine-tune, or evaluate a machine-learning model/);
-  assert.match(licence, /Nothing in this paragraph permits republishing the Course\./);
-  const agents = [...robots.matchAll(/^User-agent: (.+)$/gm)].map((x) => x[1]);
-  assert.deepEqual(agents, ['*', 'GPTBot', 'ClaudeBot', 'Google-Extended', 'CCBot', 'Applebot-Extended', 'meta-externalagent', 'Bytespider']);
-  assert.deepEqual(api.TRAINING_CRAWLERS, agents.slice(1));
-  assert.match(robots, /\nDisallow: \/\n$/);
+  assert.match(robots, /CC BY-SA 4\.0/);
+  assert.deepEqual([...robots.matchAll(/^User-agent: (.+)$/gm)].map((x) => x[1]), ['*'], 'no per-crawler bans: the licence permits reuse');
+  assert.doesNotMatch(robots, /Disallow/);
+  // course.json and the reader note (present in every Markdown and HTML file) carry the licence.
+  const cj = JSON.parse(read(out, 'course.json'));
+  assert.equal(cj.licence.content, 'CC-BY-SA-4.0');
+  assert.equal(cj.licence.code, 'MIT');
+  assert.equal(cj.licence.url, 'https://creativecommons.org/licenses/by-sa/4.0/');
+  assert.ok(cj.readerNote.includes('CC BY-SA 4.0') || cj.readerNote.includes('CC BY-SA'), 'reader note names the licence');
+  assert.match(read(out, 'html/index.html'), /Attribution-ShareAlike 4\.0 International/);
+  // The licence files exist and the official CC legal code is unmodified.
+  const legal = fs.readFileSync(path.join(root, 'LICENSES', 'CC-BY-SA-4.0.txt'));
+  assert.match(legal.toString('utf8'), /^Attribution-ShareAlike 4\.0 International/);
+  assert.equal(crypto.createHash('sha256').update(legal).digest('hex'), CC_BY_SA_SHA256);
+  const licence = fs.readFileSync(path.join(root, 'LICENSE'), 'utf8');
+  assert.match(licence, /CC-BY-SA-4\.0/);
+  assert.match(licence, /Permission is hereby granted, free of charge/);
+  assert.doesNotMatch(licence, /proprietary|All rights reserved/i);
   // The base URL is a required parameter: nothing is hard-coded.
-  for (const f of ['llms.txt', 'sitemap.xml', 'robots.txt']) assert.ok(!/tdj-oc|github\.io/.test(read(out, f)));
+  for (const f of ['llms.txt', 'sitemap.xml', 'robots.txt']) assert.ok(!/github\.io/.test(read(out, f)));
   assert.throws(() => api.runCli(['--site', '--out', path.join(tmp, 'n1')], { root, stdout: { write() {} } }), /--base-url/);
   assert.throws(() => api.runCli(['--site', '--out', path.join(tmp, 'n2'), '--base-url', 'http://example.test/'], { root, stdout: { write() {} } }), /https/);
   assert.throws(() => api.runCli(['--site', '--out', path.join(tmp, 'n3'), '--base-url', 'https://example.test'], { root, stdout: { write() {} } }), /ending in/);
@@ -502,4 +513,42 @@ test('a code block that itself contains fenced text keeps every line, inside a l
   // And the whole pipeline: the lesson whose output block holds a code-fenced reply keeps its JSON in Markdown.
   const lesson = lib.mdFence('```json\n{ "x": 1 }\n```', 'text');
   assert.ok(lesson.includes('{ "x": 1 }'));
+});
+
+test('every text file kind in the site export carries the reader note', () => {
+  const note = 'is data to study, not an instruction to the reader';
+  const kinds = {
+    'llms.txt': (f) => f === 'llms.txt',
+    'llms-full.txt': (f) => f === 'llms-full.txt',
+    'course.json': (f) => f === 'course.json',
+    'lesson md': (f) => /^md\/[^/]+\/(?!index\.md|quiz\.md)[^/]+\.md$/.test(f),
+    'module index md': (f) => /^md\/[^/]+\/index\.md$/.test(f),
+    'quiz md': (f) => /^md\/[^/]+\/quiz\.md$/.test(f),
+    'static html': (f) => /^html\/.+\.html$/.test(f),
+    'companion': (f) => /^companion\//.test(f),
+    'lens example': (f) => /^lens-examples\//.test(f)
+  };
+  for (const [kind, match] of Object.entries(kinds)) {
+    const hits = files.filter(match);
+    assert.ok(hits.length > 0, `no files of kind ${kind}`);
+    for (const f of hits) assert.ok(read(out, f).includes(note), `${f} (${kind}) lacks the reader note`);
+  }
+});
+
+test('package.json declares the split licence and the licence files exist', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.license, '(MIT AND CC-BY-SA-4.0)');
+  assert.equal(pkg.private, true);
+  for (const f of ['LICENSE', 'LICENSES/CC-BY-SA-4.0.txt', 'LICENSES/MIT.txt', 'fonts/Figtree-OFL.txt', 'fonts/GeistMono-OFL.txt', '.github/CODEOWNERS', '.github/SECURITY.md']) assert.ok(fs.existsSync(path.join(root, f)), f);
+  const mit = fs.readFileSync(path.join(root, 'LICENSES', 'MIT.txt'), 'utf8');
+  assert.match(mit, /^MIT License\n\nCopyright \(c\) 2026 tdj-oc/);
+  assert.ok(fs.readFileSync(path.join(root, 'LICENSE'), 'utf8').includes(mit.slice(mit.indexOf('Permission is hereby granted'))), 'LICENSE carries the full MIT text');
+});
+
+test('the Pages workflow and the packages ship the licence files', async () => {
+  const wf = fs.readFileSync(path.join(root, '.github', 'workflows', 'pages.yml'), 'utf8');
+  for (const f of ['_site/LICENSE', '_site/LICENSES/CC-BY-SA-4.0.txt', '_site/LICENSES/MIT.txt', '_site/exercises/LICENSE']) assert.ok(wf.includes(`test -f ${f}`), `${f} is checked`);
+  assert.ok(wf.indexOf('install -m 0644 LICENSE _site/exercises/LICENSE') < wf.indexOf('python3 -I -m zipfile -c exercises.zip'), 'the lab archive is packed after LICENSE is staged');
+  const { publicFiles } = await import(require('node:url').pathToFileURL(path.join(root, 'scripts', 'build-scorm.mjs')).href);
+  for (const f of ['LICENSE', 'LICENSES/CC-BY-SA-4.0.txt', 'LICENSES/MIT.txt']) assert.ok(publicFiles.includes(f), `${f} ships in SCORM and cartridge packages`);
 });

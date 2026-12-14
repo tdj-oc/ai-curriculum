@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Maintains the per-lens worked examples (course-data-lens-examples.js) and their pairing with the
+// Maintains the per-lens worked examples (data/course-data-lens-examples.js) and their pairing with the
 // canonical lessons. See AGENTS.md ("Per-lens worked examples") and the header of the data file.
 //
 //   node scripts/lens-examples.mjs [check]                       missing, orphan, stale, shape; exit 1 if any

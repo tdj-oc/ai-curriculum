@@ -9,9 +9,9 @@ const root = path.resolve(__dirname, '..');
 function loadData() {
   const sandbox = { window: {} };
   for (const filename of [
-    'persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
-    'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js'
+    'data/persona-data.js', 'data/course-data.js', 'data/course-data-practical.js', 'data/course-data-advanced.js',
+    'data/course-data-hosting-labs.js', 'data/course-data-hardware-practicals.js', 'data/course-data-primers.js', 'data/course-data-math-notes.js',
+    'data/course-data-flow-examples.js', 'data/course-data-figures.js', 'data/course-data-resources.js', 'data/course-data-quiz-bank.js', 'data/course-data-plain-companion.js', 'data/course-data-lens-examples.js'
   ]) vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   return { catalog: sandbox.window.AI_CURRICULUM_PERSONAS, course: sandbox.window.LOCAL_AI_COURSE };
 }

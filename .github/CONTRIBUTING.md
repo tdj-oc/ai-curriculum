@@ -54,6 +54,10 @@ A hardware or hosting practical should record:
 
 Do not present one run as purchasing advice. Card variants, cooling, power limits, host memory, PCI Express topology, operating-system load, model conversion, prompt, and software version can all change the result.
 
+## A pull request is code
+
+The course data files (`data/course-data*.js`, `data/persona-data.js`) are JavaScript, and the tools run them: `pnpm check`, the tests, the export and the skill scripts load them with Node's `vm`, which is not a security boundary, and the tests start repository scripts. Running a branch therefore runs whatever it contains. Reviewers read the full diff of an untrusted branch before running anything on it, and run it without secrets (ideally in a disposable container or VM with no credentials, SSH agent or network). Contributors should expect this and keep data files to plain data.
+
 ## Security and privacy requirements
 
 Use synthetic data and placeholder credentials. Never commit real keys, tokens, private endpoints, internal model paths, proprietary prompts, personal data, or model files without redistribution rights.
@@ -126,7 +130,7 @@ For a new hardware lane, explain which shared lessons it reuses. Prefer a short 
 
 ## Licensing and contributor terms
 
-The Course is proprietary; see `LICENSE`. By opening a pull request you confirm that you wrote the contribution or have the right to submit it, that it contains no material under a license that would restrict the owner’s use, and that you grant the repository owner a perpetual, worldwide, irrevocable, royalty-free license to use, modify, distribute, sublicense, and commercially exploit the contribution as part of the Course. Add a `Signed-off-by: Name <email>` line to each commit to record that confirmation. Do not contribute text, images, or code copied from other courses, documentation, or model outputs whose terms you have not checked.
+The course content is licensed under CC BY-SA 4.0 and the code under the MIT licence; `LICENSE` lists which files are which. By opening a pull request you confirm that you wrote the contribution or have the right to submit it, that it contains no material under a licence that would conflict with those two licences, and that you license it under the same terms as the files it changes: CC BY-SA 4.0 for lesson text, quizzes, figures, companion entries and docs, and MIT for code. Add a `Signed-off-by: Name <email>` line to each commit to record that confirmation. Do not contribute text, images, or code copied from other courses, documentation, or model outputs whose terms you have not checked.
 
 ## Review expectations
 

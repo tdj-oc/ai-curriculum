@@ -1,6 +1,9 @@
 /* Offline cache for the AI Curriculum. Every file the course needs is listed here and cached on install;
-   nothing else is ever fetched by the service worker. Bump CACHE_NAME whenever any listed file changes. */
-var CACHE_NAME = 'ai-curriculum-v16';
+   nothing else is ever fetched by the service worker. Bump CACHE_NAME whenever any listed file changes.
+   Other project sites under the same github.io account share this origin, so this worker only touches
+   caches whose names start with CACHE_PREFIX and looks up files only in its own cache. */
+var CACHE_PREFIX = 'ai-curriculum-';
+var CACHE_NAME = 'ai-curriculum-v17';
 var PRECACHE = [
   './',
   'index.html',
@@ -11,20 +14,20 @@ var PRECACHE = [
   'fonts/GeistMono-OFL.txt',
   'favicon.svg',
   'manifest.webmanifest',
-  'persona-data.js',
-  'course-data.js',
-  'course-data-practical.js',
-  'course-data-advanced.js',
-  'course-data-hosting-labs.js',
-  'course-data-hardware-practicals.js',
-  'course-data-primers.js',
-  'course-data-math-notes.js',
-  'course-data-flow-examples.js',
-  'course-data-figures.js',
-  'course-data-resources.js',
-  'course-data-quiz-bank.js',
-  'course-data-plain-companion.js',
-  'course-data-lens-examples.js',
+  'data/persona-data.js',
+  'data/course-data.js',
+  'data/course-data-practical.js',
+  'data/course-data-advanced.js',
+  'data/course-data-hosting-labs.js',
+  'data/course-data-hardware-practicals.js',
+  'data/course-data-primers.js',
+  'data/course-data-math-notes.js',
+  'data/course-data-flow-examples.js',
+  'data/course-data-figures.js',
+  'data/course-data-resources.js',
+  'data/course-data-quiz-bank.js',
+  'data/course-data-plain-companion.js',
+  'data/course-data-lens-examples.js',
   'app.js',
   'lms-adapters.js'
 ];
@@ -38,7 +41,7 @@ self.addEventListener('install', function (event) {
 
 self.addEventListener('activate', function (event) {
   event.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (key) { return key !== CACHE_NAME; }).map(function (key) { return caches.delete(key); }));
+    return Promise.all(keys.filter(function (key) { return key.indexOf(CACHE_PREFIX) === 0 && key !== CACHE_NAME; }).map(function (key) { return caches.delete(key); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
@@ -46,7 +49,7 @@ self.addEventListener('fetch', function (event) {
   if (event.request.method !== 'GET') return;
   var url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return; // never intercept another site
-  event.respondWith(caches.match(event.request, { ignoreSearch: true }).then(function (cached) {
+  event.respondWith(caches.open(CACHE_NAME).then(function (cache) { return cache.match(event.request, { ignoreSearch: true }); }).then(function (cached) {
     if (cached) return cached;
     return fetch(event.request).then(function (response) {
       if (response && response.ok && PRECACHE.some(function (name) { return url.pathname.endsWith('/' + name) || (name === './' && url.pathname.endsWith('/')); })) {

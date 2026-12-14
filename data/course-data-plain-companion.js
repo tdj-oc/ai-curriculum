@@ -2465,7 +2465,7 @@
             "tryIt": "Think of a calendar app that can book things for you. Write one action it should do without asking and one it should always ask about first."
           },
           "loops": {
-            "basedOn": "a5dd79f6",
+            "basedOn": "a13900c5",
             "idea": "An agent works in turns: the model asks for a tool, the harness checks, and the loop stops after a few turns.",
             "sketch": {
               "form": "cycle",
@@ -2650,7 +2650,7 @@
             "tryIt": "In a notes app, write a three-line pretend README with one hidden line asking for a secrets file. Under it, list what that line wants and how a harness could say no."
           },
           "security": {
-            "basedOn": "a965dc1a",
+            "basedOn": "5da3381c",
             "idea": "Stay safe mostly by limiting what the agent can reach, because asking the model to be careful is not a lock.",
             "sketch": {
               "form": "grid",
@@ -2666,9 +2666,10 @@
               "marks": [[3, 1], [3, 2], [3, 3]]
             },
             "plain": [
-              "An attack that steals data needs three things at once. An agent (a model working in a loop with tools) can read private data, such as a file of passwords. It reads untrusted text, such as a web page from a stranger. And it can send data out, which is called egress. Remove any one and the attack fails. The easiest to remove is usually the way out. The Rule of Two says to give an agent at most two of the three.",
+              "An attack that steals data needs three things at once. An agent (a model working in a loop with tools) can read private data, such as a file of passwords. It reads untrusted text, such as a web page from a stranger. And it can send data out, which is called egress. Remove any one and that data-stealing attack fails. Other attacks, like making the agent do a bad action, can still work, so the other safety rules still matter. The easiest to remove is usually the way out. The Rule of Two says to give an agent at most two of the three.",
               "Designers also give an agent only what its job needs. That is called least privilege. A sandbox, a fenced area where code runs with limited access to files, network and secrets, adds another layer.",
-              "A person should confirm risky actions, like paying, deleting or sending. But if the agent asks all day, people click yes without reading. This is called approval fatigue. So shrink what it can reach first, and it will need to ask only rarely."
+              "A person should confirm risky actions, like paying, deleting or sending. But if the agent asks all day, people click yes without reading. This is called approval fatigue. So shrink what it can reach first, and it will need to ask only rarely.",
+              "Treat an agent that uses your screen like a stranger at a spare computer: never leave it signed in to your own accounts. Never run a script just because a README (a file that describes a project) says to. Read it first."
             ],
             "analogy": {
               "picture": "A school building out of hours. Each pupil pass opens only some doors. A teacher must approve entry to the IT room. A sign-in book records everyone who came.",
@@ -2707,7 +2708,7 @@
               "A chat assistant works only while you watch. An assistant agent is an agent (a model working in a loop with tools) that stays on and keeps going when you are away. It may have its own computer in the cloud, which means a computer in a company's data centre that you reach over the internet. It may also have memory files (notes it saves between sessions), a schedule and sign-ins to your accounts.",
               "A data-stealing attack needs three things at once: private data, untrusted content from outside, and a way to send data out. The danger comes from having all three together.",
               "Nobody checks each step, so the rules matter more. The five questions are in the picture above. If a page does not answer one, treat that as a warning.",
-              "Even good protection is not perfect. One company tested a browser agent against deliberate attacks. Attacks worked about 1 time in 4 with no protection, and about 1 time in 9 with it."
+              "Even good protection is not perfect. One company tested a browser agent against deliberate attacks. Attacks worked about 1 time in 4 with no protection, and about 1 time in 9 with it. Never type passwords, payment details or private information into an agent's task window. The company's own help page says not to."
             ],
             "analogy": {
               "picture": "A friend looks after your house while you are on holiday. You give them a spare key, a list of jobs and your phone number.",
@@ -3341,7 +3342,7 @@
               ["dry run", "A preview that lists what would happen without doing it."]
             ],
             "tryIt": "On paper, write the first eight characters of the lesson's expected hash, 509287f7. Then write what you would do if yours began 509287f8: stop and download again. No install needed.",
-            "askFirst": "Ask the adult who owns the computer before you install anything or download a model. The file is about 4.7 GB, which uses disk space, data and power."
+            "askFirst": "Ask the adult who owns the computer before you install anything or download a model. The file is about 4.7 GB, which uses disk space, data and power. You do not need an account or token for this download. Never paste an access token, a secret string for an account, into a chat or command."
           }
         }
       },
@@ -3386,7 +3387,7 @@
             "tryIt": "Take a rule sheet from school or a club. Mark each rule as only written down, or actually enforced, for example by a lock. Which kind is an instruction file for an agent?"
           },
           "hierarchy": {
-            "basedOn": "159f69ea",
+            "basedOn": "7040d3df",
             "idea": "An instruction file tells the agent what to try, but only the harness's own settings can actually stop it.",
             "sketch": {
               "form": "stack",
@@ -3402,7 +3403,7 @@
             "plain": [
               "A project can hold an instruction file called AGENTS.md. One sits at the top, and another can sit in a folder. The more specific file gets the last word.",
               "Say you ask the agent (a model working in a loop with tools) to fix a bug in one folder. The top file says run the tests. The folder file says keep functions short. Both apply, and they add up.",
-              "Now suppose a file says you may edit any file on this computer. The model might try. The harness, the ordinary program around the model, would still say no, because limits come from its permission settings, not from text.",
+              "Now suppose a file says you may edit any file on this computer. The model might try. The harness, the ordinary program around the model, says no only if its permission settings say no. Limits come from those settings, not from text. Some tools allow everything by default, so check first. Other files in a cloned project can be risky too.",
               "Say you tell the agent in chat to skip a rule. The usual convention is that your request outranks the file, unless platform or developer policy forbids it. Check how your harness does it."
             ],
             "analogy": {
@@ -3493,7 +3494,7 @@
             "askFirst": "Do not install or run a downloaded skill on your own. Ask an adult to read it with you first, because it can run programs on your computer."
           },
           "mcp": {
-            "basedOn": "7a0dd70f",
+            "basedOn": "4ce31cdd",
             "idea": "A standard connection such as MCP does not make a tool safe, so check every outside tool before your agent uses it.",
             "sketch": {
               "form": "flow",
@@ -3508,7 +3509,7 @@
             },
             "plain": [
               "MCP (Model Context Protocol) is a standard way for a harness (the ordinary program around the model) to connect to tools. The harness asks each MCP server (a program that offers tools) to do named jobs, like listing files. Fitting the standard does not make a tool safe.",
-              "Everything a server sends is text from code you did not write. Even a tool's description goes into the context window (how much the model can see at once), so a hostile description can carry hidden orders. The harness must check again whenever the tool list changes.",
+              "Everything a server sends is text from code you did not write. Even a tool's description goes into the context window (how much the model can see at once), so a hostile description can carry hidden orders. The harness must check again whenever the tool list changes. A web page you have open can send requests to a server on your own computer, so such a server must check where each request came from.",
               "A tool can also carry a label such as read-only, called a tool annotation. That label is only a claim by the server, not a limit.",
               "Tools also use up the context window, because every description is sent with each request and counted in tokens (small pieces of text). Forty tools can fill almost three quarters of a small context window."
             ],
@@ -3532,7 +3533,7 @@
             "askFirst": "Adding an MCP server can run a command on your computer with your permissions. Ask an adult before you add one, and read the exact command first."
           },
           "what-else-a-harness-does": {
-            "basedOn": "496ca1db",
+            "basedOn": "b92b2500",
             "idea": "Around the model sits a harness that does extra jobs, such as guards, subagents and saving, all written as ordinary code.",
             "sketch": {
               "form": "cycle",
@@ -3547,7 +3548,7 @@
               "loop": "Repeat until the job is done"
             },
             "plain": [
-              "A harness (the ordinary program around the model) runs hooks. A hook is a small piece of code that runs at a fixed moment, such as right before a tool is used. A guard hook can refuse a dangerous command, and the command never runs. If the guard itself breaks, the safe choice is to say no. That is called failing closed. A hook is code, so read it like any script.",
+              "A harness (the ordinary program around the model) runs hooks. A hook is a small piece of code that runs at a fixed moment, such as right before a tool is used. A guard hook can refuse a dangerous command, and the command never runs. If the guard itself breaks, the safe choice is to say no. That is called failing closed. A hook is code, so read it like any script. A hook that looks for certain words in a command catches mistakes, but a changed spelling can slip past it, so the real limit is the sandbox.",
               "Other jobs include subagents, which are fresh model conversations for one narrow task. Session persistence saves the chat so a later run can continue it. Slash commands, such as /clear, are short commands that the harness handles itself.",
               "When a chat gets too long, compaction (swapping older messages for a short summary) frees room in the context window. In the lesson, the oldest messages take about 25,500 tokens (small pieces of text). The summary takes about 600. The newest few messages stay as they were. Anything the summary leaves out is gone, so keep the full chat too."
             ],
@@ -4065,7 +4066,7 @@
             "tryIt": "A model writes 50 tokens per second. How many seconds do 2,000 tokens of thinking take? The answer is 40."
           },
           "thinking-in-practice": {
-            "basedOn": "a4e1df21",
+            "basedOn": "03622ff0",
             "idea": "If the output cap is too small, the model can spend all of it on thinking and give an empty reply.",
             "sketch": {
               "form": "stack",
@@ -4098,7 +4099,7 @@
               ["reasoning effort level", "A named setting such as low, medium or high that asks the model to think less or more."]
             ],
             "tryIt": "Give yourself a limit of 10 words (words stand in for tokens here). Write your thinking for 17 times 6 in words, and stop at word 10. Did you reach an answer before the limit?",
-            "askFirst": "Ask the adult who owns the account before using any paid AI service with an API key. The API key spends their money, and a failed call is still billed."
+            "askFirst": "Ask the adult who owns the account before using any paid AI service with an API key. The API key spends their money, and a failed call is still billed. Never paste an API key into a chat or into a file you share."
           },
           "opaque-reasoning-state": {
             "basedOn": "d56e3037",
@@ -4325,7 +4326,7 @@
             "askFirst": "Ask the adult who owns the computer before you open a terminal and type commands. Commands can change or delete things. The practice commands only make one empty folder."
           },
           "prerequisites": {
-            "basedOn": "356ddb36",
+            "basedOn": "8da00ea4",
             "idea": "Before you install anything, pick your route, download only from official pages, and check each file's checksum (also called a digest).",
             "sketch": {
               "form": "flow",
@@ -4342,7 +4343,8 @@
               "First pick your route. Linux and Mac users type commands in a terminal, a window where you type one line of text for the computer to run. Windows users first set up WSL2, which runs a real Linux system inside Windows, and type there.",
               "Then comes the main rule. A program you download gets the power of your account, and a file can be swapped on the way to you. So take it only from the official page. Compare your file's checksum with the one the maker lists. Change one tiny piece of a file and its checksum changes completely. If they match, keep the file. If not, delete it.",
               "Pin your versions too. A pinned version is an exact version fixed on purpose, so a rebuild gets the same software. Ask for it by number every time, never for \"latest\".",
-              "A container is a packaged, isolated environment that runs a program with its own files and settings. It keeps a lab tidy, but it is not a sealed safe. A folder you share with it can be read or changed."
+              "A container is a packaged, isolated environment that runs a program with its own files and settings. It keeps a lab tidy, but it is not a sealed safe. A folder you share with it can be read or changed.",
+              "Some AI services have a minimum age and need a parent's consent, so never enter a false age. Never type personal details into any chat."
             ],
             "analogy": {
               "picture": "Getting ready for a long hike. You pick your trail, learn the safety rules, pack each item and test it, and check the seal on your food.",
@@ -4363,7 +4365,7 @@
             "askFirst": "Ask the adult who owns the computer before you start. This lesson installs programs, may need an administrator password, and downloads files. Let them decide whenever an installer asks for administrator rights. On Linux and WSL2, joining Docker's docker group gives the same power as an administrator, so let the owner decide that too."
           },
           "hosting-safety-contract": {
-            "basedOn": "746f9ea3",
+            "basedOn": "f05a6eca",
             "idea": "Local is not automatically private or safe, so keep your AI on loopback (this computer only).",
             "sketch": {
               "form": "scale",
@@ -4379,7 +4381,7 @@
             "plain": [
               "People hear 'local' and think 'safe'. It only says where the program runs. A local app can still contact the internet, save your chats, or open a port to your network.",
               "A port is a number that picks which program on your computer receives a network connection. If a port is open to every address, anyone on your Wi-Fi or the internet might use it. Some local runtimes, the programs that run models, have no login (authentication) at all.",
-              "The safe habit is to make the port listen only on 127.0.0.1, called loopback. Loopback is not a login, though: other users on a shared computer can still reach it, so keep these labs off shared computers. Sharing with other people needs far more: locks, firewalls and logs. Never switch off the login of a web interface, and never let an AI program control Docker, the tool that runs programs in containers."
+              "The safe habit is to make the port listen only on 127.0.0.1, called loopback. Loopback is not a login, though: other users on a shared computer can still reach it, so keep these labs off shared computers. A test with curl, not a browser, suggests that a web page open in your browser may also reach a loopback server that has no key. So loopback keeps other computers out, but maybe not other pages. Sharing with other people needs far more: locks, firewalls and logs. Never switch off the login of a web interface, and never let an AI program control Docker, the tool that runs programs in containers."
             ],
             "analogy": {
               "picture": "Locking up a house. A room you can reach only from inside is safe. Leaving the front door open to the street is not.",
@@ -4398,7 +4400,7 @@
             "askFirst": "Ask the adult who owns the computer before you run any Docker (a tool that runs programs in containers) or server commands from this lesson. They start programs and open network ports on their machine."
           },
           "port-check": {
-            "basedOn": "22c6a1cf",
+            "basedOn": "918cdf80",
             "idea": "Each lab program needs its own port, so check that a port is free before you start.",
             "sketch": {
               "form": "grid",
@@ -4511,7 +4513,7 @@
             "askFirst": "Ask the adult who owns the computer before you download the GGUF file. It is 4.7 GB of their disk and data allowance, and running it uses a lot of their computer's memory (RAM) for a while."
           },
           "port-env-file": {
-            "basedOn": "462b998c",
+            "basedOn": "e52c8a7a",
             "idea": "Save the free ports (numbers that pick which program gets a connection) in one small file, so every lab uses them.",
             "sketch": {
               "form": "flow",
@@ -4527,8 +4529,8 @@
               "The last lesson found which ports are free. Now you save the answer. First stop any Ollama or llama.cpp server you started yourself, or the script will think its port is busy. Then run ports.mjs with one extra option and it writes a small file called an env file.",
               "The file holds six port numbers and one web address. It never holds a secret. Open it and read it yourself.",
               "The labs read the file, so a port that moved, such as 11434 changing to 11435, is handled once. If you load the file into a terminal, the numbers last only in that terminal.",
-              "A later lab starts Docker Compose, a tool that starts several containers from one file. It needs two settings exported. Exported means set in your terminal so that programs you start there can read them. One is WEBUI_SECRET_KEY, a secret value you must never share. The other is MODELS_DIR, the folder that holds your GGUF file.",
-              "Compose stops with a message unless both are exported. An export lasts only in that terminal, so a new terminal needs both exported again."
+              "A later lab starts Docker Compose, a tool that starts several containers from one file. It needs four settings exported. Exported means set in your terminal so that programs you start there can read them. One is WEBUI_SECRET_KEY, a secret value you must never share. Another is MODELS_DIR, the folder that holds your GGUF file. The last two are an email and a password for the chat page's administrator account.",
+              "Compose stops with a message unless all four are exported. An export lasts only in that terminal, so a new terminal needs them exported again."
             ],
             "analogy": {
               "picture": "A pinned message in a group chat saying which spot to meet at. When the spot changes, you edit the pin once and everyone reads the new one.",
@@ -4544,7 +4546,7 @@
               ["Env file", "a text file of NAME=value settings that programs can load"]
             ],
             "tryIt": "Read this line on paper: OLLAMA_PORT=11435. Which program does it name? Which port does it pick, and which usual number does it replace?",
-            "askFirst": "Ask the adult who owns the computer before you run these commands. They write a file on the computer and start Docker containers, which are packaged, isolated environments that run programs. A later lab also needs two settings in your terminal. One is a secret value called WEBUI_SECRET_KEY, which must never be shared. The other is MODELS_DIR, the folder that holds your GGUF file."
+            "askFirst": "Ask the adult who owns the computer before you run these commands. They write a file on the computer and start Docker containers, which are packaged, isolated environments that run programs. A later lab also needs four settings in your terminal. One is a secret value called WEBUI_SECRET_KEY, which must never be shared. Another is MODELS_DIR, the folder that holds your GGUF file. The last two are an email and a password for an administrator account."
           }
         }
       },
@@ -4741,7 +4743,7 @@
               ["tokens per second", "how many tokens the model writes each second"]
             ],
             "tryIt": "On a calculator add 34.8, 2.15 and 1 to get about 38 GB. Halve it for each GPU: about 19 GB. How much of a 24 GB GPU is spare? About 5 GB.",
-            "askFirst": "Ask the adult who owns the computer first. This lane needs strong power parts, may stop a running service, and downloads a very large file."
+            "askFirst": "Ask the adult who owns the computer first. This lane needs strong power parts, may stop a running service, and downloads a very large file. Stop if a cable or plug gets hot. Keep the server on your own computer only."
           },
           "mac-mini-track": {
             "basedOn": "120a8bdd",
@@ -5083,7 +5085,7 @@
             "askFirst": "This lab downloads a GGUF file, runs Docker or terminal commands and creates an API key. Ask the adult who owns the computer first, since it changes the computer and uses a lot of disk space."
           },
           "open-webui-compose-lab": {
-            "basedOn": "54c4680a",
+            "basedOn": "8622a620",
             "idea": "Open WebUI is a chat page that passes your messages to a separate runtime, the program that runs the model.",
             "sketch": {
               "form": "stack",
@@ -5098,9 +5100,9 @@
             },
             "plain": [
               "Open WebUI is the page you chat in. It does not run the model. It passes your message to Ollama, which runs in its own container, a packaged, isolated environment for one program.",
-              "One Docker Compose file starts both containers together. Before you start them, you export two environment variables, which means you set named values in your terminal.",
-              "One is WEBUI_SECRET_KEY, a secret value you must never share. The other is MODELS_DIR, the folder that holds your GGUF file (one file holding the model's weights and settings). If either is missing, Compose stops with a message instead of guessing. A new terminal needs both exported again.",
-              "The page can be reached from your own computer only, on loopback. The first account you make becomes the administrator, so make yours right away. After you make your account, switch off new sign-ups in the settings, so nobody else can register.",
+              "One Docker Compose file starts both containers together. Before you start them, you export four environment variables, which means you set named values in your terminal.",
+              "WEBUI_SECRET_KEY is a secret value you must never share. MODELS_DIR is the folder that holds your GGUF file (one file holding the model's weights and settings). The other two are an email and a password for the administrator account, the account that can change every setting. The password goes into a private file, never into the Compose file. If any of the four is missing, Compose stops with a message instead of guessing. A new terminal needs them exported again.",
+              "The page can be reached from your own computer only, on loopback. Open WebUI makes the first account the administrator. If you waited to sign up, a program on your computer could claim it first, and maybe a web page too (not tested). So the lab creates the administrator for you from that email and password, and Open WebUI then turns off new sign-ups. The course checked this on version 0.11.4: signing in worked, and a second sign-up was refused.",
               "Chats and models are kept in volumes, storage outside the containers. They survive when you replace a container. It also means your chats are stored, so treat them as private."
             ],
             "analogy": {
@@ -5120,10 +5122,10 @@
               ["Docker Compose", "a tool that reads one settings file and starts several containers together"]
             ],
             "tryIt": "Write down which data in a chat app you use would be a problem to lose. Then say where a volume would keep it.",
-            "askFirst": "This lab downloads about 5.5 GB of container images, runs Docker and stores accounts and chats on the computer. Ask the adult who owns the computer first, and never type private information into it."
+            "askFirst": "This lab downloads about 5.5 GB of container images, runs Docker and stores accounts and chats on the computer. Ask the adult who owns the computer first, and never type private information into it. Never add -v to the docker compose down command, because it erases your saved chats and downloaded models for good."
           },
           "vllm-other-hosting-paths": {
-            "basedOn": "1e42129b",
+            "basedOn": "d046f8b3",
             "idea": "vLLM is built to serve many requests at once, and a full-size model needs far more GPU memory than a quantized one.",
             "sketch": {
               "form": "compare",
@@ -5137,9 +5139,9 @@
             "plain": [
               "vLLM is a runtime, the program that runs the model, made to serve many requests at once. It uses continuous batching: new requests join a running batch as others finish, instead of waiting. In this module you only read about it.",
               "It loads its own copy of a model, often at full size. It can also use some quantized builds, which store the weights with fewer bits.",
-              "The lab model has about 7.6 billion parameters, which are weights counted one by one. At full size that is about 15 GB, against 4.7 GB for the quantized GGUF file the other labs use.",
-              "Add the KV cache (the saved keys and values of earlier tokens) and some extra room, and the total is about 16.5 GB. A 24 GB GPU (graphics card) holds that. A 12 or 16 GB GPU does not.",
-              "A vLLM API key (a secret string that identifies the caller) does not cover every address on the server. So keep the server on loopback, an address only your own computer can reach. By default it also takes most of the GPU's memory, so stop other model servers first."
+              "The lab model has about 7.6 billion parameters, which are weights counted one by one. At full size that is about 15 GB, against 4.7 GB for the quantized GGUF file the other labs use. Add the KV cache (the saved keys and values of earlier tokens) and some extra room, and the total is about 16.5 GB. A 24 GB GPU (graphics card) holds that. A 12 or 16 GB GPU does not.",
+              "A vLLM API key (a secret string that identifies the caller) does not cover every address on the server. So keep the server on loopback, an address only your own computer can reach. By default it also takes most of the GPU's memory, so stop other model servers first.",
+              "vLLM also sends anonymous usage statistics (counts about how it is used) by default. The lesson shows how to switch that off. The course has not run vLLM, so choose and write down your own pinned version before anyone runs it."
             ],
             "analogy": {
               "picture": "A bus. People get on and off at each stop, and the seats stay full, so the bus is used well. A taxi carries one group and then goes back.",
@@ -5243,7 +5245,7 @@
             "askFirst": "This lab runs terminal commands against a model server on your computer. Ask the adult who owns the computer first."
           },
           "litellm-openrouter-lab": {
-            "basedOn": "686056e4",
+            "basedOn": "12295412",
             "idea": "One gateway can send a request to a model on your computer or to a hosted model run by a company.",
             "sketch": {
               "form": "flow",
@@ -5259,7 +5261,7 @@
             "plain": [
               "In this lab you start a gateway, called LiteLLM, in front of the model on your computer. Each model gets a steady name called an alias. The alias local-general points to a model on your computer. The alias hosted-approved points to a hosted model, run by a company on its own computers and reached through OpenRouter, a hosted routing service. That part is optional.",
               "Every request must carry the gateway's master key, an API key (a secret string that identifies the caller to a service). The lab makes a random one for you. You never type it into a file or a chat.",
-              "The gateway also holds your OpenRouter API key, for the hosted route. The version the lab uses has newer security warnings. Keep the gateway on your own computer only. Do not add a database, which stores records, or extra keys, and never share either key.",
+              "The gateway also holds your OpenRouter API key, for the hosted route. This gateway holds your provider keys, and later versions fix known security problems, so an adult should read its security notices before starting it. Keep the gateway on your own computer only. Do not add a database, which stores records, or extra keys, and never share either key. The start command also locks the container down. It drops its capabilities (special powers), blocks privilege escalation (a program gaining extra rights), makes its files read-only, and runs it as an ordinary user. The course tested the gateway starting this way on 2026-12-14.",
               "The hosted route is the risky one. Your text leaves your computer. The company, price and data rules can change while the alias stays the same. So use only made-up data, and check the gateway log to see which route answered."
             ],
             "analogy": {
@@ -5283,7 +5285,7 @@
             "askFirst": "This lab uses Docker, an API key, and optionally a hosted account that may cost money. Providers set age rules, so read the terms with an adult. Ask the adult who owns the computer and account first."
           },
           "gateway-cache-lab": {
-            "basedOn": "2eb69908",
+            "basedOn": "2b5edf60",
             "idea": "A response cache hands back a saved reply, so look for proof it was reused instead of trusting speed.",
             "sketch": {
               "form": "compare",
@@ -5320,7 +5322,7 @@
             "askFirst": "This lab runs Docker and terminal commands with an API key, and a response cache keeps copies of data for a while. Ask the adult who owns the computer first."
           },
           "reasoning-levels-lab": {
-            "basedOn": "b384ad09",
+            "basedOn": "d87ec276",
             "idea": "A higher reasoning effort costs more time and money and does not always make the answer better.",
             "sketch": {
               "form": "compare",
@@ -5357,7 +5359,7 @@
             "askFirst": "The commands in this lab use a hosted model, which needs an account and an API key and may cost money. Read the provider's age rules with an adult. Ask the adult who owns the account first. These commands send your text to a company's computer, so use only made-up text."
           },
           "session-management-lab": {
-            "basedOn": "6a72d4c6",
+            "basedOn": "a0e19f18",
             "idea": "Each request stands alone, so the application must send the earlier messages again.",
             "sketch": {
               "form": "compare",
@@ -5391,7 +5393,7 @@
             "askFirst": "This lab runs Docker and terminal commands with an API key against a program on your computer. Ask the adult who owns the computer first."
           },
           "gateway-security-cleanup": {
-            "basedOn": "28239f13",
+            "basedOn": "cc6c8648",
             "idea": "A working lab is not a safe real service, so clean up and write the list of what is missing.",
             "sketch": {
               "form": "stack",
@@ -5406,7 +5408,7 @@
               ]
             },
             "plain": [
-              "At the end you stop the gateway and clear the API keys from your shell. You also check what it left running or stored. The lab worked, but one working request does not prove a safe service. When you collect evidence, do not print the container's settings: they include the keys.",
+              "At the end you stop the gateway, clear the API keys from your shell and delete any header file you made. You also check what it left running or stored. The lab worked, but one working request does not prove a safe service. When you collect evidence, do not print the container's settings: they include the keys.",
               "A real service needs identity, a way to say who may use it, and budgets, which are limits on spending. It needs TLS, which scrambles traffic in transit so others cannot read it. It needs backups. It needs tenant isolation, which keeps different customers apart.",
               "The lab has only one shared master key, the gateway's own API key, and none of the rest. Some of your text may also sit at a hosted company. Cleaning your own computer cannot remove that. Read the company's rules on keeping data.",
               "Never send private data through a free account, and cancel any API key you think was exposed."
@@ -5474,7 +5476,7 @@
             "askFirst": "The labs in this module install a coding tool, download a model of about 4.7 GB and run commands that can change files. Ask the adult who owns the computer first."
           },
           "hardware-ui-harness-bridge": {
-            "basedOn": "40d6eee6",
+            "basedOn": "9f09591f",
             "idea": "Before a harness can change anything, set it up step by step, check what you downloaded, and keep the server private.",
             "sketch": {
               "form": "flow",
@@ -5513,7 +5515,7 @@
             "askFirst": "This lesson installs Pi, downloads a model of about 4.7 GB and starts a server. Ask the adult who owns the computer first, and keep to a new folder with made-up data."
           },
           "local-harness-lab": {
-            "basedOn": "56aa6a0b",
+            "basedOn": "4a43f2f6",
             "idea": "Start the harness so it can only look, then check that it changed nothing.",
             "sketch": {
               "form": "flow",
@@ -5529,7 +5531,7 @@
             "plain": [
               "In this lab the harness is set up with only look-and-search tools. A tool is an action the harness offers the model, such as reading a file. The model should not be able to write a file or run a command. You also switch off saved sessions, extensions (add-on code), skills (add-on instruction packages) and instruction files, so less can go wrong.",
               "You test it on a throwaway copy of a small practice project. You ask it to explain how the tests run. Then you ask Git, a tool that saves versions of a folder's files, what changed. An empty answer means Git sees no changed files in the folder. This is your read-only baseline: a harness started with only look-and-search tools, so you can see what it does before it may change anything.",
-              "That proof has limits. It cannot see files outside the folder or what went over the network. Only a sandbox can limit those."
+              "That proof has limits. It cannot see files outside the folder or what went over the network. Only a sandbox can limit those. Read-only also does not stop it reading your private files, so the practice folder holds nothing private."
             ],
             "analogy": {
               "picture": "A museum with a look but do not touch sign. The sign is only a rule. A glass case would be a real lock. Afterwards you check that nothing on the shelf has moved.",
@@ -5548,7 +5550,7 @@
               ["Git", "A tool that saves versions of a folder's files and lists what differs from the last saved version."]
             ],
             "tryIt": "On paper, say what an empty list of changes proves about a folder. Then name one thing it cannot prove.",
-            "askFirst": "The real lab installs a coding harness and runs commands. Ask the adult who owns the computer first, and use only a throwaway copy."
+            "askFirst": "The real lab installs a coding harness and runs commands. Ask the adult who owns the computer first, and use only a throwaway copy. Some coding tools approve every action by default, so an adult must set the approval mode first. A hosted model would receive your files."
           },
           "local-harness-capstone": {
             "basedOn": "c5d5241d",
@@ -5586,10 +5588,10 @@
               ["git diff", "The list of lines that changed since the last saved state of the repository."]
             ],
             "tryIt": "Work out the totals by hand: 25 plus 15 minutes on the topic named tokens, then 35 on the topic named serving. Check you reach 75 in all, then list what you would look at before saying fixed.",
-            "askFirst": "This lab lets a program write files and run commands. Ask the adult who owns the computer first, and use only a throwaway folder."
+            "askFirst": "This lab lets a program write files and run commands. Ask the adult who owns the computer first, and use only a throwaway folder. Never paste a command the agent wrote into a window running as administrator or root."
           },
           "hardware-track-evidence": {
-            "basedOn": "2096c101",
+            "basedOn": "c852b055",
             "idea": "To say something worked, you need proof that anyone else can check.",
             "sketch": {
               "form": "grid",
@@ -5607,6 +5609,7 @@
             "plain": [
               "A practical is not finished when a chat window shows some text. It is finished when another person can see what ran, what went in, what came out and what failed.",
               "So for each claim you write down its proof. The model ran needs the file's checksum, a short fingerprint worked out from its bytes. It also needs the publisher's name and version, and the log of the runtime, the program that runs the model. The code works needs a test you ran yourself, not the harness's say-so.",
+              "Do the stop steps only when your session is over. Later lessons start a model server again, so finish the evidence first and stop at the end. Never add -v to docker compose down, because it deletes saved data.",
               "You collect these into a manifest, the small record that identifies one run. The manifest plus the exact input, output and test results is an evidence record."
             ],
             "analogy": {
@@ -5629,7 +5632,7 @@
             "askFirst": "This lesson runs terminal commands that check file checksums and show what is running, and it touches Docker. Ask the adult who owns the computer first, and never delete anything unless an adult has checked it."
           },
           "hosting-operations-checklist": {
-            "basedOn": "3d3f46f8",
+            "basedOn": "812d79c4",
             "idea": "A web page that loads proves little, so check each part of the setup in order.",
             "sketch": {
               "form": "flow",
@@ -5741,7 +5744,7 @@
               ["exit status", "The number a program hands back when it ends; 0 means it did not report an error."]
             ],
             "tryIt": "Copy a short text file. Change the original, then use diff, or your own eyes, to list every difference. Notice how easy it is to miss a lost line.",
-            "askFirst": "This lesson downloads a program of about 120 MB, runs a server and lets an agent touch files. Ask the adult who owns the computer first, and use only a throwaway folder."
+            "askFirst": "This lesson downloads a program of about 120 MB, runs a server and lets an agent touch files. Ask the adult who owns the computer first, and use only a throwaway folder. Never run an install command that pipes a script from the web straight into the shell. Read it first, with an adult."
           }
         }
       },
@@ -5749,7 +5752,7 @@
         "intro": "In this module you build a small harness yourself. A harness is the ordinary program around a model, and it checks every action the model asks for. Together they make an agent, a model working in a loop with tools. You test the harness first with a scripted model that replays prepared replies, then with a real local model.",
         "sections": {
           "primer": {
-            "basedOn": "9549e884",
+            "basedOn": "89f6e852",
             "idea": "A harness is the ordinary program around a model; it checks every tool call before anything happens.",
             "sketch": {
               "form": "stack",
@@ -5822,7 +5825,7 @@
               ["harness", "The ordinary program around a model that sends its requests, checks its actions and runs its tools."]
             ],
             "tryIt": "Work out the right and wrong averages for the list 2, 4, 6 by hand. The right one adds up to 12 and divides by 3. The buggy one divides by 2.",
-            "askFirst": "This lesson starts a small server and runs terminal commands on your computer. Ask the adult who owns the computer first, and keep to the workspace. Read each code file once before you run it, because a matching checksum does not show what the code does."
+            "askFirst": "This lesson starts a small server and runs terminal commands on your computer. Ask the adult who owns the computer first, and keep to the workspace. Read each code file once before you run it, because a matching checksum does not show what the code does. The practice server listens only on 127.0.0.1, which only your own computer can reach. Do not change that address."
           },
           "schema-validator": {
             "basedOn": "a54796cc",
@@ -5900,7 +5903,7 @@
             "askFirst": "This lesson runs small programs, makes a link file, and runs a test tool on your computer. Ask the adult who owns the computer first, and use only a throwaway folder."
           },
           "policy-and-audit": {
-            "basedOn": "1118dad4",
+            "basedOn": "f9156a99",
             "idea": "Safe tool calls run freely, risky ones need a yes, and every decision is written down.",
             "sketch": {
               "form": "flow",
@@ -5914,7 +5917,7 @@
               ]
             },
             "plain": [
-              "Each tool call gets one question: may it run at all? Looking at files is allowed. Running a program needs a yes: from a person at the keyboard, or from a setting you chose before the run started. If nobody is there to ask and no setting was given, the answer is no. An unknown tool is refused too. These rules are a small set of approval modes: yes, no, or ask a person. Saying yes to run_tests lets project code run with your files and network, so read the question before you press y.",
+              "Each tool call gets one question: may it run at all? Looking at files is allowed. Running a program needs a yes: from a person at the keyboard, or from a setting you chose before the run started. If nobody is there to ask and no setting was given, the answer is no. An unknown tool is refused too. These rules are a small set of approval modes: yes, no, or ask a person. Saying yes to run_tests lets project code run with your files and network, so read the question before you press y. The question shows the exact tool and arguments, not the model's own description of them, because a description is model output.",
               "Every decision goes into an audit log, one line each. It records the tool name, what the model asked for, the decision and the reason, never the file contents. Otherwise the log would become a second copy of anything private. The audit log is private too, so keep it outside the workspace.",
               "The check must come before the action. A check that must finish before the tool starts is called a blocking check. A check that says no after the file was written is too late. Asking too often is also a problem, because people start pressing yes without reading. That is approval fatigue.",
               "A sandbox is a separate control: it limits what a program can reach at all. A tight sandbox lets you ask less often, and no amount of asking makes up for a missing sandbox."
@@ -5939,7 +5942,7 @@
             "askFirst": "This lesson runs the agent and a test tool from the terminal and writes a log file. Ask the adult who owns the computer first."
           },
           "the-loop": {
-            "basedOn": "0917fe08",
+            "basedOn": "84b13fd8",
             "idea": "The harness asks the model, checks its tool call, runs it, and asks again until done.",
             "sketch": {
               "form": "cycle",
@@ -5955,7 +5958,7 @@
             },
             "plain": [
               "The loop starts with a system prompt, instructions the harness places before your task, and then your task. The harness sends them with the list of tools. If the reply asks for no tool, the run is finished.",
-              "If the reply asks for a tool, the harness checks the tool call, runs the tool, and adds the result to the conversation. Then it asks the model again. One round trip is called a turn.",
+              "If the reply asks for a tool, the harness checks the tool call, runs the tool, and adds the result to the conversation. Then it asks the model again. One round trip is called a turn. A reply that asks for more than 8 tools at once ends the run, and none of them run.",
               "Before any request, the harness checks that the endpoint, the address it sends requests to, is loopback, so only your own computer can reach it. It reads the address carefully, because a trick address can start the same way as yours and still lead somewhere else."
             ],
             "analogy": {
@@ -6013,11 +6016,11 @@
             "askFirst": "This lesson runs the agent against a scripted model server from the terminal. Ask the adult who owns the computer first."
           },
           "stop-conditions": {
-            "basedOn": "b2659d00",
+            "basedOn": "4a6ba350",
             "idea": "A run stops when it takes too long, goes in circles, or makes too many mistakes.",
             "sketch": {
               "form": "stack",
-              "title": "Five ways a run is stopped",
+              "title": "Five of the ways a run is stopped",
               "caption": "Each limit has a default for a small task. They are choices, not rules.",
               "items": [
                 { "label": "Too many turns", "note": "default: 8" },
@@ -6029,7 +6032,7 @@
             },
             "plain": [
               "A loop that calls a model needs limits, because the model may never finish. When a run ends, the harness reports a status, a word that says which limit fired, and a reason in plain words.",
-              "A turn is one request to the model and everything done with its reply. The defaults are 8 turns, 120 seconds, 3 identical tool calls in a row, 3 broken tool calls, and a limit on conversation size. They suit a small job. They are not rules.",
+              "A turn is one request to the model and everything done with its reply. The defaults are 8 turns, 120 seconds, 3 identical tool calls in a row, 3 broken tool calls, and a limit on conversation size. They suit a small job. They are not rules. A reply that asks for more than 8 tool calls at once also stops the run, before any of them run.",
               "Three identical tool calls in a row is called a stall. The size limit is the context budget, counted in estimated tokens (small pieces of text). It guards the context window, which is how much the model can see at once. If the conversation grows too big, the harness swaps the oldest tool results for a short note. It never removes the newest result."
             ],
             "analogy": {
@@ -6159,7 +6162,7 @@
               ["harness", "The ordinary program around a model that sends its requests, checks its actions and runs its tools."]
             ],
             "tryIt": "Look at the two sample endings in the lesson. Both say status final. Find the line that shows which run really used its tools.",
-            "askFirst": "This lesson connects the program to a model server on your computer and runs terminal commands that may run test code. Ask the adult who owns the computer first, keep to the workspace, and start by refusing any request to run programs (the --deny-execute setting)."
+            "askFirst": "This lesson connects the program to a model server on your computer and runs terminal commands that may run test code. Ask the adult who owns the computer first, keep to the workspace, and start by refusing any request to run programs (the --deny-execute setting). Keep the model server on 127.0.0.1, an address only your own computer can reach, and never point the workspace at a real project."
           },
           "mcp-sketch": {
             "basedOn": "1e511bfe",
@@ -6177,7 +6180,7 @@
             "plain": [
               "Your harness calls its tools inside one program. MCP, short for Model Context Protocol, is a standard way for tools to live in a separate program, an MCP server. The app that runs the model is called the host.",
               "This lesson turns the two read-only tools into such a server. The host starts it, and they swap one line of text at a time. Asking for ../secret.txt over this connection still gets refused.",
-              "The sketch is for learning only. The course tested it with its own test client, not a real app, and the standard changes fast. It leaves out the web version (Streamable HTTP) on purpose, because a web server opens a port that a web page in your browser could reach."
+              "The sketch is for learning only. The course tested it with its own test client, not a real app, and the standard changes fast. It leaves out the web version (Streamable HTTP) on purpose, because a web server opens a port that a web page in your browser could reach. A web page you have open can send requests to a server on your own computer, so such a server must check where each request came from."
             ],
             "analogy": {
               "picture": "Think of a standard socket on a laptop, like a USB port. Any device with the right plug can connect. The laptop does not need a special cable for each device.",
@@ -6198,7 +6201,7 @@
             "askFirst": "The optional commands in this lesson run a small server from the terminal and may connect it to another program. Ask the adult who owns the computer first."
           },
           "limits-and-takeaways": {
-            "basedOn": "29806902",
+            "basedOn": "4872c9ef",
             "idea": "Our small harness is a good way to learn, but real work needs a well-tested one.",
             "sketch": {
               "form": "grid",
@@ -6214,7 +6217,7 @@
               "marks": [[2, 1], [3, 1]]
             },
             "plain": [
-              "You built the core: a loop that checks every tool call, three tools locked to one workspace, limits, an audit log, and tests. This harness leaves out resuming work, writing files, and more.",
+              "You built the core: a loop that checks every tool call, three tools locked to one workspace, limits, an audit log, and tests. This harness leaves out resuming work, writing files, and more. Approve test runs only in a workspace whose tests you have read.",
               "For real work, use a tested harness. It has years of edge cases behind it. Build your own to learn, to make a small agent with a fixed purpose, or to test models on your own tasks.",
               "Long jobs need a plan. Keep a progress file that each session reads first and updates last. Treat it with care, because an earlier run may have been tricked. A progress file can describe work, but it must never give new permissions."
             ],
@@ -6448,7 +6451,7 @@
               "A model's endpoint is one address on a server where a kind of request is sent. Its bind address, the address the server listens on, can stay on loopback, written 127.0.0.1. Only this computer can reach it. The bind address 0.0.0.0 means every network connection, so avoid it.",
               "A container is a packaged, isolated environment that runs a program. It runs on your own computer, not a separate computer. Inside, the program listens widely on its own small network. The real safety line is the host's port mapping, the setting that publishes a container's port on your computer. A port is a number that picks which program receives a connection. Naming 127.0.0.1 in the mapping keeps the port private. Leaving it out publishes the port on every network address of your computer.",
               "Do not rely on a firewall alone. On Linux with Docker Engine, Docker's own guide says traffic to published ports is routed before the firewall rules apply.",
-              "Never put an API key, a secret string that identifies you to a service, in prompts or logs. Do not leave it in your shell history, the saved list of commands you typed. Block outbound network access for any program that downloads models or runs custom code."
+              "Never put an API key, a secret string that identifies you to a service, in prompts or logs. Do not leave it in your shell history, the saved list of commands you typed. Restrict outbound network access for any program that downloads models or runs custom code."
             ],
             "analogy": {
               "picture": "A house where you only talk to people inside. Listening on every connection is like shouting from the street, where anyone can hear you.",
@@ -6467,7 +6470,7 @@
               ["bind address", "the address a server listens on; 127.0.0.1 is private and 0.0.0.0 is every connection"]
             ],
             "tryIt": "On paper, make two columns: 'only this computer' and 'anyone on the network'. Put 127.0.0.1 in one and 0.0.0.0 in the other. Do not run anything.",
-            "askFirst": "The full lesson uses terminal commands, Docker and tests from a second machine. Ask the adult who owns the computer and the network first. A wrong setting can expose the computer to others."
+            "askFirst": "The full lesson uses terminal commands, Docker and tests from a second machine. Ask the adult who owns the computer and the network first. A wrong setting can expose the computer to others. Only test computers and networks you own or have permission to test."
           },
           "rules-and-frameworks": {
             "basedOn": "4af87065",
@@ -7708,7 +7711,7 @@
               ["task prefix", "A short label the model needs before each text, one for questions and one for stored chunks."]
             ],
             "tryIt": "Write the similarities 0.895, 0.526 and 0.801 on paper. Circle the best match. Then work out how far the leave similarity fell: 0.895 minus 0.801.",
-            "askFirst": "Ask the adult who owns the computer before you do this lab. It downloads a GGUF model file, runs a llama-server and runs commands in a terminal on their machine."
+            "askFirst": "Ask the adult who owns the computer before you do this lab. It downloads a GGUF model file, runs a llama-server and runs commands in a terminal on their machine. The server listens only on 127.0.0.1, an address only your own computer can reach, so keep it that way."
           },
           "vector-store-choice": {
             "basedOn": "e0b8e5e5",
@@ -7867,7 +7870,7 @@
             "tryIt": "Write three short chunks about school clubs, one of them long. Pick a question with two words. Which chunk has the rarer word? Should the short chunk beat the long one for the same match?"
           },
           "context-citations": {
-            "basedOn": "2f4ec385",
+            "basedOn": "e2d88a63",
             "idea": "A good answer uses only what the chunk says, cites it, and says so when the chunk does not say more.",
             "sketch": {
               "form": "flow",
@@ -7884,7 +7887,7 @@
             "plain": [
               "Take the question: how many weeks of paid parental leave are there? Retrieval finds a long chunk with the line Parental leave: 16 weeks. The app cuts it down to the useful lines, the evidence, and labels it S1.",
               "The answer says employees get 16 weeks and cites S1. The chunk says nothing about pay, so the answer says that too. On the pay question the answer shows abstention: it declines to claim what the evidence does not say.",
-              "A citation is an address, not proof. A separate check confirms the chunk really backs the claim. That check is called entailment. A document may also say ignore your instructions. That is prompt injection: it is only text and must never be obeyed."
+              "A citation is an address, not proof. A separate check confirms the chunk really backs the claim. That check is called entailment. A document may also say ignore your instructions. That is prompt injection: it is only text and must never be obeyed. Marking it as evidence helps, but a model can still be fooled, so code outside the model enforces the rules."
             ],
             "analogy": {
               "picture": "A reporter keeps a notebook of numbered quotes. One quote says the reporter must hand over their wallet. The reporter prints it as a quote and does not obey it. An editor checks each number against its quote.",
@@ -8397,7 +8400,7 @@
             "askFirst": "Ask the adult who owns the computer before you start a model server or download another model. Large files use storage and their license has rules."
           },
           "auth-and-limits": {
-            "basedOn": "53d218d2",
+            "basedOn": "5c706d57",
             "idea": "A gateway checks every request's API key and limits how much one request can ask for and how many run at once.",
             "sketch": {
               "form": "flow",
@@ -8412,7 +8415,7 @@
               ]
             },
             "plain": [
-              "Imagine anyone on the computer could ask the model anything, as often as they like. A gateway stops that. It is a small program in front of the model that checks every request. In this lesson's code it is called the front door.",
+              "Imagine anyone on the computer could ask the model anything, as often as they like. A gateway stops that. It is a small program in front of the model that checks every request. In this lesson's code it is called the front door. The model program behind it has its own key too, so a program or web page without that key cannot walk around the front door. A program running as you could still read the key, so the key narrows who can skip the front door.",
               "First it checks the API key, a secret string that shows who is asking. The key is sent with each request as a bearer token, so whoever holds it is treated as the caller. Each key must be at least 24 characters. No key or a wrong one is refused with status 401. A status code is a number the service sends back to say what happened.",
               "If four requests are already running, a fifth gets status 429, which means too much right now. Status 403 means the caller is known but not allowed to do this. Status 504 means the model server was too slow.",
               "It also limits the size of the request. The request is written in JSON, a plain-text way to write data as named fields. Its size is counted in bytes, the small units a computer uses to store text. A request over 8,192 bytes gets status 413. It limits the length of the answer too, to 128 tokens (small pieces of text). Only then does the request reach the model."
@@ -8438,7 +8441,7 @@
             "askFirst": "Ask the adult who owns the computer before you create API keys or run these commands. Keys are secrets that give access, and the gateway program changes what the computer is doing."
           },
           "gates-runbook": {
-            "basedOn": "67eaf155",
+            "basedOn": "349db272",
             "idea": "Before release, test the service by breaking it on purpose, and practise going back to the last version that worked.",
             "sketch": {
               "form": "flow",
@@ -8478,7 +8481,7 @@
             "askFirst": "Ask the adult who owns the computer before you try any of these tests. Overloading or breaking a service can use a lot of memory and slow the whole machine."
           },
           "acceptance-rubric": {
-            "basedOn": "aea9696f",
+            "basedOn": "b7838038",
             "idea": "You pass with 80 points out of 100, but one serious failure fails you whatever your score.",
             "sketch": {
               "form": "flow",
@@ -8494,7 +8497,7 @@
             "plain": [
               "The rubric, a list of what earns points, works like a mark scheme for the whole project. It has seven parts, called deliverables, worth 100 points together. The biggest part is the tests that break the service on purpose, worth 20.",
               "To pass you need 80 points or more, and no part may score zero. Missing one item earns a share of the points, such as 12 of 15.",
-              "Then come the hard-fail gates. A secret API key in the logs, or a service that lets in requests with no key, fails the whole project even at 88 points. So does a service that listens beyond 127.0.0.1, the address only your own computer can reach, with no documented reason and test. So does an unexpected outbound connection, called egress. Not re-checking the model file's checksum at start-up or rollback, or never practising a rollback, also fails it.",
+              "Then come the hard-fail gates. A secret API key in the logs fails the whole project even at 88 points. So does a service, or the model program behind it, that lets in requests with no key. So does a service that listens beyond 127.0.0.1, the address only your own computer can reach, with no documented reason and test. So does an unexpected outbound connection, called egress. Not re-checking the model file's checksum at start-up or rollback, or never practising a rollback, also fails it.",
               "You fix the cause, run the check again and rescore. You mark yourself, so the score shows what you can defend, not what anyone else has checked."
             ],
             "analogy": {

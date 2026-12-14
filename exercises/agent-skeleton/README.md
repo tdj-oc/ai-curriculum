@@ -84,11 +84,14 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocol
 - Token counts are estimates (characters divided by 4, tool definitions included); real counts depend on the model.
 - One model request at a time; no streaming; no parallel tool execution.
 - Trimming only replaces old tool results, oldest first, and never the newest ones; it never summarises.
-- The stall detector catches the same well-formed call several times in a row only, not a model that cycles through different ones (max turns and the deadline catch those). Repeated broken calls end with `invalid_calls` instead.
+- The stall detector catches the same well-formed call several times in a row only, not a model that cycles through different ones (max turns and the deadline catch those). One model reply may carry at most 8 tool calls (the `maxCallsPerTurn` option of `runAgent`); a longer reply ends the run with `too_many_calls` and none of its calls run. Repeated broken calls end with `invalid_calls` instead.
 - Path checks resolve symlinks at request time; a file swapped between the check and the read (a race) is not handled.
 - `run_tests` runs project code with only `PATH` in its environment, but with your file and network access. In the synthetic workspace that is safe; in a real project it is not, which is why it needs approval. Whatever the tests print is returned to the model, so a test that prints a secret hands it to the model. The approval prompt says this; point `--workspace` only at folders whose tests you have read.
 - On a timeout, on Linux and macOS the whole test process group is stopped. On Windows only the test runner is stopped and the test files it started may keep running (not tested there); end them in Task Manager.
 - Everything the program prints that came from a model or a file (the stop reason, tool names and outcomes, `--trace` lines and the final answer) has control characters (such as the escape character that starts terminal commands) replaced with spaces, because file text and model replies are untrusted. The final answer keeps its line breaks and tabs; `--trace` lines are one line each.
-- The deadline is checked between steps and while waiting for the model, not inside a tool or while you answer the approval prompt.
+- The deadline is checked between steps, before each tool call and while waiting for the model, not inside a tool or while you answer the approval prompt.
+- The approval prompt for `run_tests` does not list which files will run. Approve only in a workspace whose tests you have read.
+- A test process that moves itself out of the test process group (for example by starting a program in a new session) survives the timeout kill. Use a container for code you do not trust.
+- Tool results reach the model unmarked: a file name or a line of file text can look like an instruction or like a second listing entry. The system prompt asks the model to treat them as data; that is a request, not a barrier.
 - Tested on Linux with Node v26 only (not run on 22.x, including inside the container command above).
 - Behaviour with real models (whether they follow the tool schema, resist the injected note, or recover from errors) varies. The course measured only two 7B models on one Linux machine under WSL2 (see the real-endpoint lesson); measure your own.

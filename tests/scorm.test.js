@@ -125,8 +125,8 @@ test('both SCORM manifests are well-formed and declare one SCO per module with d
     // The shared course files are declared once, in one dependency-of resource, not duplicated per SCO.
     assert.equal(manifestXml.match(/<resource identifier="res-shared"/g).length, 1);
     for (const name of publicFiles) assert.ok(manifestXml.includes(`href="${name}"`) || fileHrefsIn(manifestXml).includes(name), `res-shared must list ${name}`);
-    assert.ok(publicFiles.includes('course-data-figures.js'), 'the shared resource lists the lesson figures file');
-    assert.ok(publicFiles.indexOf('course-data-flow-examples.js') < publicFiles.indexOf('course-data-figures.js') && publicFiles.indexOf('course-data-figures.js') < publicFiles.indexOf('course-data-resources.js'), 'in browser load order');
+    assert.ok(publicFiles.includes('data/course-data-figures.js'), 'the shared resource lists the lesson figures file');
+    assert.ok(publicFiles.indexOf('data/course-data-flow-examples.js') < publicFiles.indexOf('data/course-data-figures.js') && publicFiles.indexOf('data/course-data-figures.js') < publicFiles.indexOf('data/course-data-resources.js'), 'in browser load order');
     assert.equal((manifestXml.match(/<dependency identifierref="res-shared"\/>/g) || []).length, course.modules.length, 'every module SCO must depend on the shared resource');
   }
 });
@@ -182,10 +182,10 @@ test('built SCORM 1.2 and 2004 packages are readable zips whose entries match de
       const packagedIndex = entries.get('index.html').toString('utf8');
       // Every script the packaged page loads is in the zip, the lesson figures among them, in load order.
       const scripts = [...packagedIndex.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((match) => match[1]);
-      assert.ok(scripts.includes('course-data-figures.js'), 'the packaged page loads course-data-figures.js');
-      assert.ok(scripts.indexOf('course-data-flow-examples.js') < scripts.indexOf('course-data-figures.js') && scripts.indexOf('course-data-figures.js') < scripts.indexOf('course-data-resources.js'), 'figures load after the flow examples and before the resources');
+      assert.ok(scripts.includes('data/course-data-figures.js'), 'the packaged page loads data/course-data-figures.js');
+      assert.ok(scripts.indexOf('data/course-data-flow-examples.js') < scripts.indexOf('data/course-data-figures.js') && scripts.indexOf('data/course-data-figures.js') < scripts.indexOf('data/course-data-resources.js'), 'figures load after the flow examples and before the resources');
       for (const src of scripts) assert.ok(entries.has(src), `${path.basename(zipPath)}: the page loads ${src}, which is missing from the zip`);
-      assert.ok(entries.get('course-data-figures.js').toString('utf8').includes('figure'), 'the packaged figures file has content');
+      assert.ok(entries.get('data/course-data-figures.js').toString('utf8').includes('figure'), 'the packaged figures file has content');
       assert.doesNotMatch(packagedIndex, /Content-Security-Policy/i, 'packaged index.html must not carry the CSP meta');
       assert.ok(packagedIndex.includes('<script>(function'), 'packaged index.html keeps the theme bootstrap');
 

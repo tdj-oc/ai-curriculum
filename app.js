@@ -283,7 +283,7 @@
     return found;
   }
   // The number of questions a learner sees in one attempt. course.quizPresentedCount (defined by
-  // course-data-quiz-bank.js) reads module.quizPresented, clamped to the module's question pool; a
+  // data/course-data-quiz-bank.js) reads module.quizPresented, clamped to the module's question pool; a
   // fixture module without a loaded quiz bank (as in tests) falls back to the whole pool, matching
   // behaviour from before the pool could be larger than what any attempt presents.
   function presentedCountFor(module) {
@@ -1370,7 +1370,7 @@
       }).join('') + '</ol></figure>';
   }
 
-  // Static figures: a lesson's picture (course-data-figures.js) and a companion entry's sketch. Plain data
+  // Static figures: a lesson's picture (data/course-data-figures.js) and a companion entry's sketch. Plain data
   // drawn as semantic HTML and CSS: no SVG, no canvas, no animation, so it reflows at 320 px, prints, is
   // searchable and reads in order in a screen reader. idBase must be unique on the page; variant 'teen'
   // adds a class and the "Sketch" eyebrow ("Picture" is the lesson figure's). Bar widths and block heights
@@ -1920,7 +1920,7 @@
     outputElement.innerHTML = calculateLabMetrics(values).map(function (entry) { return metric(entry[0], entry[1]); }).join('');
   }
 
-  // The worked example for the active lens: the per-module one from course-data-lens-examples.js when the
+  // The worked example for the active lens: the per-module one from data/course-data-lens-examples.js when the
   // lens has an entry for this module (shown on the lesson it is anchored to), otherwise the single
   // profile.example (shown on that module's primer). One block per page; never both.
   function personaExampleMarkup(profile, module, step) {
@@ -1959,10 +1959,11 @@
       (remaining ? '<p class="persona-recap-more">The complete reference contains ' + remaining + ' more defined term' + (remaining === 1 ? '' : 's') + ' and examples.</p>' : '') + '</section>';
   }
 
-  // The plain-language companion (course-data-plain-companion.js) for one lesson step. A lens whose
+  // The plain-language companion (data/course-data-plain-companion.js) for one lesson step. A lens whose
   // profile sets plainCompanion: 'open' (the teenager lens) shows it open above the lesson with a
   // "The full lesson" divider; every other lens and the full course get the same text in a closed
   // <details>. Quiz steps and the print view never include it. Missing data renders nothing.
+  var PLAIN_COMPANION_ADULT_LINE = 'For the adult: the full lesson on this page has the detailed warnings. Please read them before you help.';
   function plainCompanionMarkup(module, step, profile) {
     if (!module || !step || step.type !== 'lesson' || !step.section) return '';
     var companion = course.plainCompanion;
@@ -1978,7 +1979,7 @@
     };
     // On the primer step the module intro leads (it introduces the whole module). Then the big idea and
     // the sketch when the entry has them, the analogy (picture, mapping, where it stops working), the plain
-    // paragraphs, words, a try-it step, and the ask-first boundary.
+    // paragraphs, words, the ask-first boundary, and the try-it step it guards.
     var inner = '<h2 id="plain-companion-title"' + (open ? '' : ' class="sr-only"') + '>Plain-language version</h2>' +
       (open ? '<p class="plain-companion-audience">Written for ages 13 to 15. The full lesson has every detail.</p>' : '') +
       (step.section.id === 'primer' && record.intro ? '<p class="plain-companion-intro">' + escapeHtml(record.intro) + '</p>' : '') +
@@ -1992,8 +1993,10 @@
       '<h3>In plain words</h3>' +
       entry.plain.map(function (paragraph) { return '<p>' + escapeHtml(paragraph) + '</p>'; }).join('') +
       (Array.isArray(entry.words) && entry.words.length ? '<h3>Words to know</h3>' + pairs(entry.words, 'plain-companion-words', '', '') : '') +
-      (entry.tryIt ? '<h3>Try it</h3><p>' + escapeHtml(entry.tryIt) + '</p>' : '') +
-      (entry.askFirst ? '<aside class="callout warning plain-companion-ask"><h3>Ask first</h3><p>' + escapeHtml(entry.askFirst) + '</p></aside>' : '');
+      // The ask-first caution comes right before the step it guards, so a reader meets it before doing anything.
+      // The closing line is one fixed sentence for the adult, so no lesson entry carries its own copy.
+      (entry.askFirst ? '<aside class="callout warning plain-companion-ask"><h3>Ask first</h3><p>' + escapeHtml(entry.askFirst) + '</p><p class="plain-companion-adult">' + escapeHtml(PLAIN_COMPANION_ADULT_LINE) + '</p></aside>' : '') +
+      (entry.tryIt ? '<h3>Try it</h3><p>' + escapeHtml(entry.tryIt) + '</p>' : '');
     if (open) return '<section class="plain-companion is-open" aria-labelledby="plain-companion-title">' + inner + '</section><h2 class="plain-companion-divider">The full lesson</h2>';
     return '<details class="plain-companion"><summary>Plain-language version with an analogy (written for ages 13 to 15)</summary><div class="plain-companion-body">' + inner + '</div></details>';
   }
@@ -2118,7 +2121,7 @@
   }
   function presentedQuizQuestions(module) {
     var profile = selectedProfile();
-    // course.quizDraw (defined by course-data-quiz-bank.js) draws a deterministic, attempt-specific
+    // course.quizDraw (defined by data/course-data-quiz-bank.js) draws a deterministic, attempt-specific
     // subset from the module's question pool so every attempt need not show the same questions; a
     // fixture module used without a loaded quiz bank (as in tests) falls back to the pre-draw
     // behaviour of simply filtering the whole pool by the lens's allowed levels.
@@ -2320,6 +2323,34 @@
       '<p><span class="quiz-level">' + escapeHtml(quizQuestionLevel(question)) + '</span>' + (question.bloom ? ' <span class="quiz-level">' + escapeHtml(question.bloom) + '</span>' : '') +
       (route ? ' <a href="' + escapeHtml(route) + '">Source lesson</a>' : '') + '</p>';
   }
+  // Printed or PDF output carries answers only in one closing appendix. A question printed in the body has
+  // no key, no explanation and no per-option note; this builds the appendix entry for it, numbered as the
+  // printed question is ("Question N", N counting from 1 within its module).
+  function printAnswerEntry(question, number) {
+    var route = question.source && question.source.moduleId && question.source.sectionId ? '#/module/' + encodeURIComponent(question.source.moduleId) + '/lesson/' + encodeURIComponent(question.source.sectionId) : '';
+    var notes = function (list, labels) {
+      if (!Array.isArray(list) || !Array.isArray(labels)) return '';
+      var items = list.map(function (note, index) { return note && labels[index] !== undefined ? '<li><em>' + String.fromCharCode(97 + index) + '. ' + escapeHtml(String(labels[index])) + '</em> ' + escapeHtml(note) + '</li>' : ''; }).join('');
+      return items ? '<ul class="print-answer-notes">' + items + '</ul>' : '';
+    };
+    return '<li class="print-answer-entry"><h4 class="print-answer-number">Question ' + number + '</h4><p>' + quizTypeFor(question).key(question) + '</p>' +
+      (question.explanation ? '<p>' + escapeHtml(question.explanation) + '</p>' : '') +
+      notes(question.optionNotes, Array.isArray(question.options) ? question.options : null) + notes(question.reasonNotes, question.reasons) +
+      (question.misconception ? '<p><strong>Common mix-up:</strong> ' + escapeHtml(question.misconception) + '</p>' : '') +
+      (route ? '<p><a href="' + escapeHtml(route) + '">Source lesson</a></p>' : '') + '</li>';
+  }
+  // groups: [{ module, questions }]. One section, last in the printed output, starting a new page. Empty
+  // when no group has a question, so output with no quiz gets no appendix.
+  function printAppendixMarkup(groups, extraClass) {
+    var filled = groups.filter(function (group) { return group.questions.length; });
+    if (!filled.length) return '';
+    return '<section class="print-appendix' + (extraClass ? ' ' + extraClass : '') + '" aria-labelledby="printAppendixTitle"><h2 id="printAppendixTitle">Appendix: answers</h2>' +
+      '<p class="print-appendix-intro">Answers and explanations for the knowledge-check questions, in course order. Numbers match the printed questions.</p>' +
+      filled.map(function (group) {
+        return '<section class="print-answer-module"><h3>Module ' + group.module.number + ': ' + escapeHtml(group.module.title) + '</h3><ol class="print-answer-list">' +
+          group.questions.map(function (question) { return printAnswerEntry(question.question, question.number); }).join('') + '</ol></section>';
+      }).join('') + '</section>';
+  }
   // A second, bottom-of-card navigation row. It stays hidden (via the `hidden` attribute) until the
   // question is graded, then applyQuizGrade/restoreQuiz reveal it — this is the natural next Tab
   // stop after the feedback paragraph, and it reuses the exact same data-quiz-action handlers as
@@ -2333,13 +2364,17 @@
   function renderQuizQuestion(question, qIndex, moduleId, options) {
     var type = quizQuestionType(question);
     var handler = quizTypeFor(question);
-    var hint = question.hint ? '<details class="quiz-hint"><summary>Hint</summary><p>' + escapeHtml(question.hint) + '</p></details>' : '';
+    var forPrint = Boolean(options && options.forPrint);
+    // Printed questions carry no per-option feedback and no hint in their markup at all (not merely hidden
+    // by CSS): every answer and explanation belongs to the closing appendix (printAppendixMarkup).
+    var shown = forPrint ? Object.assign({}, question, { optionNotes: undefined, reasonNotes: undefined, hint: undefined }) : question;
+    var hint = shown.hint ? '<details class="quiz-hint"><summary>Hint</summary><p>' + escapeHtml(question.hint) + '</p></details>' : '';
     var answerKey = options && options.answerKey ? '<div class="quiz-answer-key">' + answerKeyMarkup(question) + '</div>' : '';
     var hidden = options && options.hidden ? ' hidden' : '';
     var total = options && Number.isInteger(options.total) ? options.total : 0;
     return '<fieldset class="quiz-question quiz-type-' + type + '" data-question="' + qIndex + '" data-question-id="' + escapeHtml(quizQuestionId(question, qIndex)) + '" data-question-type="' + type + '"' + hidden + '>' +
       '<legend tabindex="-1"><span class="quiz-number">Question ' + (qIndex + 1) + (total ? ' of ' + total : '') + '</span><span class="quiz-level">' + escapeHtml(quizQuestionLevel(question)) + ' level</span><span class="quiz-stem">' + escapeHtml(question.question) + '</span></legend>' +
-      hint + '<p class="quiz-instruction">' + handler.instruction(question) + '</p><div class="quiz-body">' + handler.render(question, qIndex, moduleId) + '</div>' +
+      hint + '<p class="quiz-instruction">' + handler.instruction(question) + '</p><div class="quiz-body">' + handler.render(shown, qIndex, moduleId) + '</div>' +
       '<div class="quiz-actions"><button class="btn primary quiz-check" type="button" data-quiz-action="check">Check answer</button><span class="quiz-check-note" role="status"></span></div>' +
       '<p class="feedback" role="status" tabindex="-1"></p>' + answerKey + quizBottomNavMarkup(qIndex, total) + '</fieldset>';
   }
@@ -2379,6 +2414,11 @@
     return '<section class="quiz" data-quiz-current="0" aria-labelledby="quiz-title"><h2 id="quiz-title">Check your understanding</h2>' + intro + renderQuizStepper(module, questions) +
       questions.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, { answerKey: Boolean(profile && profile.quizAnswerKey), hidden: qIndex !== 0, total: questions.length }); }).join('') +
       renderQuizResultPanel(module) + '</section>';
+  }
+  // The quiz step's own closing appendix: hidden on screen, printed last (after the takeaways and resources),
+  // for exactly the questions this attempt presents, numbered as the learner sees them.
+  function quizStepPrintAppendix(module) {
+    return printAppendixMarkup([{ module: module, questions: presentedQuizQuestions(module).map(function (question, qIndex) { return { question: question, number: qIndex + 1 }; }) }], 'print-only');
   }
   function renderObjectives(module) {
     return '<section class="objectives"><h2>What this module will help you do</h2><ol>' + module.objectives.map(function (objective) { return '<li>' + escapeHtml(objective) + '</li>'; }).join('') + '</ol></section>';
@@ -2429,7 +2469,7 @@
     setPageTitle(step.type === 'quiz' ? 'Knowledge check' : step.title, 'Module ' + module.number + ': ' + module.title);
     var profile = selectedProfile();
     var condensedPrimer = profile && step.type === 'lesson' && step.id === 'primer' && !state.fullDetail && (profile.condensedModules || []).includes(module.id);
-    var fullLesson = step.type === 'quiz' ? renderQuiz(module) + renderTakeaways(module) + renderResources(module) : renderSection(step.section, step.sectionIndex, 'h2', true, '', module.id) + (step.id === 'primer' ? renderObjectives(module) : '');
+    var fullLesson = step.type === 'quiz' ? renderQuiz(module) + renderTakeaways(module) + renderResources(module) + quizStepPrintAppendix(module) : renderSection(step.section, step.sectionIndex, 'h2', true, '', module.id) + (step.id === 'primer' ? renderObjectives(module) : '');
     var body = condensedPrimer ? condensedPrimerMarkup(module, step.section, profile) + '<details class="persona-full-foundation"><summary>Review every term, concrete example, and objective</summary><div>' + fullLesson + '</div></details>' : fullLesson;
     content.innerHTML = pageTocCompactMarkup + renderStepHeader(module, step, steps) + personaGuideMarkup(profile, module, step) + '<div class="lesson-page-body">' + lessonBodyMarkup(module, step, profile, body) + '</div>';
     $$('.lab-card', content).forEach(updateLab);
@@ -2455,7 +2495,7 @@
   function collectPageHeadings(content) {
     var used = {};
     return $$('h2, h3', content).filter(function (heading) {
-      if (heading.classList.contains('sr-only') || heading.closest('.module-header, .persona-guide, .callout, .quiz-question, .quiz-result-panel, .page-toc-compact')) return false;
+      if (heading.classList.contains('sr-only') || heading.closest('.module-header, .persona-guide, .callout, .quiz-question, .quiz-result-panel, .page-toc-compact, .print-only')) return false;
       var folded = heading.closest('details');
       return !(folded && !folded.open && !heading.closest('summary'));
     }).map(function (heading) {
@@ -2845,12 +2885,11 @@
     setPageTitle(single ? 'Printable version' : title, single ? 'Module ' + moduleList[0].number + ': ' + moduleList[0].title : '');
     var body = moduleList.map(function (module) {
       var sections = module.sections.map(function (section, index) { return renderSection(section, index, single ? 'h2' : 'h3', false, single ? '' : module.id, module.id); }).join('');
-      var quiz = '<section class="quiz print-quiz"><h2>Knowledge check: ' + escapeHtml(module.title) + '</h2>' + (module.quiz.length > presentedCountFor(module) ? '<p class="quiz-intro">Full question pool: ' + module.quiz.length + ' questions. Each online attempt draws ' + presentedCountFor(module) + ' of them.</p>' : '') + module.quiz.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, { total: module.quiz.length }); }).join('') + '</section>';
-      var key = '<section class="print-answer-key"><h2>Answer key: ' + escapeHtml(module.title) + '</h2><ol>' + module.quiz.map(function (question) { return '<li>' + answerKeyMarkup(question) + '</li>'; }).join('') + '</ol></section>';
-      return '<article class="print-module">' + (single ? '' : '<h2 class="print-module-title">Module ' + module.number + ': ' + escapeHtml(module.title) + '</h2><p class="lede">' + escapeHtml(module.summary) + '</p>') + sections + quiz + key + renderTakeaways(module) + renderResources(module, single ? '' : module.id) + '</article>';
-    }).join('');
+      var quiz = '<section class="quiz print-quiz"><h2>Knowledge check: ' + escapeHtml(module.title) + '</h2>' + (module.quiz.length > presentedCountFor(module) ? '<p class="quiz-intro">Full question pool: ' + module.quiz.length + ' questions. Each online attempt draws ' + presentedCountFor(module) + ' of them.</p>' : '') + module.quiz.map(function (question, qIndex) { return renderQuizQuestion(question, qIndex, module.id, { total: module.quiz.length, forPrint: true }); }).join('') + '</section>';
+      return '<article class="print-module">' + (single ? '' : '<h2 class="print-module-title">Module ' + module.number + ': ' + escapeHtml(module.title) + '</h2><p class="lede">' + escapeHtml(module.summary) + '</p>') + sections + quiz + renderTakeaways(module) + renderResources(module, single ? '' : module.id) + '</article>';
+    }).join('') + printAppendixMarkup(moduleList.map(function (module) { return { module: module, questions: module.quiz.map(function (question, qIndex) { return { question: question, number: qIndex + 1 }; }) }; }));
     var lead = single ? moduleList[0] : null;
-    var header = '<header class="module-header lesson-page-header"><a class="breadcrumb" href="' + (lead ? '#/module/' + encodeURIComponent(lead.id) + '/lesson/primer' : '#/') + '">← ' + (lead ? 'Back to the module' : 'Contents') + '</a><p class="eyebrow">' + (lead ? 'Module ' + String(lead.number).padStart(2, '0') + ' · ' : '') + 'Printable version</p><h1 id="lessonTitle" tabindex="-1">' + escapeHtml(lead ? lead.title : title) + '</h1><p class="lede">' + escapeHtml(lead ? lead.summary : 'Every module, lesson, knowledge check, and answer key in reading order. Use your browser’s print dialog to save a PDF.') + '</p><button class="btn primary" type="button" data-course-action="print">Print or save as PDF</button></header>';
+    var header = '<header class="module-header lesson-page-header"><a class="breadcrumb" href="' + (lead ? '#/module/' + encodeURIComponent(lead.id) + '/lesson/primer' : '#/') + '">← ' + (lead ? 'Back to the module' : 'Contents') + '</a><p class="eyebrow">' + (lead ? 'Module ' + String(lead.number).padStart(2, '0') + ' · ' : '') + 'Printable version</p><h1 id="lessonTitle" tabindex="-1">' + escapeHtml(lead ? lead.title : title) + '</h1><p class="lede">' + escapeHtml(lead ? lead.summary : 'Every module, lesson, and knowledge check in reading order, with all answers in one appendix at the end. Use your browser’s print dialog to save a PDF.') + '</p><button class="btn primary" type="button" data-course-action="print">Print or save as PDF</button></header>';
     var content = $('#moduleContent');
     content.innerHTML = header + '<div class="lesson-page-body print-body">' + body + '</div>';
     $$('input, select, button[data-quiz-action]', content).forEach(function (element) { element.disabled = true; });
@@ -2967,12 +3006,12 @@
       entry = {
         raw: raw, lower: raw.toLowerCase(),
         lessonStart: raw.indexOf(moduleHeading) === 0 ? moduleHeading.length : 0,
-        // Fields used by AI_CURRICULUM_PERSONAS.rankSections (persona-data.js): title, module context, term-table cells, lesson text.
+        // Fields used by AI_CURRICULUM_PERSONAS.rankSections (data/persona-data.js): title, module context, term-table cells, lesson text.
         title: (section.title + ' ' + (groupContext ? groupContext.group.title : '')).toLowerCase(),
         context: [module.title, module.summary, module.eyebrow].concat(module.objectives || []).join(' ').toLowerCase(),
         terms: (table.headers || []).concat((table.rows || []).flat()).map(function (cell) { return String(cell).toLowerCase(); }),
         text: raw.toLowerCase(),
-        // Plain-language companion text (course-data-plain-companion.js), ranked as its own lower-weight field.
+        // Plain-language companion text (data/course-data-plain-companion.js), ranked as its own lower-weight field.
         plain: (typeof course.plainCompanionText === 'function' ? course.plainCompanionText(module.id, section.id) : '').toLowerCase()
       };
       searchIndex.set(key, entry);
@@ -3003,7 +3042,7 @@
     };
   }
   function searchCourseEntries(query) {
-    // Ranking lives in persona-data.js so this box and the repository search script behave the same:
+    // Ranking lives in data/persona-data.js so this box and the repository search script behave the same:
     // stopwords never score, title and term-table hits outweigh body hits, body hits are damped by lesson
     // length, learner phrases map to course vocabulary, and the selected lens adds its signals.
     var profile = selectedProfile();
@@ -3013,7 +3052,7 @@
       moduleSteps(module).forEach(function (step) {
         if (step.type === 'quiz') return;
         var entry = indexedSectionText(module, step.section);
-        // The active lens's worked example for this lesson (course-data-lens-examples.js) joins the companion
+        // The active lens's worked example for this lesson (data/course-data-lens-examples.js) joins the companion
         // field so it can be found; with no lens, or another lens, the field is exactly what it was.
         var lensText = profile && typeof course.lensExampleText === 'function' ? course.lensExampleText(profile.id, module.id, step.section.id).toLowerCase() : '';
         candidates.push({ module: module, step: step, entry: entry, rank: { moduleId: module.id, title: entry.title, context: entry.context, terms: entry.terms, text: entry.text, plain: lensText ? (entry.plain + ' ' + lensText).trim() : entry.plain } });
@@ -3412,6 +3451,7 @@
     saveState: saveState,
     renderQuizQuestion: renderQuizQuestion,
     renderQuiz: renderQuiz,
+    quizStepPrintAppendix: quizStepPrintAppendix,
     quizAnswerKey: quizAnswerKey,
     quizQuestionId: quizQuestionId,
     quizQuestionById: quizQuestionById,

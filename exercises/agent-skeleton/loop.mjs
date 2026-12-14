@@ -129,7 +129,7 @@ async function runCall(name, args, tools, policy) {
 export async function runAgent({
   task, endpoint, model = '', tools, policy,
   maxTurns = 8, deadlineMs = 120_000, contextBudget = 6000, requestTimeoutMs = 60_000,
-  maxInvalid = 3, stallLimit = 3, onMessage = () => {}
+  maxInvalid = 3, stallLimit = 3, maxCallsPerTurn = 8, onMessage = () => {}
 }) {
   const url = assertLoopback(endpoint);
   const deadline = Date.now() + deadlineMs;
@@ -170,7 +170,10 @@ export async function runAgent({
       append({ role: 'assistant', content: reply.content ?? null, ...(calls.length ? { tool_calls: calls } : {}) });
       if (calls.length === 0) return finish('final', 'the model gave a final answer', reply.content ?? '');
 
+      // One reply can carry many calls; a cap keeps one reply from running unbounded work. Nothing from an over-cap reply runs.
+      if (calls.length > maxCallsPerTurn) return finish('too_many_calls', `the model asked for ${calls.length} tool calls in one reply; the limit is ${maxCallsPerTurn}`);
       for (const call of calls) {
+        if (Date.now() >= deadline) return finish('deadline', `the ${deadlineMs / 1000} second deadline passed`);
         const name = call.function.name;
         const { args, problem } = parseCall(call, tools, policy);
         // The repeat check looks only at well-formed calls, back to back; a different call resets it.

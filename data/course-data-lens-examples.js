@@ -222,7 +222,7 @@
       },
       "gateway-labs": {
         "sectionId": "session-management-lab",
-        "basedOn": "6a72d4c6",
+        "basedOn": "a0e19f18",
         "title": "Does the AI remember what I told it a moment ago?",
         "input": "Turn 1 tells the model the demo project code is ORCHID-7. Turn 2 asks only: What is the project code?",
         "action": "Send turn 2 alone with a session label, then send it again together with the earlier messages.",
@@ -240,7 +240,7 @@
       },
       "build-agent-harness": {
         "sectionId": "stop-conditions",
-        "basedOn": "b2659d00",
+        "basedOn": "4a6ba350",
         "title": "How does an AI helper know when to stop trying?",
         "input": "The model asks for the same tool request with the same details, three times in a row, and never gives a final answer.",
         "action": "The harness keeps count of identical requests in a row. At 3 it stops before running the third one.",
@@ -431,7 +431,7 @@
       },
       "agents": {
         "sectionId": "loops",
-        "basedOn": "a5dd79f6",
+        "basedOn": "a13900c5",
         "title": "When does the tool-loop history overflow the context window?",
         "input": "Window 8,192 tokens. Rules and question take 900. The first tool result is 6,000 tokens, and a second result would be 1,500 tokens.",
         "action": "Add 900 + 6,000 for the second call, subtract from the window, then try the second result.",
@@ -458,7 +458,7 @@
       },
       "reasoning-custom": {
         "sectionId": "thinking-in-practice",
-        "basedOn": "a4e1df21",
+        "basedOn": "03622ff0",
         "title": "How likely is a pass within four attempts at a 60 percent single-attempt rate?",
         "input": "One attempt passes the unit tests with probability 0.6. Assume four independent attempts and a verifier that can tell pass from fail.",
         "action": "Compute the chance all four fail, 0.4 × 0.4 × 0.4 × 0.4, and subtract it from 1.",
@@ -631,7 +631,7 @@
       },
       "harness-instructions-mcp": {
         "sectionId": "mcp",
-        "basedOn": "7a0dd70f",
+        "basedOn": "4ce31cdd",
         "title": "How do I test that a local HTTP MCP server rejects a hostile web page?",
         "input": "A Streamable HTTP MCP server is bound to 127.0.0.1. A web page could use DNS rebinding to reach it from the browser.",
         "action": "Send one request with curl and -H \"Origin: https://evil.example\", and one plain request with no Origin header.",
@@ -658,7 +658,7 @@
       },
       "local-setup": {
         "sectionId": "port-env-file",
-        "basedOn": "462b998c",
+        "basedOn": "e52c8a7a",
         "title": "How should a lab read its ports so a busy port does not break it?",
         "input": "With your own lab servers stopped, node exercises/ports.mjs --write-env reports another program holding 11434 and suggests 11435. The helper writes exercises/.env with port numbers and one derived address, never a secret.",
         "action": "Load it with set -a; . exercises/.env; set +a, or let Compose read exercises/.env by itself (the --env-file flag names the same file; a shell variable overrides it), and read ${LLAMA_PORT:-8080} in commands.",
@@ -685,7 +685,7 @@
       },
       "gateway-labs": {
         "sectionId": "session-management-lab",
-        "basedOn": "6a72d4c6",
+        "basedOn": "a0e19f18",
         "title": "Does sending an X-Session-ID header give the model its earlier turns?",
         "input": "Turn 1 stated a synthetic code ORCHID-7. Turn 2a sends only \"What is the project code?\" with header X-Session-ID: sess_demo_7f2a.",
         "action": "Compare 2a with turn 2b, which puts the earlier messages in the messages array of the request itself.",
@@ -703,12 +703,12 @@
       },
       "build-agent-harness": {
         "sectionId": "stop-conditions",
-        "basedOn": "b2659d00",
+        "basedOn": "4a6ba350",
         "title": "How do I test that a stuck agent loop actually stops?",
         "input": "The scripted model proposes the same well-formed tool call with the same arguments three times in a row. Defaults: 8 turns, 120 seconds.",
         "action": "The harness keys each call on tool name plus its arguments as JSON and counts the streak. A different call resets it.",
         "output": "The run ends before a third execution with status stall and a reason that names the call.",
-        "meaning": "Assert on the status, not only that it terminated. A model alternating A, B, A, B never trips the stall check, so cover it with a max_turns or deadline test."
+        "meaning": "Assert on the status, not only that it terminated. A model alternating A, B, A, B never trips the stall check, so cover it with a max_turns or deadline test. A single reply with more than 8 tool calls ends with too_many_calls and runs none, so test that too."
       },
       "artifacts-drivers-troubleshooting": {
         "sectionId": "provenance",
@@ -739,7 +739,7 @@
       },
       "rag-ranking-grounding": {
         "sectionId": "context-citations",
-        "basedOn": "2f4ec385",
+        "basedOn": "e2d88a63",
         "title": "The answer carries a citation tag. Is that enough to release it?",
         "input": "Question: how many weeks of paid parental leave? Source S1 says \"Parental leave: 16 weeks\" and nothing about pay. Draft: 16 weeks [S1], and it reports that pay is not stated.",
         "action": "Run the schema check, then check that the cited span entails each claim and that no claim lacks a source.",
@@ -757,12 +757,12 @@
       },
       "local-service-capstone": {
         "sectionId": "auth-and-limits",
-        "basedOn": "53d218d2",
+        "basedOn": "5c706d57",
         "title": "Which tests prove the front door enforces keys and limits?",
         "input": "Two client keys, alice and bob, in front of a front door that allows four simultaneous requests. A request arrives with no key, then a fifth simultaneous request from a valid key.",
-        "action": "Send the keyless request, then open five requests at once. Then remove one client entry, restart, and retry the old key.",
-        "output": "No key gets 401. The fifth simultaneous request gets 429. The revoked key gets 401 and the other client is untouched.",
-        "meaning": "Test each status separately. 401 means unknown caller and 429 means known but over the limit. Never put keys in logs or the manifest."
+        "action": "Send the keyless request, then open five requests at once. Then remove one client entry, restart, and retry the old key. Also send a keyless request straight to the model server on 127.0.0.1:8080.",
+        "output": "No key gets 401. The fifth simultaneous request gets 429. The revoked key gets 401 and the other client is untouched. The keyless request to port 8080 also gets 401.",
+        "meaning": "Test each status separately. 401 means unknown caller and 429 means known but over the limit. Never put keys in logs or the manifest. A program running as you can read the key file, so the key narrows who can skip the front door; it does not make the limits unskippable."
       }
     },
     "agent-builder": {
@@ -831,7 +831,7 @@
       },
       "agents": {
         "sectionId": "security",
-        "basedOn": "a965dc1a",
+        "basedOn": "5da3381c",
         "title": "The loop keeps asking for the same file. What should stop it?",
         "input": "The model proposes read_file(config.json) three times in a row with the same arguments. A wall-clock deadline of 60 seconds also runs.",
         "action": "Apply the stall check: stop when the same tool call with the same arguments repeats several times in a row. Say which limit fired.",
@@ -849,7 +849,7 @@
       },
       "harness-instructions-mcp": {
         "sectionId": "mcp",
-        "basedOn": "7a0dd70f",
+        "basedOn": "4ce31cdd",
         "title": "Three tool replies came back wrong. Which failure is each one?",
         "input": "A: result with isError true, text \"error: path must be inside docs/\". B: JSON-RPC error -32602, \"Unknown tool: delete_all\". C: the model sees only \"denied: path outside workspace\".",
         "action": "Sort each reply by who produced it: the tool that ran, the server rejecting the request, or the host policy before any message was sent.",
@@ -876,7 +876,7 @@
       },
       "gateway-labs": {
         "sectionId": "session-management-lab",
-        "basedOn": "6a72d4c6",
+        "basedOn": "a0e19f18",
         "title": "Does a session header make the model remember turn 1?",
         "input": "Turn 1 says the project code is ORCHID-7. Turn 2a sends only \"What is the project code?\" with header X-Session-ID: sess_demo_7f2a. Turn 2b resends all earlier messages.",
         "action": "Send 2a and 2b through the gateway with caching bypassed and compare the answers.",
@@ -885,12 +885,12 @@
       },
       "build-agent-harness": {
         "sectionId": "policy-and-audit",
-        "basedOn": "1118dad4",
+        "basedOn": "f9156a99",
         "title": "Does an execute tool run in an unattended job with no approval flag?",
         "input": "The model proposes a tool whose effect is execute. Neither --approve-execute nor --deny-execute was given, and there is no terminal.",
         "action": "Follow decide top to bottom: unknown tool, read effect, execute with a flag, then ask on the terminal. With no terminal, the answer is no.",
         "output": "allowed=false, reason \"not approved at the terminal\". One decision line is appended to the audit log.",
-        "meaning": "The harness fails closed when nobody can answer. The model gets a denial as a tool result. A person reading the log sees the tool name, arguments, decision, and reason."
+        "meaning": "The harness fails closed when nobody can answer. The model gets a denial as a tool result. A person reading the log sees the tool name, arguments, decision, and reason. The approval question shows the exact tool name and arguments, never only the model's description of them."
       },
       "evaluation-regressions": {
         "sectionId": "reading-failures",
@@ -912,7 +912,7 @@
       },
       "rag-ranking-grounding": {
         "sectionId": "context-citations",
-        "basedOn": "2f4ec385",
+        "basedOn": "e2d88a63",
         "title": "When does the pipeline release a cited answer?",
         "input": "Question about paid parental leave. Evidence S1 contains Parental leave: 16 weeks and says nothing about pay. Draft: 16 weeks [S1], and the excerpt does not say if paid.",
         "action": "Check that the cited span entails each claim, that the schema passes, and that no claim goes beyond the span.",
@@ -1013,7 +1013,7 @@
       },
       "local-setup": {
         "sectionId": "port-check",
-        "basedOn": "22c6a1cf",
+        "basedOn": "918cdf80",
         "title": "Port 11434 is busy. Do I stop the owner or set OLLAMA_HOST=0.0.0.0?",
         "input": "node exercises/ports.mjs prints: ollama 11434 busy (docker: other-project-ollama) -> use 11435.",
         "action": "Apply the ownership rule: stop only a process you own and recognise, otherwise move the lab to the suggested loopback port.",
@@ -1040,7 +1040,7 @@
       },
       "gateway-labs": {
         "sectionId": "gateway-cache-lab",
-        "basedOn": "2eb69908",
+        "basedOn": "2b5edf60",
         "title": "What if the second call shows cached_tokens 0? Does that mean caching is off?",
         "input": "The same long prefix sent twice within the TTL. What if the second usage object showed prompt_tokens 2150 and cached_tokens 0? (A what-if; the lesson's representative object shows 2048.)",
         "action": "Read the usage object in the response body, not the speed, then check whether the prefix was too short, changed near its start, expired, or sent elsewhere.",
@@ -1049,10 +1049,10 @@
       },
       "first-local-program": {
         "sectionId": "hosting-operations-checklist",
-        "basedOn": "3d3f46f8",
+        "basedOn": "812d79c4",
         "title": "Open WebUI says model unavailable. Which layer do I check first?",
         "input": "The browser shows model unavailable. The Compose lab runs containers open-webui and ollama, with Ollama on 127.0.0.1:11434.",
-        "action": "In the shell where the Compose lab exported WEBUI_SECRET_KEY and MODELS_DIR, run docker compose -f exercises/compose.yaml ps, then logs --tail 100 ollama open-webui, then curl --fail --silent --show-error http://127.0.0.1:11434/api/tags, in that order.",
+        "action": "In the shell where the Compose lab exported WEBUI_SECRET_KEY, WEBUI_ADMIN_EMAIL, WEBUI_ADMIN_PASSWORD and MODELS_DIR, run docker compose -f exercises/compose.yaml ps, then logs --tail 100 ollama open-webui, then curl --fail --silent --show-error http://127.0.0.1:11434/api/tags, in that order.",
         "output": "Each step tests one layer: process, network name, API, model inventory. The first failing step is where to fix.",
         "meaning": "Do not reinstall the UI blindly. Keep logs to request IDs, timing and status, and stop with down and no -v so volumes keep chat history and models."
       },
@@ -1085,7 +1085,7 @@
       },
       "local-service-capstone": {
         "sectionId": "gates-runbook",
-        "basedOn": "67eaf155",
+        "basedOn": "349db272",
         "title": "How do I prove readiness and overload behaviour before opening the service?",
         "input": "Targets at 4 at once: 3.5 s p95 time to first token and 7 s completion. A single request alone: 2 s and 6 s. A test request is sent before the weights finish loading.",
         "action": "Poll the readiness endpoint while sending the early request, send 4 identical questions at once, then send 8.",
@@ -1305,7 +1305,7 @@
       },
       "agents": {
         "sectionId": "security",
-        "basedOn": "a965dc1a",
+        "basedOn": "5da3381c",
         "title": "Can the inbox assistant also send replies on its own?",
         "input": "Proposed feature: it reads email from strangers [A], reads private mail [B], and can send messages [C].",
         "action": "Check it against the Agents Rule of Two: an agent may have no more than two of the three properties in one session.",
@@ -1341,7 +1341,7 @@
       },
       "reasoning-custom": {
         "sectionId": "thinking-in-practice",
-        "basedOn": "a4e1df21",
+        "basedOn": "03622ff0",
         "title": "Users get empty answers from the reasoning feature. Is the model failing?",
         "input": "The output cap is 300 tokens. The question needs about 1,800 tokens of thinking before it can answer.",
         "action": "Read the finish reason, then compare the cap with the thinking the question needs.",
@@ -1350,7 +1350,7 @@
       },
       "local-setup": {
         "sectionId": "prerequisites",
-        "basedOn": "356ddb36",
+        "basedOn": "8da00ea4",
         "title": "Can the pilot run on our 16 GB staff laptops with no graphics card?",
         "input": "A 16 GB laptop. The 7B Q4_K_M file is 4.68 GB, about 5.9 GB in use at an 8,192-token context. Reserve 2 to 4 GB for the operating system.",
         "action": "Add the 5.9 GB in use to the 2 to 4 GB reserve and compare with 16 GB. Then measure prompt and decode speed.",
@@ -1368,7 +1368,7 @@
       },
       "hosting-labs": {
         "sectionId": "vllm-other-hosting-paths",
-        "basedOn": "1e42129b",
+        "basedOn": "d046f8b3",
         "title": "Which cards in the fleet can host the vLLM option?",
         "input": "7.62 billion parameters at 16 bits are 15.24 GB. Add about 0.47 GB of cache at 8,192 tokens and 0.75 GB of overhead. Cards: 12, 16, and 24 GB.",
         "action": "Add the three parts and compare the total with each card size.",
@@ -1377,7 +1377,7 @@
       },
       "gateway-labs": {
         "sectionId": "gateway-cache-lab",
-        "basedOn": "2eb69908",
+        "basedOn": "2b5edf60",
         "title": "Can the gateway reuse answers to save money on account balance questions?",
         "input": "The same stable request twice: a miss takes about 780 ms, a hit about 4 ms (representative). A second request says an account balance changed.",
         "action": "Allow the exact cache for stable synthetic data. Send no-cache and no-store on the balance request.",
@@ -1386,7 +1386,7 @@
       },
       "first-local-program": {
         "sectionId": "hardware-track-evidence",
-        "basedOn": "2096c101",
+        "basedOn": "c852b055",
         "title": "A vendor says setup B is faster. What evidence do we accept?",
         "input": "One response from setup B arrived sooner than one from setup A. No manifest, warmup, or repeated timings were saved.",
         "action": "Check the claim against the lesson's evidence table: same prompt and config, warmup, and repeated timings.",
@@ -1487,7 +1487,7 @@
       },
       "harness-instructions-mcp": {
         "sectionId": "mcp",
-        "basedOn": "7a0dd70f",
+        "basedOn": "4ce31cdd",
         "title": "Is a local HTTP tool server safe because it listens only on 127.0.0.1?",
         "input": "A local Streamable HTTP MCP server on loopback. A web page open in your browser can use DNS rebinding to send requests to your own machine.",
         "action": "Test with curl adding the header Origin: https://evil.example, then test again with plain curl, which sends no Origin.",
@@ -1523,16 +1523,16 @@
       },
       "hosting-labs": {
         "sectionId": "open-webui-compose-lab",
-        "basedOn": "54c4680a",
+        "basedOn": "8622a620",
         "title": "Does this Compose file keep the chat stack on the local machine only?",
-        "input": "compose.yaml publishes 127.0.0.1:${OLLAMA_PORT:-11434}:11434 and 127.0.0.1:${WEBUI_PORT:-3000}:8080. WEBUI_AUTH is True and WEBUI_SECRET_KEY is required. Both images are pinned by tag plus digest.",
-        "action": "With WEBUI_SECRET_KEY and MODELS_DIR exported in the shell, run docker compose config and filter for host_ip, published and target, then check each published port and the secret source.",
-        "output": "Every published port shows host_ip 127.0.0.1. Compose stops with an error if the secret or MODELS_DIR is unset. Each pulled image reports the pinned digest when checked with docker image inspect.",
-        "meaning": "Pass the review only when the resolved config confirms loopback binds, authentication is on, and the secret lives in the shell, not in the file or Git. Never share the unfiltered output: it contains the key."
+        "input": "compose.yaml publishes 127.0.0.1:${OLLAMA_PORT:-11434}:11434 and 127.0.0.1:${WEBUI_PORT:-3000}:8080. WEBUI_AUTH is True, and WEBUI_SECRET_KEY, WEBUI_ADMIN_EMAIL and WEBUI_ADMIN_PASSWORD are required. Both images are pinned by tag plus digest.",
+        "action": "With WEBUI_SECRET_KEY, WEBUI_ADMIN_EMAIL, WEBUI_ADMIN_PASSWORD and MODELS_DIR exported in the shell, run docker compose config and filter for host_ip, published and target, then check each published port and the secret source.",
+        "output": "Every published port shows host_ip 127.0.0.1. Compose stops with an error if the secret, the admin email or password, or MODELS_DIR is unset. Each pulled image reports the pinned digest when checked with docker image inspect.",
+        "meaning": "Pass the review only when the resolved config confirms loopback binds, authentication is on, and secrets live in the shell, not in the file or Git. The administrator is created at first start from the shell's email and password and sign-ups close (measured on v0.11.4). Never share the unfiltered output: it contains the keys."
       },
       "gateway-labs": {
         "sectionId": "gateway-security-cleanup",
-        "basedOn": "28239f13",
+        "basedOn": "cc6c8648",
         "title": "The gateway lab passed. What must the production gap list contain?",
         "input": "One loopback gateway, one local alias and an optional hosted alias. The database-free path uses the master key and does not enforce per-key budgets.",
         "action": "List what the lab did not prove: identity and virtual keys, spending limits, TLS, multi-tenant isolation, backups, and fail-closed tests. Add each hosted provider's data-handling terms.",
@@ -1541,7 +1541,7 @@
       },
       "first-local-program": {
         "sectionId": "local-harness-lab",
-        "basedOn": "56aa6a0b",
+        "basedOn": "4a43f2f6",
         "title": "What authority does the coding harness hold the moment it is connected?",
         "input": "Pi's default tools are read, write, edit and bash, with no built-in operating-system permission system. A tool-narrowing flag exists. OMP's default approval mode is yolo.",
         "action": "Start with --tools read,grep,find,ls in a disposable tree with no secrets. Treat the container or sandbox as the real boundary.",
@@ -1562,7 +1562,7 @@
         "basedOn": "a464c2f5",
         "title": "Is port 8080 reachable from the network even though a firewall rule denies it?",
         "input": "Representative ss -ltnp output on Linux with Docker Engine (macOS: lsof -nP -iTCP:8080 -sTCP:LISTEN, where Docker Desktop shows its own helper process instead of docker-proxy) shows 127.0.0.1:8080 on one host and 0.0.0.0:8080 on another, both via docker-proxy. A ufw deny rule exists on the host.",
-        "action": "Read the bind address of each line, then test from a second machine with curl --max-time 3 against the machine's network address and :8080/health.",
+        "action": "Read the bind address of each line, then test from a second machine with curl --max-time 3 against the machine's network address and :8080/health. Only on machines you own or have written permission to test.",
         "output": "127.0.0.1:8080 is reachable only from this machine. 0.0.0.0:8080 is reachable from the network, and on Linux with Docker Engine a ufw deny rule does not stop it, because packets for published ports are routed before the firewall rules apply.",
         "meaning": "Do not accept a firewall rule as the control for a published port. Require the mapping -p 127.0.0.1:8080:8080 and the second-machine test as evidence."
       },
@@ -1595,12 +1595,12 @@
       },
       "local-service-capstone": {
         "sectionId": "gates-runbook",
-        "basedOn": "67eaf155",
+        "basedOn": "349db272",
         "title": "What evidence closes the security gate before the service is released?",
         "input": "The release table lists the Security gate: auth, egress and a redaction test. Fail action: keep private.",
-        "action": "Run each check: a request without a key, the service's open connections listed with ss -tnp (macOS: lsof -nP -iTCP -sTCP:ESTABLISHED) during a request, sampled several times, and logs searched for keys and full prompt text.",
-        "output": "Without a key the service returns 401. Every remote address in the connection list is 127.0.0.1, the local model server. Logs show ids, sizes and timings, never keys or full prompts.",
-        "meaning": "Any failed check means the service stays private. Record the three results as release evidence beside the artifact and quality gates."
+        "action": "Run each check: a request without a key to the front door and another straight to the model server on 127.0.0.1:8080, the service's open connections listed with ss -tnp (macOS: lsof -nP -iTCP -sTCP:ESTABLISHED) during a request, sampled several times, and logs searched for keys and full prompt text.",
+        "output": "Without a key both chat requests return 401 (the model server is started with its own key file), while /health answers 200 without one. Every remote address in the connection list is 127.0.0.1, the local model server. Logs show ids, sizes and timings, never keys or full prompts.",
+        "meaning": "Any failed check means the service stays private. Record the three results as release evidence beside the artifact and quality gates. The key stops callers that do not hold it; a program running as you can read the key file."
       }
     },
     "instructor-editor": {
@@ -1714,7 +1714,7 @@
       },
       "agents": {
         "sectionId": "loops",
-        "basedOn": "a5dd79f6",
+        "basedOn": "a13900c5",
         "title": "Which lines of the loop does the model control?",
         "input": "Objective: separate proposals from authority. Learner answer: \"The model reads the file when it decides to.\" Material: the 12-line loop with steps_left = 3 and one tool, read_file.",
         "action": "Ask the learner to mark which numbered lines are the model call and which are ordinary code that validates, checks policy, and runs the tool.",
@@ -1750,12 +1750,12 @@
       },
       "harness-instructions-mcp": {
         "sectionId": "hierarchy",
-        "basedOn": "159f69ea",
+        "basedOn": "7040d3df",
         "title": "Does an instruction file grant permission?",
         "input": "Objective: separate instructions from permissions. Learner answer: \"If src/AGENTS.md says any file may be edited, the write to /home/me/.ssh/config is allowed.\" Trace: model proposes that write.",
         "action": "Replay the trace and ask the learner which component made the decision and whether any instruction file was consulted.",
         "output": "Correct: the harness denied the write as outside the workspace; its permission policy decided and no instruction file was consulted. The file shapes what the model tries.",
-        "meaning": "If the learner treats the file as authority, reteach that instruction text is context, only harness permissions limit what can be done, and repository files are untrusted input."
+        "meaning": "If the learner treats the file as authority, reteach that instruction text is context, only harness permissions limit what can be done (and with an allow-everything default nothing does), and repository files are untrusted input."
       },
       "context-memory": {
         "sectionId": "budget",
@@ -1777,12 +1777,12 @@
       },
       "local-setup": {
         "sectionId": "port-check",
-        "basedOn": "22c6a1cf",
+        "basedOn": "918cdf80",
         "title": "What should a learner do when a lab port is already busy?",
         "input": "Objective: find a port's owner before acting. A learner's lab fails to start on 11434 and they propose stopping whatever is there.",
         "action": "Ask which command shows the owner on Linux, then ask what to do if the owner is not recognised.",
         "output": "A correct answer: run ss -ltnp (macOS: lsof -nP -iTCP:11434 -sTCP:LISTEN) and read the process name; stop only a process you own and recognise, otherwise move the lab to another port.",
-        "meaning": "If the learner stops unknown processes, reteach the rule. A blank process column means run it as that user or with sudo, not that the port is free."
+        "meaning": "If the learner stops unknown processes, reteach the rule. A blank process column means run it as that user or with sudo (with the computer owner's permission), not that the port is free."
       },
       "hardware-lanes": {
         "sectionId": "choose-model-size",
@@ -1804,7 +1804,7 @@
       },
       "gateway-labs": {
         "sectionId": "gateway-cache-lab",
-        "basedOn": "2eb69908",
+        "basedOn": "2b5edf60",
         "title": "How do you prove a gateway answered from its cache?",
         "input": "Objective: infer a cache hit from evidence. In an illustrative run the first identical request takes about 780 ms and the second about 4 ms. A learner says the speed proves a hit.",
         "action": "Ask what response evidence settles it, then ask the learner to predict hit or miss after changing the namespace.",
@@ -1813,7 +1813,7 @@
       },
       "first-local-program": {
         "sectionId": "local-harness-lab",
-        "basedOn": "56aa6a0b",
+        "basedOn": "4a43f2f6",
         "title": "Does telling the harness not to edit files make the lab read-only?",
         "input": "Objective: tell instructions from controls. A learner says the harness cannot write because the prompt says Do not modify files. The launch used --tools read,grep,find,ls.",
         "action": "Ask which part is the control and which is only a request. Then ask what OMP's yolo approval mode would allow.",
@@ -1822,7 +1822,7 @@
       },
       "build-agent-harness": {
         "sectionId": "stop-conditions",
-        "basedOn": "b2659d00",
+        "basedOn": "4a6ba350",
         "title": "Which stop condition ends a model stuck repeating one tool call?",
         "input": "Objective: match a failure to a status. A trace shows the same well-formed call with identical arguments three times in a row. A learner calls it max_turns.",
         "action": "Ask the learner to name the status and the reason, then ask which limit would catch a model cycling between two calls, A then B then A then B.",
@@ -1903,7 +1903,7 @@
       },
       "local-service-capstone": {
         "sectionId": "acceptance-rubric",
-        "basedOn": "aea9696f",
+        "basedOn": "b7838038",
         "title": "Does a capstone scoring 85 points pass the rubric?",
         "input": "Objective: apply a rubric as written. A submission earns full marks everywhere except the 15-point rollback row, whose log cannot be checked and scores zero, so the total is 100 - 15 = 85. A learner says 85 is above 80, so it passes.",
         "action": "Ask the learner to restate the pass rule and check each clause against the submission.",

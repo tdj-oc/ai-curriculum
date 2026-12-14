@@ -161,7 +161,7 @@ test('when the presented count equals the pool size, the draw returns every pool
   const draw = course.quizDraw(module, 7, null);
   // Array.from (this realm's, not the sandboxed course object's) turns the returned array into a
   // plain native array before comparing, since quizDraw's array literals belong to the vm context
-  // course-data-quiz-bank.js was loaded into and deepEqual treats cross-realm arrays as unequal.
+  // data/course-data-quiz-bank.js was loaded into and deepEqual treats cross-realm arrays as unequal.
   assert.deepEqual(Array.from(draw, (q) => q.id).sort(), Array.from(pool, (q) => q.id).sort(), 'every pool question must appear exactly once');
   assert.equal(draw.length, pool.length);
 });
@@ -274,7 +274,7 @@ test('every strict draw invariant still holds for random salts across the real c
   const { validateQuizBank } = await loadQuizInvariants();
   const course = loadCourse(findRepositoryRoot(root));
   const personaSandbox = { window: {} };
-  vm.runInNewContext(fs.readFileSync(path.join(root, 'persona-data.js'), 'utf8'), personaSandbox, { filename: 'persona-data.js' });
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'data/persona-data.js'), 'utf8'), personaSandbox, { filename: 'data/persona-data.js' });
   const personas = personaSandbox.window.AI_CURRICULUM_PERSONAS;
   const personaQuizLevels = (personas.profiles || []).map((profile) => profile.quizLevels).filter(Array.isArray);
   assert.ok(personaQuizLevels.length > 0, 'the persona catalog must supply lens level sets');

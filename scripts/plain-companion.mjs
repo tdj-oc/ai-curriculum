@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Maintains the plain-language companion (course-data-plain-companion.js) and its pairing with the
+// Maintains the plain-language companion (data/course-data-plain-companion.js) and its pairing with the
 // canonical lessons. See AGENTS.md ("Plain-language companion") and docs in the companion file.
 //
 //   node scripts/plain-companion.mjs [check]                     missing, orphan, stale, shape, readability, askFirst; exit 1 if any
@@ -28,7 +28,7 @@ function loadFiles(root, files) {
 
 // The canonical course without the companion (import must work before the companion file exists).
 export function loadCanonicalCourse(root) {
-  return loadFiles(root, [personaFile, ...courseFiles.filter((file) => file !== COMPANION_FILE && file !== 'course-data-lens-examples.js')]);
+  return loadFiles(root, [personaFile, ...courseFiles.filter((file) => file !== COMPANION_FILE && file !== 'data/course-data-lens-examples.js')]);
 }
 export function loadCourseWithCompanion(root, companionSource) {
   const course = loadCanonicalCourse(root);

@@ -1,4 +1,4 @@
-// Static figures: lesson figures (course-data-figures.js), the companion's big idea and sketch, the shared
+// Static figures: lesson figures (data/course-data-figures.js), the companion's big idea and sketch, the shared
 // validator (scripts/lib/figures.mjs), the renderer in app.js, and scripts/figures.mjs on a temporary copy
 // of the course data (never on the repository itself).
 const fs = require('node:fs');
@@ -445,7 +445,7 @@ test('fingerprint: a figure counts only when present, and adding or editing one 
   assert.notEqual(course.sectionFingerprint({ ...section, figure: { ...SAMPLES.flow, caption: 'Edited.' } }), withFigure);
   const { renderCompanionSource } = await companionLib();
   const generated = renderCompanionSource([]);
-  const file = fs.readFileSync(path.join(root, 'course-data-plain-companion.js'), 'utf8');
+  const file = fs.readFileSync(path.join(root, 'data/course-data-plain-companion.js'), 'utf8');
   const fn = (text) => text.slice(text.indexOf('  course.sectionFingerprint'), text.indexOf('  course.plainCompanion = {'));
   assert.equal(fn(generated), fn(file), 'the data file and the generator carry the same fingerprint and search functions');
 });
@@ -459,7 +459,7 @@ test('round trip: both generated files re-render byte for byte from the loaded c
     const record = companion.modules[module.id];
     return [module.id, { intro: record.intro, sections: module.sections.filter((section) => record.sections[section.id]).map((section) => [section.id, record.sections[section.id]]) }];
   });
-  assert.equal(renderCompanionSource(modules), fs.readFileSync(path.join(root, 'course-data-plain-companion.js'), 'utf8'));
+  assert.equal(renderCompanionSource(modules), fs.readFileSync(path.join(root, 'data/course-data-plain-companion.js'), 'utf8'));
   assert.equal(renderFiguresSource(collectFigures(course)), fs.readFileSync(path.join(root, FIGURES_FILE), 'utf8'));
   // An entry with an idea and a sketch survives the serializer and the loader unchanged.
   const entry = { basedOn: '00000000', idea: 'One idea.', sketch: SAMPLES.grid, plain: ['A.', 'B.'], analogy: { picture: 'P.', maps: [['a', 'b'], ['c', 'd']], breaks: 'B.' }, tryIt: 'T.' };
@@ -503,12 +503,13 @@ async function makeFixture() {
   const { renderFiguresSource } = await figuresLib();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'figures-'));
   fixtureDirs.push(dir);
+  fs.mkdirSync(path.join(dir, "data"));
   fs.writeFileSync(path.join(dir, personaFile), 'window.AI_CURRICULUM_PERSONAS = { profiles: [] };\n');
   for (const file of courseFiles) fs.writeFileSync(path.join(dir, file), '/* fixture */\n');
-  fs.writeFileSync(path.join(dir, 'course-data.js'), FIXTURE_COURSE);
-  fs.writeFileSync(path.join(dir, 'course-data-figures.js'), renderFiguresSource([['beta', [['primer', SAMPLES.compare]]]]));
+  fs.writeFileSync(path.join(dir, 'data/course-data.js'), FIXTURE_COURSE);
+  fs.writeFileSync(path.join(dir, 'data/course-data-figures.js'), renderFiguresSource([['beta', [['primer', SAMPLES.compare]]]]));
   const entry = (id) => [id, { basedOn: 'abcdef01', ...fixtureEntry() }];
-  fs.writeFileSync(path.join(dir, 'course-data-plain-companion.js'), renderCompanionSource([
+  fs.writeFileSync(path.join(dir, 'data/course-data-plain-companion.js'), renderCompanionSource([
     ['alpha', { intro: 'Alpha is short.', sections: [entry('primer'), entry('one'), entry('two')] }],
     ['beta', { intro: 'Beta is a lab.', sections: [entry('primer'), ['lab', { basedOn: 'abcdef02', ...fixtureEntry({ askFirst: 'Ask the adult who owns the computer first.' }) }]] }]
   ]));
@@ -544,7 +545,7 @@ test('script: check passes on the real course and on the fixture, and reports a 
   assert.equal(ok.status, 0, ok.out);
   assert.match(ok.out, /Figures OK: 1 lesson figure\(s\), 0 companion sketch\(es\)\./);
   const { renderFiguresSource } = await figuresLib();
-  fs.writeFileSync(path.join(dir, 'course-data-figures.js'), renderFiguresSource([['beta', [['primer', { ...SAMPLES.compare, title: '' }]]]]));
+  fs.writeFileSync(path.join(dir, 'data/course-data-figures.js'), renderFiguresSource([['beta', [['primer', { ...SAMPLES.compare, title: '' }]]]]));
   const bad = run(dir, 'check');
   assert.equal(bad.status, 1);
   assert.match(bad.out, /beta\/primer figure: title is required/);
@@ -552,7 +553,7 @@ test('script: check passes on the real course and on the fixture, and reports a 
 
 test('script: check-draft validates figures and companion entries and writes nothing', async () => {
   const dir = await makeFixture();
-  const before = fs.readFileSync(path.join(dir, 'course-data-figures.js'), 'utf8');
+  const before = fs.readFileSync(path.join(dir, 'data/course-data-figures.js'), 'utf8');
   const good = path.join(dir, 'good.json');
   fs.writeFileSync(good, JSON.stringify({ moduleId: 'alpha', figures: { one: SAMPLES.flow }, companion: { two: companionDraftEntry() } }));
   const ok = run(dir, 'check-draft', good);
@@ -585,7 +586,7 @@ test('script: check-draft validates figures and companion entries and writes not
   const unknownModule = path.join(dir, 'none.json');
   fs.writeFileSync(unknownModule, JSON.stringify({ moduleId: 'gamma' }));
   assert.match(run(dir, 'check-draft', unknownModule).out, /moduleId "gamma" is not a course module/);
-  assert.equal(fs.readFileSync(path.join(dir, 'course-data-figures.js'), 'utf8'), before, 'check-draft writes nothing');
+  assert.equal(fs.readFileSync(path.join(dir, 'data/course-data-figures.js'), 'utf8'), before, 'check-draft writes nothing');
 });
 
 test('script: check-draft keeps an existing askFirst and requires one where the lesson runs a command', async () => {
@@ -601,18 +602,18 @@ test('script: check-draft keeps an existing askFirst and requires one where the 
 
 test('script: import-draft replaces one module, keeps basedOn, removes on null, is idempotent, and refuses bad drafts', async () => {
   const dir = await makeFixture();
-  const companionBefore = fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8');
+  const companionBefore = fs.readFileSync(path.join(dir, 'data/course-data-plain-companion.js'), 'utf8');
   const draft = path.join(dir, 'alpha.json');
   fs.writeFileSync(draft, JSON.stringify({ moduleId: 'alpha', figures: { two: SAMPLES.grid, one: SAMPLES.flow }, companion: { one: companionDraftEntry() } }));
   const first = run(dir, 'import-draft', draft);
   assert.equal(first.status, 0, first.out);
-  const figures = fs.readFileSync(path.join(dir, 'course-data-figures.js'), 'utf8');
-  const companion = fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8');
+  const figures = fs.readFileSync(path.join(dir, 'data/course-data-figures.js'), 'utf8');
+  const companion = fs.readFileSync(path.join(dir, 'data/course-data-plain-companion.js'), 'utf8');
   assert.ok(figures.indexOf('"alpha"') < figures.indexOf('"beta"'), 'modules in course order');
   assert.ok(figures.indexOf('"one"') < figures.indexOf('"two"'), 'lessons in course order, whatever the draft order');
   assert.equal(run(dir, 'import-draft', draft).status, 0);
-  assert.equal(fs.readFileSync(path.join(dir, 'course-data-figures.js'), 'utf8'), figures, 'idempotent');
-  assert.equal(fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8'), companion, 'idempotent');
+  assert.equal(fs.readFileSync(path.join(dir, 'data/course-data-figures.js'), 'utf8'), figures, 'idempotent');
+  assert.equal(fs.readFileSync(path.join(dir, 'data/course-data-plain-companion.js'), 'utf8'), companion, 'idempotent');
   const loaded = await loadFixture(dir);
   const entry = loaded.plainCompanion.modules.alpha.sections.one;
   assert.equal(entry.basedOn, 'abcdef01', 'basedOn kept: import never stamps');
@@ -631,9 +632,9 @@ test('script: import-draft replaces one module, keeps basedOn, removes on null, 
   // Null removes; --companion-only leaves figures alone; --figures-only applies them.
   fs.writeFileSync(draft, JSON.stringify({ moduleId: 'alpha', figures: { one: null, two: null } }));
   assert.equal(run(dir, 'import-draft', draft, '--companion-only').status, 0);
-  assert.equal(fs.readFileSync(path.join(dir, 'course-data-figures.js'), 'utf8'), figures);
+  assert.equal(fs.readFileSync(path.join(dir, 'data/course-data-figures.js'), 'utf8'), figures);
   assert.equal(run(dir, 'import-draft', draft, '--figures-only').status, 0);
-  const afterRemoval = fs.readFileSync(path.join(dir, 'course-data-figures.js'), 'utf8');
+  const afterRemoval = fs.readFileSync(path.join(dir, 'data/course-data-figures.js'), 'utf8');
   assert.doesNotMatch(afterRemoval, /"alpha"/);
   assert.match(afterRemoval, /"beta"/, 'other modules keep their figures');
   // A bad draft writes nothing, and no temporary file is left behind.
@@ -641,7 +642,7 @@ test('script: import-draft replaces one module, keeps basedOn, removes on null, 
   const refused = run(dir, 'import-draft', draft);
   assert.equal(refused.status, 1);
   assert.match(refused.out, /Import refused; nothing was written/);
-  assert.equal(fs.readFileSync(path.join(dir, 'course-data-figures.js'), 'utf8'), afterRemoval);
+  assert.equal(fs.readFileSync(path.join(dir, 'data/course-data-figures.js'), 'utf8'), afterRemoval);
   assert.deepEqual(fs.readdirSync(dir).filter((name) => name.endsWith('.tmp')), []);
 });
 

@@ -7,14 +7,14 @@ const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
 
 // Loads the course the same way tests/course.test.js and scripts/lib/load-course.mjs do:
-// a plain vm sandbox fed each course-data*.js file in the browser's load order (see AGENTS.md).
+// a plain vm sandbox fed each data/course-data*.js file in the browser's load order (see AGENTS.md).
 function loadCourse() {
   const sandbox = { window: {} };
   for (const filename of [
-    'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
-    'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js',
-    'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js',
-    'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js'
+    'data/course-data.js', 'data/course-data-practical.js', 'data/course-data-advanced.js',
+    'data/course-data-hosting-labs.js', 'data/course-data-hardware-practicals.js', 'data/course-data-primers.js',
+    'data/course-data-math-notes.js', 'data/course-data-flow-examples.js', 'data/course-data-figures.js', 'data/course-data-resources.js',
+    'data/course-data-quiz-bank.js', 'data/course-data-plain-companion.js', 'data/course-data-lens-examples.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   }
@@ -186,7 +186,7 @@ function collectClaimableStrings(course) {
     for (const section of module.sections || []) collectSectionStrings(section, module.id, out);
     for (const question of module.quiz || []) collectQuizStrings(question, module.id, out);
   }
-  // The plain-language companion (course-data-plain-companion.js) is shipped lesson text too.
+  // The plain-language companion (data/course-data-plain-companion.js) is shipped lesson text too.
   const companion = (course.plainCompanion && course.plainCompanion.modules) || {};
   const walkCompanion = (value, moduleId, where) => {
     if (typeof value === 'string') out.push({ moduleId, where, text: value });
@@ -194,7 +194,7 @@ function collectClaimableStrings(course) {
     else if (value && typeof value === 'object') for (const key of Object.keys(value)) if (key !== 'basedOn') walkCompanion(value[key], moduleId, `${where}.${key}`);
   };
   for (const [moduleId, record] of Object.entries(companion)) walkCompanion(record, moduleId, 'plainCompanion');
-  // The per-lens worked examples (course-data-lens-examples.js) are shipped lesson text too, scanned the same way.
+  // The per-lens worked examples (data/course-data-lens-examples.js) are shipped lesson text too, scanned the same way.
   for (const [lensId, modules] of Object.entries(course.lensExamples || {})) {
     for (const [moduleId, example] of Object.entries(modules)) walkCompanion(example, moduleId, `lensExamples.${lensId}`);
   }
@@ -274,7 +274,7 @@ function interfaceStrings(source) {
 }
 
 test('the application interface copy obeys the same claims policy as the course text', () => {
-  const files = ['app.js', 'lms-adapters.js', 'index.html', 'course-data-plain-companion.js', 'course-data-lens-examples.js'];
+  const files = ['app.js', 'lms-adapters.js', 'index.html', 'data/course-data-plain-companion.js', 'data/course-data-lens-examples.js'];
   const violations = [];
   for (const filename of files) {
     const source = fs.readFileSync(path.join(root, filename), 'utf8');

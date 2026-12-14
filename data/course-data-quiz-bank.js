@@ -9273,7 +9273,7 @@
       ],
       "answer": 2,
       "misconception": "That a written rule in an instruction file is enforced.",
-      "explanation": "Instruction files, skills, and commands shape what the model tries. A hook receives the proposed action and returns a deny decision in code, which is the enforcement point the lesson describes.",
+      "explanation": "Instruction files, skills, and commands shape what the model tries. A hook receives the proposed action and returns a deny decision in code, which is the enforcement point the lesson describes. A hook that matches the text of a command is still only a tripwire for mistakes, because rm -fr, find -delete or a script do the same thing; the real limit is the sandbox and the permission to run a shell at all.",
       "source": {
         "moduleId": "harness-instructions-mcp",
         "sectionId": "what-else-a-harness-does",
@@ -13042,7 +13042,7 @@
       "level": "stretch",
       "bloom": "evaluate",
       "question": "Decide what to do before running docker compose up.",
-      "scenario": "Dev has set WEBUI_SECRET_KEY and run docker compose config --quiet, which printed nothing. Dev then filters the rendered file to see the published ports. The ollama service shows no host_ip line, while the open-webui service shows host_ip 127.0.0.1.",
+      "scenario": "Dev has exported the lab's required variables (the secret key, the admin email and password, and the models folder) and run docker compose config --quiet, which printed nothing. Dev then filters the rendered file to see the published ports. The ollama service shows no host_ip line, while the open-webui service shows host_ip 127.0.0.1.",
       "scenarioCode": "docker compose config | grep -E \"host_ip|published|target\"\n# ollama service, its one ports entry:      target: 11434, published: \"11434\"   (no host_ip line)\n# open-webui service, its one ports entry:  host_ip: 127.0.0.1, target: 8080, published: \"3000\"",
       "options": [
         "Start it, because the quiet check printing nothing already proves the ports are safe",

@@ -1,32 +1,56 @@
-Copyright (c) 2026 tdj-oc. All rights reserved.
+Copyright (c) 2026 tdj-oc
 
-This repository, including the course text, quizzes, diagrams, data traces,
-scripts, styles, and application code (the "Course"), is proprietary.
+This repository has two licences. SPDX: (MIT AND CC-BY-SA-4.0)
 
-No part of the Course may be copied, reproduced, modified, distributed,
-publicly displayed, sold, sublicensed, translated, or used to create
-derivative works, in whole or in part, by any means, without the prior
-written permission of the copyright holder.
+1. Course content: Creative Commons Attribution-ShareAlike 4.0 International
+   (CC BY-SA 4.0). Full legal code: LICENSES/CC-BY-SA-4.0.txt, summary at
+   https://creativecommons.org/licenses/by-sa/4.0/
+   This covers the lesson text, quizzes, figures, diagrams and data traces, the
+   plain-language companion, the learning-lens examples, the glossary and
+   resources, and the documents in docs/ (including
+   docs/CHANGELOG.md), .github/CONTRIBUTING.md and the Markdown files at the
+   root (README.md, AGENTS.md). The course data files
+   are content even though they are JavaScript files: everything in data/
+   (course-data*.js and persona-data.js).
 
-Viewing the published course site for personal learning is permitted.
-Running the repository locally to evaluate or propose a contribution under
-CONTRIBUTING.md is permitted; any contribution is provided under the terms
-stated there.
+2. Code: MIT (full text below, also LICENSES/MIT.txt). This covers app.js,
+   sw.js, lms-adapters.js, styles.css, the markup and scripts of index.html,
+   everything in scripts/ and tests/, the lab code and configuration in
+   exercises/, the workflows in .github/, and the scripts inside .claude/skills/.
+   The wording of the lab guides (exercises/GUIDE.md and the README files in
+   exercises/) is content under CC BY-SA 4.0.
 
-Automated access. A tool acting for one person at that person's request (for
-example, an assistant that fetches a lesson to answer its user's question) may
-read the published course site, and search engines may index it and show short
-excerpts with a link to it. No part of the Course may be used to train,
-fine-tune, or evaluate a machine-learning model, or be added to a dataset made
-for that purpose, without the prior written permission of the copyright
-holder. Nothing in this paragraph permits republishing the Course.
+Exceptions. The bundled fonts in fonts/ are under the SIL Open Font License 1.1
+(fonts/Figtree-OFL.txt, fonts/GeistMono-OFL.txt), not under either licence
+above. Third-party names, products, models and documentation referenced in the
+course remain the property of their owners and are cited for identification and
+education only. Model output captured under output/ is not part of the
+licensed course.
 
-Third-party names, products, models, and documentation referenced in the
-Course remain the property of their respective owners and are cited for
-identification and education only.
+How to credit the content: give the title ("AI Curriculum"), the author
+(tdj-oc), a link to the original (https://tdj-oc.github.io/ai-curriculum/), the
+licence (CC BY-SA 4.0), and say what you changed.
 
-THE COURSE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+----------------------------------------------------------------------------
+MIT License (applies to the code described in item 2)
+----------------------------------------------------------------------------
+
+Copyright (c) 2026 tdj-oc
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
-FROM THE USE OF THE COURSE.
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

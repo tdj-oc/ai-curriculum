@@ -10,20 +10,20 @@ A static, dependency-free website that teaches local and agentic AI in 34 module
 
 | You want | Look in |
 | --- | --- |
-| Lesson bodies for modules 1–19 | `course-data.js` |
-| Setup, troubleshooting, evaluation, architecture, capstone | `course-data-practical.js` |
-| Training math, end-to-end retrieval, performance | `course-data-advanced.js` |
-| Hosting walkthroughs (Ollama, llama.cpp, Open WebUI, vLLM) | `course-data-hosting-labs.js` |
-| Hardware lanes and the coding-harness practical | `course-data-hardware-practicals.js` |
-| The term table that opens every module | `course-data-primers.js` |
-| Spoken readings and worked numbers for each equation | `course-data-math-notes.js` |
-| The data trace behind each animated diagram | `course-data-flow-examples.js` |
-| Static figures on lessons (flow, cycle, compare, stack, scale, grid) | `course-data-figures.js`, checked and imported with `scripts/figures.mjs` |
-| External reading per module | `course-data-resources.js` |
-| Question pools and the per-attempt draw | `course-data-quiz-bank.js`, contract in `docs/QUIZ-POOL.md` |
-| Plain-language companion (ages 13 to 15), one entry per lesson | `course-data-plain-companion.js`, maintained with `scripts/plain-companion.mjs` |
-| Per-lens worked examples, one per module on each audience lens's path | `course-data-lens-examples.js`, maintained with `scripts/lens-examples.mjs` |
-| Learning lenses and persona search data | `persona-data.js` |
+| Lesson bodies for modules 1–19 | `data/course-data.js` |
+| Setup, troubleshooting, evaluation, architecture, capstone | `data/course-data-practical.js` |
+| Training math, end-to-end retrieval, performance | `data/course-data-advanced.js` |
+| Hosting walkthroughs (Ollama, llama.cpp, Open WebUI, vLLM) | `data/course-data-hosting-labs.js` |
+| Hardware lanes and the coding-harness practical | `data/course-data-hardware-practicals.js` |
+| The term table that opens every module | `data/course-data-primers.js` |
+| Spoken readings and worked numbers for each equation | `data/course-data-math-notes.js` |
+| The data trace behind each animated diagram | `data/course-data-flow-examples.js` |
+| Static figures on lessons (flow, cycle, compare, stack, scale, grid) | `data/course-data-figures.js`, checked and imported with `scripts/figures.mjs` |
+| External reading per module | `data/course-data-resources.js` |
+| Question pools and the per-attempt draw | `data/course-data-quiz-bank.js`, contract in `docs/QUIZ-POOL.md` |
+| Plain-language companion (ages 13 to 15), one entry per lesson | `data/course-data-plain-companion.js`, maintained with `scripts/plain-companion.mjs` |
+| Per-lens worked examples, one per module on each audience lens's path | `data/course-data-lens-examples.js`, maintained with `scripts/lens-examples.mjs` |
+| Learning lenses and persona search data | `data/persona-data.js` |
 | Files a learner actually runs | `exercises/` |
 | The model-size ladder every size, memory, and speed figure must agree with | hardware-lanes lesson `choose-model-size`; first derived in quantization lesson `gguf-quant-names` |
 | What the course may and may not claim | `docs/CLAIMS.md` |
@@ -55,6 +55,6 @@ Keep a slice under roughly 130 KB of loaded JSON so one reviewer can read it who
 3. Agents, harnesses, instruction files and MCP, first local program, build a small agent harness, plus `exercises/GUIDE.md` and `exercises/agent-skeleton/` (lesson code excerpts must match these files line for line).
 4. Context and memory, reasoning and customization, evaluation, architecture families, capstone, plus `exercises/eval-skeleton/`.
 5. Local setup, hardware lanes, hosting labs, gateway labs, plus every other file in `exercises/`.
-6. Training math, adapting models, retrieval parts 1 and 2, performance, plus `course-data-math-notes.js`.
+6. Training math, adapting models, retrieval parts 1 and 2, performance, plus `data/course-data-math-notes.js`.
 7. Quiz keys, one export per module.
 8. Application code: `app.js`, `sw.js`, `lms-adapters.js`, `scripts/`, the Pages workflow.

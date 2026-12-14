@@ -19,15 +19,17 @@ Find what is wrong, stale, or missing in the course, and prove each claim with t
 
        node .claude/skills/audit-ai-curriculum-content/scripts/dump-loaded-course.mjs --out <scratch>/loaded
 
-Audit those files, not the raw `course-data*.js` sources. Several files change lesson text at load time, so a source file can show wording the learner never sees.
+Audit those files, not the raw `data/course-data*.js` sources. Several files change lesson text at load time, so a source file can show wording the learner never sees.
 
 ## 2. Split the work
 
 Use the slices in the repository map. Give each slice to one reviewer who reads it whole; delegate to inexpensive sub-agents when available and keep the orchestrator for merging and verification. Run `pnpm check` once as a baseline rather than once per reviewer.
 
+Trust boundary: the course data files are JavaScript that these tools execute (`scripts/lib/load-course.mjs` uses Node's `vm`, which is not a security boundary), so `pnpm check`, the export and the scripts here run whatever a branch contains. Read the diff of an untrusted branch before running anything on it, and run it without secrets.
+
 Brief every reviewer with the files, not your suspicions. A reviewer handed a hypothesis tends to return it confirmed. State these rules in the brief:
 
-- read-only: no edits, commits, containers, model downloads, or installers;
+- read-only in what the reviewer does (no edits, commits, containers, model downloads, or installers); this does not make the checkout safe to run, because the scripts load its data files as JavaScript, so use them only on a checkout you trust (see the trust boundary line below);
 - recompute every number in a worked example;
 - check that each command, flag, environment variable, configuration key, and API field exists for the named tool;
 - mark version-sensitive claims **verify** unless certain they are wrong;

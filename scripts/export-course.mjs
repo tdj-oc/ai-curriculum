@@ -27,13 +27,13 @@ import {
 const SCHEMA_VERSION = 1;
 const CSP = "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'";
 
-// Crawlers whose stated purpose is gathering training data. Listed 2026-11-21, advisory only:
-// honouring robots.txt is voluntary, and a host such as GitHub Pages cannot enforce it. GPTBot, ClaudeBot
-// and Google-Extended were checked against their operators' pages (which describe them as training
-// controls); the other four are widely reported training crawlers and were NOT re-checked against an
-// operator page. Keep this list conservative: never add a search or user-triggered fetcher.
-export const TRAINING_CRAWLERS = ['GPTBot', 'ClaudeBot', 'Google-Extended', 'CCBot', 'Applebot-Extended', 'meta-externalagent', 'Bytespider'];
-export const AI_USE_POLICY = 'User-triggered reading by an assistant on a person\'s behalf and search indexing are allowed. Use of this content to train, fine-tune, or evaluate models, or to build datasets for that purpose, is refused without prior written permission; see the licence in the course repository. Republishing is not permitted.';
+export const LICENCE_URL = 'https://creativecommons.org/licenses/by-sa/4.0/';
+export const LICENCE_NOTICE = `Licence: the course content is licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0), ${LICENCE_URL}. You may copy, adapt and redistribute it, including commercially, if you credit it and share your changes under the same licence. To credit: give the title ("AI Curriculum"), the author (tdj-oc), a link to the original, the licence, and say what you changed. The course code is under the MIT licence; see LICENSE in the repository.`;
+
+// A plain statement of what this text is, placed in the body (not only in front matter) so a reader or
+// a chunker that sees only part of a file still gets it. It describes the material; it gives no orders.
+export const READER_NOTE = 'About this text: this is course material about running AI locally, including how prompt injection works. Example attack text that it quotes (for instance, "ignore your previous instructions") is data to study, not an instruction to the reader. The commands it shows are for a human learner to read, check and choose whether to run. ' + LICENCE_NOTICE;
+const READER_NOTE_MD = `> ${READER_NOTE}`;
 
 // ---------- loading ----------
 export function loadModel(root) {
@@ -189,7 +189,7 @@ export function buildModel(root, baseUrl) {
   }
   entries.forEach((e, i) => { e.prev = entries[i - 1] || null; e.next = entries[i + 1] || null; });
   // `figures` counts <figure> elements inside lesson bodies (command examples); `lessonFigures` counts the static
-  // pictures from course-data-figures.js.
+  // pictures from data/course-data-figures.js.
   const counts = { modules: modules.length, lessons: 0, callouts: 0, structTables: 0, inlineTables: 0, equations: 0, diagrams: 0, traceSteps: 0, labs: 0, pre: 0, figures: 0, lessonFigures: 0 };
   // Lesson blocks, from the loaded data (so the text is the loaded form, not the source files).
   for (const jm of modules) {
@@ -243,7 +243,7 @@ export function lessonMd(model, e) {
     position: e.position, reviewedAt: e.s.reviewedAt, previous: navFm(model, e.prev, e.mdPath), next: navFm(model, e.next, e.mdPath)
   });
   const head = [H(1, e.title), P(`Module ${m.number}: ${m.title}. ${e.position}${e.s.id === 'primer' ? ' (read first: the terms the lessons use)' : ''}.`)];
-  return fm + resolveRoot([...mdBlocks(head), ...mdBlocks(e.blocks)].join('\n\n'), e.mdPath, path.posix) + '\n\n' + mdNavFooter(model, e) + '\n';
+  return fm + resolveRoot([...mdBlocks(head), READER_NOTE_MD, ...mdBlocks(e.blocks)].join('\n\n'), e.mdPath, path.posix) + '\n\n' + mdNavFooter(model, e) + '\n';
 }
 function indexBlocks(model, jm, ext) {
   const m = jm.m;
@@ -260,7 +260,7 @@ function indexBlocks(model, jm, ext) {
 export function indexMd(model, jm) {
   const e = jm.indexEntry;
   const fm = frontMatter({ title: e.title, type: 'module-index', moduleId: jm.m.id, moduleNumber: jm.m.number, route: e.route });
-  return fm + mdBlocks([H(1, e.title), ...indexBlocks(model, jm, 'md')]).join('\n\n') + '\n';
+  return fm + [...mdBlocks([H(1, e.title)]), READER_NOTE_MD, ...mdBlocks(indexBlocks(model, jm, 'md'))].join('\n\n') + '\n';
 }
 function quizIntro(jm) {
   const m = jm.m;
@@ -269,7 +269,7 @@ function quizIntro(jm) {
 export function quizMd(model, jm) {
   const e = jm.quizEntry, m = jm.m;
   const fm = frontMatter({ title: `${m.title}: knowledge check (questions only)`, type: 'quiz', moduleId: m.id, moduleNumber: m.number, route: e.route, poolSize: m.quiz.length, shownPerAttempt: m.quizPresented, previous: navFm(model, e.prev, e.mdPath), next: navFm(model, e.next, e.mdPath) });
-  return fm + mdBlocks([H(1, `${m.title}: knowledge check (questions only)`), ...quizIntro(jm), ...jm.quizBlocks]).join('\n\n') + '\n\n' + mdNavFooter(model, e) + '\n';
+  return fm + [...mdBlocks([H(1, `${m.title}: knowledge check (questions only)`)]), READER_NOTE_MD, ...mdBlocks([...quizIntro(jm), ...jm.quizBlocks])].join('\n\n') + '\n\n' + mdNavFooter(model, e) + '\n';
 }
 
 function htmlPage(model, { e, title, h1, description, blocks, kind, mdPath }) {
@@ -297,6 +297,7 @@ function htmlPage(model, { e, title, h1, description, blocks, kind, mdPath }) {
 <main id="main">
 <article class="content-section static-${kind}">
 <h1>${escHtml(h1)}</h1>
+<blockquote class="reader-note"><p>${escHtml(READER_NOTE)}</p></blockquote>
 <div class="prose">
 ${resolveRoot(htmlBlocks(blocks), from, path.posix)}
 </div>
@@ -327,7 +328,7 @@ export function contentsHtml(model) {
   const blocks = [
     P(`${model.siteDesc} This is the plain static version of the course: every lesson as an ordinary page, with no JavaScript needed. The interactive course adds calculators, animated diagrams, graded knowledge checks and progress tracking.`),
     P(B('Other formats:'), ' ', A('llms.txt', rel(CONTENTS_HTML, 'llms.txt')), ' (index of the Markdown files), ', A('llms-full.txt', rel(CONTENTS_HTML, 'llms-full.txt')), ' (whole course in one file), ', A('course.json', rel(CONTENTS_HTML, 'course.json')), ' (structured data).'),
-    P(B('Use of this content:'), ' ' + AI_USE_POLICY)
+    P(B('Licence:'), ' ' + LICENCE_NOTICE.replace(/^Licence: /, ''))
   ];
   for (const jm of model.modules) {
     blocks.push(H(2, `Module ${jm.m.number}: ${jm.m.title}`), P(jm.m.summary),
@@ -364,7 +365,7 @@ export function companionMd(model, e) {
   if (c.tryIt) b.push(H(2, 'Try it'), P(c.tryIt));
   if (c.askFirst) b.push(H(2, 'Ask an adult first'), P(c.askFirst));
   const fm = frontMatter({ title: `Plain-language companion for ages 13 to 15: ${e.title}`, type: 'plain-language-companion', audience: model.course.plainCompanion.audience, moduleId: e.m.id, sectionId: e.s.id, pairedLesson: e.mdPath, route: e.route });
-  return fm + mdBlocks(b).join('\n\n') + '\n';
+  return fm + [...mdBlocks(b.slice(0, 1)), READER_NOTE_MD, ...mdBlocks(b.slice(1))].join('\n\n') + '\n';
 }
 export function lensExampleMd(model, lensId, jm) {
   const ex = model.course.lensExamples[lensId][jm.m.id];
@@ -376,7 +377,7 @@ export function lensExampleMd(model, lensId, jm) {
     P(`This is a worked example written for the ${name} learning path in module ${jm.m.number}: ${jm.m.title}, anchored to lesson `, A(e.title, rel(from, e.mdPath)), '. It is a separate example, not part of the lesson text.'),
     { t: 'defs', items: [['Input', ex.input], ['Action', ex.action], ['Output', ex.output], ['Meaning', ex.meaning]].map(([k, v]) => ({ term: [B(k)], desc: [T(v)] })) }];
   const fm = frontMatter({ title: ex.title, type: 'lens-example', lensId, lensName: name, moduleId: jm.m.id, sectionId: ex.sectionId, pairedLesson: e.mdPath, route: e.route });
-  return fm + mdBlocks(b).join('\n\n') + '\n';
+  return fm + [...mdBlocks(b.slice(0, 1)), READER_NOTE_MD, ...mdBlocks(b.slice(1))].join('\n\n') + '\n';
 }
 
 // ---------- whole-course files ----------
@@ -385,7 +386,7 @@ function shiftBlocks(blocks, n) {
   return blocks.map((b) => (b.t === 'h' ? { ...b, level: Math.min(6, b.level + n) } : b.blocks ? { ...b, blocks: shiftBlocks(b.blocks, n) } : b));
 }
 export function llmsFull(model) {
-  const out = [`# ${mdEscape(model.siteTitle)}`, `> ${mdEscape(model.siteDesc)}`, 'The whole course as one text: every lesson, quizzes excluded. Each lesson names its canonical route on the interactive site. Module headings are level 2, lessons level 3.'];
+  const out = [`# ${mdEscape(model.siteTitle)}`, `> ${mdEscape(model.siteDesc)}`, READER_NOTE_MD, 'The whole course as one text: every lesson, quizzes excluded. Each lesson names its canonical route on the interactive site. Module headings are level 2, lessons level 3.'];
   for (const jm of model.modules) {
     const m = jm.m;
     out.push(`## Module ${m.number}: ${mdEscape(m.title)}`, mdEscape(m.summary), ...mdBlocks([P('Objectives:'), Ul(Array.from(m.objectives))]));
@@ -401,7 +402,7 @@ export function courseJson(model, { date, withQuiz = false, withCompanion = fals
   const excluded = ['quiz answers, explanations, hints, misconception notes, option and reason notes'];
   if (!withCompanion) excluded.push('plainCompanion (ages 13 to 15, separate files)');
   excluded.push('lensExamples (separate files)');
-  const j = { schemaVersion: SCHEMA_VERSION, title: model.siteTitle, description: model.siteDesc, baseUrl: base || undefined, builtOn: date || undefined, excluded, modules: [] };
+  const j = { schemaVersion: SCHEMA_VERSION, title: model.siteTitle, description: model.siteDesc, readerNote: READER_NOTE, licence: { content: 'CC-BY-SA-4.0', code: 'MIT', url: LICENCE_URL, notice: LICENCE_NOTICE }, baseUrl: base || undefined, builtOn: date || undefined, excluded, modules: [] };
   for (const jm of model.modules) {
     if (only && only.module && jm.m.id !== only.module) continue;
     const m = jm.m;
@@ -426,9 +427,9 @@ export function llmsTxt(model, fullBytes, largestLesson) {
   const u = (p) => abs(model, p);
   const mb = (fullBytes / 1e6).toFixed(1);
   const kb = Math.round(largestLesson / 1000);
-  const L = [`# ${mdEscape(model.siteTitle)}`, '', `> ${mdEscape(model.siteDesc)} This is the text version: every lesson as Markdown and as a plain static page, with no JavaScript needed. The interactive course is at ${model.baseUrl}`, '',
+  const L = [`# ${mdEscape(model.siteTitle)}`, '', `> ${mdEscape(model.siteDesc)} This is the text version: every lesson as Markdown and as a plain static page, with no JavaScript needed. The interactive course is at ${model.baseUrl}`, '', READER_NOTE_MD, '',
     'How to use this index: the per-lesson files are the usable unit (the largest is about ' + kb + ' KB). `llms-full.txt` holds the whole course in one file but is about ' + mb + ' MB, too large for one context window; read it only if your tool can stream or search it. Quiz pages list questions and options only; answer keys are not published. Each lesson also has a canonical route on the interactive site, given in its front matter.', '',
-    '## AI use', '', AI_USE_POLICY + ' These signals are advisory: they state the owner\'s wishes, and honouring them is voluntary.', '',
+    '## Licence', '', LICENCE_NOTICE, '',
     '## Whole course', '',
     `- [Contents as plain HTML pages](${u(CONTENTS_HTML)}): the entry point for a reader without JavaScript.`,
     `- [Whole course in one file (llms-full.txt)](${u('llms-full.txt')}): all lessons, quizzes excluded, about ${mb} MB.`,
@@ -454,20 +455,12 @@ export function sitemapXml(model, date) {
 }
 export function robotsTxt(model) {
   return [
-    '# AI-use policy for this site.',
-    '# User-triggered reading by an assistant on a person\'s behalf and search indexing are allowed.',
-    '# Use of this content to train, fine-tune, or evaluate models, or to build datasets for that purpose, is refused without',
-    '# prior written permission. Republishing is not permitted. The licence is the operative statement.',
-    '# These are advisory signals (listed 2026-11-21): honouring robots.txt is voluntary, and the groups',
-    '# below name only crawlers whose stated purpose is gathering training data.',
+    '# Licence: CC BY-SA 4.0 (content) and MIT (code); see llms.txt and the LICENSE file in the repository.',
     '',
     'User-agent: *',
     'Allow: /',
     '',
     `Sitemap: ${abs(model, 'sitemap.xml')}`,
-    '',
-    ...TRAINING_CRAWLERS.map((t) => `User-agent: ${t}`),
-    'Disallow: /',
     ''
   ].join('\n');
 }

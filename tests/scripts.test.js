@@ -361,7 +361,7 @@ test('exercise compose files render with docker compose config when docker is av
   const emptyEnvPath = path.join(tmp, 'empty.env');
   fs.writeFileSync(emptyEnvPath, '');
   // Neutral, non-secret placeholders; never real GPU UUIDs or the sibling project's identifiers.
-  const baseEnv = { ...process.env, WEBUI_SECRET_KEY: 'lab-placeholder-secret', MODELS_DIR: '/tmp/lab-placeholder-models', GPU_A: 'GPU-lab-a', GPU_B: 'GPU-lab-b', MODEL_FILE: 'lab-placeholder-model.gguf' };
+  const baseEnv = { ...process.env, WEBUI_SECRET_KEY: 'lab-placeholder-secret', WEBUI_ADMIN_EMAIL: 'lab@example.invalid', WEBUI_ADMIN_PASSWORD: 'lab-placeholder-password', MODELS_DIR: '/tmp/lab-placeholder-models', GPU_A: 'GPU-lab-a', GPU_B: 'GPU-lab-b', MODEL_FILE: 'lab-placeholder-model.gguf' };
   const composeFile = path.join(root, 'exercises', 'compose.yaml');
   const overlay1gpu = path.join(root, 'exercises', 'compose.llama-1gpu.yaml');
   const overlay2gpu = path.join(root, 'exercises', 'compose.llama-2gpu.yaml');
@@ -434,6 +434,31 @@ test('exercise compose files render with docker compose config when docker is av
         const result = spawnSync('docker', args, { encoding: 'utf8', env });
         assert.notEqual(result.status, 0, `${files.map((f) => path.basename(f)).join(' + ')} must not render without MODELS_DIR`);
         assert.match(result.stderr, /required variable MODELS_DIR is missing a value: set MODELS_DIR to the full path of the folder that holds the model file/);
+      }
+    });
+
+    await t.test('the base file fails closed without the admin email or password and never holds the password', (t) => {
+      if (!dockerAvailable) { t.skip('docker compose is not available on this host'); return; }
+      for (const name of ['WEBUI_ADMIN_EMAIL', 'WEBUI_ADMIN_PASSWORD']) {
+        const env = { ...baseEnv };
+        delete env[name];
+        const result = spawnSync('docker', ['compose', '--env-file', emptyEnvPath, '-f', composeFile, 'config', '--quiet'], { encoding: 'utf8', env });
+        assert.notEqual(result.status, 0, `compose.yaml must not render without ${name}`);
+        assert.match(result.stderr, new RegExp(`required variable ${name} is missing a value`));
+      }
+      const text = fs.readFileSync(composeFile, 'utf8');
+      assert.match(text, /WEBUI_ADMIN_PASSWORD: \$\{WEBUI_ADMIN_PASSWORD:\?/);
+      assert.doesNotMatch(text, /WEBUI_ADMIN_PASSWORD:\s*["']?[A-Za-z0-9]/, 'the password must come from the shell, never be written in the file');
+    });
+
+    await t.test('the llama overlays keep sign-ups closed when persistent config is off', (t) => {
+      if (!dockerAvailable) { t.skip('docker compose is not available on this host'); return; }
+      for (const overlay of [overlay1gpu, overlay2gpu]) {
+        const result = composeConfig([composeFile, overlay]);
+        assert.equal(result.status, 0, result.stderr);
+        const environment = JSON.parse(result.stdout).services['open-webui'].environment;
+        assert.equal(environment.ENABLE_PERSISTENT_CONFIG, 'False');
+        assert.equal(environment.ENABLE_SIGNUP, 'False', `${path.basename(overlay)} must keep sign-ups closed`);
       }
     });
   } finally {

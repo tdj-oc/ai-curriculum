@@ -131,7 +131,7 @@ export function isListingCapture(relPath) {
 }
 
 const UUID_RE = /GPU-[0-9a-f-]{36}/g;
-const SECRET_KV_RE = /(WEBUI_SECRET_KEY|LITELLM_MASTER_KEY|OPENROUTER_API_KEY)([=:]\s*)(\S+)/g;
+const SECRET_KV_RE = /(WEBUI_SECRET_KEY|WEBUI_ADMIN_PASSWORD|LITELLM_MASTER_KEY|OPENROUTER_API_KEY)([=:]\s*)(\S+)/g;
 const SK_TOKEN_RE = /\bsk-[A-Za-z0-9_-]{6,}\b/g;
 
 // Lines that look like a container/process listing (docker ps, ss -ltnp,
@@ -218,33 +218,36 @@ function ensureDir(dirPath) {
 
 function rawDir(ctx, lab) {
   const dir = path.join(ctx.evidenceRoot, 'raw', lab);
-  ensureDir(dir);
+  // Raw captures are pre-redaction (real GPU ids, home paths): create them readable by this user only.
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   // raw/ holds real UUIDs, real paths, and command output before redaction.
   // It must never be committed; the plan lists output/lab-validation/<date>/
   // as a deliverable, but only report.md and captures/ are meant to travel.
   const gitignore = path.join(ctx.evidenceRoot, 'raw', '.gitignore');
-  if (!fs.existsSync(gitignore)) fs.writeFileSync(gitignore, '*\n');
+  if (!fs.existsSync(gitignore)) fs.writeFileSync(gitignore, '*\n', { mode: 0o600 });
   return dir;
 }
 
 function writeCapture(ctx, lab, label, data) {
   const dir = rawDir(ctx, lab);
-  fs.writeFileSync(path.join(dir, `${label}.json`), JSON.stringify(data, null, 2) + '\n');
+  fs.writeFileSync(path.join(dir, `${label}.json`), JSON.stringify(data, null, 2) + '\n', { mode: 0o600 });
 }
 
 /** Run a command, capture stdout/stderr/timing to raw/<lab>/<label>.*, return the result. */
 function runCapture(ctx, lab, label, cmd, args, opts = {}) {
   const started = Date.now();
-  // The base compose fails closed without a secret key and without MODELS_DIR, and Compose reads the whole file for every
-  // command (up, exec, ps, down), so every Compose call gets both. Generate the key per run, never persist it.
+  // The base compose fails closed without a secret key, an admin email and password, and MODELS_DIR, and Compose reads the
+  // whole file for every command (up, exec, ps, down), so every Compose call gets all of them. Generate the key and the
+  // password per run, never persist them (the redaction list covers both names).
   ctx.webuiSecret = ctx.webuiSecret || ('lab-' + crypto.randomBytes(12).toString('hex'));
-  const result = spawnSync(cmd, args, { encoding: 'utf8', timeout: opts.timeout || 120000, env: { ...process.env, WEBUI_SECRET_KEY: ctx.webuiSecret, MODELS_DIR: ctx.modelsDir, ...opts.env } });
+  ctx.webuiAdminPassword = ctx.webuiAdminPassword || ('lab-' + crypto.randomBytes(12).toString('hex'));
+  const result = spawnSync(cmd, args, { encoding: 'utf8', timeout: opts.timeout || 120000, env: { ...process.env, WEBUI_SECRET_KEY: ctx.webuiSecret, WEBUI_ADMIN_EMAIL: 'lab@example.invalid', WEBUI_ADMIN_PASSWORD: ctx.webuiAdminPassword, MODELS_DIR: ctx.modelsDir, ...opts.env } });
   const ms = Date.now() - started;
   const dir = rawDir(ctx, lab);
   const meta = { cmd, args, status: result.status, signal: result.signal, ms, error: result.error ? String(result.error) : null };
-  fs.writeFileSync(path.join(dir, `${label}.meta.json`), JSON.stringify(meta, null, 2) + '\n');
-  fs.writeFileSync(path.join(dir, `${label}.stdout.txt`), result.stdout || '');
-  fs.writeFileSync(path.join(dir, `${label}.stderr.txt`), result.stderr || '');
+  fs.writeFileSync(path.join(dir, `${label}.meta.json`), JSON.stringify(meta, null, 2) + '\n', { mode: 0o600 });
+  fs.writeFileSync(path.join(dir, `${label}.stdout.txt`), result.stdout || '', { mode: 0o600 });
+  fs.writeFileSync(path.join(dir, `${label}.stderr.txt`), result.stderr || '', { mode: 0o600 });
   return { ...meta, stdout: result.stdout || '', stderr: result.stderr || '' };
 }
 
@@ -262,7 +265,7 @@ function appendResult(ctx, entry) {
     try { results = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { results = []; }
   }
   results.push({ at: new Date().toISOString(), ...entry });
-  fs.writeFileSync(file, JSON.stringify(results, null, 2) + '\n');
+  fs.writeFileSync(file, JSON.stringify(results, null, 2) + '\n', { mode: 0o600 });
   return entry;
 }
 
@@ -976,7 +979,8 @@ export function summarizeLargeCells(cells) {
 
 function quietDocker(ctx, args, env) {
   ctx.webuiSecret = ctx.webuiSecret || ('lab-' + crypto.randomBytes(12).toString('hex'));
-  return spawnSync('docker', args, { encoding: 'utf8', timeout: 60000, env: { ...process.env, WEBUI_SECRET_KEY: ctx.webuiSecret, MODELS_DIR: ctx.modelsDir, ...env } });
+  ctx.webuiAdminPassword = ctx.webuiAdminPassword || ('lab-' + crypto.randomBytes(12).toString('hex'));
+  return spawnSync('docker', args, { encoding: 'utf8', timeout: 60000, env: { ...process.env, WEBUI_SECRET_KEY: ctx.webuiSecret, WEBUI_ADMIN_EMAIL: 'lab@example.invalid', WEBUI_ADMIN_PASSWORD: ctx.webuiAdminPassword, MODELS_DIR: ctx.modelsDir, ...env } });
 }
 
 // One cell: fresh container (down, then up with this cell's settings), wait for /health while
@@ -1188,8 +1192,8 @@ function mirrorRedacted(ctx) {
     fs.writeFileSync(dest, redact(original, state));
   }
   state.dropNonLabLines = false;
-  ensureDir(rawRoot);
-  fs.writeFileSync(stateFile, JSON.stringify(serializeRedactionState(state), null, 2) + '\n');
+  fs.mkdirSync(rawRoot, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(stateFile, JSON.stringify(serializeRedactionState(state), null, 2) + '\n', { mode: 0o600 });
   return state;
 }
 

@@ -48,6 +48,8 @@ Read [references/output-formats.md](references/output-formats.md) when the user 
 
 ## Use the repository scripts
 
+Trust boundary: the course data files are JavaScript that these tools execute (`scripts/lib/load-course.mjs` uses Node's `vm`, which is not a security boundary), so `pnpm check`, the export and the scripts here run whatever a branch contains. Read the diff of an untrusted branch before running anything on it, and run it without secrets.
+
 - `node scripts/validate-quiz-bank.mjs [--strict] [--module <id>]` checks ids, answer shapes, duplicate stems, source references, answer-position balance, option-length balance, per-module counts, and objective coverage.
 - `node scripts/export-quiz-bank.mjs --format json|gift|markdown [--module <id>] [--level core,stretch] [--answer-key]` exports the canonical bank as review material or an importable file.
 - `node scripts/export-glossary.mjs --format markdown|json|csv` builds the glossary from every module primer.

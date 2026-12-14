@@ -26,7 +26,7 @@
 // an assessment profile it has not actually been shown to satisfy.
 //
 // So this script deliberately ships a **web-content-only cartridge**: one organization item per module,
-// in course order, plus the course's own static files (index.html, styles.css, the bundled fonts, app.js, the course-data
+// in course order, plus the course's own static files (index.html, styles.css, the bundled fonts, app.js, the data/course-data
 // files, etc.) as a shared webcontent resource every module item's launcher page depends on — the same
 // "one small launcher page per module, one shared asset resource" shape scripts/build-scorm.mjs already
 // uses for SCORM, reused here via its exported `launcherHtml`/`launcherFileName`/`moduleRoute`/

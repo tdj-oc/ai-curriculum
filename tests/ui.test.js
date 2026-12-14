@@ -59,7 +59,7 @@ test('typography uses bundled local fonts with system fallbacks, a 46rem reading
 
 test('every class the stylesheet styles is emitted by the page, the app, or lesson data', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-  const data = fs.readdirSync(root).filter((name) => /^course-data.*\.js$/.test(name)).map((name) => fs.readFileSync(path.join(root, name), 'utf8')).join('\n');
+  const data = fs.readdirSync(path.join(root, "data")).filter((name) => /^course-data.*\.js$/.test(name)).map((name) => fs.readFileSync(path.join(root, "data", name), 'utf8')).join('\n');
   const sources = html + app + data;
   const selectors = new Set([...css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\([^)]*\)/g, '').matchAll(/\.([a-z][a-z0-9-]*)/g)].map((match) => match[1]));
   // static-export, trace-step and export-equation are emitted by scripts/export-course.mjs (the static pages), not by the app.
@@ -150,7 +150,7 @@ test('equations expose plain-language and symbol-level teaching surfaces', () =>
 test('each route renders one lesson, followed by the quiz, with a section label and a one-line meta row', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   assert.match(app, /function renderCourseStep\(module, step\)/);
-  assert.match(app, /step\.type === 'quiz' \? renderQuiz\(module\) \+ renderTakeaways\(module\) \+ renderResources\(module\) : renderSection/);
+  assert.match(app, /step\.type === 'quiz' \? renderQuiz\(module\) \+ renderTakeaways\(module\) \+ renderResources\(module\) \+ quizStepPrintAppendix\(module\) : renderSection/);
   assert.match(app, /#\/module\//);
   assert.match(app, /\/lesson\//);
   assert.match(app, /\/quiz/);
@@ -420,6 +420,31 @@ test('the service worker precaches with cache: reload so a new cache never keeps
   assert.doesNotMatch(sw, /cache\.addAll\(PRECACHE\)/, 'addAll on bare URLs would reuse the HTTP cache');
 });
 
+test('the service worker deletes only its own old caches and reads only from its own cache', async () => {
+  const vm = require('node:vm');
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const listeners = {};
+  const deleted = [];
+  const matched = [];
+  const own = { match: async (request, options) => { matched.push({ where: 'own', options }); return { fromOwnCache: true }; }, put: async () => {}, addAll: async () => {} };
+  const caches = {
+    keys: async () => ['ai-curriculum-v1', 'ai-curriculum-v17', 'other-site-v3', 'unrelated'],
+    delete: async (key) => { deleted.push(key); return true; },
+    open: async () => own,
+    match: async () => { matched.push({ where: 'global' }); return { fromGlobalCache: true }; }
+  };
+  const self = { addEventListener: (type, fn) => { listeners[type] = fn; }, location: { origin: 'https://example.test' }, skipWaiting: async () => {}, clients: { claim: async () => {} } };
+  vm.runInNewContext(sw, { self, caches, Request: class {}, URL, fetch: async () => { throw new Error('no network in this test'); } });
+  let pending;
+  listeners.activate({ waitUntil: (promise) => { pending = promise; } });
+  await pending;
+  assert.deepEqual(deleted, ['ai-curriculum-v1'], 'other sites\' caches and the current cache are left alone');
+  let answer;
+  listeners.fetch({ request: { method: 'GET', url: 'https://example.test/course/app.js?x=1' }, respondWith: (promise) => { answer = promise; } });
+  assert.equal((await answer).fromOwnCache, true);
+  assert.equal(JSON.stringify(matched), JSON.stringify([{ where: 'own', options: { ignoreSearch: true } }]), 'the lookup uses this cache only, never caches.match');
+});
+
 test('the service worker precache lists every file index.html loads, plus the manifest, icon and fonts', () => {
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const list = sw.match(/var PRECACHE = \[([^\]]*)\]/)[1];
@@ -497,9 +522,9 @@ function loadCourseWithApp() {
   const vm = require('node:vm');
   const sandbox = { window: {} };
   for (const filename of [
-    'persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
-    'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
+    'data/persona-data.js', 'data/course-data.js', 'data/course-data-practical.js', 'data/course-data-advanced.js',
+    'data/course-data-hosting-labs.js', 'data/course-data-hardware-practicals.js', 'data/course-data-primers.js', 'data/course-data-math-notes.js',
+    'data/course-data-flow-examples.js', 'data/course-data-figures.js', 'data/course-data-resources.js', 'data/course-data-quiz-bank.js', 'data/course-data-plain-companion.js', 'data/course-data-lens-examples.js', 'app.js'
   ]) vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   return { course: sandbox.window.LOCAL_AI_COURSE, internals: sandbox.window.LOCAL_AI_COURSE_INTERNALS, personas: sandbox.window.AI_CURRICULUM_PERSONAS };
 }
@@ -650,6 +675,7 @@ test('"On this page" is built from the rendered headings and can switch the less
   const collector = app.slice(app.indexOf('function collectPageHeadings'), app.indexOf('function renderPageToc'));
   assert.match(collector, /\$\$\('h2, h3', content\)/, 'entries come from the rendered h2 and h3 headings');
   assert.match(collector, /closest\('\.lesson-version'\)/, 'each entry knows which version holds it');
+  assert.match(collector, /heading\.closest\('[^']*\.print-only[^']*'\)/, 'a heading inside the print-only appendix is never collected for the on-screen rail');
   const reveal = app.slice(app.indexOf('function revealInPage'), app.indexOf('function chosenWrongOptionNote'));
   assert.match(reveal, /if \(region && region\.hidden\) \{ state\.lessonVersion = region\.dataset\.version; applyLessonVersion\(\); \}/, 'a link into the hidden version shows it first');
   assert.match(app, /var tocLink = event\.target\.closest\('\[data-toc-target\]'\);[^]*?event\.preventDefault\(\); revealInPage\(tocTarget\);/, 'the hash router never sees an in-page link');
@@ -708,7 +734,7 @@ test('fonts are local files in the offline cache and every packaging list; nothi
 test('every route sets a page title, and lesson pages name the lesson, the module and the course', () => {
   const vm = require('node:vm');
   const sandbox = { window: {} };
-  for (const filename of ['persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js']) vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
+  for (const filename of ['data/persona-data.js', 'data/course-data.js', 'data/course-data-practical.js', 'data/course-data-advanced.js', 'data/course-data-hosting-labs.js', 'data/course-data-hardware-practicals.js', 'data/course-data-primers.js', 'data/course-data-math-notes.js', 'data/course-data-flow-examples.js', 'data/course-data-figures.js', 'data/course-data-resources.js', 'data/course-data-quiz-bank.js', 'data/course-data-plain-companion.js', 'data/course-data-lens-examples.js', 'app.js']) vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   sandbox.document = { title: '' };
   const { setPageTitle } = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
   setPageTitle('Agentic versus non-agentic', 'Module 13: Agents');

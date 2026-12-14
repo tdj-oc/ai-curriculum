@@ -12,7 +12,7 @@ A formal specification for the course in the shape a university validation panel
 | Credit value | **[Institution to complete]**: do not adopt a credit value from this repository; see `WORKLOAD.md` for the notional-hours arithmetic the institution's own credit policy should apply |
 | Notional hours | 68 hours 54 minutes of guided study as shipped (assumes one hardware lane), plus **[Institution to complete: hours added for assessed coursework, discussion, and instructor interaction]** |
 | Delivery mode | Self-paced, offline-capable, browser-based; no server, account, or network dependency once loaded |
-| Version | Course package version 0.4.0 (see `CHANGELOG.md`); this descriptor should be re-checked against the current `README.md` totals whenever the course is updated |
+| Version | Course package version 0.4.0 (see `docs/CHANGELOG.md`); this descriptor should be re-checked against the current `README.md` totals whenever the course is updated |
 
 ## Prerequisites
 
@@ -52,9 +52,9 @@ Grouped by the course's own level tiers (see `WORKLOAD.md` for minutes per tier)
 ## Teaching and learning methods
 
 - Self-paced, one-lesson-per-page delivery, each module opening on a term-first primer before any deeper lesson.
-- Worked numeric examples for every formal equation: a spoken reading, a symbol key, a shape/unit check, and a calculated example (per `AGENTS.md`'s teaching contract), stored in `course-data-math-notes.js`.
-- Animated and static flow diagrams tracing concrete input, transformation, output, and interpretation data for every diagrammed operation (`course-data-flow-examples.js`), with a manual step-through mode under reduced motion.
-- Static figures on selected lessons (`course-data-figures.js`): a labelled flow, cycle, comparison, stack, scale, or grid drawn from the lesson's own numbers, with a caption that states what to notice; they print and read in order with a screen reader.
+- Worked numeric examples for every formal equation: a spoken reading, a symbol key, a shape/unit check, and a calculated example (per `AGENTS.md`'s teaching contract), stored in `data/course-data-math-notes.js`.
+- Animated and static flow diagrams tracing concrete input, transformation, output, and interpretation data for every diagrammed operation (`data/course-data-flow-examples.js`), with a manual step-through mode under reduced motion.
+- Static figures on selected lessons (`data/course-data-figures.js`): a labelled flow, cycle, comparison, stack, scale, or grid drawn from the lesson's own numbers, with a caption that states what to notice; they print and read in order with a screen reader.
 - In-page interactive calculators for numeric exploration (memory sizing, context budgets, benchmark accounting) alongside the reading.
 - Hands-on hardware and hosting labs (modules 20-27) with real shell, Docker, and API commands run by the learner on their own machine.
 - A capstone module (34) integrating requirements, security, evaluation, and operations into one scored deliverable.
@@ -91,7 +91,7 @@ The recommended weighting below reflects that constraint. An institution may ado
 
 ## Reading and resources
 
-`course-data-resources.js` supplies a curated set of primary and canonical sources per module (original research papers, standards, official project documentation, and established educational references), each with a plain-language note on what it adds, an HTTPS link with no tracking parameters, and an external-site privacy warning. No resource is fetched at runtime; they are optional further-reading pointers only. An institution adopting this course for credit should treat that file as its starting reading list and add its own required readings as local policy requires.
+`data/course-data-resources.js` supplies a curated set of primary and canonical sources per module (original research papers, standards, official project documentation, and established educational references), each with a plain-language note on what it adds, an HTTPS link with no tracking parameters, and an external-site privacy warning. No resource is fetched at runtime; they are optional further-reading pointers only. An institution adopting this course for credit should treat that file as its starting reading list and add its own required readings as local policy requires.
 
 ## Accessibility notes
 

@@ -25,7 +25,7 @@ function guidedStudyIsoDuration(minutes) {
 
 function loadCourse() {
   const sandbox = { window: {} };
-  for (const filename of ['course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js']) {
+  for (const filename of ['data/course-data.js', 'data/course-data-practical.js', 'data/course-data-advanced.js', 'data/course-data-hosting-labs.js', 'data/course-data-hardware-practicals.js', 'data/course-data-primers.js', 'data/course-data-math-notes.js', 'data/course-data-flow-examples.js', 'data/course-data-figures.js', 'data/course-data-resources.js', 'data/course-data-quiz-bank.js', 'data/course-data-plain-companion.js', 'data/course-data-lens-examples.js']) {
     const source = fs.readFileSync(path.join(root, filename), 'utf8');
     vm.runInNewContext(source, sandbox, { filename });
   }
@@ -203,21 +203,21 @@ test('application selectors and script order agree with the static shell', () =>
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   const ids = [...app.matchAll(/\$\('#([A-Za-z][\w-]*)'\)/g)].map((match) => match[1]);
   for (const id of new Set(ids)) assert.match(html, new RegExp(`id=["']${id}["']`), `app.js expects missing #${id}`);
-  assert.ok(html.indexOf('persona-data.js') < html.indexOf('course-data.js'));
-  assert.ok(html.indexOf('course-data.js') < html.indexOf('course-data-practical.js'));
-  assert.ok(html.indexOf('course-data-practical.js') < html.indexOf('course-data-advanced.js'));
-  assert.ok(html.indexOf('course-data-advanced.js') < html.indexOf('course-data-hosting-labs.js'));
-  assert.ok(html.indexOf('course-data-hosting-labs.js') < html.indexOf('course-data-hardware-practicals.js'));
-  assert.ok(html.indexOf('course-data-hardware-practicals.js') < html.indexOf('course-data-primers.js'));
-  assert.ok(html.indexOf('course-data-primers.js') < html.indexOf('course-data-math-notes.js'));
-  assert.ok(html.indexOf('course-data-math-notes.js') < html.indexOf('course-data-flow-examples.js'));
-  assert.ok(html.indexOf('course-data-flow-examples.js') < html.indexOf('course-data-figures.js'));
-  assert.ok(html.indexOf('course-data-figures.js') < html.indexOf('course-data-resources.js'));
-  assert.ok(html.indexOf('course-data-flow-examples.js') < html.indexOf('course-data-resources.js'));
-  assert.ok(html.indexOf('course-data-resources.js') < html.indexOf('course-data-quiz-bank.js'));
-  assert.ok(html.indexOf('course-data-quiz-bank.js') < html.indexOf('course-data-plain-companion.js'));
-  assert.ok(html.indexOf('course-data-plain-companion.js') < html.indexOf('course-data-lens-examples.js'));
-  assert.ok(html.indexOf('course-data-lens-examples.js') < html.indexOf('app.js'));
+  assert.ok(html.indexOf('data/persona-data.js') < html.indexOf('data/course-data.js'));
+  assert.ok(html.indexOf('data/course-data.js') < html.indexOf('data/course-data-practical.js'));
+  assert.ok(html.indexOf('data/course-data-practical.js') < html.indexOf('data/course-data-advanced.js'));
+  assert.ok(html.indexOf('data/course-data-advanced.js') < html.indexOf('data/course-data-hosting-labs.js'));
+  assert.ok(html.indexOf('data/course-data-hosting-labs.js') < html.indexOf('data/course-data-hardware-practicals.js'));
+  assert.ok(html.indexOf('data/course-data-hardware-practicals.js') < html.indexOf('data/course-data-primers.js'));
+  assert.ok(html.indexOf('data/course-data-primers.js') < html.indexOf('data/course-data-math-notes.js'));
+  assert.ok(html.indexOf('data/course-data-math-notes.js') < html.indexOf('data/course-data-flow-examples.js'));
+  assert.ok(html.indexOf('data/course-data-flow-examples.js') < html.indexOf('data/course-data-figures.js'));
+  assert.ok(html.indexOf('data/course-data-figures.js') < html.indexOf('data/course-data-resources.js'));
+  assert.ok(html.indexOf('data/course-data-flow-examples.js') < html.indexOf('data/course-data-resources.js'));
+  assert.ok(html.indexOf('data/course-data-resources.js') < html.indexOf('data/course-data-quiz-bank.js'));
+  assert.ok(html.indexOf('data/course-data-quiz-bank.js') < html.indexOf('data/course-data-plain-companion.js'));
+  assert.ok(html.indexOf('data/course-data-plain-companion.js') < html.indexOf('data/course-data-lens-examples.js'));
+  assert.ok(html.indexOf('data/course-data-lens-examples.js') < html.indexOf('app.js'));
   assert.doesNotMatch(html, /<(?:script|link)[^>]+(?:src|href)=["']https?:/i, 'course must not require remote assets');
 });
 
@@ -542,7 +542,7 @@ test('the static knowledge-check count matches the number of questions one attem
   // see (module.quizPresented, via course.quizPresentedCount), not the size of the underlying
   // question pool a randomized draw picks from — those two can diverge once a module's pool grows
   // past its presented count (see docs/QUIZ-POOL.md).
-  assert.equal(typeof course.quizPresentedCount, 'function', 'course-data-quiz-bank.js must expose quizPresentedCount');
+  assert.equal(typeof course.quizPresentedCount, 'function', 'data/course-data-quiz-bank.js must expose quizPresentedCount');
   const total = course.modules.reduce((sum, module) => sum + course.quizPresentedCount(module), 0);
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.match(html, new RegExp(`id="quizCount">${total}<`), `index.html must advertise ${total} knowledge checks`);

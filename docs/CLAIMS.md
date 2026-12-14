@@ -85,14 +85,14 @@ anywhere else.
 - A knowledge check is machine-graded against a fixed answer key. Say that. Do
   not call passing one a certification or a credential.
 - The answer key, explanations and hints ship to the browser in
-  `course-data-quiz-bank.js` and in SCORM packages, so the knowledge checks are
+  `data/course-data-quiz-bank.js` and in SCORM packages, so the knowledge checks are
   self-check practice, not tamper-resistant assessment. The text export omits
   the keys only so that agents and readers of the text tree do not see them; it
   is not an access control.
 - The capstone rubric is self-assessed: the learner submits evidence for each
   deliverable and scores it against the published rubric. Say that a learner
   "produced and can defend" the artifacts, not that a third party verified
-  them. The existing rubric text in `course-data-practical.js` ("this rubric is
+  them. The existing rubric text in `data/course-data-practical.js` ("this rubric is
   self-assessed evidence for a portfolio, not a certification") is the model
   to follow; keep that wording pattern for any similar disclaimer.
 - It is accurate to say a learner "passed" a knowledge check or "met the
@@ -117,11 +117,11 @@ Say what is true and no more:
 
 ## The plain-language companion for ages 13 to 15
 
-Every lesson has a short companion entry (`course-data-plain-companion.js`):
+Every lesson has a short companion entry (`data/course-data-plain-companion.js`):
 plain paragraphs, an everyday analogy with a mapping and a note on where the
 analogy breaks, something to try, and sometimes words to know and an
 "ask an adult first" note. When a lesson changes, its companion entry and any
-per-lens worked example anchored to that lesson (`course-data-lens-examples.js`,
+per-lens worked example anchored to that lesson (`data/course-data-lens-examples.js`,
 `node scripts/lens-examples.mjs stale`) are re-read together and stamped by name. It exists to help a young reader get into the
 lesson, so describe it as exactly that.
 
@@ -160,7 +160,7 @@ lesson, so describe it as exactly that.
   no specific age.
 
 **Per-lens worked examples.** On 2026-11-16 the course gained
-`course-data-lens-examples.js`: 208 worked examples, one per module on the
+`data/course-data-lens-examples.js`: 208 worked examples, one per module on the
 recommended path of nine learning lenses, shown in the "Practical example for
 this learning lens" block of the anchored lesson. Nine of the eleven lenses have
 them; the teenager lens has the companion and the accessible-mobile-learner lens
