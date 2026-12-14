@@ -84,6 +84,11 @@ anywhere else.
 
 - A knowledge check is machine-graded against a fixed answer key. Say that. Do
   not call passing one a certification or a credential.
+- The answer key, explanations and hints ship to the browser in
+  `course-data-quiz-bank.js` and in SCORM packages, so the knowledge checks are
+  self-check practice, not tamper-resistant assessment. The text export omits
+  the keys only so that agents and readers of the text tree do not see them; it
+  is not an access control.
 - The capstone rubric is self-assessed: the learner submits evidence for each
   deliverable and scores it against the published rubric. Say that a learner
   "produced and can defend" the artifacts, not that a third party verified

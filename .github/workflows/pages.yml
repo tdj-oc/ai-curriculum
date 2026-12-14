@@ -56,8 +56,15 @@ jobs:
           install -m 0644 -t _site/exercises/agent-skeleton/workspace/notes/ exercises/agent-skeleton/workspace/notes/untrusted.md
           install -m 0644 -t _site/exercises/agent-skeleton/workspace/src/ exercises/agent-skeleton/workspace/src/average.js
           install -m 0644 -t _site/exercises/agent-skeleton/workspace/test/ exercises/agent-skeleton/workspace/test/average.test.js
+          # One archive of the lab files staged above, and its SHA-256 beside it, for the download-and-check step
+          # in the local-setup module's tools-and-route lesson. It holds only what is already in _site/exercises/.
+          # serve.sh is made executable first so it keeps that mode after unzip.
+          chmod 0755 _site/exercises/serve.sh
+          (cd _site && python3 -I -m zipfile -c exercises.zip exercises && sha256sum exercises.zip > exercises.zip.sha256)
+          (cd _site && sha256sum -c exercises.zip.sha256)
           test -f _site/index.html
           test -f _site/persona-data.js
+          test -f _site/course-data-figures.js
           test -f _site/course-data-resources.js
           test -f _site/course-data-quiz-bank.js
           test -f _site/course-data-plain-companion.js

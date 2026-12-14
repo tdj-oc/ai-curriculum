@@ -54,6 +54,7 @@ Grouped by the course's own level tiers (see `WORKLOAD.md` for minutes per tier)
 - Self-paced, one-lesson-per-page delivery, each module opening on a term-first primer before any deeper lesson.
 - Worked numeric examples for every formal equation: a spoken reading, a symbol key, a shape/unit check, and a calculated example (per `AGENTS.md`'s teaching contract), stored in `course-data-math-notes.js`.
 - Animated and static flow diagrams tracing concrete input, transformation, output, and interpretation data for every diagrammed operation (`course-data-flow-examples.js`), with a manual step-through mode under reduced motion.
+- Static figures on selected lessons (`course-data-figures.js`): a labelled flow, cycle, comparison, stack, scale, or grid drawn from the lesson's own numbers, with a caption that states what to notice; they print and read in order with a screen reader.
 - In-page interactive calculators for numeric exploration (memory sizing, context budgets, benchmark accounting) alongside the reading.
 - Hands-on hardware and hosting labs (modules 20-27) with real shell, Docker, and API commands run by the learner on their own machine.
 - A capstone module (34) integrating requirements, security, evaluation, and operations into one scored deliverable.

@@ -1025,26 +1025,26 @@
       }
     },
     {
-      "id": "transformer-swiglu-three-matrices-v2",
+      "id": "transformer-swiglu-three-matrices-v3",
       "type": "multiple-choice",
       "level": "core",
       "bloom": "understand",
       "question": "A SwiGLU-style MLP computes W2(SiLU(W1 x) times W3 x element by element), using three weight matrices instead of the two a plain MLP would use. What role does W3 play that a plain two-matrix MLP lacks?",
       "options": [
-        "W3 projects x a second time to gate W1's output element by element",
+        "W3 projects x a second time, giving the vector that the SiLU-activated W1 branch is multiplied with element by element",
         "W3 mixes information across token positions the way attention does",
         "W3 renormalizes the activations before RMSNorm can be applied a second time",
         "W3 doubles the hidden width so the model can process two tokens per step"
       ],
       "answer": 0,
       "optionNotes": [
-        "Correct: W3's projection is the second input to the elementwise product, letting it scale W1's gated projection feature by feature.",
+        "Correct: W3's projection is the second input to the elementwise product; the SiLU-activated W1 branch acts as the gate that scales it feature by feature.",
         "Not this: mixing information across positions is attention's job in this block; an elementwise product only combines matching entries at one position.",
         "Not this: rescaling activations to a fixed root-mean-square is RMSNorm's job, which runs before this MLP, not something W3 performs.",
         "Not this: an elementwise product keeps the same width as its two inputs; it does not double hidden width or process more than one token."
       ],
       "misconception": "Treating the third weight matrix in a gated MLP as a mixing or normalization step rather than as the second half of an elementwise gate.",
-      "explanation": "The gate is the elementwise product of two projections, so a two-matrix MLP has nothing to multiply against SiLU(W1 x); W3 supplies that second, per-feature signal so the gate can suppress or pass values feature by feature. Confusing this with cross-position mixing borrows attention's job, and confusing it with renormalization borrows RMSNorm's job, but both of those are separate steps elsewhere in the block.",
+      "explanation": "The gating is the elementwise product of two projections, so a two-matrix MLP has nothing to multiply against SiLU(W1 x); W3 supplies that second, per-feature signal, and the activated W1 branch decides how much of it passes, feature by feature. Confusing this with cross-position mixing borrows attention's job, and confusing it with renormalization borrows RMSNorm's job, but both of those are separate steps elsewhere in the block.",
       "hint": "An elementwise product needs two same-shaped inputs; ask what W3 supplies as the second one.",
       "source": {
         "moduleId": "transformer",
@@ -1924,7 +1924,7 @@
       "type": "multiple-choice",
       "level": "core",
       "bloom": "understand",
-      "question": "User B is part-way through decode with 30-millisecond gaps between tokens when a 4000-token prompt from user A arrives. Without continuous batching, B's gaps jump to roughly 900 milliseconds for several steps. What does continuous batching change here?",
+      "question": "User B is part-way through decode with 30-millisecond gaps between tokens when a 4000-token prompt from user A arrives. Without continuous batching, B's gaps jump to roughly 900 milliseconds for several steps. What does continuous batching, together with cutting A's long prompt into chunks, change here?",
       "options": [
         "It turns A's prompt processing into single-token decode steps, so both users run at 30 milliseconds",
         "It interleaves A's prompt processing with B's decode steps, so B's gaps stay nearer 30 milliseconds",
@@ -1938,7 +1938,7 @@
         "Not this: holding A back until B finishes is the older whole-batch behaviour; continuous batching lets the scheduler admit both at once.",
         "Not this: continuous batching keeps each request's own sequence and cache; it never merges two users' text into one decode stream."
       ],
-      "explanation": "Continuous batching lets the scheduler admit and mix work at each step, so a long prefill is spread among decode steps instead of monopolizing them, and B's inter-token latency degrades a little rather than stalling. Holding A back until B has finished is the older whole-batch behaviour, which does give B perfect gaps but makes A wait for a whole answer, and merging two users into one sequence would mix their text.",
+      "explanation": "Continuous batching lets the scheduler admit and mix work at each step, so a long prefill is spread among decode steps instead of monopolizing them (a very long prompt is also cut into chunks, because one whole-prompt step would still hold B up), and B's inter-token latency degrades a little rather than stalling. Holding A back until B has finished is the older whole-batch behaviour, which does give B perfect gaps but makes A wait for a whole answer, and merging two users into one sequence would mix their text.",
       "misconception": "That interleaving means queueing one request behind the other, when it means splitting work across steps so that both requests keep making progress.",
       "source": {
         "moduleId": "lifecycle",
@@ -2034,7 +2034,7 @@
       "level": "expert",
       "bloom": "evaluate",
       "question": "How should you respond to this benchmark?",
-      "scenario": "A colleague sends you the shell snippet below as evidence that a model is too slow for interactive use, reporting a result of 21,400 milliseconds. You know two other things about the same machine: loading this model takes roughly 18.5 seconds, and once the process has already answered a few requests, a separately timed 64-token answer comes back in about 2.4 seconds. The benchmark tool loads the model itself and exits as soon as its single request finishes.",
+      "scenario": "A colleague sends you the Linux shell snippet below (on Linux, date +%s%N prints the clock in nanoseconds; the macOS date command does not support that format) as evidence that a model is too slow for interactive use, reporting a result of 21,400 milliseconds. You know two other things about the same machine: loading this model takes roughly 18.5 seconds, and once the process has already answered a few requests, a separately timed 64-token answer comes back in about 2.4 seconds. The benchmark tool loads the model itself and exits as soon as its single request finishes.",
       "scenarioCode": "start=$(date +%s%N)\nllm-bench --model ./local-7b-q4.gguf --host 127.0.0.1 --requests 1 --prompt-tokens 32 --max-tokens 64\nend=$(date +%s%N)\necho \"per-request latency: $(( (end - start) / 1000000 )) ms\"",
       "options": [
         "Accept it and report 21,400 milliseconds as this model's time to first token",
@@ -2650,7 +2650,7 @@
         3
       ],
       "explanation": "A repetition penalty lowers the score of tokens already produced, which is the control aimed directly at loops; raising the temperature from 0.1 compresses the score gaps so the model is no longer forced back onto the same highest-scoring continuation; and a stop marker that does not match what the template emits is a classic reason generation runs to the length limit instead of terminating. Lowering top-k to 1 makes the choice fully greedy and so makes a loop more likely, and a seed only makes the run repeatable, which does not change which tokens are produced.",
-      "hint": "Two of these change which tokens can be chosen, one changes when generation ends, and two do neither.",
+      "hint": "Three of these change how the next token is picked, one changes when generation ends, and one only makes a run repeatable; ask which of them push away from the single highest-scoring continuation or stop the loop at the right place.",
       "source": {
         "moduleId": "sampling",
         "sectionId": "filters",
@@ -2934,7 +2934,7 @@
       "type": "numeric",
       "level": "core",
       "bloom": "apply",
-      "question": "A model gives next-token probabilities of 0.50, 0.30, 0.15, and 0.05 for four tokens. Min-p is set to 0.4. A token is kept when its probability is at least min-p times the highest probability. What is the smallest probability that survives the cut-off (the threshold), as a decimal?",
+      "question": "A model gives next-token probabilities of 0.50, 0.30, 0.15, and 0.05 for four tokens. Min-p is set to 0.4. A token is kept when its probability is at least min-p times the highest probability. What probability threshold does min-p = 0.4 set (the cut-off a token must reach to be kept), as a decimal?",
       "answer": {
         "value": 0.2,
         "tolerance": 0.005,
@@ -3350,26 +3350,26 @@
       }
     },
     {
-      "id": "gguf-names-q4km-letters",
+      "id": "fm2612-gguf-names-q4km-letters",
       "type": "multiple-choice",
       "level": "core",
       "bloom": "understand",
       "question": "A file is named qwen2.5-coder-7b-instruct-q4_k_m.gguf. What does Q4_K_M tell you?",
       "options": [
         "It is an unquantized 16-bit file, and M stands for the model's memory size",
-        "It stores exactly 4 bits per weight everywhere, so the file is exactly 3.5 GB",
+        "It stores exactly 4 bits per weight everywhere, so the file is exactly 3.81 GB (7.62 B × 4 ÷ 8)",
         "It uses one scale for the whole tensor, and K is the kernel version number",
         "About 4-bit K-quant blocks with their own scales, in a medium mix that keeps some tensors higher"
       ],
       "answer": 3,
       "optionNotes": [
         "Not this: an unquantized 16-bit file is named F16; Q means quantized.",
-        "Not this: scales and the higher-precision tensors push the average to about 4.9 bits per weight (4.85 is the lesson's nominal planning figure; this file measures 4.92), so the real file is 4.68 GB, not 3.5 GB.",
+        "Not this: scales and the higher-precision tensors push the average to about 4.9 bits per weight (4.85 is the lesson's nominal planning figure; this file measures 4.92), so the real file is 4.68 GB, not 3.81 GB.",
         "Not this: K-quants store weights in blocks that each carry their own scale; K is a family name, not a version.",
         "Correct: Q4 is the main bit width, K is the block-scaled family, and M is the medium mix."
       ],
       "explanation": "Q4_K_M is read left to right: quantized at about 4 bits, K-quant family with per-block scales, medium mix of precisions. The effective average is about 4.85 bits per weight as a nominal planning figure (this particular 7B file measures 4.92 bits, 4,683,073,536 bytes over 7,615,616,512 parameters), which is why the real file is 4.68 GB.",
-      "misconception": "That 4-bit means exactly 4 bits per weight, so the file equals the nominal 3.5 GB.",
+      "misconception": "That 4-bit means exactly 4 bits per weight, so the file equals the nominal 3.81 GB.",
       "hint": "Read the name in three pieces: Q4, K, M.",
       "source": {
         "moduleId": "quantization",
@@ -3396,7 +3396,7 @@
         "Not this: F16 of the 7B is about 15.2 GB, which would not leave headroom on a 16 GB card at this context.",
         "Not this: the rule says not to drop below Q4 by default; lower quants are experiments."
       ],
-      "explanation": "The selection rule picks the largest model size that fits with headroom, starting at Q4_K_M. The 14B Q4_K_M file fits at about 11.3 GB; a 7B at Q8_0 would need roughly 8.1 + 0.5 + 0.75, or 9.3 GB, and usually answers less well. Measure on your own task before deciding.",
+      "explanation": "The selection rule picks the largest model size that fits with headroom, starting at Q4_K_M. The 14B Q4_K_M file fits at about 11.3 GB; a 7B at Q8_0 would need roughly 8.1 + 0.5 + 0.75, or about 9.35 GB, and usually answers less well. Measure on your own task before deciding.",
       "misconception": "That a higher bit width always beats a larger model.",
       "hint": "Remember which choice the rule says usually wins for the same memory.",
       "source": {
@@ -3781,7 +3781,7 @@
         "Not this: weights stay on their own card; only small activations cross the link, so the link's bandwidth is not the main cost.",
         "Not this: the KV cache is still needed; it is split with the layers, not removed."
       ],
-      "explanation": "Each card holds 17.4 GB of layers. For one token, card 1 reads its layers and then card 2 reads its layers, so the total read time matches a single device reading 34.8 GB. The second card adds capacity, which is what lets a Q8_0 32B file or a longer context fit, not speed.",
+      "explanation": "Each card holds 17.4 GB of layers. For one token, card 1 reads its layers and then card 2 reads its layers, so the total read time matches a single device reading 34.8 GB. The second card adds capacity, which is what lets a Q8_0 32B file or a longer context fit, not speed, when one request is served at a time.",
       "misconception": "That adding GPUs multiplies decode speed the way adding capacity multiplies memory.",
       "hint": "Ask whether the two cards work at the same time on one token or one after the other.",
       "source": {
@@ -3807,7 +3807,7 @@
         "Not this: 19.9 + 2.15 + 0.75 is about 22.8 GB, well over 16 GB; the file alone is already too large.",
         "Not this: Q8_0 uses more bits per weight, so a Q8_0 file is larger (34.8 GB for 32B), not smaller.",
         "Not this: the KV cache and runtime overhead also use memory, and the 32B total still exceeds 16 GB.",
-        "Correct: 8.99 + 1.61 + 0.75 is about 11.3 GB, leaving roughly 4.7 GB of headroom on a 16 GB card."
+        "Correct: 8.99 + 1.61 + 0.75 is 11.35 GB (the course says about 11.3 GB), leaving roughly 4.7 GB of headroom on a 16 GB card."
       ],
       "explanation": "Add the file, the KV cache at your context length, and runtime overhead. The 14B Q4_K_M model totals about 11.3 GB and fits with headroom; the 32B model totals about 22.8 GB and does not fit in 16 GB. If a model did not fit, reduce context first, then drop one quantization step (not below Q4), then drop one model size.",
       "misconception": "That only the file size counts, or that a higher-precision file is smaller.",
@@ -4015,14 +4015,14 @@
         "Correct: pinning exact runtime and artifact versions lets a measured compatibility or performance result be reproduced reliably later.",
         "Not this: a runtime working for one quantization of a model does not guarantee it supports every other quantization of that same model.",
         "Correct: compatibility depends on the exact runtime, backend, and quantization together, so it must be tested rather than assumed from the filename alone.",
-        "Not this: GGUF and EXL2 are container and ecosystem formats, not quantization algorithms, so this statement reverses what those names actually describe."
+        "Not this: GGUF is a container format that holds many quantization types, and EXL2 is a quantization scheme together with its own file format, so calling both of them quantization algorithms rather than container formats is false for GGUF."
       ],
       "answer": [
         0,
         2,
         4
       ],
-      "explanation": "A file parsing is not proof of fast or even working execution, which is why version pinning and testing the exact runtime, backend, and quantization together matter. The format does not guarantee kernel availability, correct execution of one quantization does not carry over to every other quantization of the same model, and GGUF/EXL2 are container formats, not quantization algorithms, so those three statements are false.",
+      "explanation": "A file parsing is not proof of fast or even working execution, which is why version pinning and testing the exact runtime, backend, and quantization together matter. The format does not guarantee kernel availability, correct execution of one quantization does not carry over to every other quantization of the same model, and GGUF is a container format while EXL2 is a scheme with its own file format, so calling both quantization algorithms is false for GGUF; those three statements are false.",
       "source": {
         "moduleId": "runtimes",
         "sectionId": "choose",
@@ -5418,17 +5418,17 @@
       }
     },
     {
-      "id": "reasoning-level-cost-per-passed-eval-calc",
+      "id": "reasoning-level-cost-per-passed-eval-usd",
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "A team runs 50 evaluation cases through the gateway at reasoning-effort level low, and 40 of them pass. Each request at this level costs 0.0020 pounds. Using the lesson's approach of judging a reasoning-effort level by measured cost and outcome together, compute the cost per passed evaluation, in pounds.",
+      "question": "A team runs 50 evaluation cases through the gateway at reasoning-effort level low, and 40 of them pass. Each request at this level costs 0.0020 US dollars. Using the lesson's approach of judging a reasoning-effort level by measured cost and outcome together, compute the cost per passed evaluation, in US dollars.",
       "answer": {
         "value": 0.0025,
         "tolerance": 0.0001,
-        "unit": "pounds per passed evaluation"
+        "unit": "US dollars per passed evaluation"
       },
-      "explanation": "The total cost across all 50 requests is 50 times 0.0020 pounds, which is 0.10 pounds. Dividing that total by the 40 requests that actually passed, 0.10 divided by 40, gives 0.0025 pounds per passed evaluation, the outcome-weighted cost the lesson calls for instead of judging a level by request cost alone.",
+      "explanation": "The total cost across all 50 requests is 50 times 0.0020 dollars, which is 0.10 dollars. Dividing that total by the 40 requests that actually passed, 0.10 divided by 40, gives 0.0025 dollars per passed evaluation, the outcome-weighted cost the lesson calls for instead of judging a level by request cost alone.",
       "source": {
         "moduleId": "gateway-labs",
         "sectionId": "reasoning-levels-lab",
@@ -5441,8 +5441,8 @@
       "level": "stretch",
       "bloom": "apply",
       "question": "Spot the mistake in this gateway startup configuration and choose the flaw, then the reason it is a flaw.",
-      "scenario": "An operator preparing the LiteLLM lab wants only reviewed local and hosted traffic to reach the gateway, with no unintended exposure to the rest of the network. They write the alias mapping and the container start command below before running the lab.",
-      "scenarioCode": "model_list:\n  - model_name: local-general\n    litellm_params:\n      model: ollama_chat/reviewed-model-tag\n      api_base: http://host.docker.internal:11434\n  - model_name: hosted-approved\n    litellm_params:\n      model: openrouter/reviewed-provider-model\n      api_key: os.environ/OPENROUTER_API_KEY\n\ndocker run --detach --rm --name litellm-gateway-lab \\\n  --add-host host.docker.internal:host-gateway \\\n  -p 0.0.0.0:4000:4000 \\\n  -v \"$PWD/litellm_config.yaml:/app/config.yaml:ro\" \\\n  --env LITELLM_MASTER_KEY \\\n  --env OPENROUTER_API_KEY \\\n  docker.litellm.ai/berriai/litellm:pinned-tag \\\n  --config /app/config.yaml",
+      "scenario": "An operator preparing the LiteLLM lab on a Mac, with Docker Desktop and a native Ollama, wants only reviewed local and hosted traffic to reach the gateway, with no unintended exposure to the rest of the network. They write the alias mapping and the container start command below before running the lab.",
+      "scenarioCode": "model_list:\n  - model_name: local-general\n    litellm_params:\n      model: ollama_chat/lab-model\n      api_base: http://host.docker.internal:11434\n  - model_name: hosted-approved\n    litellm_params:\n      model: openrouter/reviewed-provider-model\n      api_key: os.environ/OPENROUTER_API_KEY\n\ndocker run --detach --rm --name litellm-gateway-lab \\\n  --add-host host.docker.internal:host-gateway \\\n  -p 0.0.0.0:4000:4000 \\\n  -v \"$PWD/litellm_config.yaml:/app/config.yaml:ro\" \\\n  --env LITELLM_MASTER_KEY \\\n  --env OPENROUTER_API_KEY \\\n  ghcr.io/berriai/litellm:v1.100.5@sha256:4ccf5b803be3d8d3b932a21d41230b5e9713962e567a5562a66cc75af545801a \\\n  --config /app/config.yaml",
       "options": [
         "The hosted-approved model reads its key from an environment variable instead of writing it into the file",
         "The config volume is mounted with the ro flag instead of allowing writes",
@@ -5652,7 +5652,7 @@
         "Correct: the piece gets a logit of negative infinity, so only the allowed words remain in the draw."
       ],
       "answer": 3,
-      "explanation": "The grammar check runs at every step and sets illegal candidates to negative infinity before softmax, so they receive probability zero. The remaining legal words share the probability in proportion to their scores, which is why the reply can only be ok or error.",
+      "explanation": "The grammar check runs at every step and sets illegal candidates to negative infinity before softmax, so they receive probability zero. The remaining legal words share the probability in proportion to their existing probabilities, which is why the reply can only be ok or error.",
       "misconception": "That a grammar works by checking the finished reply and retrying, rather than by removing illegal pieces before each draw.",
       "hint": "When does the mask apply: before the draw, or after the reply is finished?",
       "source": {
@@ -5662,27 +5662,27 @@
       }
     },
     {
-      "id": "gateway-labs-linux-bind-safe-fix",
+      "id": "gateway-labs-compose-network-route",
       "type": "multiple-choice",
       "level": "core",
       "bloom": "apply",
-      "question": "On native Linux, the gateway container logs a connection error to host.docker.internal:11434 although Ollama answers from your shell. Which fix does the lab use?",
+      "question": "On Linux, a learner points the gateway container at host.docker.internal:11434 and gets an HTTP 500 that names Connect call failed to 172.17.0.1, although a native Ollama on 127.0.0.1 answers from the shell. Which route does the lab teach instead?",
       "options": [
         "Set OLLAMA_HOST=0.0.0.0 so Ollama listens on every network interface",
-        "Bind Ollama to the bridge address and check it with ss",
+        "Run Ollama as the Compose service and attach the gateway to that network, using http://ollama:11434",
         "Publish the gateway on 0.0.0.0 so that Ollama can find it",
         "Remove --add-host, since containers reach the host without it"
       ],
       "optionNotes": [
         "Not this: binding to 0.0.0.0 exposes Ollama on every network interface, which is wider than the lab allows.",
-        "Correct: binding to the Docker bridge address is narrower than 0.0.0.0, and ss confirms there is no listener on a public interface.",
+        "Correct: on the shared Compose network the gateway reaches Ollama by its service name, no loopback-only host port is involved, and nothing new is exposed; this is the route the course ran.",
         "Not this: the connection failure is between the container and Ollama; widening the gateway's published port does not fix it and exposes the gateway.",
-        "Not this: --add-host supplies the host.docker.internal name on Linux, so removing it would break the name the config uses."
+        "Not this: --add-host supplies the host.docker.internal name on Linux; removing it only breaks the name, and the loopback-only Ollama stays out of reach either way."
       ],
       "answer": 1,
-      "explanation": "Inside the container, host-gateway resolves to the Docker bridge address, and an Ollama bound only to 127.0.0.1 cannot be reached there. The lab binds Ollama to that bridge address instead of 0.0.0.0 and verifies the listeners with ss, because the narrowest bind that works is the safest.",
+      "explanation": "Inside the container, host.docker.internal resolves to the Docker bridge address, and an Ollama bound only to 127.0.0.1 cannot be reached there. The lab runs Ollama as a service on the Compose network and starts the gateway with --network exercises_default and OLLAMA_API_BASE=http://ollama:11434, which the course ran successfully and which exposes nothing beyond loopback.",
       "misconception": "That opening a service to every interface is an acceptable shortcut for a connection error.",
-      "hint": "Which fix works without making Ollama reachable from outside the machine?",
+      "hint": "Which route needs no change to where Ollama listens on the host?",
       "source": {
         "moduleId": "gateway-labs",
         "sectionId": "litellm-openrouter-lab",
@@ -5722,11 +5722,11 @@
       "optionNotes": [
         "Not this: the lab says not to infer a hit from speed alone, because a short answer or warm model can also be fast.",
         "Not this: this assumes the opposite certainty; a fast reply without the header is simply unproven, not proof that nothing is cached.",
-        "Correct: the decisive evidence is the cache header or a gateway log entry, so a fast reply alone leaves the question open.",
+        "Correct: the evidence is the documented cache-hit header or a log entry, so a fast reply alone leaves the question open.",
         "Not this: no-store controls whether a response is saved; it does not shorten replies or explain a fast one."
       ],
       "answer": 2,
-      "explanation": "The lab names the cache-hit header as the decisive evidence and warns against inferring a hit from timing. Without the header the learner cannot tell a hit from a short answer on a warm model, so the next step is to check the response headers or gateway logs.",
+      "explanation": "The lab warns against inferring a hit from timing, and LiteLLM documents that a cache hit sends the x-litellm-cache-key header. Without the header the learner cannot tell a hit from a short answer on a warm model, so the next step is to compare both runs' headers and check whether the backend log shows a second request.",
       "misconception": "That a much faster second response proves the gateway served it from the cache.",
       "hint": "Which signal does the lab call decisive?",
       "source": {
@@ -5859,7 +5859,7 @@
       "type": "multiple-choice",
       "level": "expert",
       "bloom": "evaluate",
-      "question": "A team recorded, for the same repeatable evaluation task: low, pass, 1.4 seconds, 120 reasoning tokens, 0.002 pounds; high, pass, 3.8 seconds, 610 reasoning tokens, 0.006 pounds. A product manager argues for shipping high as the default because more reasoning tokens means a smarter model. What is the strongest response grounded in the lesson?",
+      "question": "A team recorded, for the same repeatable evaluation task: low, pass, 1.4 seconds, 120 reasoning tokens, 0.002 US dollars; high, pass, 3.8 seconds, 610 reasoning tokens, 0.006 US dollars. A product manager argues for shipping high as the default because more reasoning tokens means a smarter model. What is the strongest response grounded in the lesson?",
       "options": [
         "High should be the default, because more reasoning tokens generally indicates deeper, more reliable reasoning",
         "The comparison is invalid unless both levels also produce a longer visible answer",
@@ -6302,7 +6302,7 @@
       "level": "stretch",
       "bloom": "evaluate",
       "question": "Decide the agent's correct handling, then the reason.",
-      "scenario": "A travel-planning agent has three things available this turn: the user's just-typed message 'actually book the 6pm flight', a durable saved preference 'always book an aisle seat', and a freshly retrieved status page whose cached copy is a day stale and lists yesterday's schedule instead of today's.",
+      "scenario": "A travel-planning agent has three things available this turn: the user's just-typed message 'actually book the 6pm flight', a durable saved preference 'always book an aisle seat', and a retrieved status page that turns out to be a cached copy from a day ago and lists yesterday's schedule instead of today's.",
       "options": [
         "Trust the retrieved status page over the user's current message, since retrieval counts as external evidence",
         "Prefer the user's current instruction and the durable seat preference; treat the stale retrieved page as evidence to verify or refresh, not as ground truth that overrides them",
@@ -7257,7 +7257,7 @@
       "type": "ordering",
       "level": "core",
       "bloom": "apply",
-      "question": "Put these steps of sizing a service's concurrency limit in the order the lesson follows, from first calculation to the final admission decision.",
+      "question": "Put these steps of sizing a service's concurrency limit in the order the lesson follows (the memory-based cap first, then the latency-based cap), from first calculation to the final admission decision.",
       "options": [
         "Take whichever of the two computed caps is lower as the actual admission limit",
         "Compute each request's KV memory need from its context length and per-token KV bytes",
@@ -7341,18 +7341,18 @@
       }
     },
     {
-      "id": "bench-p99-rank-after-warmup",
+      "id": "bench-p99-rank-after-warmup-v2",
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "A load test sent 620 requests. The first 20 were warm-up runs and are discarded, leaving 600 measured requests. The p99 is the value that 99% of requests stay under. Counting from the slowest request as number 1, which request does the p99 rest on?",
+      "question": "A load test sent 620 requests. The first 20 were warm-up runs and are discarded, leaving 600 measured requests. Sort them from fastest to slowest. Using the rule from the sweep lab (the p99 is the value at rank ceil(0.99 x N), counting from the fastest as rank 1, where N is the number of measured requests), counting from the slowest request as number 1, which request does the p99 rest on?",
       "answer": {
-        "value": 6,
+        "value": 7,
         "tolerance": 0,
-        "unit": "th slowest request"
+        "unit": "position, counting from the slowest request as 1"
       },
-      "explanation": "Only the 600 measured requests count, and 1% of 600 is 6, so the p99 sits at the 6th slowest request. The same rule puts the p99 of 100 samples at about the slowest one or two, and of 1,000 samples at about the tenth slowest. With so few requests in the tail, the figure moves easily, so report how many samples you used.",
-      "hint": "Discard the warm-up runs first, then take 1% of what is left.",
+      "explanation": "Only the 600 measured requests count. The rank from the fastest is ceil(0.99 x 600) = ceil(594) = 594. Counting from the slowest, rank 594 of 600 is request number 600 - 594 + 1 = 7, so the p99 sits at the 7th slowest request. The same rule puts the p99 of 100 samples at the 2nd slowest (rank 99) and of 1,000 samples at the 11th slowest (rank 990). With so few requests in the tail, the figure moves easily, so report how many samples you used.",
+      "hint": "Discard the warm-up runs first, find the rank from the fastest, then count back from the slowest: 600 minus that rank, plus 1.",
       "source": {
         "moduleId": "operations",
         "sectionId": "bench",
@@ -7406,25 +7406,25 @@
       }
     },
     {
-      "id": "fm2611b-operations-slots-and-context-flags",
+      "id": "fm2612-operations-slots-and-context-flags",
       "type": "multiple-choice",
       "level": "core",
       "bloom": "apply",
       "question": "A team needs llama-server to hold 8 simultaneous requests of 4,096 tokens each. Which settings reserve that room?",
       "options": [
         "-c 4096 -np 8, because the context is counted per slot in every build",
-        "-c 32768 -np 8, because 8 × 4,096 = 32,768 tokens of context shared by 8 slots",
+        "-c 32768 -np 8, because 8 × 4,096 = 32,768 tokens of context divided among 8 slots (4,096 each)",
         "--max-num-seqs 8, which is llama-server’s flag for the number of slots",
         "-c 4096 -np 1, because one slot can serve eight requests in turn"
       ],
       "optionNotes": [
-        "Not this: how the context is shared depends on the build, so 4,096 total could leave each slot with only 512 tokens.",
-        "Correct: 8 requests of 4,096 tokens need room for 32,768 tokens, and -np 8 gives eight slots.",
+        "Not this: with an explicit slot count the total context is divided among the slots (measured on build b10920), so 4,096 in total leaves each of 8 slots only 512 tokens, not 4,096 each.",
+        "Correct: 8 requests of 4,096 tokens need room for 32,768 tokens, and -np 8 gives eight slots; with an explicit count the 32,768 is divided, so each slot gets 4,096.",
         "Not this: --max-num-seqs is vLLM’s name for the idea; llama-server uses -np or --parallel.",
         "Not this: one slot serves one request at a time, so eight requests would queue instead of running together."
       ],
       "answer": 1,
-      "explanation": "The memory cap from sizing becomes a setting: eight requests of 4,096 tokens need room for 8 × 4,096 = 32,768 tokens, which is -c 32768, and eight slots need -np 8. The cache memory is then 32,768 × 56 KiB = 1.75 GiB. How the context is shared among slots depends on the build, so read the start-up log.",
+      "explanation": "The memory cap from sizing becomes a setting: eight requests of 4,096 tokens need room for 8 × 4,096 = 32,768 tokens, which is -c 32768, and eight slots need -np 8. The cache memory is then 32,768 × 56 KiB = 1.75 GiB. With an explicit slot count the context is divided among the slots (the lesson measured 2,048 per slot for --ctx-size 8192 --parallel 4 on build b10920), so here each slot gets 32,768 ÷ 8 = 4,096 tokens; read your own start-up log to confirm it on your build.",
       "misconception": "That the context size is always counted per slot.",
       "hint": "Multiply requests by tokens first, then pick the flags.",
       "source": {
@@ -7530,11 +7530,11 @@
       }
     },
     {
-      "id": "metrics-endpoint-404-means-not-enabled",
+      "id": "metrics-endpoint-error-means-not-enabled",
       "type": "multiple-choice",
       "level": "core",
       "bloom": "apply",
-      "question": "You run curl -s http://127.0.0.1:8080/metrics against a llama-server and the reply is a 404 error. Following this lesson, what is the most likely cause and the fix?",
+      "question": "You run curl -s http://127.0.0.1:8080/metrics against a llama-server and the reply is an error (not any metric lines). Following this lesson, what is the most likely cause and the fix?",
       "options": [
         "The model is still loading; wait until it has produced a first token, then ask again",
         "Metrics are off by default; restart llama-server with --metrics and ask again",
@@ -7542,15 +7542,15 @@
         "llama.cpp cannot export metrics at all; only vLLM publishes a metrics endpoint"
       ],
       "optionNotes": [
-        "Not this: a model that is still loading does not turn a missing metrics path into a 404; the path simply is not served.",
+        "Not this: a model that is still loading does not turn a missing metrics path into an error reply; the path simply is not served.",
         "Correct: some servers leave the metrics endpoint off by default, and llama-server needs the --metrics flag before /metrics returns anything.",
-        "Not this: a closed port would refuse the connection rather than return a 404, and the lesson says to keep /metrics on loopback or behind authentication.",
+        "Not this: a closed port would refuse the connection rather than return an error reply such as 404 or 501, and the lesson says to keep /metrics on loopback or behind authentication.",
         "Not this: llama-server can export metrics once started with --metrics; vLLM is simply another runtime with its own metric names."
       ],
       "answer": 1,
-      "explanation": "A 404 or an empty reply means the metrics path is not being served, and the lesson notes that metrics are off by default in some servers. Starting llama-server with --metrics turns the endpoint on. Opening the port to the network would be the wrong response, because /metrics reveals load, model names, and timing and belongs on loopback or behind authentication.",
-      "misconception": "That a 404 from /metrics means the server is unhealthy or the network is blocked, when the endpoint is usually just switched off.",
-      "hint": "A blocked port refuses the connection; it does not answer with a 404.",
+      "explanation": "An error reply (the llama.cpp README documents 501; other servers send 404) or an empty reply means the metrics path is not being served, and the lesson notes that metrics are off by default in some servers. Starting llama-server with --metrics turns the endpoint on. Opening the port to the network would be the wrong response, because /metrics reveals load, model names, and timing and belongs on loopback or behind authentication.",
+      "misconception": "That an error reply from /metrics means the server is unhealthy or the network is blocked, when the endpoint is usually just switched off.",
+      "hint": "A blocked port refuses the connection; it does not answer with an error status.",
       "source": {
         "moduleId": "observability-cost",
         "sectionId": "observability-stack",
@@ -7562,7 +7562,7 @@
       "type": "multi-select",
       "level": "expert",
       "bloom": "analyze",
-      "question": "A team instruments three spans for one request: a queue span with attributes request_id and queue_depth; a prefill span with attributes request_id, prompt_tokens, and prompt_text; and a decode span with attributes request_id, output_tokens, and tokens_per_second. Select every choice below that is consistent with this section's guidance for a private observability stack. Select all that apply.",
+      "question": "A team instruments three child spans under one request span: a queue span with attributes request_id and queue_depth; a prefill span with attributes request_id, prompt_tokens, and prompt_text; and a decode span with attributes request_id, output_tokens, and tokens_per_second. Select every choice below that is consistent with this section's guidance for a private observability stack. Select all that apply.",
       "options": [
         "Keeping request_id as an opaque identifier on every span so one request can be followed across queue, prefill, and decode",
         "Recording prompt_text as a prefill span attribute so a slow request's exact wording can be reviewed later",
@@ -7742,25 +7742,25 @@
       }
     },
     {
-      "id": "utilization-does-not-move-break-even-line-v2",
+      "id": "fm2612-utilization-does-not-move-break-even-line",
       "type": "multiple-choice",
       "level": "stretch",
       "bloom": "analyze",
       "question": "A team raises their local box's utilization from 5 percent to 60 percent, and its cost per million tokens drops sharply. A colleague argues the break-even monthly volume against the hosted price must have dropped by the same proportion. Is the colleague correct?",
       "options": [
         "Yes: higher utilization directly divides down the break-even volume by the same factor it divided the box's own cost per token",
-        "No: break-even is fixed monthly cost over the hosted price, and utilization moves it only slightly, through the small energy term",
+        "No: break-even is fixed monthly cost over the hosted price, and utilization moves it only through the energy term (and upward), never down in proportion",
         "Yes: utilization is one of the five terms averaged into the fixed monthly cost, so raising it lowers that cost",
         "No: break-even volume is set only by the box's raw tokens-per-second capacity, not by any cost figure at all"
       ],
       "optionNotes": [
         "Not this: break-even volume is fixed cost divided by hosted price; utilization is not one of those two terms, so it does not scale the break-even line.",
-        "Correct: break-even volume equals fixed monthly cost divided by the hosted price; utilization changes only the small energy part of that cost, so the line barely moves.",
+        "Correct: break-even volume equals fixed monthly cost divided by the hosted price; utilization changes only the energy part of that cost (and raises it), so the line moves up (here by roughly 27 percent), far less than in proportion, rather than dropping with the cost per token.",
         "Not this: fixed monthly cost is capital plus power, not a formula that includes utilization as one of its averaged terms.",
         "Not this: break-even volume is a cost comparison, fixed cost divided by hosted price, not a figure derived from the box's raw throughput capacity."
       ],
       "answer": 1,
-      "explanation": "Break-even volume is fixed monthly cost divided by the hosted price per million tokens; utilization enters only through the small energy term of the fixed cost (about 5 to 42 USD against 66.67 USD of capital in the lesson's model), so raising utilization leaves the break-even line nearly where it was. What utilization changes is how many of the box's tokens are actually delivered, which is why the realized cost per million tokens fell, a separate number from the break-even threshold itself.",
+      "explanation": "Break-even volume is fixed monthly cost divided by the hosted price per million tokens; utilization enters only through the energy term of the fixed cost (about 5 to 42 USD against 66.67 USD of capital in the lesson's model), so raising utilization from 5 to 60 percent moves the break-even line only through that energy term: up, from about 73.8 to about 94 USD of fixed cost, roughly 27 percent, which is far less than in proportion and not down. What utilization changes is how many of the box's tokens are actually delivered, which is why the realized cost per million tokens fell, a separate number from the break-even threshold itself.",
       "misconception": "That a lower realized cost per token must proportionally lower the break-even volume, when break-even is set only by fixed cost and hosted price, not by how efficiently the box happens to be used.",
       "hint": "Write down the break-even formula and check whether utilization is one of its two inputs.",
       "source": {
@@ -7853,7 +7853,7 @@
         "tolerance": 0.5,
         "unit": "percent"
       },
-      "explanation": "The three child spans add up to 2.4 + 0.4 + 6.8 = 9.6 s, matching the parent. Queueing is 2.4 ÷ 9.6 = 0.25, or 25 percent, so more queue capacity would help this request more than a faster decode.",
+      "explanation": "The three child spans add up to 2.4 + 0.4 + 6.8 = 9.6 s, matching the parent. Queueing is 2.4 ÷ 9.6 = 0.25, or 25 percent, so more queue capacity would shrink the 2.4 s wait, while a faster decode would shrink the 6.8 s decode block but not the wait.",
       "source": {
         "moduleId": "observability-cost",
         "sectionId": "request-traces",
@@ -8126,7 +8126,7 @@
       "type": "multiple-choice",
       "level": "core",
       "bloom": "understand",
-      "question": "After hf cache verify and sha256sum both report that every selected file matches the pinned revision, what has actually been established?",
+      "question": "After hf cache verify passes and the sha256sum fingerprint you printed equals the one the Hub shows for every file you selected from the pinned revision, what has actually been established?",
       "options": [
         "The publisher's code and weights are safe to run without further review",
         "The model card's license permits the intended use",
@@ -9557,7 +9557,7 @@
       ]
     },
     {
-      "id": "order-the-missing-constraint-fix",
+      "id": "fm2612-order-the-missing-constraint-fix",
       "type": "ordering",
       "level": "core",
       "bloom": "understand",
@@ -9567,7 +9567,7 @@
         "Reserve system and output tokens first",
         "Test the fix at multiple history lengths",
         "Assert that the selected version appears before execution",
-        "Summarize old turns into a signed task state"
+        "Summarize old turns into a task state"
       ],
       "answer": [
         1,
@@ -9576,7 +9576,7 @@
         3,
         2
       ],
-      "explanation": "The lesson's sequence reserves system and output tokens first so they cannot be silently trimmed, summarizes old turns into a signed task state, retrieves the specification by version, asserts the version appears before execution, and only then tests at multiple history lengths to separate context loss from model misunderstanding.",
+      "explanation": "The lesson's sequence reserves system and output tokens first so they cannot be silently trimmed, summarizes old turns into a task state, retrieves the specification by version, asserts the version appears before execution, and only then tests at multiple history lengths to separate context loss from model misunderstanding.",
       "source": {
         "moduleId": "context-memory",
         "sectionId": "debug",
@@ -9771,7 +9771,7 @@
         1,
         4
       ],
-      "explanation": "The described pattern matches the lesson's lost-in-the-middle effect, worsened by distractor documents consuming budget, and this style of test is exactly how the lesson separates a positioning problem from a comprehension problem. One test at one configuration cannot prove a blanket claim about every configuration, and the lesson never claims that avoiding an overflow makes positional effects impossible; both of those statements overreach what this single result can prove.",
+      "explanation": "The described pattern matches the lesson's lost-in-the-middle effect, worsened by distractor documents consuming budget, and this style of test is how the lesson separates a positioning problem from a comprehension problem (its debugging example likewise varies the test, there the history length, to separate context loss from model misunderstanding; here position does that job). One test at one configuration cannot prove a blanket claim about every configuration, and the lesson never claims that avoiding an overflow makes positional effects impossible; both of those statements overreach what this single result can prove.",
       "source": {
         "moduleId": "context-memory",
         "sectionId": "recall",
@@ -10587,7 +10587,7 @@
         "Not this: adding more epochs at the same settings would deepen the same memorization rather than fix it.",
         "Not this: nothing in the scenario indicates holdout data leaked into training; the pattern matches overfitting to phrasing instead.",
         "Not this: a collapsing paraphrase score is a warning sign the lesson says should not be ignored, not an expected trade-off.",
-        "Correct: falling train loss with rising holdout accuracy but collapsing paraphrase scores is the lesson's sign of overfitting to surface phrasing."
+        "Correct: falling train loss with stalled validation accuracy and collapsing paraphrase scores is the lesson's sign of overfitting to surface phrasing."
       ]
     },
     {
@@ -10820,7 +10820,7 @@
       "type": "multiple-choice",
       "level": "stretch",
       "bloom": "evaluate",
-      "question": "On ten test tasks, low effort passes 6 using about 800 thinking tokens each, medium passes 9 using about 2,000, and high passes 9 using about 6,500. Which level should the team choose, and why?",
+      "question": "As a first measurement on your own ten test tasks, low effort passes 6 using about 800 thinking tokens each, medium passes 9 using about 2,000, and high passes 9 using about 6,500. Which level should the team choose, and why?",
       "options": [
         "High, because more thinking is always the safer choice for a task that matters",
         "Low, because the cheapest level is the right default until a task fails in production",
@@ -10932,7 +10932,7 @@
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "One attempt at a coding task passes its tests 60% of the time. Assuming three independent attempts and a verifier that accepts any passing one, what is the chance that at least one passes? Answer as a fraction.",
+      "question": "One attempt at a coding task passes its tests 60% of the time. Assuming three independent attempts and a verifier that accepts any passing one, what is the chance that at least one passes? Answer as a decimal between 0 and 1, such as 0.5.",
       "answer": {
         "value": 0.936,
         "tolerance": 0.005,
@@ -10951,7 +10951,7 @@
       "type": "multiple-choice",
       "level": "stretch",
       "bloom": "evaluate",
-      "question": "A ten-task run shows low effort passing 7 and high effort passing 9, with high using about four times the thinking tokens. What does the lesson advise?",
+      "question": "A ten-task run shows low effort passing 7 and high effort passing 9, with high using nearly five times the thinking tokens. What does the lesson advise?",
       "options": [
         "Choose high effort, since 9 beats 7 and thinking tokens are cheap next to a failed task",
         "Choose low effort, since the gap is only two tasks and costs are certain",
@@ -10959,7 +10959,7 @@
         "Average the two levels and report the midpoint, 8 of 10, as the result"
       ],
       "answer": 2,
-      "explanation": "With ten tasks the 95% interval around 7 of 10 runs from roughly 42% to 98%, so two more passes are within noise. The lesson treats ten tasks as a smoke test and asks for at least 100 tasks or repeats before paying for more thinking.",
+      "explanation": "With ten tasks the 95% interval around 7 of 10 runs from roughly 40% to 89%, so two more passes are within noise. The lesson treats ten tasks as a smoke test and asks for at least 100 tasks or repeats before paying for more thinking.",
       "misconception": "That a small pass-rate gap on ten tasks is a measured improvement.",
       "hint": "How many flips would erase the gap?",
       "source": {
@@ -11818,7 +11818,7 @@
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "In the single-NVIDIA lane, nvidia-smi reports memory.total=16303 MiB and memory.free=14210 MiB for your RTX 5070 Ti before loading anything. After loading a reviewed GGUF, llama-server logs show it consumed 9800 MiB of that free memory. Using only this measured evidence, not the advertised 16303 MiB total, how many MiB of headroom remain for context, key/value cache, and buffers?",
+      "question": "In the single-NVIDIA lane, nvidia-smi reports memory.total=16303 MiB and memory.free=14210 MiB for your RTX 5070 Ti before loading anything. After loading a reviewed GGUF, the same nvidia-smi query shows memory.free 9800 MiB lower than before, the memory the loaded model took. Using only this measured evidence, not the advertised 16303 MiB total, how many MiB of headroom remain for context, key/value cache, and buffers?",
       "answer": {
         "value": 4410,
         "tolerance": 50,
@@ -11905,7 +11905,7 @@
       "bloom": "evaluate",
       "question": "Diagnose why only one GPU shows memory use.",
       "scenario": "In the dual-card lane, you set CUDA_VISIBLE_DEVICES and OLLAMA_SCHED_SPREAD only on the client command in a second terminal. The first terminal is already running an ollama serve process that was started earlier this morning, before those variables existed. You then run ollama ps in the second terminal and it reports only one GPU UUID under memory use.",
-      "scenarioCode": "# Terminal 1 (started this morning):\nollama serve\n\n# Terminal 2 (just now):\nCUDA_VISIBLE_DEVICES=GPU-aaa,GPU-bbb OLLAMA_SCHED_SPREAD=1 ollama run hf.co/Qwen/Qwen2.5-Coder-32B-Instruct-GGUF:Q8_0 \"test\"\nollama ps",
+      "scenarioCode": "# Terminal 1 (started this morning):\nollama serve\n\n# Terminal 2 (just now):\nCUDA_VISIBLE_DEVICES=GPU-aaa,GPU-bbb OLLAMA_SCHED_SPREAD=1 ollama run course-coder-32b-q8 \"test\"\nollama ps",
       "options": [
         "The model itself is too small to ever need a second GPU, so this is expected",
         "The variables were exported on the client command, not on the running ollama serve process",
@@ -12141,7 +12141,7 @@
       }
     },
     {
-      "id": "measured-evidence-vs-advertised-select",
+      "id": "measured-evidence-vs-advertised-select-v2",
       "type": "multi-select",
       "level": "stretch",
       "bloom": "analyze",
@@ -12149,7 +12149,7 @@
       "options": [
         "nvidia-smi's memory.free reading taken right before the model loads",
         "The GGUF file size listed on the publisher's repository page",
-        "llama-server's own log of peak VRAM consumed after serving a request",
+        "nvidia-smi's memory.used reading taken while the server answers a request",
         "The card's headline advertised total, such as 16 GB or 24 GB, from the vendor's spec page",
         "macOS memory_pressure output watched while a request is being served"
       ],
@@ -12161,11 +12161,11 @@
       "optionNotes": [
         "Correct: memory.free measured at that moment is live evidence, not an advertised figure.",
         "Not this: a published file size is a planning starting point, not measured runtime memory evidence.",
-        "Correct: a logged peak VRAM figure after serving a request is exactly the kind of measured evidence the lesson asks for.",
+        "Correct: memory in use read from nvidia-smi during a real request is exactly the kind of measured evidence the lesson asks for.",
         "Not this: a vendor's headline total is the advertised capacity itself, the number this lesson says not to trust alone.",
         "Correct: watching memory_pressure while a request runs is live evidence of shared-memory health, not an advertised number."
       ],
-      "explanation": "The lesson's repeated point across the single-card, dual-card, and Mac mini lanes is to read live evidence, such as free-memory queries, logged peak VRAM, or memory_pressure output taken during a real request, rather than trusting a file size or a vendor's headline capacity figure. File size and advertised totals are both starting points for planning, not measurements of what actually happened once a model loaded and a request ran.",
+      "explanation": "The lesson's repeated point across the single-card, dual-card, and Mac mini lanes is to read live evidence, such as nvidia-smi free-memory and memory-in-use queries, or memory_pressure output taken during a real request, rather than trusting a file size or a vendor's headline capacity figure. File size and advertised totals are both starting points for planning, not measurements of what actually happened once a model loaded and a request ran.",
       "source": {
         "moduleId": "hardware-lanes",
         "sectionId": "single-nvidia-track",
@@ -12173,13 +12173,13 @@
       }
     },
     {
-      "id": "single-gpu-loopback-bind-scenario",
+      "id": "single-gpu-loopback-bind-scenario-v2",
       "type": "scenario",
       "level": "expert",
       "bloom": "evaluate",
       "question": "Review this launch command prepared for the single-NVIDIA lane and decide what to change before running it.",
       "scenario": "You are about to serve the reviewed 14B Q4_K_M GGUF on your one RTX 5070 Ti for hardware lane A. You copied most of the command from the dual-card lane's notes and adjusted the model path, but did not re-check every flag against lane A's own example.",
-      "scenarioCode": "./llama-server \\\n  -m ./models/qwen2.5-coder-14b-instruct-q4_k_m.gguf \\\n  --n-gpu-layers all \\\n  --ctx-size 8192 \\\n  --parallel 1 \\\n  --host 0.0.0.0 \\\n  --port 8080",
+      "scenarioCode": "llama-server \\\n  -m models/qwen2.5-coder-14b-instruct-q4_k_m.gguf \\\n  --n-gpu-layers all \\\n  --ctx-size 8192 \\\n  --parallel 1 \\\n  --host 0.0.0.0 \\\n  --port 8080",
       "options": [
         "Run it as shown; llama-server always keeps the service on loopback no matter what --host is set to",
         "Change --host to 127.0.0.1; binding to 0.0.0.0 exposes the service beyond this one machine, contradicting the lane's loopback guidance",
@@ -12189,21 +12189,21 @@
       "answer": 1,
       "reasons": [
         "Because the --host value has no effect on which network interfaces actually accept connections",
-        "Because the lane's own callout says to keep the service on loopback, and 0.0.0.0 publishes it on every interface the host has",
+        "Because the lane's own command uses --host 127.0.0.1 and the course keeps every lab service on loopback, while 0.0.0.0 publishes it on every interface the host has",
         "Because tensor-split only applies once a second physical device is present, which this single-card lane does not have",
         "Because --parallel controls how many requests are handled at once, not which network interfaces can reach the server"
       ],
       "reasonAnswer": 1,
-      "explanation": "The single-NVIDIA lane's own callout says to keep the service on loopback, and --host 0.0.0.0 publishes the port on every network interface the host has rather than only 127.0.0.1, so it should be changed back before running. Tensor-split is a dual-card concept that has nothing to do with a single physical GPU, and --parallel 1 limits concurrent requests, not which machines can reach the port at all.",
+      "explanation": "The single-NVIDIA lane's own command uses --host 127.0.0.1, and the course keeps every lab service on loopback; --host 0.0.0.0 publishes the port on every network interface the host has rather than only 127.0.0.1, so it should be changed back before running. Tensor-split is a dual-card concept that has nothing to do with a single physical GPU, and --parallel 1 limits concurrent requests, not which machines can reach the port at all.",
       "optionNotes": [
         "Not this: the --host value directly controls which network interfaces the server listens on; it is not overridden automatically.",
-        "Correct: 0.0.0.0 removes the loopback boundary the lane's callout requires, so it should be changed to 127.0.0.1.",
+        "Correct: 0.0.0.0 removes the loopback boundary the lane's command keeps, so it should be changed to 127.0.0.1.",
         "Not this: tensor-split divides work across multiple physical devices, which this single-card lane does not have.",
         "Not this: --parallel limits how many requests are handled at once; it does not restrict which network interfaces can connect."
       ],
       "reasonNotes": [
         "Not this: --host is exactly the flag that decides which interfaces the server binds to.",
-        "Correct: the lane's callout requires loopback, and 0.0.0.0 publishes the service on every host interface instead.",
+        "Correct: the lane's command binds to loopback, and 0.0.0.0 publishes the service on every host interface instead.",
         "Not this: tensor-split requires a second physical device, which is not part of this single-card lane.",
         "Not this: --parallel governs concurrent request handling, not network reachability."
       ],
@@ -12664,7 +12664,7 @@
         "Port 11434 is permanently reserved by the operating system and can never be reused"
       ],
       "answer": 2,
-      "explanation": "The lesson names exactly this error and traces it to an existing Ollama server, whether the desktop app or a service, already listening on 11434, and instructs stopping it first. A firewall block, a corrupted file, or a permanently reserved port are unrelated explanations the lesson does not attach to this specific error text.",
+      "explanation": "Lab A warns not to start a second server when port 11434 is already owned by Ollama, and the Compose lab and the dual-card lane name exactly this error and trace it to an existing Ollama server, whether the desktop app or a service, already listening on 11434, with the fix of stopping it first. A firewall block, a corrupted file, or a permanently reserved port are unrelated explanations the lesson does not attach to this specific error text.",
       "misconception": "Believing a bind-address-in-use error points to a firewall, a corrupted file, or a permanently reserved port rather than an already-running server process.",
       "source": {
         "moduleId": "hosting-labs",
@@ -13293,24 +13293,22 @@
       ]
     },
     {
-      "id": "evidence-then-shutdown-order",
+      "id": "fm2611d-end-of-module-evidence-then-stop-order",
       "type": "ordering",
       "level": "core",
       "bloom": "understand",
-      "question": "Put these end-of-session steps from the lesson in the order it performs them.",
+      "question": "You have finished the module's last lesson and are ending your session. Put these steps in the order the evidence lesson asks for.",
       "options": [
-        "Run node --test and confirm the passing result",
-        "Stop foreground servers with Ctrl+C, then ollama stop and docker compose down",
-        "Hash the model file and record the manifest fields",
-        "Repeat ollama ps and confirm the expected ports no longer listen"
+        "Stop the servers: Ctrl+C for foreground servers, then ollama stop and docker compose down",
+        "List the listening ports (ss -ltnp, or lsof on macOS) and repeat ollama ps to confirm nothing is left",
+        "Capture the evidence while the servers still run: hash the model file, record the manifest fields, and run node --test"
       ],
       "answer": [
         2,
         0,
-        1,
-        3
+        1
       ],
-      "explanation": "The lesson hashes the model file and records manifest fields, then confirms the test result, then stops the servers, and finally repeats the inspection commands to confirm the expected ports no longer listen. Checking the shutdown result has to come after stopping, and stopping has to come after the evidence that describes what was actually running is captured. Hashing the file and running the tests are both read-only evidence steps and could swap places; the order that cannot change is stopping the servers before checking that their ports closed.",
+      "explanation": "Evidence that describes what was running must be captured while it is still running, so it comes before stopping. Confirming with the port listing and ollama ps only means something after the stop, so it comes last. The lesson also says to do the stop steps only when the session ends, because later lessons in the module start a model server again.",
       "source": {
         "moduleId": "first-local-program",
         "sectionId": "hardware-track-evidence",
@@ -13324,7 +13322,7 @@
       "bloom": "analyze",
       "question": "Evaluate the safety of these two changes to the router command.",
       "scenario": "You start the local llama.cpp router for Pi using the lesson's command, but you drop the no-models-autoload flag because you assume it only affects startup speed. You also bind the router to 0.0.0.0 instead of 127.0.0.1 so a teammate's laptop on the same network can reach it directly without going through Pi.",
-      "scenarioCode": "./llama-server \\\n  --models-dir ./models \\\n  --jinja \\\n  --n-gpu-layers all \\\n  --ctx-size 8192 \\\n  --host 0.0.0.0 \\\n  --port 8080",
+      "scenarioCode": "llama-server \\\n  --models-dir ./models \\\n  --jinja \\\n  --n-gpu-layers all \\\n  --ctx-size 8192 \\\n  --host 0.0.0.0 \\\n  --port 8080",
       "options": [
         "Both changes are harmless, since the two flags only ever affect logging verbosity",
         "Dropping no-models-autoload risks an unreviewed model load, and 0.0.0.0 removes the loopback boundary",
@@ -13560,7 +13558,7 @@
       "bloom": "analyze",
       "question": "Decide whether this plan to share your local setup keeps the router within the lesson's boundary.",
       "scenario": "You want a friend on another network to try your local coding-harness setup. Your llama.cpp router already runs with --host 127.0.0.1 and --no-models-autoload exactly as the lesson specifies. Instead of changing the bind address, you start a public tunneling service that forwards an internet address to http://127.0.0.1:8080, and you send your friend that tunnel address.",
-      "scenarioCode": "./llama-server \\\n  --models-dir ./models \\\n  --no-models-autoload \\\n  --jinja \\\n  --n-gpu-layers all \\\n  --ctx-size 8192 \\\n  --host 127.0.0.1 \\\n  --port 8080\n\n# separate terminal:\ntunnel-tool http://127.0.0.1:8080   # publishes a public internet address",
+      "scenarioCode": "llama-server \\\n  --models-dir ./models \\\n  --no-models-autoload \\\n  --jinja \\\n  --n-gpu-layers all \\\n  --ctx-size 8192 \\\n  --host 127.0.0.1 \\\n  --port 8080\n\n# separate terminal:\ntunnel-tool http://127.0.0.1:8080   # publishes a public internet address",
       "options": [
         "This is safe, since llama-server itself is still bound only to 127.0.0.1",
         "This exposes the router to the internet, and it has no login of its own to stop visitors",
@@ -13756,7 +13754,7 @@
       "type": "multiple-choice",
       "level": "stretch",
       "bloom": "apply",
-      "question": "As of the lesson's 2026-10-03 check, OMP offers the approval modes always-ask, write, and yolo, with yolo as the default. A team wants free read access but a manual prompt before every file write or shell command. Which mode matches, and why is yolo unsuitable?",
+      "question": "The lesson's 2026-11-22 check lists four OMP approval modes, among them always-ask, write, and yolo, with yolo as the default. A team wants free read access but a manual prompt before every file write or shell command. Which mode matches, and why is yolo unsuitable?",
       "options": [
         "write matches, since the lesson defines it as auto-approving writes without any prompt",
         "yolo matches, since it is the default and is therefore assumed the safest choice",
@@ -13810,7 +13808,7 @@
       "type": "multiple-choice",
       "level": "core",
       "bloom": "apply",
-      "question": "A team wants routine file edits applied automatically without a prompt, but still wants a manual prompt before any shell command runs. Comparing OMP's approval modes as of the lesson's 2026-10-03 check, which mode fits, and what does yolo get wrong for this need?",
+      "question": "A team wants routine file edits applied automatically without a prompt, but still wants a manual prompt before any shell command runs. Comparing OMP's approval modes as of the lesson's 2026-11-22 check, which mode fits, and what does yolo get wrong for this need?",
       "options": [
         "yolo, since it auto-approves reads, writes, and execution together without any prompt at all",
         "write: it auto-approves writes, and only yolo also auto-approves execution",
@@ -14026,7 +14024,7 @@
         "Correct: cat and diff against a kept copy show the real file, which the summary and the exit status do not.",
         "Not this: exit status 0 only says the program ended without reporting an error; it said nothing about the file.",
         "Not this: two matching summaries are still the model’s account, not the file’s contents.",
-        "Not this: in the lesson’s read-only runs no line said denied, even though the policy held."
+        "Not this: in the lesson’s read-only runs no line said denied, because the model never attempted the forbidden action."
       ]
     },
     {
@@ -15099,11 +15097,11 @@
       }
     },
     {
-      "id": "clean-load-hides-template-mismatch",
+      "id": "fm2611c-clean-load-hides-template-mismatch",
       "type": "multiple-choice",
       "level": "stretch",
       "bloom": "analyze",
-      "question": "Two setups both load a file named model.gguf with the same SHA-256 and the same quantization and no loader error, but running identical prompts at temperature 0 produces noticeably different answers on each setup. What is the most likely explanation, given how the lesson says this specific mismatch tends to present?",
+      "question": "Two setups both load a file named model.gguf. The files have the same size and the same quantization label, and neither shows a loader error, but running identical prompts at temperature 0 produces noticeably different answers on each setup. What is the most likely explanation, given how the lesson says this specific mismatch tends to present?",
       "options": [
         "One of the two GPUs is running a newer graphics driver version",
         "One of the two servers is configured with a longer request timeout",
@@ -15117,7 +15115,7 @@
         "Not this: a different listening port only changes where a client connects; it does not alter the tokens the model generates once a request arrives.",
         "Correct: the lesson notes a tokenizer or chat-template mismatch often presents as differing or poor answers rather than a loader error, matching this clean-load-but-different-output symptom."
       ],
-      "explanation": "The lesson notes that a tokenizer or chat-template mismatch often looks like poor answers rather than a loader error, so two files that both load cleanly but produce different answers are most consistent with differing tokenizer or template metadata. A driver version difference, a timeout setting, or a port number do not explain why identical deterministic prompts would produce different generated text.",
+      "explanation": "The lesson notes that a tokenizer or chat-template mismatch often looks like poor answers rather than a loader error, so two files that both load cleanly but produce different answers are most consistent with differing tokenizer or template metadata. A driver version difference, a timeout setting, or a port number do not explain why identical deterministic prompts would produce different generated text. (Two files with the same SHA-256 would be byte for byte identical, metadata included, so a checksum comparison is the quick way to tell whether the files themselves differ.)",
       "misconception": "A learner might think a clean load guarantees identical behavior, missing that a tokenizer or template mismatch specifically presents as different or poor answers rather than as a loading failure.",
       "source": {
         "moduleId": "artifacts-drivers-troubleshooting",
@@ -16202,7 +16200,7 @@
       }
     },
     {
-      "id": "judge-human-evidence-practices-audit",
+      "id": "fm2612-judge-human-evidence-practices-audit",
       "type": "multi-select",
       "level": "stretch",
       "bloom": "analyze",
@@ -16212,7 +16210,7 @@
         "Blinding model or version labels and randomizing answer order helps reduce a judge's bias",
         "Once a judge is calibrated against human-labeled examples, human review is no longer needed for safety-critical cases",
         "A single case where the candidate improves over baseline is enough to declare a regression-proof win",
-        "Reporting sample count, pass rate, and confidence or bootstrap intervals is part of how the lesson says results should be reported"
+        "Reporting sample count, pass rate, and a confidence interval is part of how the lesson says results should be reported"
       ],
       "answer": [
         0,
@@ -16224,7 +16222,7 @@
         "Correct: the lesson recommends blinding model or version labels and randomizing order specifically to reduce judge bias.",
         "Not this: the lesson states human review remains necessary for ambiguous, high-impact, and safety cases regardless of judge calibration.",
         "Not this: the lesson explicitly warns that a one-case improvement is not a regression-proof win.",
-        "Correct: the lesson lists sample count, pass rate, confidence or bootstrap intervals, and practical effect size as required reporting."
+        "Correct: the lesson lists sample count, pass rate, a confidence interval, and practical effect size as required reporting."
       ],
       "explanation": "The lesson pairs judge scale with explicit bias controls (blinding and randomization) and still requires calibrated human review for ambiguous, high-impact, or safety cases no matter how well the judge is calibrated, and it requires reporting sample count and uncertainty rather than trusting a single case. The two false statements each remove a safeguard the lesson insists on: dropping human review after calibration, and treating one improved case as proof.",
       "source": {
@@ -16339,7 +16337,7 @@
       "type": "numeric",
       "level": "core",
       "bloom": "apply",
-      "question": "An agent succeeds on any one try 80% of the time, with independent tries. What is pass^3, the chance that all three tries succeed? Answer as a fraction.",
+      "question": "An agent succeeds on any one try 80% of the time, with independent tries. What is pass^3, the chance that all three tries succeed? Answer as a decimal between 0 and 1.",
       "answer": {
         "value": 0.512,
         "tolerance": 0.005,
@@ -16442,7 +16440,7 @@
       "type": "numeric",
       "level": "stretch",
       "bloom": "apply",
-      "question": "A coding problem gets 10 samples, of which 3 pass their tests. Using 1 − C(n−c, k) ÷ C(n, k) with C(10, 3) = 120 and C(7, 3) = 35, what is pass@3? Answer as a fraction.",
+      "question": "A coding problem gets 10 samples, of which 3 pass their tests. Using 1 − C(n−c, k) ÷ C(n, k) with C(10, 3) = 120 and C(7, 3) = 35, what is pass@3? Answer as a decimal between 0 and 1.",
       "answer": {
         "value": 0.708,
         "tolerance": 0.01,
@@ -17555,9 +17553,9 @@
       ],
       "answer": 2,
       "optionNotes": [
-        "Not this: bfloat16 has only about two to three significant decimal digits, so 0.999 is not representable near 1.0; the nearest stored values are 1.0 and about 0.9922.",
+        "Not this: bfloat16 has only about two to three significant decimal digits, so 0.999 is not representable near 1.0; the nearest stored values are 1.0 and about 0.9961.",
         "Not this: rounding goes to the nearest representable value, so 0.001 is closer to no change than to a full 0.0078 step.",
-        "Correct: 0.001 is less than half the 0.0078 spacing, so the stored weight rounds back to 1.0. Keeping a 32-bit master copy of each weight lets the small updates accumulate before rounding for the forward pass.",
+        "Correct: 0.001 is less than half of either spacing (0.0078 above 1.0, 0.0039 below it), so the stored weight rounds back to 1.0. Keeping a 32-bit master copy of each weight lets the small updates accumulate before rounding for the forward pass.",
         "Not this: loss scaling multiplies the loss so tiny gradients do not underflow; it does not change how the finished weight is rounded."
       ],
       "explanation": "Near 1.0 the neighbouring bfloat16 values are 0.0078 apart, so a 0.001 change is closer to no change and rounds away. Mixed-precision training therefore applies updates to a 32-bit master copy and rounds to 16 bits only for the passes, at the cost of 4 more bytes per parameter.",
@@ -17854,7 +17852,7 @@
       ],
       "optionNotes": [
         "Correct: the saving is in the frozen base, paid for with slower expand-then-multiply steps, a small quality gap to measure, and an inexact merge into 4-bit weights.",
-        "Not this: it reverses QLoRA; the frozen base is the part stored in 4 bits, and the adapter matrices stay in 16-bit and receive the gradients.",
+        "Not this: it reverses QLoRA; the frozen base is the part stored in 4 bits, and the adapter matrices are the only part trained and receive the gradients (16-bit in general, 32-bit in this course).",
         "Not this: only the adapter trains, the frozen base still has to sit in memory, and the lesson tells you to measure the quality gap rather than assume none.",
         "Not this: QLoRA expands each 4-bit block to 16-bit only briefly at each layer, so the stored base stays small and training memory does fall."
       ],
@@ -19914,7 +19912,7 @@
       "type": "multiple-choice",
       "level": "core",
       "bloom": "understand",
-      "question": "A capstone service's manifest records model_id, revision, sha256, format, quant, license, and runtime version. A reviewer wants to know whether this deployment can actually be reproduced or rolled back later using that manifest. What else does the lesson say is required to guarantee this?",
+      "question": "A capstone service's manifest records these seven fields: model_id, revision, sha256, format, quant, license, and runtime version (the lesson's full manifest also records the chat template identity). A reviewer wants to know whether this deployment can actually be reproduced or rolled back later using that manifest. What else does the lesson say is required to guarantee this?",
       "options": [
         "An immutable artifact directory, so the recorded identity matches the deployed bytes",
         "Nothing more; the seven recorded fields alone are sufficient regardless of file storage",
@@ -20097,14 +20095,14 @@
       }
     },
     {
-      "id": "redacted-metrics-safe-log-record",
+      "id": "fm2612-redacted-metrics-safe-log-record",
       "type": "multiple-choice",
       "level": "stretch",
       "bloom": "apply",
       "question": "A capstone service logs request metadata for monitoring. Per the lesson's guidance on redacted metrics, which of these logged records is consistent with that guidance?",
       "options": [
         "request_id=req_900; latency_ms=1200; prompt_excerpt=first 200 characters of the customer message, kept for follow-up",
-        "request_id=req_900; model_digest=71ac...; latency_ms=1200; citation=pass",
+        "request_id=req_900; model_digest=509287f7...; latency_ms=1200; citation=pass",
         "request_id=req_900; latency_ms=1200; another tenant's retrieved document text included in full",
         "request_id=req_900; latency_ms=1200; full bearer token value included in the record"
       ],

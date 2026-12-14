@@ -45,10 +45,15 @@ export function trimContext(messages, budget, extraTokens = 0) {
 }
 
 // One line per message, for --trace and for the lessons.
+// Untrusted text (a file, a model reply) must not be able to move the cursor, clear the screen or retitle the terminal.
+export const plain = (value) => String(value ?? '').replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
+// For a final answer that may legitimately span lines: keep newline and tab, turn a carriage return into a newline, replace the other controls.
+export const plainBlock = (value) => String(value ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, ' ');
+
 export function describeMessage(message) {
-  const calls = (message.tool_calls || []).map((c) => `${c.function.name}(${c.function.arguments})`).join(', ');
-  const text = (message.content ?? '').replace(/\s+/g, ' ').slice(0, 200);
-  const extra = message.tool_call_id ? ` ${message.tool_call_id}` : '';
+  const calls = (message.tool_calls || []).map((c) => `${plain(c.function.name)}(${plain(c.function.arguments)})`).join(', ');
+  const text = plain(message.content).replace(/\s+/g, ' ').slice(0, 200);
+  const extra = message.tool_call_id ? ` ${plain(message.tool_call_id)}` : '';
   return `[${message.role}${extra}] ${[text, calls && 'tool_calls: ' + calls].filter(Boolean).join(' | ')}`;
 }
 

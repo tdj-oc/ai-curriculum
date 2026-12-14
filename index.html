@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#111315" media="(prefers-color-scheme: dark)">
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3xGPUsAOWTIdQvJ2KzgtJkFR8WAcoH3c24yfPKaAapY='; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3xGPUsAOWTIdQvJ2KzgtJkFR8WAcoH3c24yfPKaAapY='; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'">
     <script>(function () { try { var theme = localStorage.getItem('local-ai-course-theme-v1'); if (theme !== 'light' && theme !== 'dark') { theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } document.documentElement.setAttribute('data-theme', theme); } catch (error) { /* Keep the default theme when storage is unavailable. */ } })();</script>
     <meta name="description" content="A rigorous, interactive course on running AI models locally—from tensor math and transformer inference to serving, agents, and production operations.">
     <title>AI Curriculum — Interactive Course</title>
@@ -314,6 +314,7 @@ cd ai-curriculum</code></pre>
     <script src="course-data-primers.js" defer></script>
     <script src="course-data-math-notes.js" defer></script>
     <script src="course-data-flow-examples.js" defer></script>
+    <script src="course-data-figures.js" defer></script>
     <script src="course-data-resources.js" defer></script>
     <script src="course-data-quiz-bank.js" defer></script>
     <script src="course-data-plain-companion.js" defer></script>

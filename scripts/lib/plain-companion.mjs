@@ -3,9 +3,14 @@
 // repository check and the test suite cannot drift apart. The fingerprint itself lives in the
 // companion data file (course.sectionFingerprint) because the browser, tests and scripts share it.
 
+import { figureLines, figureProblems } from './figures.mjs';
+
 export const COMPANION_FILE = 'course-data-plain-companion.js';
 export const READABILITY = { meanWords: 16, maxWords: 28 };
-const SECTION_KEYS = ['basedOn', 'plain', 'analogy', 'words', 'tryIt', 'askFirst'];
+// idea (one sentence, "The big idea") and sketch (a small figure, scripts/lib/figures.mjs in teen mode)
+// are required on every entry, like tryIt (a range problem: import accepts a draft, check and the tests report it).
+export const IDEA_MAX_WORDS = 22;
+export const SECTION_KEYS = ['basedOn', 'idea', 'sketch', 'plain', 'analogy', 'words', 'tryIt', 'askFirst'];
 const ANALOGY_KEYS = ['picture', 'maps', 'breaks'];
 
 // The one sentence splitter. It is deliberately naive and matches what the writers were told:
@@ -24,7 +29,8 @@ export function countWords(sentence) {
 export function proseStrings(entry) {
   if (!entry || typeof entry !== 'object') return [];
   const analogy = entry.analogy || {};
-  return [...(Array.isArray(entry.plain) ? entry.plain : []), analogy.picture, analogy.breaks, entry.tryIt, entry.askFirst]
+  const sketch = entry.sketch && typeof entry.sketch === 'object' ? entry.sketch : {};
+  return [entry.idea, sketch.caption, ...(Array.isArray(entry.plain) ? entry.plain : []), analogy.picture, analogy.breaks, entry.tryIt, entry.askFirst]
     .filter((value) => typeof value === 'string' && value.length);
 }
 
@@ -76,6 +82,16 @@ export function entryShapeProblems(entry, { requireBasedOn = true } = {}) {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return { structural: ['entry is not an object'], range };
   for (const key of Object.keys(entry)) if (!SECTION_KEYS.includes(key)) structural.push(`unknown field "${key}"`);
   if (requireBasedOn && !/^[0-9a-f]{8}$/.test(entry.basedOn || '')) structural.push('basedOn must be an 8-character hex fingerprint');
+  if (entry.idea === undefined) range.push('idea is required (one sentence, the big idea of the lesson)');
+  else {
+    if (!isText(entry.idea)) structural.push('idea must be non-empty text');
+    else {
+      if (countWords(entry.idea) > IDEA_MAX_WORDS) range.push(`idea has ${countWords(entry.idea)} words (at most ${IDEA_MAX_WORDS})`);
+      if (splitSentences(entry.idea).length > 1) range.push('idea must be one sentence');
+    }
+  }
+  if (entry.sketch === undefined) range.push('sketch is required (a small figure of the lesson)');
+  else for (const problem of figureProblems(entry.sketch, 'teen')) structural.push('sketch: ' + problem);
   if (!Array.isArray(entry.plain) || !entry.plain.every(isText)) structural.push('plain must be an array of non-empty strings');
   else if (entry.plain.length < 2 || entry.plain.length > 5) range.push(`plain has ${entry.plain.length} paragraphs (2-5)`);
   const analogy = entry.analogy;
@@ -244,6 +260,12 @@ function sectionLines(sectionId, entry, last) {
   const pad = ' '.repeat(12);
   const fields = [];
   fields.push([pad + '"basedOn": ' + q(entry.basedOn)]);
+  if (entry.idea !== undefined) fields.push([pad + '"idea": ' + q(entry.idea)]);
+  if (entry.sketch !== undefined) {
+    const sketch = figureLines(entry.sketch, 12);
+    sketch[0] = pad + '"sketch": ' + sketch[0];
+    fields.push(sketch);
+  }
   fields.push([pad + '"plain": [', ...entry.plain.map((text, index) => pad + '  ' + q(text) + (index < entry.plain.length - 1 ? ',' : '')), pad + ']']);
   fields.push([pad + '"analogy": {', pad + '  "picture": ' + q(entry.analogy.picture) + ',', pad + '  "maps": [', ...pairLines(entry.analogy.maps, pad + '    '), pad + '  ],', pad + '  "breaks": ' + q(entry.analogy.breaks), pad + '}']);
   if (entry.words && entry.words.length) fields.push([pad + '"words": [', ...pairLines(entry.words, pad + '  '), pad + ']']);
@@ -277,8 +299,11 @@ export function renderCompanionSource(modules) {
     '',
     '  // FNV-1a 32-bit over the canonical lesson fields the companion paraphrases, including reviewedAt, so',
     '  // re-dating a lesson\'s facts also asks for a look at its companion entry. 8 lowercase hex characters.',
+    '  // A lesson figure (course-data-figures.js) joins only when present, so lessons without one keep their print.',
     '  course.sectionFingerprint = function (section) {',
-    '    var text = JSON.stringify([section.title, section.body, section.table || null, section.callout || null, section.equations || null, section.lab || null, section.diagram || null, section.reviewedAt || null]);',
+    '    var parts = [section.title, section.body, section.table || null, section.callout || null, section.equations || null, section.lab || null, section.diagram || null, section.reviewedAt || null];',
+    '    if (section.figure) parts.push(section.figure);',
+    '    var text = JSON.stringify(parts);',
     '    var hash = 0x811c9dc5;',
     '    for (var i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 0x01000193) >>> 0; }',
     "    return ('0000000' + hash.toString(16)).slice(-8);",
@@ -291,7 +316,10 @@ export function renderCompanionSource(modules) {
     "    var entry = record && record.sections && record.sections[sectionId];",
     "    if (!entry) return '';",
     '    var analogy = entry.analogy || {};',
-    "    var parts = [sectionId === 'primer' ? record.intro : ''].concat(entry.plain || [], analogy.picture, analogy.breaks, entry.tryIt, entry.askFirst);",
+    '    var sketch = entry.sketch || {};',
+    "    var parts = [sectionId === 'primer' ? record.intro : '', entry.idea, sketch.title, sketch.caption].concat(entry.plain || [], analogy.picture, analogy.breaks, entry.tryIt, entry.askFirst);",
+    '    (sketch.items || []).forEach(function (item) { parts.push(item.label, item.note); });',
+    '    (sketch.columns ? [sketch.columns] : []).concat(sketch.rows || []).forEach(function (row) { parts = parts.concat(row); });',
     '    (analogy.maps || []).concat(entry.words || []).forEach(function (pair) { parts = parts.concat(pair); });',
     "    return parts.filter(Boolean).join(' ');",
     '  };',
@@ -335,7 +363,7 @@ export function stampSource(source, targets) {
       const indent = key[1].length;
       if (moduleIndent < 0 || indent <= moduleIndent) {
         if (indent > modulesIndent) { moduleId = key[2]; moduleIndent = indent; sectionId = null; sectionIndent = -1; }
-      } else if (key[2] !== 'sections' && key[2] !== 'analogy' && (sectionIndent < 0 || indent <= sectionIndent)) {
+      } else if (key[2] !== 'sections' && key[2] !== 'analogy' && key[2] !== 'sketch' && (sectionIndent < 0 || indent <= sectionIndent)) {
         sectionId = key[2]; sectionIndent = indent;
       }
       continue;

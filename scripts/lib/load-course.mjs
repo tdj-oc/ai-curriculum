@@ -13,6 +13,7 @@ export const courseFiles = [
   'course-data-primers.js',
   'course-data-math-notes.js',
   'course-data-flow-examples.js',
+  'course-data-figures.js',
   'course-data-resources.js',
   'course-data-quiz-bank.js',
   'course-data-plain-companion.js',

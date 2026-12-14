@@ -18,6 +18,7 @@ A static, dependency-free website that teaches local and agentic AI in 34 module
 | The term table that opens every module | `course-data-primers.js` |
 | Spoken readings and worked numbers for each equation | `course-data-math-notes.js` |
 | The data trace behind each animated diagram | `course-data-flow-examples.js` |
+| Static figures on lessons (flow, cycle, compare, stack, scale, grid) | `course-data-figures.js`, checked and imported with `scripts/figures.mjs` |
 | External reading per module | `course-data-resources.js` |
 | Question pools and the per-attempt draw | `course-data-quiz-bank.js`, contract in `docs/QUIZ-POOL.md` |
 | Plain-language companion (ages 13 to 15), one entry per lesson | `course-data-plain-companion.js`, maintained with `scripts/plain-companion.mjs` |

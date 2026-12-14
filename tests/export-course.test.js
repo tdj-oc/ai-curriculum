@@ -15,7 +15,7 @@ function loadData() {
   const sandbox = { window: {} };
   for (const filename of [
     'persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js',
-    'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js',
+    'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-figures.js',
     'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js'
   ]) vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   return sandbox.window.LOCAL_AI_COURSE;
@@ -99,15 +99,16 @@ test('front matter carries the stable ids, route, position and review date; the 
 });
 
 test('block counts in equal block counts out (Markdown and HTML), computed from the data', () => {
-  const want = { callouts: 0, tables: 0, equations: 0, diagrams: 0, trace: 0, labs: 0, pre: 0, inlineTables: 0 };
-  const md = { callouts: 0, tables: 0, equations: 0, diagrams: 0, trace: 0, labs: 0, pre: 0, tableRows: 0 };
-  const html = { callouts: 0, tables: 0, equations: 0, diagrams: 0, trace: 0, labs: 0, pre: 0, tableTags: 0 };
+  const want = { callouts: 0, tables: 0, equations: 0, diagrams: 0, trace: 0, labs: 0, pre: 0, inlineTables: 0, lessonFigures: 0, gridFigures: 0 };
+  const md = { callouts: 0, tables: 0, equations: 0, diagrams: 0, trace: 0, labs: 0, pre: 0, tableRows: 0, lessonFigures: 0 };
+  const html = { callouts: 0, tables: 0, equations: 0, diagrams: 0, trace: 0, labs: 0, pre: 0, tableTags: 0, lessonFigures: 0 };
   for (const { m, s } of lessons()) {
     if (s.callout) want.callouts++;
     if (s.table) want.tables++;
     want.equations += (s.equations || []).length;
     if (s.diagram) { want.diagrams++; want.trace += s.diagram.example ? s.diagram.example.steps.length : 0; }
     if (s.lab) want.labs++;
+    if (s.figure) { want.lessonFigures++; if (s.figure.form === 'grid') want.gridFigures++; }
     want.pre += count(s.body, /<pre[ >]/g) + (s.equations || []).length;
     want.inlineTables += count(s.body, /<table[ >]/g);
     const text = read(out, `md/${m.id}/${s.id}.md`);
@@ -119,6 +120,7 @@ test('block counts in equal block counts out (Markdown and HTML), computed from 
     md.diagrams += count(p, /^## Diagram: /gm);
     md.trace += count(p, /^#### Trace step /gm);
     md.labs += count(p, /^## Lab: /gm);
+    md.lessonFigures += count(p, /^## Figure: /gm);
     md.tableRows += count(p, /^\| (---|:?-+:?) \|/gm);
     md.pre += opens.length;
     const page = read(out, `html/${m.id}/${s.id}.html`);
@@ -128,14 +130,39 @@ test('block counts in equal block counts out (Markdown and HTML), computed from 
     html.diagrams += count(page, /<section class="export-diagram"/g);
     html.trace += count(page, /<section class="trace-step"/g);
     html.labs += count(page, /<section class="export-lab"/g);
+    html.lessonFigures += count(page, /<section class="export-figure"/g);
     html.pre += count(page, /<pre[ >]/g);
     html.tableTags += count(page, /<table[ >]/g);
   }
   assert.ok(want.callouts > 0 && want.trace > 0 && want.labs > 0 && want.equations > 0);
-  const tablesTotal = want.tables + want.inlineTables + want.labs; // each lab lists its controls in a table
-  for (const side of [md, html]) for (const k of ['callouts', 'tables', 'equations', 'diagrams', 'trace', 'labs', 'pre']) assert.equal(side[k], want[k], k);
+  // Each lab lists its controls in a table, and a grid figure is written out as one.
+  const tablesTotal = want.tables + want.inlineTables + want.labs + want.gridFigures;
+  assert.ok(want.lessonFigures > 0, 'the course has lesson figures to export');
+  for (const side of [md, html]) for (const k of ['callouts', 'tables', 'equations', 'diagrams', 'trace', 'labs', 'pre', 'lessonFigures']) assert.equal(side[k], want[k], k);
   assert.equal(md.tableRows, tablesTotal);
   assert.equal(html.tableTags, tablesTotal);
+});
+
+test('every lesson figure is written out as text: title and form, every label, value and note, the caption, and JSON data', () => {
+  const model = api.buildModel(root, null);
+  assert.equal(model.counts.lessonFigures, lessons().filter(({ s }) => s.figure).length, 'lessonFigures counts the static pictures');
+  assert.ok(model.counts.lessonFigures > 0);
+  const json = JSON.parse(read(out, 'course.json'));
+  for (const { m, s } of lessons()) {
+    if (!s.figure) continue;
+    const f = s.figure;
+    const md = mdPlain(read(out, `md/${m.id}/${s.id}.md`));
+    const html = htmlPlain(read(out, `html/${m.id}/${s.id}.html`));
+    const needles = [`Figure: ${f.title} (${f.form})`, f.caption, ...(f.items || []).flatMap((item) => [item.label, item.display, item.note]).filter(Boolean), ...(f.ends || []), ...(f.columns || []).filter(Boolean), ...(f.rows || []).flat()];
+    if (f.form === 'cycle') needles.push(f.loop || 'Repeat');
+    if ((f.items || []).some((item) => item.mark) || (f.marks || []).length) needles.push('(highlighted)');
+    for (const needle of needles) {
+      assert.ok(md.includes(ws(needle)), `md ${m.id}/${s.id}: ${needle}`);
+      assert.ok(html.includes(ws(needle)), `html ${m.id}/${s.id}: ${needle}`);
+    }
+    const section = json.modules.find((mod) => mod.moduleId === m.id).sections.find((x) => x.sectionId === s.id);
+    assert.deepEqual(section.blocks.figure, JSON.parse(JSON.stringify(f)), `course.json carries the figure of ${m.id}/${s.id} as data`);
+  }
 });
 
 test('every diagram trace step (input, action, output, note) appears in both the Markdown and the HTML', () => {
@@ -333,7 +360,8 @@ test('every link in llms.txt, sitemap.xml and robots.txt resolves to a generated
   const sitemap = read(out, 'sitemap.xml');
   for (const f of files.filter((x) => x.startsWith('html/'))) assert.ok(sitemap.includes(`<loc>${BASE}${f}</loc>`), `sitemap lacks ${f}`);
   // Relative links inside Markdown and HTML pages resolve too (site-relative ones resolve against the merged site root).
-  const siteRoot = new Set(['index.html', 'styles.css']);
+  // exercises.zip and its .sha256 are packed by the Pages workflow from the staged exercises/ tree (tests/agent-workflows.test.js checks that step).
+  const siteRoot = new Set(['index.html', 'styles.css', 'exercises.zip', 'exercises.zip.sha256']);
   const exists = (from, href) => {
     const clean = href.split('#')[0];
     if (!clean) return true;
@@ -377,6 +405,21 @@ test('llms.txt and robots.txt state the AI-use policy and the scope of the files
   assert.throws(() => api.runCli(['--site', '--out', path.join(tmp, 'n1')], { root, stdout: { write() {} } }), /--base-url/);
   assert.throws(() => api.runCli(['--site', '--out', path.join(tmp, 'n2'), '--base-url', 'http://example.test/'], { root, stdout: { write() {} } }), /https/);
   assert.throws(() => api.runCli(['--site', '--out', path.join(tmp, 'n3'), '--base-url', 'https://example.test'], { root, stdout: { write() {} } }), /ending in/);
+  for (const bad of ['https://ex.test/a)b/', 'https://ex.test/a"b/', 'https://ex.test/a<b>/', 'https://ex.test/a b/', 'https://ex.test/a&b/', "https://ex.test/a'b/"]) {
+    assert.throws(() => api.runCli(['--site', '--out', path.join(tmp, 'n4'), '--base-url', bad], { root, stdout: { write() {} } }), /--base-url/, bad);
+  }
+});
+
+test('buildModel rejects module and section ids that could escape the output directory', () => {
+  const real = fs.readFileSync(path.join(root, 'scripts', 'export-course.mjs'), 'utf8');
+  assert.match(real, /SAFE_ID = \/\^\[a-z0-9\]\[a-z0-9-\]\*\$\//, 'ids are validated before they become paths');
+  assert.match(real, /Unsafe module id/);
+  assert.match(real, /Unsafe section id/);
+  const model = api.buildModel(root, null);
+  for (const jm of model.modules) {
+    assert.match(jm.m.id, /^[a-z0-9][a-z0-9-]*$/);
+    for (const e of jm.lessons) assert.match(e.s.id, /^[a-z0-9][a-z0-9-]*$/);
+  }
 });
 
 test('companion and lens-example text stays out of llms-full.txt and the lesson files, and has its own labelled files', () => {

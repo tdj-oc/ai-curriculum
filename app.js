@@ -748,7 +748,7 @@
     var words = String(section.body || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
     var codeBlocks = (String(section.body || '').match(/<pre/g) || []).length;
     var tableRows = section.table && Array.isArray(section.table.rows) ? section.table.rows.length : 0;
-    return words / 180 + codeBlocks * 3 + (section.lab ? 8 : 0) + (section.diagram ? 6 : 0) + (section.equations ? section.equations.length * 4 : 0) + tableRows * 0.3;
+    return words / 180 + codeBlocks * 3 + (section.lab ? 8 : 0) + (section.diagram ? 6 : 0) + (section.figure ? 1 : 0) + (section.equations ? section.equations.length * 4 : 0) + tableRows * 0.3;
   }
   function estimateStepMinutes(module, step) {
     // Shares the module's authored duration across its steps by content weight; an estimate, not a measurement.
@@ -1370,6 +1370,216 @@
       }).join('') + '</ol></figure>';
   }
 
+  // Static figures: a lesson's picture (course-data-figures.js) and a companion entry's sketch. Plain data
+  // drawn as semantic HTML and CSS: no SVG, no canvas, no animation, so it reflows at 320 px, prints, is
+  // searchable and reads in order in a screen reader. idBase must be unique on the page; variant 'teen'
+  // adds a class and the "Sketch" eyebrow ("Picture" is the lesson figure's). Bar widths and block heights
+  // are data attributes that applyFigureSizes sets through the CSSOM (a strict style-src policy forbids
+  // inline style attributes); the display text always carries the value, so the figure still reads
+  // correctly if that never runs.
+  var figureForms = ['flow', 'cycle', 'compare', 'stack', 'scale', 'grid'];
+  // The class each form gives its <figure> (written out so the stylesheet's selectors can be traced here).
+  var figureFormClasses = { flow: 'figure-flow', cycle: 'figure-cycle', compare: 'figure-compare', stack: 'figure-stack', scale: 'figure-scale', grid: 'figure-grid' };
+  // How many boxes share a row in the wide flow and cycle layout: up to four, more than four wrap.
+  var figureColumnClasses = ['figure-cols-1', 'figure-cols-2', 'figure-cols-3', 'figure-cols-4'];
+  // Stack blocks are drawn between these heights (rem). A stack is proportional only when its smallest
+  // value is at least FIGURE_STACK_MIN / FIGURE_STACK_MAX of its largest, so no block is clamped.
+  var FIGURE_STACK_MIN = 3.5;
+  var FIGURE_STACK_MAX = 9;
+  // Address-like or code-like text (127.0.0.1:11434, OLLAMA_PORT=11435, choices[0].message.content) is set
+  // in the code face and may break after its punctuation; ordinary words never break inside.
+  var FIGURE_CODE_BREAK = /[-_.:\/@=\[\]{}$~,\\]/;
+  function figureCodeLike(token) {
+    var core = token.replace(/[.,;:!?)]+$/, '');
+    if (core.length < 8) return false;
+    // A plain slash compound or unit (tokens/s, FLOP/byte, Key/value) is ordinary text, not code.
+    if (/^[A-Za-z]+\/[A-Za-z]+$/.test(core)) return false;
+    if (/[_:\/@=\[\]{}$~\\]/.test(core.slice(1))) return true;
+    if ((core.match(/\./g) || []).length >= 2) return true;
+    if (/^--?[A-Za-z]/.test(core) && core.length >= 8) return true;
+    return /\./.test(core) && core.length >= 12;
+  }
+  // A code-like token split after each punctuation run: the pieces a line may break between.
+  function figureCodePieces(token) {
+    var pieces = [];
+    var current = '';
+    for (var index = 0; index < token.length; index += 1) {
+      var ch = token.charAt(index);
+      current += ch;
+      var next = token.charAt(index + 1);
+      // Never a piece of punctuation alone: a leading "/", "--" or "~/" stays with what follows.
+      if (FIGURE_CODE_BREAK.test(ch) && next && !FIGURE_CODE_BREAK.test(next) && /[^-_.:\/@=\[\]{}$~,\\]/.test(current)) { pieces.push(current); current = ''; }
+    }
+    if (current) pieces.push(current);
+    return pieces;
+  }
+  // Escaped figure text; code-like tokens become <code> with <wbr> after their punctuation. The raw token
+  // is split first and each piece escaped, so a break never lands inside an entity.
+  function figureText(text) {
+    return String(text == null ? '' : text).split(/(\s+)/).map(function (token) {
+      if (!token || /^\s+$/.test(token) || !figureCodeLike(token)) return escapeHtml(token);
+      return '<code class="figure-code">' + figureCodePieces(token).map(escapeHtml).join('<wbr>') + '</code>';
+    }).join('');
+  }
+  // The longest run of the text that a line cannot break inside, in characters.
+  function figureLongestRun(text) {
+    var longest = 0;
+    String(text == null ? '' : text).split(/\s+/).forEach(function (token) {
+      var pieces = figureCodeLike(token) ? figureCodePieces(token) : token.split(/-(?=[A-Za-z])/);
+      pieces.forEach(function (piece) { if (piece.length > longest) longest = piece.length; });
+    });
+    return longest;
+  }
+  // The narrowest figure body (rem) at which `count` boxes fit side by side without breaking a word.
+  // Average glyph widths are estimates for the bundled face (labels are bold, notes smaller); the
+  // breakpoints are deliberately generous, and the browser sweep checks every figure at four widths.
+  function figureRowWidth(items, count, variant, boxPadding, gap) {
+    var teen = variant === 'teen';
+    var widest = items.reduce(function (largest, item) {
+      var label = figureLongestRun(item.label) * (teen ? 10.4 : 9.2);
+      var note = figureLongestRun(item.note) * (teen ? 8.4 : 7.8);
+      var value = figureLongestRun(figureValueText(item)) * (teen ? 8.4 : 8.2);
+      return Math.max(largest, label, note, value);
+    }, 0);
+    return (count * (widest + boxPadding) + (count - 1) * gap) * 1.1 / 16;
+  }
+  // The container-width breakpoints the stylesheet knows (rem); 99 means "never at a figure's width".
+  var FIGURE_FULL_STEPS = [26, 32, 38, 44, 99];
+  var FIGURE_TWO_STEPS = [26, 30, 34, 99];
+  var figureFullClasses = { 26: 'figure-full-26', 32: 'figure-full-32', 38: 'figure-full-38', 44: 'figure-full-44', 99: 'figure-full-99' };
+  var figureTwoClasses = { 26: 'figure-two-26', 30: 'figure-two-30', 34: 'figure-two-34', 99: 'figure-two-99' };
+  function figureStep(steps, rem) {
+    for (var index = 0; index < steps.length; index += 1) if (rem <= steps[index]) return steps[index];
+    return 99;
+  }
+  // Layout classes: figure-full-N, the narrowest body (rem) at which the row layout fits (flow, cycle,
+  // horizontal scale); figure-two-N, the same for two flow columns. Below them the stylesheet uses two
+  // columns (flow only) or one column (a cycle has one row or one column, never a wrapped row).
+  function figureLayoutClasses(form, items, variant) {
+    if (form === 'flow' || form === 'cycle') {
+      var perRow = items.length <= 4 ? Math.max(1, items.length) : Math.ceil(items.length / 2);
+      var full = form === 'cycle' && items.length > 4 ? 99 : figureStep(FIGURE_FULL_STEPS, figureRowWidth(items, perRow, variant, 31, 32));
+      var two = figureStep(FIGURE_TWO_STEPS, figureRowWidth(items, Math.min(2, perRow), variant, 31, 32));
+      return ' ' + figureFullClasses[full] + ' ' + figureTwoClasses[two];
+    }
+    if (form === 'scale') return ' ' + figureFullClasses[figureStep(FIGURE_FULL_STEPS, figureRowWidth(items, items.length, variant, 12, 0))];
+    return '';
+  }
+  function figureValueText(item) {
+    if (item.display != null && item.display !== '') return String(item.display);
+    return typeof item.value === 'number' && isFinite(item.value) ? String(item.value) : '';
+  }
+  function figureItemCopy(item) {
+    var value = figureValueText(item);
+    return '<strong class="figure-label">' + figureText(item.label) + '</strong>' +
+      (value ? '<span class="figure-value">' + figureText(value) + '</span>' : '') +
+      (item.note ? '<span class="figure-note">' + figureText(item.note) + '</span>' : '');
+  }
+  // Share of the largest value, as a percentage with at most two decimals ('' when not applicable). Only a
+  // zero value gets "0"; any positive value keeps at least 0.01 so it still draws a visible sliver.
+  function figureShare(value, max) {
+    if (typeof value !== 'number' || !isFinite(value) || !(max > 0)) return '';
+    if (value <= 0) return '0';
+    return String(Math.max(0.01, Math.round(value / max * 10000) / 100));
+  }
+  function renderFigure(figure, idBase, headingTag, variant) {
+    if (!figure || figureForms.indexOf(figure.form) < 0) return '';
+    headingTag = headingTag || 'h3';
+    var form = figure.form;
+    var titleId = idBase + '-title';
+    var items = Array.isArray(figure.items) ? figure.items.filter(function (item) { return item && item.label; }) : [];
+    var max = items.reduce(function (largest, item) { return typeof item.value === 'number' && item.value > largest ? item.value : largest; }, 0);
+    var marked = function (item) { return item.mark === true ? ' is-marked' : ''; };
+    var columns = items.length <= 4 ? Math.max(1, items.length) : Math.ceil(items.length / 2);
+    var body = '';
+    if (form === 'flow' || form === 'cycle') {
+      body = '<ol class="figure-steps">' + items.map(function (item) {
+        return '<li class="figure-step' + marked(item) + '">' + figureItemCopy(item) + '</li>';
+      }).join('') + '</ol>';
+      if (form === 'cycle') {
+        body += '<p class="figure-loop"><span class="figure-loop-text">' + figureText(figure.loop || 'Repeat') + '</span>' +
+          '<span class="figure-loop-target">Back to step 1: ' + figureText(items.length ? items[0].label : '') + '</span></p>';
+      }
+    } else if (form === 'compare') {
+      body = '<dl class="figure-bars">' + items.map(function (item) {
+        return '<div class="figure-bar-row' + marked(item) + '"><dt><strong class="figure-label">' + figureText(item.label) + '</strong>' +
+          (item.note ? '<span class="figure-note">' + figureText(item.note) + '</span>' : '') + '</dt>' +
+          '<dd><span class="figure-bar" aria-hidden="true"><span class="figure-bar-fill" data-figure-share="' + figureShare(item.value, max) + '"></span></span>' +
+          '<span class="figure-value">' + figureText(figureValueText(item)) + '</span></dd></div>';
+      }).join('') + '</dl>';
+    } else if (form === 'stack') {
+      // Proportional only when every block can take its true share of FIGURE_STACK_MAX without falling
+      // under FIGURE_STACK_MIN; otherwise every block has the same height and the values carry the sizes.
+      var numeric = items.length > 0 && items.every(function (item) { return typeof item.value === 'number' && isFinite(item.value); });
+      var smallest = numeric ? items.reduce(function (least, item) { return Math.min(least, item.value); }, Infinity) : 0;
+      var sized = numeric && max > 0 && smallest / max >= FIGURE_STACK_MIN / FIGURE_STACK_MAX;
+      body = '<ol class="figure-stack' + (sized ? ' is-proportional' : '') + '"' + (sized ? ' data-figure-proportional="true"' : '') + '>' + items.map(function (item) {
+        var value = figureValueText(item);
+        return '<li class="figure-block' + marked(item) + '"' + (sized ? ' data-figure-share="' + figureShare(item.value, max) + '"' : '') + '>' +
+          '<span class="figure-block-head"><strong class="figure-label">' + figureText(item.label) + '</strong>' + (value ? '<span class="figure-value">' + figureText(value) + '</span>' : '') + '</span>' +
+          (item.note ? '<span class="figure-note">' + figureText(item.note) + '</span>' : '') + '</li>';
+      }).join('') + '</ol>';
+    } else if (form === 'scale') {
+      // The named ends sit on their own row above the line (start left, end right), not in side columns.
+      var ends = Array.isArray(figure.ends) && figure.ends.length === 2 ? figure.ends : null;
+      body = '<div class="figure-scale-wrap">' + (ends ? '<p class="figure-end figure-end-start">' + figureText(ends[0]) + '</p>' : '') +
+        '<ol class="figure-scale">' + items.map(function (item) {
+          return '<li class="figure-tick' + marked(item) + '">' + figureItemCopy(item) + '</li>';
+        }).join('') + '</ol>' + (ends ? '<p class="figure-end figure-end-end">' + figureText(ends[1]) + '</p>' : '') + '</div>';
+    } else if (form === 'grid') {
+      var header = Array.isArray(figure.columns) ? figure.columns : [];
+      var marks = {};
+      (figure.marks || []).forEach(function (mark) { if (Array.isArray(mark)) marks[mark[0] + ':' + mark[1]] = true; });
+      body = '<div class="table-wrap figure-table-wrap" tabindex="0" role="region" aria-label="' + escapeHtml('Table: ' + figure.title) + '"><table class="figure-grid"><thead><tr>' +
+        header.map(function (cell, index) { return index === 0 && !cell ? '<td class="figure-corner"></td>' : '<th scope="col">' + figureText(cell) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        (figure.rows || []).map(function (row, rowIndex) {
+          return '<tr>' + row.map(function (cell, cellIndex) {
+            if (cellIndex === 0) return '<th scope="row">' + figureText(cell) + '</th>';
+            return marks[rowIndex + ':' + cellIndex] ? '<td class="is-marked"><strong>' + figureText(cell) + '</strong></td>' : '<td>' + figureText(cell) + '</td>';
+          }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    return '<figure class="figure-card ' + figureFormClasses[form] + ' ' + figureColumnClasses[Math.min(4, columns) - 1] + figureLayoutClasses(form, items, variant) + (variant === 'teen' ? ' figure-teen' : '') + '" aria-labelledby="' + escapeHtml(titleId) + '">' +
+      '<p class="eyebrow">' + (variant === 'teen' ? 'Sketch' : 'Picture') + '</p><' + headingTag + ' class="figure-title" id="' + escapeHtml(titleId) + '">' + escapeHtml(figure.title) + '</' + headingTag + '>' +
+      '<div class="figure-body">' + body + '</div><figcaption>' + escapeHtml(figure.caption) + '</figcaption></figure>';
+  }
+  // Bars take their share of the track. A proportional stack gives each block its share of
+  // FIGURE_STACK_MAX; then, where the stack is laid out, any block whose text needs more height than its
+  // share turns the whole stack to equal heights, so a block never looks bigger than its value. Runs after
+  // any markup with a figure is inserted, when a closed companion opens, and after a resize (a stack that
+  // was turned equal is tried again, because a wider page may fit it).
+  function applyFigureSizes(root) {
+    if (!root || !root.querySelectorAll) return;
+    Array.prototype.forEach.call(root.querySelectorAll('.figure-bar-fill[data-figure-share]'), function (fill) {
+      var share = parseFloat(fill.getAttribute('data-figure-share'));
+      if (isFinite(share)) fill.style.width = Math.min(100, Math.max(0, share)) + '%';
+    });
+    var rootFont = 16;
+    try { rootFont = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16; } catch (error) { /* No layout here: keep 16. */ }
+    Array.prototype.forEach.call(root.querySelectorAll('.figure-stack[data-figure-proportional]'), function (stack) {
+      var blocks = Array.prototype.filter.call(stack.children || [], function (block) { return block.hasAttribute && block.hasAttribute('data-figure-share'); });
+      if (stack.classList) stack.classList.add('is-proportional');
+      var targets = blocks.map(function (block) {
+        var share = parseFloat(block.getAttribute('data-figure-share'));
+        var rem = isFinite(share) ? Math.round(share * FIGURE_STACK_MAX) / 100 : 0;
+        block.style.minHeight = rem ? rem + 'rem' : '';
+        return rem * rootFont;
+      });
+      var measured = blocks.length && blocks.every(function (block) { return block.offsetHeight > 0; });
+      var overfull = measured && blocks.some(function (block, index) { return block.offsetHeight > targets[index] + 1.5; });
+      if (overfull) {
+        stack.classList.remove('is-proportional');
+        blocks.forEach(function (block) { block.style.minHeight = ''; });
+      }
+    });
+  }
+  function figureSearchText(figure) {
+    if (!figure) return '';
+    var parts = [figure.title, figure.caption, figure.loop].concat(figure.ends || [], figure.columns || []);
+    (figure.items || []).forEach(function (item) { parts.push(item.label, item.note, item.display); });
+    (figure.rows || []).forEach(function (row) { parts = parts.concat(row); });
+    return parts.filter(Boolean).join(' ');
+  }
   function prefersReducedMotion() {
     return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -1621,7 +1831,7 @@
   function calculateLabMetrics(values) {
     if (values.params != null && values.bits != null) {
       var rawGb = values.params * values.bits / 8;
-      return [['raw weights', rawGb.toFixed(2) + ' GB'], ['with 25% overhead', (rawGb * 1.25).toFixed(2) + ' GB'], ['compression vs FP16', (16 / values.bits).toFixed(1) + '×']];
+      return [['raw weights', rawGb.toFixed(2) + ' GB'], ['with 25% overhead', (rawGb * 1.25).toFixed(2) + ' GB'], ['smaller than the 16-bit original by', (16 / values.bits).toFixed(1) + '×']];
     }
     if (values.layers != null && values['kv-heads'] != null && values['head-dim'] != null && values.context != null) {
       var bytesPerElement = values.bytes || 2;
@@ -1642,10 +1852,10 @@
       var modelSize = values['model-size'] || values.model;
       var utilization = (values.utilization || 70) / 100;
       var ceiling = values.bandwidth * utilization / modelSize;
-      return [['bandwidth ceiling', ceiling.toFixed(1) + ' tok/s'], [values.concurrency ? 'ceiling per sequence' : 'bytes per decode', values.concurrency ? (ceiling / values.concurrency).toFixed(1) + ' tok/s' : modelSize.toFixed(1) + ' GB'], ['effective bandwidth', (values.bandwidth * utilization).toFixed(0) + ' GB/s']];
+      return [['bandwidth ceiling', ceiling.toFixed(1) + ' tok/s'], [values.concurrency ? 'if requests take turns (no batching), each gets' : 'bytes per decode', values.concurrency ? (ceiling / values.concurrency).toFixed(1) + ' tok/s' : modelSize.toFixed(1) + ' GB'], ['effective bandwidth', (values.bandwidth * utilization).toFixed(0) + ' GB/s']];
     }
     if (values.references != null && values.tools != null && values.steps != null) {
-      return [['context sources', values.references + ' files'], ['maximum tool calls', (values.tools * values.steps).toLocaleString()], ['capability surface', values.tools + ' tools × ' + values.steps + ' steps']];
+      return [['context sources', values.references + ' files'], ['at most (tool calls)', (values.tools * values.steps).toLocaleString()], ['capability surface', values.tools + ' tools × ' + values.steps + ' steps']];
     }
     if (values.system != null && values.history != null && values.retrieval != null && values.output != null && values.window != null) {
       var used = values.system + values.history + values.retrieval + values.output;
@@ -1766,12 +1976,14 @@
         return '<div><dt>' + (leftLabel ? '<span class="plain-companion-label">' + leftLabel + '</span>' : '') + escapeHtml(pair[0]) + '</dt><dd>' + (rightLabel ? '<span class="plain-companion-label">' + rightLabel + '</span>' : '') + escapeHtml(pair[1]) + '</dd></div>';
       }).join('') + '</dl>';
     };
-    // On the primer step the module intro leads (it introduces the whole module). Then the analogy
-    // (picture, mapping, where it stops working), the plain paragraphs, words, a try-it step, and the
-    // ask-first boundary.
+    // On the primer step the module intro leads (it introduces the whole module). Then the big idea and
+    // the sketch when the entry has them, the analogy (picture, mapping, where it stops working), the plain
+    // paragraphs, words, a try-it step, and the ask-first boundary.
     var inner = '<h2 id="plain-companion-title"' + (open ? '' : ' class="sr-only"') + '>Plain-language version</h2>' +
       (open ? '<p class="plain-companion-audience">Written for ages 13 to 15. The full lesson has every detail.</p>' : '') +
       (step.section.id === 'primer' && record.intro ? '<p class="plain-companion-intro">' + escapeHtml(record.intro) + '</p>' : '') +
+      (entry.idea ? '<h3>The big idea</h3><p class="plain-companion-idea">' + escapeHtml(entry.idea) + '</p>' : '') +
+      (entry.sketch ? renderFigure(entry.sketch, 'sketch-' + module.id + '-' + step.section.id, 'h3', 'teen') : '') +
       // Open, the analogy is its own collapsible panel (open by default); the heading sits in the summary.
       (open ? '<details class="plain-companion-analogy" open><summary>' : '') + '<h3>Picture it like this</h3>' + (open ? '</summary><div class="plain-companion-analogy-body">' : '') +
       '<p class="plain-companion-picture">' + escapeHtml(analogy.picture) + '</p>' +
@@ -1825,6 +2037,7 @@
     var equationMarkup = section.equations ? section.equations.map(function (equation, equationIndex) { return renderEquation(equation, anchorBase ? 'equation-' + anchorBase + '-' + (equationIndex + 1) : ''); }).join('') : '';
     return '<section class="content-section' + (isPrimer ? ' primer-section' : '') + (isNotation ? ' notation-section' : '') + (marginNote ? ' has-margin-note' : '') + '" id="section-' + (idPrefix ? escapeHtml(idPrefix) + '-' : '') + escapeHtml(section.id) + '"' + (standalone ? ' aria-labelledby="lessonTitle"' : '') + '>' + heading + reviewed + (marginNote ? calloutMarkup : '') + '<div class="prose">' + wrapInlineTables(section.body, section.title) + '</div>' +
       (section.equations ? '<div class="equations">' + equationMarkup + '</div>' : '') +
+      (section.figure ? renderFigure(section.figure, 'figure-' + (moduleId ? moduleId + '-' : (idPrefix ? idPrefix + '-' : '')) + section.id, childTag, 'lesson') : '') +
       (marginNote ? '' : calloutMarkup) +
       (section.diagram ? renderDiagram(section.diagram, section.id, childTag) : '') + (section.table ? renderTable(section.table, section.title) : '') + (section.lab ? renderLab(section.lab, section.id, childTag) : '') + '</section>';
   }
@@ -2220,6 +2433,7 @@
     var body = condensedPrimer ? condensedPrimerMarkup(module, step.section, profile) + '<details class="persona-full-foundation"><summary>Review every term, concrete example, and objective</summary><div>' + fullLesson + '</div></details>' : fullLesson;
     content.innerHTML = pageTocCompactMarkup + renderStepHeader(module, step, steps) + personaGuideMarkup(profile, module, step) + '<div class="lesson-page-body">' + lessonBodyMarkup(module, step, profile, body) + '</div>';
     $$('.lab-card', content).forEach(updateLab);
+    applyFigureSizes(content);
     initializeDiagramAnimations(content);
     if (step.type === 'quiz') restoreQuiz(module);
     var versionStep = module.id + ':' + step.key;
@@ -2641,6 +2855,7 @@
     content.innerHTML = header + '<div class="lesson-page-body print-body">' + body + '</div>';
     $$('input, select, button[data-quiz-action]', content).forEach(function (element) { element.disabled = true; });
     $$('.lab-card', content).forEach(updateLab);
+    applyFigureSizes(content);
     $$('.diagram-card', content).forEach(function (card) { card.classList.add('flow-ready'); setDiagramStep(card, -1); });
     renderNavigation();
     resetRouteViewport($('#lessonTitle', content));
@@ -2736,7 +2951,7 @@
       .concat((section.diagram.steps || []).map(function (diagramStep) { return diagramStep.label + ' ' + diagramStep.detail; }))
       .concat(((section.diagram.example && section.diagram.example.steps) || []).map(function (exampleStep) { return [exampleStep.input, exampleStep.action, exampleStep.output, exampleStep.note].join(' '); })).join(' ') : '';
     return [module.title, module.summary, module.eyebrow, section.title, stripHtml(section.body), section.callout && section.callout.body,
-      groupContext && groupContext.group.title, groupContext && groupContext.group.summary, tableText, equationText, diagramText, resourceText].join(' ');
+      groupContext && groupContext.group.title, groupContext && groupContext.group.summary, tableText, equationText, diagramText, figureSearchText(section.figure), resourceText].join(' ');
   }
   var searchIndex = null;
   function indexedSectionText(module, section) {
@@ -2921,8 +3136,13 @@
     var scrollableBlocksTimer = null;
     window.addEventListener('resize', function () {
       if (scrollableBlocksTimer) clearTimeout(scrollableBlocksTimer);
-      scrollableBlocksTimer = setTimeout(function () { markScrollableBlocks(document); }, 150);
+      scrollableBlocksTimer = setTimeout(function () { markScrollableBlocks(document); applyFigureSizes(document.getElementById('moduleContent')); }, 150);
     });
+    // A stack in a closed companion cannot be measured until it opens (toggle does not bubble: capture it).
+    document.addEventListener('toggle', function (event) {
+      var target = event.target;
+      if (target && target.open && target.querySelector && target.querySelector('.figure-stack[data-figure-proportional]')) applyFigureSizes(target);
+    }, true);
     [$('#personaSelect'), $('#personaSelectSidebar')].forEach(function (select) {
       select.addEventListener('change', function () { choosePersona(this.value); });
     });
@@ -3155,6 +3375,8 @@
     calculateLabMetrics: calculateLabMetrics,
     formatBytes: formatBytes,
     renderDiagram: renderDiagram,
+    renderFigure: renderFigure,
+    applyFigureSizes: applyFigureSizes,
     renderEquation: renderEquation,
     courseDurationMinutes: courseDurationMinutes,
     formatCourseDuration: formatCourseDuration,
@@ -3226,6 +3448,9 @@
     partTimelineMarkup: partTimelineMarkup,
     pageTocMarkup: pageTocMarkup,
     lessonBodyMarkup: lessonBodyMarkup,
+    renderCourseStep: renderCourseStep,
+    renderPrintView: renderPrintView,
+    stepWeight: stepWeight,
     courseMapMarkup: courseMapMarkup,
     tableOfContentsMarkup: tableOfContentsMarkup,
     renderStepHeader: renderStepHeader,

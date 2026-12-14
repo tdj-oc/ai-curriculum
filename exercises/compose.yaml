@@ -1,8 +1,9 @@
 # Open WebUI + Ollama for a single learner. Both ports publish on loopback only.
-# Replace both image placeholders with a reviewed tag or immutable digest. Set WEBUI_SECRET_KEY in your shell, never here.
+# Both images are pinned by tag plus digest: the releases the course ran on 2026-11-21. Re-pin deliberately.
+# Set WEBUI_SECRET_KEY in your shell, never here. Compose also stops unless MODELS_DIR names the folder that holds the model file.
 services:
   ollama:
-    image: ollama/ollama:<pinned-version-or-digest>
+    image: ollama/ollama:0.34.4@sha256:8262851b2846b87c649eddf3e76beb270c52f4d1bc94559f47efde16b0841551
     restart: unless-stopped
     # Stops a process inside the container from gaining extra privileges (for example through a setuid program).
     security_opt:
@@ -11,8 +12,11 @@ services:
       - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
     volumes:
       - ollama-models:/root/.ollama
+      # The checked model folder, read-only, so the lab can import the model file with a Modelfile.
+      - ${MODELS_DIR:?set MODELS_DIR to the full path of the folder that holds the model file, for example export MODELS_DIR=/path/to/models}:/models:ro
     # Delete this deploy block on a machine without an NVIDIA GPU and the NVIDIA Container Toolkit.
-    # Apple silicon cannot pass its GPU into a Linux container: run Ollama natively and remove this service instead.
+    # Apple silicon cannot pass its GPU into a Linux container: run Ollama natively and start only
+    # open-webui with --no-deps and OLLAMA_BASE_URL, as the Compose lab shows.
     deploy:
       resources:
         reservations:
@@ -22,7 +26,7 @@ services:
               capabilities: [gpu]
 
   open-webui:
-    image: ghcr.io/open-webui/open-webui:<pinned-version-or-digest>
+    image: ghcr.io/open-webui/open-webui:v0.11.4@sha256:9591b13f13843c7721c2b8eaf7382846c81b3ffe126526d1888d1fed50c6a33f
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -31,7 +35,7 @@ services:
     ports:
       - "127.0.0.1:${WEBUI_PORT:-3000}:8080"
     environment:
-      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
       WEBUI_AUTH: "True"
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY}
     volumes:

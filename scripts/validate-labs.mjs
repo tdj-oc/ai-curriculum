@@ -235,9 +235,10 @@ function writeCapture(ctx, lab, label, data) {
 /** Run a command, capture stdout/stderr/timing to raw/<lab>/<label>.*, return the result. */
 function runCapture(ctx, lab, label, cmd, args, opts = {}) {
   const started = Date.now();
-  // Open WebUI's base compose fails closed without a secret key; generate one per run, never persist it.
+  // The base compose fails closed without a secret key and without MODELS_DIR, and Compose reads the whole file for every
+  // command (up, exec, ps, down), so every Compose call gets both. Generate the key per run, never persist it.
   ctx.webuiSecret = ctx.webuiSecret || ('lab-' + crypto.randomBytes(12).toString('hex'));
-  const result = spawnSync(cmd, args, { encoding: 'utf8', timeout: opts.timeout || 120000, env: { ...process.env, WEBUI_SECRET_KEY: ctx.webuiSecret, ...opts.env } });
+  const result = spawnSync(cmd, args, { encoding: 'utf8', timeout: opts.timeout || 120000, env: { ...process.env, WEBUI_SECRET_KEY: ctx.webuiSecret, MODELS_DIR: ctx.modelsDir, ...opts.env } });
   const ms = Date.now() - started;
   const dir = rawDir(ctx, lab);
   const meta = { cmd, args, status: result.status, signal: result.signal, ms, error: result.error ? String(result.error) : null };
@@ -434,7 +435,8 @@ function selectGpus(ctx) {
 }
 
 // ---------------------------------------------------------------------------
-// Generated overlay: fills in the base compose.yaml's image placeholders and
+// Generated overlay: replaces the base compose.yaml's pinned image references
+// with the references the pull step recorded for this machine, and
 // gives volumes/network an explicit ai-curriculum-lab- name (Compose's
 // default project-derived names use an underscore, which would fail the
 // clean prefix check). Written under evidence, never under exercises/.
@@ -479,8 +481,9 @@ networks:
 export function writeGeneratedLitellmConfig(ctx) {
   const dir = path.join(ctx.evidenceRoot, 'generated');
   ensureDir(dir);
-  // Local-only alias; the checked-in exercises/litellm_config.yaml hardcodes
-  // port 11434, which breaks when ports.mjs moves a busy canonical port.
+  // Local-only alias: the checked-in exercises/litellm_config.yaml also carries
+  // a hosted-approved entry, which this lab leaves out. Like the checked-in file,
+  // the Ollama address comes from OLLAMA_API_BASE, never from a literal port.
   const config = `model_list:
   - model_name: local-general
     litellm_params:
@@ -973,7 +976,7 @@ export function summarizeLargeCells(cells) {
 
 function quietDocker(ctx, args, env) {
   ctx.webuiSecret = ctx.webuiSecret || ('lab-' + crypto.randomBytes(12).toString('hex'));
-  return spawnSync('docker', args, { encoding: 'utf8', timeout: 60000, env: { ...process.env, WEBUI_SECRET_KEY: ctx.webuiSecret, ...env } });
+  return spawnSync('docker', args, { encoding: 'utf8', timeout: 60000, env: { ...process.env, WEBUI_SECRET_KEY: ctx.webuiSecret, MODELS_DIR: ctx.modelsDir, ...env } });
 }
 
 // One cell: fresh container (down, then up with this cell's settings), wait for /health while
@@ -1227,7 +1230,7 @@ function clean(ctx, withVolumes) {
   console.log('clean: docker compose down...');
   const downArgs = ['compose', '-p', PROJECT, 'down', ...(withVolumes ? ['-v'] : [])];
   console.log(`  docker ${downArgs.join(' ')}`);
-  spawnSync('docker', downArgs, { stdio: 'inherit' });
+  spawnSync('docker', downArgs, { stdio: 'inherit', env: { ...process.env, MODELS_DIR: ctx.modelsDir } });
 
   const list = spawnSync('docker', ['ps', '-a', '--filter', `name=${LAB_PREFIX}`, '--format', '{{.Names}}'], { encoding: 'utf8' });
   const names = (list.stdout || '').split('\n').map((line) => line.trim()).filter(Boolean);

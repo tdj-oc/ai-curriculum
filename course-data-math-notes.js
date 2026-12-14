@@ -103,7 +103,7 @@
   insertAfterSection('rag-ranking-grounding', 'context-citations', {
     id: 'notation-metrics',
     title: 'How to read ranking-quality metrics',
-    body: '<p>The last lesson scores a ranked list against labelled examples: chunks that a person marked as the correct evidence for a question. The suffix <code>@k</code> still means “inspect only the first k results.” A vertical-bar pair around a set, such as <code>|R|</code>, means the number of items in that set. These scores measure retrieval behavior on labelled examples; they are not probabilities that an answer is true.</p><p><strong>Practical example:</strong> suppose three chunks are known to be relevant and the first five retrieved results contain two of them. Recall@5 is 2÷3 ≈ 0.667, or 66.7%. It does not tell you whether the generator cited those chunks correctly.</p>',
+    body: '<p>The next lesson scores a ranked list against labelled examples: chunks that a person marked as the correct evidence for a question. The suffix <code>@k</code> still means “inspect only the first k results.” A vertical-bar pair around a set, such as <code>|R|</code>, means the number of items in that set. These scores measure retrieval behavior on labelled examples; they are not probabilities that an answer is true.</p><p><strong>Practical example:</strong> suppose three chunks are known to be relevant and the first five retrieved results contain two of them. Recall@5 is 2÷3 ≈ 0.667, or 66.7%. It does not tell you whether the generator cited those chunks correctly.</p>',
     table: {
       headers: ['Notation', 'Read it as', 'Concrete meaning'],
       rows: [

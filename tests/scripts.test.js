@@ -361,7 +361,7 @@ test('exercise compose files render with docker compose config when docker is av
   const emptyEnvPath = path.join(tmp, 'empty.env');
   fs.writeFileSync(emptyEnvPath, '');
   // Neutral, non-secret placeholders; never real GPU UUIDs or the sibling project's identifiers.
-  const baseEnv = { ...process.env, WEBUI_SECRET_KEY: 'lab-placeholder-secret', GPU_A: 'GPU-lab-a', GPU_B: 'GPU-lab-b', MODEL_FILE: 'lab-placeholder-model.gguf' };
+  const baseEnv = { ...process.env, WEBUI_SECRET_KEY: 'lab-placeholder-secret', MODELS_DIR: '/tmp/lab-placeholder-models', GPU_A: 'GPU-lab-a', GPU_B: 'GPU-lab-b', MODEL_FILE: 'lab-placeholder-model.gguf' };
   const composeFile = path.join(root, 'exercises', 'compose.yaml');
   const overlay1gpu = path.join(root, 'exercises', 'compose.llama-1gpu.yaml');
   const overlay2gpu = path.join(root, 'exercises', 'compose.llama-2gpu.yaml');
@@ -421,6 +421,20 @@ test('exercise compose files render with docker compose config when docker is av
       const config = JSON.parse(result.stdout);
       const ports = config.services.llama.ports || [];
       assert.ok(ports.some((port) => String(port.published) === '8181'), 'LLAMA_PORT must change the published llama port');
+    });
+
+    await t.test('every compose file fails closed when MODELS_DIR is not exported', (t) => {
+      if (!dockerAvailable) { t.skip('docker compose is not available on this host'); return; }
+      const env = { ...baseEnv };
+      delete env.MODELS_DIR;
+      for (const files of [[composeFile], [composeFile, overlay1gpu], [composeFile, overlay2gpu]]) {
+        const args = ['compose', '--env-file', emptyEnvPath];
+        for (const file of files) args.push('-f', file);
+        args.push('config', '--quiet');
+        const result = spawnSync('docker', args, { encoding: 'utf8', env });
+        assert.notEqual(result.status, 0, `${files.map((f) => path.basename(f)).join(' + ')} must not render without MODELS_DIR`);
+        assert.match(result.stderr, /required variable MODELS_DIR is missing a value: set MODELS_DIR to the full path of the folder that holds the model file/);
+      }
     });
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

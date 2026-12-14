@@ -16,6 +16,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { findRepositoryRoot, personaFile, courseFiles } from './lib/load-course.mjs';
 import { duplicateJsonKeys } from './lib/plain-companion.mjs';
+import { figureTextLines } from './lib/figures.mjs';
 import {
   COVERED_LENSES, DATA_END, DATA_START, LENS_EXAMPLES_FILE, WRITER_FIELDS, auditFailed, auditLensExamples, exampleShapeProblems,
   renderLensExamplesSource, stampHint, stampSource
@@ -103,6 +104,8 @@ export function runStale(root) {
     if (section.callout) out.push(`[callout] ${section.callout.title || ''}: ${section.callout.body || ''}`);
     if (section.table) for (const row of section.table.rows || []) out.push('[table] ' + row.map(stripHtml).join(' | '));
     if (section.reviewedAt) out.push(`[reviewedAt] ${section.reviewedAt}`);
+    // The lesson figure is part of the fingerprint, so a figure-only edit must be visible here too.
+    if (section.figure) for (const line of figureTextLines(section.figure)) out.push(`[figure] ${line}`);
     out.push('-'.repeat(78), 'LENS EXAMPLE:', `[title] ${example.title}`, `[input] ${example.input}`, `[action] ${example.action}`, `[output] ${example.output}`, `[meaning] ${example.meaning}`);
     out.push('', `When the example is faithful to the current lesson: ${stampHint(item.id)}`);
   }

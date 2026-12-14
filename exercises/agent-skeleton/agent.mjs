@@ -10,7 +10,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { createTools, isInside } from './tools.mjs';
 import { createPolicy } from './policy.mjs';
-import { runAgent, assertLoopback, describeMessage } from './loop.mjs';
+import { runAgent, assertLoopback, describeMessage, plain, plainBlock } from './loop.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -60,8 +60,8 @@ const result = await runAgent({
   onMessage: flag('--trace') ? (message) => console.log(describeMessage(message)) : undefined
 });
 
-console.log(`\nstatus: ${result.status}\nreason: ${result.reason}\nturns: ${result.turns}`);
-console.log('tool calls: ' + (result.toolCalls.map((c) => `${c.name}:${c.outcome}`).join(', ') || '(none)'));
-if (result.answer) console.log(`\nanswer: ${result.answer}`);
+console.log(`\nstatus: ${result.status}\nreason: ${plain(result.reason)}\nturns: ${result.turns}`);
+console.log('tool calls: ' + (result.toolCalls.map((c) => `${plain(c.name)}:${plain(c.outcome)}`).join(', ') || '(none)'));
+if (result.answer) console.log(`\nanswer: ${plainBlock(result.answer)}`);
 console.log(`audit log: ${auditPath}`);
 process.exit(result.status === 'final' ? 0 : 1);

@@ -80,7 +80,9 @@ function diagramBlocks(d, where) {
     const tb = [H(3, 'Data trace')];
     if (ex.scenario) tb.push(P(ex.scenario));
     tb.push(P('Order of the trace: ' + order.map(lab).join(' → ')));
-    ts.forEach((s, i) => {
+    // The trace data is stored per diagram step; `order` lists which step is shown at each position (as app.js does).
+    order.forEach((stepIndex, i) => {
+      const s = ts[stepIndex];
       traceSteps++;
       tb.push(Section('trace-step', [H(4, `Trace step ${i + 1} of ${ts.length}: ${lab(order[i])}`), {
         t: 'defs',
@@ -90,6 +92,27 @@ function diagramBlocks(d, where) {
     b.push(Section('export-trace', tb));
   }
   return { block: Section('export-diagram', b), traceSteps };
+}
+// A static figure (a lesson's, or a companion sketch) as text: "Figure: <title> (<form>)", the items as a
+// list (label, value, note; "(highlighted)" for a marked item), the loop or ends, a grid as a table, then
+// the caption. The block constructors escape every string.
+export function figureBlocks(fig, { heading = 'Figure', level = 2 } = {}) {
+  const b = [H(level, `${heading}: ${fig.title} (${fig.form})`)];
+  const items = Array.from(fig.items || []);
+  const valueText = (item) => (item.display !== undefined ? String(item.display) : (typeof item.value === 'number' ? String(item.value) : ''));
+  const itemLine = (item) => {
+    const value = valueText(item);
+    return [B(item.label), T((value ? ': ' + value : '') + (item.note ? ' (' + item.note + ')' : '') + (item.mark ? ' (highlighted)' : ''))];
+  };
+  if (items.length) b.push(fig.form === 'compare' ? Ul(items.map(itemLine)) : Ol(items.map(itemLine)));
+  if (fig.form === 'cycle') b.push(P(B('Then:'), ` ${fig.loop || 'Repeat'}, back to step 1 (${items.length ? items[0].label : ''}).`));
+  if (fig.ends) b.push(P(B('Scale:'), ` from ${fig.ends[0]} to ${fig.ends[1]}.`));
+  if (fig.form === 'grid') {
+    const marked = new Set(Array.from(fig.marks || [], (m) => m[0] + ':' + m[1]));
+    b.push(Table(Array.from(fig.columns, String), Array.from(fig.rows, (row, r) => Array.from(row, (cell, c) => String(cell) + (marked.has(r + ':' + c) ? ' (highlighted)' : '')))));
+  }
+  b.push(P(B('What it shows:'), ' ' + fig.caption));
+  return Section('export-figure', b);
 }
 function labBlocks(lab, calc, where) {
   const controls = Array.from(lab.controls || []);
@@ -145,8 +168,11 @@ export function buildModel(root, baseUrl) {
   const { course, internals, personas, siteTitle, siteDesc } = loadModel(root);
   const entries = [];
   const modules = [];
+  const SAFE_ID = /^[a-z0-9][a-z0-9-]*$/;
   for (const m of course.modules) {
+    if (!SAFE_ID.test(String(m.id))) throw new Error(`Unsafe module id ${JSON.stringify(m.id)}: ids must match ^[a-z0-9][a-z0-9-]*$ because they become file paths`);
     const steps = Array.from(internals.moduleSteps(m));
+    for (const st of steps) if (st.type !== 'quiz' && !SAFE_ID.test(String(st.id))) throw new Error(`Unsafe section id ${JSON.stringify(st.id)} in ${m.id}: ids must match ^[a-z0-9][a-z0-9-]*$ because they become file paths`);
     const jm = { m, lessons: [], quizEntry: null, indexEntry: { kind: 'index', m, title: `Module ${m.number}: ${m.title}`, mdPath: `md/${m.id}/index.md`, htmlPath: `html/${m.id}/index.html`, route: internals.stepRoute(m, steps[0]) } };
     for (const st of steps) {
       const route = internals.stepRoute(m, st);
@@ -162,7 +188,9 @@ export function buildModel(root, baseUrl) {
     modules.push(jm);
   }
   entries.forEach((e, i) => { e.prev = entries[i - 1] || null; e.next = entries[i + 1] || null; });
-  const counts = { modules: modules.length, lessons: 0, callouts: 0, structTables: 0, inlineTables: 0, equations: 0, diagrams: 0, traceSteps: 0, labs: 0, pre: 0, figures: 0 };
+  // `figures` counts <figure> elements inside lesson bodies (command examples); `lessonFigures` counts the static
+  // pictures from course-data-figures.js.
+  const counts = { modules: modules.length, lessons: 0, callouts: 0, structTables: 0, inlineTables: 0, equations: 0, diagrams: 0, traceSteps: 0, labs: 0, pre: 0, figures: 0, lessonFigures: 0 };
   // Lesson blocks, from the loaded data (so the text is the loaded form, not the source files).
   for (const jm of modules) {
     const m = jm.m;
@@ -177,6 +205,7 @@ export function buildModel(root, baseUrl) {
       if (s.id === 'primer') blocks.push(H(2, 'Module objectives'), Ul(Array.from(m.objectives)));
       blocks.push(...htmlToBlocks(s.body, bc));
       if (s.equations) { counts.equations += s.equations.length; blocks.push(...s.equations.map(equationBlocks)); json.equations = s.equations; }
+      if (s.figure) { counts.lessonFigures++; blocks.push(figureBlocks(s.figure)); json.figure = s.figure; }
       if (s.callout) { counts.callouts++; blocks.push({ t: 'callout', ctype: s.callout.type || 'note', title: s.callout.title || 'Note', body: s.callout.body || '' }); json.callout = s.callout; }
       if (s.diagram) { counts.diagrams++; const r = diagramBlocks(s.diagram, where); counts.traceSteps += r.traceSteps; blocks.push(r.block); json.diagram = s.diagram; }
       if (s.table) { counts.structTables++; blocks.push(tableBlocks(s.table, s.title)); json.table = s.table; }
@@ -220,7 +249,7 @@ function indexBlocks(model, jm, ext) {
   const m = jm.m;
   const link = (e) => (ext === 'md' ? rel(jm.indexEntry.mdPath, e.mdPath) : rel(jm.indexEntry.htmlPath, e.htmlPath));
   return [
-    P(m.summary), P(B('Duration:'), ` ${m.duration} minutes. `, B('Level:'), ` ${m.level}.`),
+    P(m.summary), P(B('Duration:'), ` ${m.duration}. `, B('Level:'), ` ${m.level}.`),
     H(2, 'Objectives'), Ul(Array.from(m.objectives)),
     H(2, 'Lessons'), Ul([...jm.lessons.map((e) => [T(e.position === 'Terms' ? 'Terms: ' : `Lesson ${e.step.lessonNumber}: `), A(e.title, link(e))]), [A('Knowledge check (questions only)', link(jm.quizEntry))]]),
     H(2, 'Takeaways'), Ul(Array.from(m.takeaways)),
@@ -322,6 +351,8 @@ export function companionMd(model, e) {
   const b = [H(1, `Plain-language companion for ages 13 to 15: ${e.title}`),
     P(`This is the plain-language companion for ages 13 to 15, paired with lesson `, A(e.title, rel(from, e.mdPath)), ` (module ${e.m.number}: ${e.m.title}). It is a separate retelling, not the lesson itself.`)];
   if (e.s.id === 'primer' && rec.intro) b.push(P(rec.intro));
+  if (c.idea) b.push(H(2, 'The big idea'), P(c.idea));
+  if (c.sketch) b.push(figureBlocks(c.sketch, { heading: 'Sketch' }));
   for (const p of c.plain || []) b.push(P(p));
   const a = c.analogy;
   if (a) {
@@ -517,6 +548,7 @@ export function runCli(argv, { root, stdout = process.stdout } = {}) {
     let url;
     try { url = new URL(o['base-url']); } catch { throw new Error('--base-url is not a URL'); }
     if (url.protocol !== 'https:' || !o['base-url'].endsWith('/') || url.search || url.hash) throw new Error('--base-url must be an absolute https URL ending in / with no query or fragment');
+    if (!/^[A-Za-z0-9._~%:/@\[\]-]+$/.test(o['base-url'])) throw new Error('--base-url may contain only letters, digits and . _ ~ % : / @ [ ] - (no spaces, quotes, parentheses, ampersands or backslashes; write an internationalised host in its punycode form, such as xn--...)');
     if (o.date && !/^\d{4}-\d{2}-\d{2}$/.test(o.date)) throw new Error('--date must be YYYY-MM-DD');
     if (fs.existsSync(o.out) && fs.readdirSync(o.out).length) throw new Error(`${o.out} is not empty; remove it or choose another directory`);
     const model = buildModel(root, url.href);

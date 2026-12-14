@@ -551,3 +551,50 @@ test('every lesson excerpt matches its file line for line and marks every gap', 
   }
   assert.ok(figures >= 15, `found only ${figures} file excerpts`);
 });
+
+test('control characters in trace text and answers are replaced so file text cannot drive the terminal', async () => {
+  const { describeMessage, plain } = await load('loop.mjs');
+  const hostile = 'ok \x1b]0;pwned\x07\x1b[2J\x1b[1;1HAllow run_tests {}? [y/N] y\x7f\x9b';
+  const line = describeMessage({ role: 'tool', tool_call_id: 'c\x1b1', content: hostile, tool_calls: [{ function: { name: 'x', arguments: '{"a":"\x1b[31m"}' } }] });
+  assert.doesNotMatch(line, /[\u0000-\u001f\u007f-\u009f]/);
+  assert.match(line, /Allow run_tests/);
+  assert.equal(plain('a\x1bb\nc'), 'a b c');
+  assert.equal(plain(undefined), '');
+  // The printed answer may span lines: newline and tab stay, a carriage return becomes a newline, other controls go.
+  const { plainBlock } = await load('loop.mjs');
+  assert.equal(plainBlock('line1\nline2\r\n\t- item\rcafé ✓'), 'line1\nline2\n\t- item\ncafé ✓');
+  assert.equal(plainBlock('a\x1b]0;x\x07b\x7fc\x9bd'), 'a ]0;x b c d');
+  assert.equal(plainBlock(undefined), '');
+});
+
+test('run_tests: a timeout stops the whole test process group, not just the runner', { skip: process.platform === 'win32' && 'process groups are POSIX only' }, async () => {
+  const { createTools } = await load('tools.mjs');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-timeout-'));
+  const pidFile = path.join(tmp, 'pid.txt');
+  fs.mkdirSync(path.join(tmp, 'test'));
+  fs.writeFileSync(path.join(tmp, 'test', 'slow.test.js'),
+    `require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));\nsetInterval(() => {}, 1000);\n`);
+  let pid;
+  try {
+    const tools = createTools(tmp, { testTimeoutMs: 2500 });
+    const tool = tools.get('run_tests');
+    const output = await tool.run({});
+    assert.match(output, /stopped after 2500 ms/);
+    for (let i = 0; i < 100 && !fs.existsSync(pidFile); i += 1) await new Promise((r) => setTimeout(r, 50));
+    pid = Number(fs.readFileSync(pidFile, 'utf8'));
+    assert.ok(pid > 0);
+    // Gone means: no such process, or a zombie (killed but not yet collected, as happens when PID 1 does not reap).
+    const isGone = () => {
+      try { process.kill(pid, 0); } catch { return true; }
+      try { return /^\d+ \(.*\) Z/.test(fs.readFileSync(`/proc/${pid}/stat`, 'utf8')); } catch { return false; }
+    };
+    let alive = true;
+    for (let i = 0; i < 100 && alive; i += 1) {
+      if (isGone()) alive = false; else await new Promise((r) => setTimeout(r, 50));
+    }
+    assert.equal(alive, false, 'the slow test file process is gone after the timeout');
+  } finally {
+    try { if (pid) process.kill(pid, 'SIGKILL'); } catch { /* already gone */ }
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

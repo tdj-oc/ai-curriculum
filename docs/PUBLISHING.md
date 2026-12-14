@@ -62,6 +62,7 @@ Use immutable full commit SHAs for every action (their tag revisions were last r
 2. **Configure Pages** (`id: pages`). This runs before staging because its `base_url` output (for this project, `https://tdj-oc.github.io/ai-curriculum`) feeds the generator.
 3. **Stage public files only**:
    - `install` the allowlisted runtime files into `_site/`: `index.html`, `styles.css`, `favicon.svg`, `manifest.webmanifest`, `sw.js`, `app.js`, `lms-adapters.js`, `persona-data.js`, `course-data*.js`, the four font files in `fonts/` (two WOFF2 files and their licences), an empty `.nojekyll`, and the learner exercises (`exercises/GUIDE.md`, compose and server files, `eval-skeleton/`, and `agent-skeleton/` with its scripts and workspace);
+   - pack the staged `_site/exercises/` tree (with `serve.sh` made executable) into `_site/exercises.zip` and write its SHA-256 to `_site/exercises.zip.sha256`, then check that pair with `sha256sum -c`; the archive adds no file that is not already staged, and the tools-and-route lesson in the local-setup module teaches learners to download and check both;
    - run `node scripts/export-course.mjs --site --out _export --base-url "<base_url>/"`, copy `_export/` into `_site/` and delete it (see "Static renditions");
    - `test -f` every file that must exist and `test ! -e` for `_site/AGENTS.md`, `CLAUDE.md`, `README.md` and `tests`.
 4. **Upload Pages artifact** (`path: _site`).
@@ -127,8 +128,15 @@ The complete file, as implemented (keep this copy in step with `.github/workflow
               install -m 0644 -t _site/exercises/agent-skeleton/workspace/notes/ exercises/agent-skeleton/workspace/notes/untrusted.md
               install -m 0644 -t _site/exercises/agent-skeleton/workspace/src/ exercises/agent-skeleton/workspace/src/average.js
               install -m 0644 -t _site/exercises/agent-skeleton/workspace/test/ exercises/agent-skeleton/workspace/test/average.test.js
+              # One archive of the lab files staged above, and its SHA-256 beside it, for the download-and-check step
+              # in the local-setup module's tools-and-route lesson. It holds only what is already in _site/exercises/.
+              # serve.sh is made executable first so it keeps that mode after unzip.
+              chmod 0755 _site/exercises/serve.sh
+              (cd _site && python3 -I -m zipfile -c exercises.zip exercises && sha256sum exercises.zip > exercises.zip.sha256)
+              (cd _site && sha256sum -c exercises.zip.sha256)
               test -f _site/index.html
               test -f _site/persona-data.js
+              test -f _site/course-data-figures.js
               test -f _site/course-data-resources.js
               test -f _site/course-data-quiz-bank.js
               test -f _site/course-data-plain-companion.js
@@ -253,6 +261,7 @@ For an Actions deployment, manage the domain through repository settings rather 
 - Pages is public hosting, including when plan features allow a private source repository. Publish no secrets or private data.
 - The course is educational. Generated model output and copied commands can be incomplete, destructive, or version-sensitive; users must verify commands, licenses, model provenance, runtime documentation, network exposure, and backups.
 - Do not add authentication, password collection, payments, health records, or other sensitive transactions to this static Pages site.
+- SCORM and Common Cartridge packages carry no Content-Security-Policy: `scripts/build-scorm.mjs` strips the meta tag from the packaged `index.html` because the LMS origin and the xAPI record store are not known when the package is built, so the policy cannot name them, and the launcher page uses an inline script. Set a policy at the LMS or web server instead. An xAPI `auth` value placed in `window.LOCAL_AI_COURSE_CONFIG.xapi` is sent as the `Authorization` header and is readable by every learner (view-source), so it must be a scoped, write-only statement key for that course, never an admin or read credential. The same applies to the quiz answer key, which ships inside every package (see `docs/CLAIMS.md`).
 - Keep dependencies at zero unless justified. Continue the seven-day cooldown, lockfile review, provenance checks, and pinned action SHAs.
 - GitHub Pages hosting has its own availability, request logging, and platform limits. “No analytics in the course code” must not be presented as “no server logs exist.”
 

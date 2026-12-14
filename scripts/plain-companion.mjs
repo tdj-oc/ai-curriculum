@@ -18,6 +18,7 @@ import { findRepositoryRoot, personaFile, courseFiles } from './lib/load-course.
 import {
   COMPANION_FILE, auditCompanion, auditFailed, duplicateJsonKeys, entryShapeProblems, readabilityProblems, renderCompanionSource, stampHint, stampSource
 } from './lib/plain-companion.mjs';
+import { figureTextLines } from './lib/figures.mjs';
 
 function loadFiles(root, files) {
   const sandbox = { window: {} };
@@ -65,7 +66,9 @@ export function runCheck(root) {
   const course = loadCourseWithCompanion(root, source);
   const found = auditCompanion(course, source);
   const entries = course.modules.reduce((sum, module) => sum + module.sections.length, 0);
-  if (!auditFailed(found)) return { ok: true, text: `Plain-language companion OK: ${entries} lessons in ${course.modules.length} modules, every entry current.` };
+  const all = Object.values(course.plainCompanion.modules || {}).flatMap((record) => Object.values(record.sections || {}));
+  const counts = `${all.filter((entry) => entry.idea).length} with a big idea, ${all.filter((entry) => entry.sketch).length} with a sketch`;
+  if (!auditFailed(found)) return { ok: true, text: `Plain-language companion OK: ${entries} lessons in ${course.modules.length} modules, every entry current (${counts}).` };
   return { ok: false, text: formatAudit(found) };
 }
 
@@ -84,7 +87,11 @@ export function runStale(root) {
     if (section.callout) out.push(`[callout] ${section.callout.title || ''}: ${section.callout.body || ''}`);
     if (section.table) for (const row of section.table.rows || []) out.push('[table] ' + row.map(stripHtml).join(' | '));
     if (section.reviewedAt) out.push(`[reviewedAt] ${section.reviewedAt}`);
-    out.push('-'.repeat(78), 'COMPANION ENTRY:', ...entry.plain, `[picture] ${entry.analogy.picture}`);
+    if (section.figure) for (const line of figureTextLines(section.figure)) out.push(`[figure] ${line}`);
+    out.push('-'.repeat(78), 'COMPANION ENTRY:');
+    if (entry.idea) out.push(`[idea] ${entry.idea}`);
+    if (entry.sketch) for (const line of figureTextLines(entry.sketch)) out.push(`[sketch] ${line}`);
+    out.push(...entry.plain, `[picture] ${entry.analogy.picture}`);
     for (const pair of entry.analogy.maps) out.push(`[maps] ${pair[0]} -> ${pair[1]}`);
     out.push(`[breaks] ${entry.analogy.breaks}`);
     for (const pair of entry.words || []) out.push(`[words] ${pair[0]}: ${pair[1]}`);
@@ -209,7 +216,7 @@ export function runImport(root, dir, fingerprintFile) {
       for (const problem of [...shape.range, ...readabilityProblems(entry)]) warnings.push(`${id}: ${problem}`);
       if (!shape.structural.length) {
         const words = entry.words && entry.words.length ? entry.words : undefined;
-        rows.push([section.id, { basedOn: prints[section.id], plain: entry.plain, analogy: { picture: entry.analogy.picture, maps: entry.analogy.maps, breaks: entry.analogy.breaks }, words, tryIt: entry.tryIt, askFirst: entry.askFirst }]);
+        rows.push([section.id, { basedOn: prints[section.id], idea: entry.idea, sketch: entry.sketch, plain: entry.plain, analogy: { picture: entry.analogy.picture, maps: entry.analogy.maps, breaks: entry.analogy.breaks }, words, tryIt: entry.tryIt, askFirst: entry.askFirst }]);
       }
     }
     imported.push(module.id);

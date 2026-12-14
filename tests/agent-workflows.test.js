@@ -76,6 +76,7 @@ test('persona search loads the full course and returns relevant section evidence
     'course-data-primers.js',
     'course-data-math-notes.js',
     'course-data-flow-examples.js',
+    'course-data-figures.js',
     'course-data-resources.js',
     'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js'
   ]);
@@ -154,6 +155,12 @@ test('publication workflow verifies and allowlists the complete static Pages sit
   for (const exercise of fs.readdirSync(path.join(root, 'exercises'), { recursive: true }).filter((entry) => !path.basename(entry).startsWith('.') && fs.statSync(path.join(root, 'exercises', entry)).isFile())) {
     assert.ok(workflow.includes(`exercises/${exercise}`), `Pages artifact must publish exercises/${exercise}`);
   }
+  // The lab-files archive is packed from the already-staged tree only, with its checksum beside it.
+  for (const text of [workflow, plan]) {
+    assert.match(text, /\(cd _site && python3 -I -m zipfile -c exercises\.zip exercises && sha256sum exercises\.zip > exercises\.zip\.sha256\)/);
+    assert.match(text, /\(cd _site && sha256sum -c exercises\.zip\.sha256\)/);
+  }
+  assert.ok(workflow.indexOf('exercises.zip') > workflow.lastIndexOf('install -m 0644 -t _site/exercises/'), 'the archive is packed after the last exercise file is staged');
   assert.match(workflow, /pnpm install --frozen-lockfile\s+pnpm check/);
   assert.match(workflow, /permissions:\s+pages: write\s+id-token: write/);
   assert.match(workflow, /url: \$\{\{ steps\.deployment\.outputs\.page_url \}\}/);

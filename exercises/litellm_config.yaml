@@ -2,8 +2,8 @@
 model_list:
   - model_name: local-general
     litellm_params:
-      model: ollama_chat/<reviewed-ollama-model-tag>
-      api_base: http://host.docker.internal:11434   # Linux: see the lab's bridge-address note
+      model: ollama_chat/lab-model
+      api_base: os.environ/OLLAMA_API_BASE   # set by --env OLLAMA_API_BASE=... on the docker run line
   - model_name: hosted-approved
     litellm_params:
       model: openrouter/<reviewed-provider-and-model-id>

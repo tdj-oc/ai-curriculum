@@ -14,7 +14,7 @@ const root = path.resolve(__dirname, '..');
 const COURSE_FILES = [
   'course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js',
   'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-  'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js',
+  'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js',
   'course-data-lens-examples.js'
 ];
 const lib = () => import(pathToFileURL(path.join(root, 'scripts', 'lib', 'lens-examples.mjs')).href);
@@ -410,4 +410,23 @@ test('search: the active lens finds its own example text; other lenses and no le
   }
   const source = fs.readFileSync(path.join(root, '.claude', 'skills', 'audit-ai-curriculum-personas', 'scripts', 'search-course.mjs'), 'utf8');
   assert.match(source, /lensExampleText/, 'the repository search script indexes the lens example too');
+});
+
+test('script: a figure-only lesson change makes its examples stale, and stale prints the lesson figure as text', async () => {
+  const { dir, writers, prints } = await makeFixture();
+  const { renderFiguresSource } = await import(pathToFileURL(path.join(root, 'scripts', 'lib', 'figures.mjs')).href);
+  const figure = (caption) => ({ form: 'flow', title: 'Bells in order', caption, items: [{ label: 'First bell' }, { label: 'Second bell', note: 'lunch starts' }, { label: 'Last bell' }] });
+  assert.equal(run(dir, 'import', writers, '--fingerprints', prints).status, 0);
+  assert.equal(run(dir, 'check').status, 0);
+  // Adding a figure to alpha/one leaves the lesson body as it was; only the figure lines show the change.
+  fs.writeFileSync(path.join(dir, 'course-data-figures.js'), renderFiguresSource([['alpha', [['one', figure('An edited caption.')]]]]));
+  const stale = run(dir, 'stale');
+  assert.equal(stale.status, 1);
+  assert.match(stale.out, /agent-builder\/alpha — lesson one/);
+  assert.doesNotMatch(stale.out, /\/beta — /, 'examples anchored to other lessons stay current');
+  assert.match(stale.out, /Original lesson\./);
+  assert.match(stale.out, /\[figure\] Bells in order \(flow\)/);
+  assert.match(stale.out, /\[figure\] 2\. Second bell — lunch starts/);
+  assert.match(stale.out, /\[figure\] Caption: An edited caption\./);
+  assert.ok(stale.out.indexOf('[figure] Caption') < stale.out.indexOf('LENS EXAMPLE:'), 'the figure is printed with the lesson, before the example');
 });

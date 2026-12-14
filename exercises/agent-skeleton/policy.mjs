@@ -7,12 +7,13 @@ import fs from 'node:fs';
 import process from 'node:process';
 import readline from 'node:readline/promises';
 
-async function askOnTerminal(name, args) {
+// The tool's own approvalNote says what approving it does; this default is true of any execute tool.
+async function askOnTerminal(name, args, note = 'This runs a command with YOUR file and network access, and its output goes to the model.') {
   // With no terminal to ask, the safe answer is no.
   if (!process.stdin.isTTY) return false;
   const rl = readline.createInterface({ input: process.stdin, output: process.stderr });
   try {
-    const answer = await rl.question(`Allow ${name} ${JSON.stringify(args)}? [y/N] `);
+    const answer = await rl.question(`Allow ${name} ${JSON.stringify(args)}? ${note} [y/N] `);
     return answer.trim().toLowerCase() === 'y';
   } finally {
     rl.close();
@@ -47,7 +48,7 @@ export function createPolicy({ approveExecute, auditPath, ask = askOnTerminal } 
     else if (tool.effect === 'execute' && approveExecute === true) { allowed = true; reason = 'approved with --approve-execute'; }
     else if (tool.effect === 'execute' && approveExecute === false) { allowed = false; reason = 'execute tools are disabled by --deny-execute'; }
     else if (tool.effect === 'execute') {
-      allowed = await ask(name, args);
+      allowed = await ask(name, args, tool.approvalNote);
       reason = allowed ? 'approved at the terminal' : 'not approved at the terminal';
     } else { allowed = false; reason = 'tool has no recognised effect'; }
     record({ event: 'decision', tool: name, arguments: args, allowed, reason });

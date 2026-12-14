@@ -1,5 +1,6 @@
 // The tool registry. Every tool declares: name, description, parameters (a JSON Schema),
 // effect ("read" or "execute"), and run(args), which returns text for the model.
+// An execute tool may also carry an approvalNote: the sentence the approval question shows to say what approving does.
 // A ToolError message is safe to show to the model; anything else is reported generically
 // (see messageForModel), because a raw system error can contain absolute paths of this computer.
 import fs from 'node:fs';
@@ -57,16 +58,26 @@ async function resolveInside(root, requested) {
 // The environment is cut down to PATH so the child cannot see the parent's secrets.
 function runNodeTests(root, timeoutMs, maxChars) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, ['--test'], { cwd: root, shell: false, stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH } });
+    // detached puts the runner and the test files it starts in their own process group, so a timeout can stop all of them (POSIX only).
+    const detached = process.platform !== 'win32';
+    const child = spawn(process.execPath, ['--test'], { cwd: root, shell: false, detached, stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH } });
     let output = '';
     let timedOut = false;
     const collect = (chunk) => { if (output.length < maxChars * 2) output += chunk.toString(); };
     child.stdout.on('data', collect);
     child.stderr.on('data', collect);
-    const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeoutMs);
-    child.on('error', (error) => { clearTimeout(timer); resolve(`could not start the test runner (${error.code ?? 'unknown error'})`); });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try { if (detached) process.kill(-child.pid, 'SIGKILL'); else child.kill('SIGKILL'); } catch { child.kill('SIGKILL'); }
+    }, timeoutMs);
+    // A detached child no longer gets Ctrl-C from the terminal, so stop its group when this program is interrupted or exits.
+    const stopGroup = () => { try { if (detached) process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } };
+    const onSignal = (signal) => { stopGroup(); process.removeListener(signal, onSignal); process.kill(process.pid, signal); };
+    if (detached) { process.once('exit', stopGroup); process.on('SIGINT', onSignal); process.on('SIGTERM', onSignal); }
+    const cleanup = () => { clearTimeout(timer); process.removeListener('exit', stopGroup); process.removeListener('SIGINT', onSignal); process.removeListener('SIGTERM', onSignal); };
+    child.on('error', (error) => { cleanup(); resolve(`could not start the test runner (${error.code ?? 'unknown error'})`); });
     child.on('close', (code) => {
-      clearTimeout(timer);
+      cleanup();
       const header = timedOut ? `the tests were stopped after ${timeoutMs} ms` : `test runner exit code: ${code}`;
       resolve(`${header}\n${clip(output, maxChars)}`);
     });
@@ -120,6 +131,7 @@ export function createTools(workspace, options = {}) {
       }
     },
     {
+      approvalNote: 'This runs every test file in the workspace as a program with YOUR file and network access, and its output goes to the model.',
       name: 'run_tests',
       description: 'Run the workspace test suite with the fixed command "node --test" and return its output. Takes no arguments.',
       parameters: { type: 'object', properties: {}, additionalProperties: false },

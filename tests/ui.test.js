@@ -380,7 +380,7 @@ test('a strict Content Security Policy allows only same-origin resources plus th
   const hash = require('node:crypto').createHash('sha256').update(inline[0][1]).digest('base64');
   assert.ok(policy.includes(`script-src 'self' 'sha256-${hash}'`), 'CSP script hash must match the inline script');
   assert.ok(html.indexOf(metas[0][0]) < html.indexOf(inline[0][0]), 'CSP precedes the first script');
-  for (const d of ["default-src 'self'", "style-src 'self'", "img-src 'self'", "connect-src 'self'", "manifest-src 'self'", "worker-src 'self'", "object-src 'none'", "base-uri 'self'"]) assert.ok(policy.includes(d), d);
+  for (const d of ["default-src 'self'", "style-src 'self'", "img-src 'self'", "connect-src 'self'", "manifest-src 'self'", "worker-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'none'", "frame-src 'none'"]) assert.ok(policy.includes(d), d);
   assert.doesNotMatch(policy, /unsafe-inline|unsafe-eval/);
   assert.doesNotMatch(html, /\son[a-z]+="/, 'no inline event handlers');
 });
@@ -418,6 +418,28 @@ test('the service worker precaches with cache: reload so a new cache never keeps
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.match(sw, /new Request\(name, \{ cache: 'reload' \}\)/);
   assert.doesNotMatch(sw, /cache\.addAll\(PRECACHE\)/, 'addAll on bare URLs would reuse the HTTP cache');
+});
+
+test('the service worker precache lists every file index.html loads, plus the manifest, icon and fonts', () => {
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const list = sw.match(/var PRECACHE = \[([^\]]*)\]/)[1];
+  const precache = [...list.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert.equal(new Set(precache).size, precache.length, 'no duplicate precache entries');
+  const wanted = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(wanted.length > 10, 'found the script list');
+  for (const m of html.matchAll(/<link[^>]*\srel="(?:icon|manifest|stylesheet)"[^>]*\shref="([^"#]+)"/g)) wanted.push(m[1]);
+  for (const m of css.matchAll(/url\(\s*["']?(fonts\/[^"')]+)/g)) wanted.push(m[1]);
+  for (const file of new Set(wanted)) assert.ok(precache.includes(file), `sw.js precaches ${file}`);
+  for (const file of precache) if (file !== './') assert.ok(fs.existsSync(path.join(root, file)), `precached ${file} exists`);
+  assert.match(sw, /var CACHE_NAME = 'ai-curriculum-v\d+';/);
+  assert.equal(sw.match(/ai-curriculum-v\d+/g).length, 1, 'the cache name appears exactly once, as ai-curriculum-v<number>');
+});
+
+test('figures fall back to one column where container queries are unsupported, and the fallback sits before the last-box rule', () => {
+  const at = css.indexOf('@supports not (container-type: inline-size)');
+  assert.ok(at > css.indexOf('@container figure (max-width: 25.99rem)'), 'the fallback follows the container rules');
+  assert.ok(at < css.indexOf('.figure-step:last-child::after'), 'the last box still never points onward');
+  assert.match(css.slice(at, at + 400), /--figure-cols: 1/);
 });
 
 test('smooth scrolling honours reduced motion, the palette keeps Enter for its input, and the bottom quiz step keeps focus', () => {
@@ -477,7 +499,7 @@ function loadCourseWithApp() {
   for (const filename of [
     'persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
+    'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
   ]) vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   return { course: sandbox.window.LOCAL_AI_COURSE, internals: sandbox.window.LOCAL_AI_COURSE_INTERNALS, personas: sandbox.window.AI_CURRICULUM_PERSONAS };
 }
@@ -542,7 +564,11 @@ test('emitted lesson, quiz, companion, overview, and diagram markup carries no i
   assert.doesNotMatch(markup, /\sstyle=/, 'a strict style-src policy needs no inline style attributes');
   assert.doesNotMatch(markup, /<style/);
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-  assert.equal((app.match(/\.style\.width\s*=/g) || []).length, 1, 'the one CSSOM width (the rail progress bar) is the only script-set style');
+  assert.equal((app.match(/\.style\.width\s*=/g) || []).length, 2, 'the CSSOM widths are the rail progress bar and the static figures\' bars; nothing else sets a style');
+  assert.equal((app.match(/\.style\.[a-zA-Z]+\s*=/g) || []).length, 4, 'plus the figures\' proportional stack heights (applyFigureSizes sets them, and clears them when a stack turns to equal heights)');
+  const sizes = app.slice(app.indexOf('function applyFigureSizes'), app.indexOf('\n  }\n', app.indexOf('function applyFigureSizes')));
+  assert.match(sizes, /fill\.style\.width = /);
+  assert.match(sizes, /block\.style\.minHeight = /);
 });
 
 test('search text separates adjacent block elements so a snippet never fuses two sentences', () => {
@@ -675,14 +701,14 @@ test('fonts are local files in the offline cache and every packaging list; nothi
   }
   for (const match of css.matchAll(/url\(\s*["']?([^"')]+)/g)) assert.match(match[1], /^fonts\/[a-z-]+\.woff2$/, `only relative font URLs: ${match[1]}`);
   assert.doesNotMatch(css + html, /fonts\.googleapis|fonts\.gstatic|@import/, 'no remote font service');
-  assert.match(sw, /var CACHE_NAME = 'ai-curriculum-v14';/, 'a new cache name so installed copies pick up the fonts');
+  assert.match(sw, /var CACHE_NAME = 'ai-curriculum-v\d+';/, 'a versioned cache name; bump it whenever a precached file changes');
   for (const file of files.filter((name) => name.endsWith('.woff2'))) assert.equal(fs.readFileSync(path.join(root, file)).subarray(0, 4).toString('latin1'), 'wOF2', `${file} is a WOFF2 file`);
 });
 
 test('every route sets a page title, and lesson pages name the lesson, the module and the course', () => {
   const vm = require('node:vm');
   const sandbox = { window: {} };
-  for (const filename of ['persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js']) vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
+  for (const filename of ['persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js', 'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js']) vm.runInNewContext(fs.readFileSync(path.join(root, filename), 'utf8'), sandbox, { filename });
   sandbox.document = { title: '' };
   const { setPageTitle } = sandbox.window.LOCAL_AI_COURSE_INTERNALS;
   setPageTitle('Agentic versus non-agentic', 'Module 13: Agents');

@@ -467,6 +467,243 @@ pre[tabindex]:focus-visible, .table-wrap:focus-visible, .diagram-stage:focus-vis
 @keyframes buildingBlockPulse { 50% { transform:scale(1.02); } }
 @keyframes diagramDataIn { from { opacity: .5; } }
 
+/* Figures: a static picture drawn from plain data (course-data-figures.js on a lesson, a companion entry's
+   sketch). Hairlines, neutral greys and the one accent; nothing moves. A marked item adds a heavier
+   border and its note, so meaning never rests on colour alone. Inner rules carry .figure-card so the
+   companion's own p, h3 and dl rules do not restyle a sketch.
+   Layout follows the width of the figure itself (a container query on .figure-body), not the viewport,
+   because the same figure sits in the full lesson, the open teen view and the narrower companion
+   disclosure. Words never break inside: the renderer adds figure-full-N / figure-two-N (the narrowest
+   body, in rem, at which a row or two columns fit the longest word), and below that the figure uses
+   fewer columns. overflow-wrap: break-word is only the last resort for a word wider than a whole line.
+   Rules that a narrower layout overrides wrap their context in :where() so that source order, not
+   specificity, decides. */
+.figure-card { max-width: var(--measure); margin: 2.75rem 0; font: .9375rem/1.5 var(--font-body); font-variant-numeric: tabular-nums; }
+.figure-card > .eyebrow { margin: 0 0 .2rem; }
+.figure-card .figure-title { margin: 0 0 1.1rem; color: var(--ink); font: var(--weight-subheading) clamp(1.125rem, 1.05rem + .4vw, 1.3rem)/1.3 var(--font-head); }
+.figure-card .figure-body { min-width: 0; container: figure / inline-size; }
+.figure-card > figcaption { margin: 1.1rem 0 0; padding-top: .75rem; border-top: 1px solid var(--hairline); color: var(--muted); font-size: .9375rem; line-height: 1.5; }
+.figure-card .figure-label { display: block; color: var(--ink); font-weight: 600; line-height: 1.35; overflow-wrap: break-word; }
+.figure-card .figure-value { display: block; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.figure-card .figure-note { display: block; margin-top: .2rem; color: var(--muted); font-size: .875rem; line-height: 1.4; overflow-wrap: break-word; }
+/* Address- or code-like text: the code face, breaking only after its punctuation (<wbr> from the renderer). */
+.figure-card .figure-code { padding: 0; border-radius: 0; background: none; color: inherit; font-family: var(--mono); font-size: .9em; overflow-wrap: break-word; }
+.figure-teen .figure-label { font-size: 1.0625rem; }
+.figure-teen .figure-value, .figure-teen .figure-note { font-size: .9375rem; }
+.figure-cols-1 { --figure-cols: 1; }
+.figure-cols-2 { --figure-cols: 2; }
+.figure-cols-3 { --figure-cols: 3; }
+.figure-cols-4 { --figure-cols: 4; }
+
+/* Flow and cycle: numbered boxes in one row (more than four wrap to a second), chevrons between them. */
+.figure-card .figure-steps { display: grid; grid-template-columns: repeat(var(--figure-cols, 3), minmax(0, 1fr)); gap: var(--figure-gap, 1rem 2rem); margin: 0; padding: 0; list-style: none; counter-reset: figure-step; }
+.figure-card .figure-step { position: relative; min-width: 0; padding: .7rem .9rem .8rem; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); counter-increment: figure-step; }
+.figure-card .figure-step::before { content: counter(figure-step); display: block; margin-bottom: .15rem; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+:where(.figure-card) .figure-step::after { content: ""; position: absolute; top: 50%; right: -1.3rem; width: .5rem; height: .5rem; border-top: 1.5px solid var(--rule); border-right: 1.5px solid var(--rule); transform: translateY(-50%) rotate(45deg); }
+:where(.figure-cols-2) .figure-step:nth-child(2n)::after, :where(.figure-cols-3) .figure-step:nth-child(3n)::after, :where(.figure-cols-4) .figure-step:nth-child(4n)::after { display: none; }
+.figure-card .figure-step.is-marked { padding: calc(.7rem - 1px) calc(.9rem - 1px) calc(.8rem - 1px); border: 2px solid var(--accent); background: var(--accent-tint); }
+
+/* The return path: a hairline bracket from under the last column back up into the first box. A cycle is
+   always one row or one column (never a wrapped row, where the bracket would start under an empty cell). */
+:where(.figure-card) .figure-loop { --figure-mid: calc((100% - (var(--figure-cols, 3) - 1) * 2rem) / (2 * var(--figure-cols, 3))); position: relative; margin: .4rem 0 0; padding: 1.55rem var(--figure-mid) 0; text-align: center; }
+:where(.figure-card) .figure-loop::before { content: ""; position: absolute; top: 0; left: var(--figure-mid); right: var(--figure-mid); height: 1.1rem; border: 1.5px solid var(--rule); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
+:where(.figure-card) .figure-loop::after { content: ""; position: absolute; top: -.05rem; left: var(--figure-mid); width: .5rem; height: .5rem; border-top: 1.5px solid var(--rule); border-left: 1.5px solid var(--rule); transform: translateX(calc(-50% + .75px)) rotate(45deg); }
+.figure-card .figure-loop-text { display: block; color: var(--ink); font-weight: 600; }
+.figure-card .figure-loop-target { display: block; color: var(--muted); font-size: .875rem; }
+
+/* Compare: one row per item, a bar sized to its share of the largest value, the value right-aligned. */
+.figure-card .figure-bars { margin: 0; }
+.figure-card .figure-bar-row { display: grid; grid-template-columns: var(--figure-bar-cols, minmax(0, 11rem) minmax(0, 1fr)); gap: .35rem 1.25rem; align-items: center; padding: .7rem 0 .7rem .75rem; border-top: 1px solid var(--hairline); border-left: 3px solid transparent; }
+.figure-card .figure-bar-row:last-child { border-bottom: 1px solid var(--hairline); }
+.figure-card .figure-bar-row > dt, .figure-card .figure-bar-row > dd { margin: 0; min-width: 0; }
+.figure-card .figure-bar-row > dd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(4.5rem, auto); gap: 1rem; align-items: center; }
+.figure-card .figure-bar { display: block; height: .75rem; border-left: 1px solid var(--rule); }
+.figure-card .figure-bar-fill { display: block; width: 0; min-width: 3px; height: 100%; background: var(--rule); }
+.figure-card .figure-bar-fill[data-figure-share="0"], .figure-card .figure-bar-fill[data-figure-share=""] { min-width: 0; }
+.figure-card .figure-bar-row .figure-value { text-align: right; }
+.figure-card .figure-bar-row.is-marked { border-left-color: var(--accent); background: var(--accent-tint); }
+.figure-card .figure-bar-row.is-marked .figure-bar-fill { background: var(--accent); }
+
+/* Stack: touching blocks, first item on top. Blocks share one height (the grid's equal rows) unless the
+   renderer marks the stack proportional, when applyFigureSizes gives each block its share. */
+.figure-card .figure-stack { display: grid; grid-auto-rows: 1fr; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--rule); border-radius: var(--radius); list-style: none; }
+.figure-card .figure-stack.is-proportional { grid-auto-rows: auto; }
+.figure-card .figure-block { display: flex; flex-direction: column; justify-content: center; min-height: 3.5rem; padding: .65rem 1rem .65rem calc(1rem - 3px); border-top: 1px solid var(--hairline-strong); border-left: 3px solid transparent; }
+.figure-card .figure-block:first-child { border-top: 0; }
+.figure-card .figure-block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.figure-card .figure-block-head .figure-label { flex: 1 1 auto; min-width: 0; }
+.figure-card .figure-block-head .figure-value { flex: none; text-align: right; }
+.figure-card .figure-block.is-marked { border-left-color: var(--accent); background: var(--accent-tint); }
+
+/* Scale: equal steps along one line with a tick each; the two named ends on their own row above it. */
+:where(.figure-card) .figure-scale-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .35rem 1rem; align-items: end; }
+:where(.figure-card) .figure-end { margin: 0; color: var(--muted); font-size: .875rem; line-height: 1.35; overflow-wrap: break-word; }
+:where(.figure-card) .figure-end-start { grid-row: 1; grid-column: 1; }
+:where(.figure-card) .figure-end-end { grid-row: 1; grid-column: 2; text-align: right; }
+:where(.figure-card) .figure-scale { position: relative; grid-row: 2; grid-column: 1 / -1; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin: 0; padding: 1.5rem 0 0; list-style: none; }
+:where(.figure-card) .figure-scale::before { content: ""; position: absolute; top: .55rem; right: 0; left: 0; border-top: 1.5px solid var(--rule); }
+:where(.figure-card) .figure-tick { position: relative; min-width: 0; padding: 0 .35rem; text-align: center; }
+:where(.figure-card) .figure-tick::before { content: ""; position: absolute; top: -1.3rem; left: 50%; height: .75rem; border-left: 1.5px solid var(--rule); }
+:where(.figure-card) .figure-tick.is-marked::before { border-left: 3px solid var(--accent); transform: translateX(-.75px); }
+.figure-card .figure-tick.is-marked .figure-label { display: inline-block; max-width: 100%; padding: .1rem .6rem; border: 2px solid var(--accent); border-radius: var(--radius); background: var(--accent-tint); }
+
+/* Grid: a real table in the scrollable wrapper; cells centred in the mono face, marked cells tinted and bold.
+   A sketch's cells use the body face, which is narrower, so a four-by-four sketch fits a phone. */
+.figure-card .figure-table-wrap { margin: 0; }
+.figure-card .figure-grid { width: 100%; border-collapse: collapse; font: .9375rem/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+.figure-card .figure-grid th, .figure-card .figure-grid td { padding: .55rem .75rem; border: 1px solid var(--hairline-strong); color: var(--text); text-align: center; vertical-align: middle; }
+.figure-card .figure-grid th { color: var(--ink); font: 600 .875rem/1.35 var(--font-body); }
+.figure-card .figure-grid thead th { border-bottom-color: var(--rule); }
+.figure-card .figure-grid tbody th, .figure-card .figure-grid thead th:first-child { text-align: left; }
+.figure-card .figure-grid td.is-marked { background: var(--accent-tint); color: var(--ink); }
+.figure-card .figure-grid td.is-marked strong { font-weight: 700; }
+.figure-card .figure-grid .figure-corner { border-top-color: transparent; border-left-color: transparent; }
+.figure-teen .figure-grid { font-family: var(--font-body); }
+
+/* Narrower layouts. Two columns (flow only): */
+:where(.figure-flow.figure-full-99) .figure-steps { --figure-cols: 2; }
+:where(.figure-flow.figure-full-99) .figure-step:nth-child(n)::after { display: block; }
+:where(.figure-flow.figure-full-99) .figure-step:nth-child(2n)::after { display: none; }
+@container figure (max-width: 43.99rem) {
+  :where(.figure-flow.figure-full-44) .figure-steps { --figure-cols: 2; }
+  :where(.figure-flow.figure-full-44) .figure-step:nth-child(n)::after { display: block; }
+  :where(.figure-flow.figure-full-44) .figure-step:nth-child(2n)::after { display: none; }
+}
+@container figure (max-width: 37.99rem) {
+  :where(.figure-flow.figure-full-38) .figure-steps { --figure-cols: 2; }
+  :where(.figure-flow.figure-full-38) .figure-step:nth-child(n)::after { display: block; }
+  :where(.figure-flow.figure-full-38) .figure-step:nth-child(2n)::after { display: none; }
+}
+@container figure (max-width: 31.99rem) {
+  :where(.figure-flow.figure-full-32) .figure-steps { --figure-cols: 2; }
+  :where(.figure-flow.figure-full-32) .figure-step:nth-child(n)::after { display: block; }
+  :where(.figure-flow.figure-full-32) .figure-step:nth-child(2n)::after { display: none; }
+}
+/* One column with downward chevrons; the cycle's return path becomes a line down the left with its label.
+   A cycle of more than four items is always one column. */
+:where(.figure-cycle.figure-full-99, .figure-flow.figure-two-99) .figure-steps { --figure-cols: 1; --figure-gap: 1.5rem; }
+:where(.figure-cycle.figure-full-99, .figure-flow.figure-two-99) .figure-step:nth-child(n)::after { display: block; top: auto; right: auto; bottom: -1.05rem; left: 50%; transform: translateX(-50%) rotate(135deg); }
+:where(.figure-cycle.figure-full-99) .figure-loop { padding: .35rem 0 .2rem 1rem; text-align: left; }
+:where(.figure-cycle.figure-full-99) .figure-loop::before { top: 0; bottom: 0; left: 0; right: auto; width: 0; height: auto; border: 0; border-left: 1.5px solid var(--rule); border-radius: 0; }
+:where(.figure-cycle.figure-full-99) .figure-loop::after { top: -.1rem; left: 0; }
+@container figure (max-width: 43.99rem) {
+  :where(.figure-cycle.figure-full-44) .figure-steps { --figure-cols: 1; --figure-gap: 1.5rem; }
+  :where(.figure-cycle.figure-full-44) .figure-step:nth-child(n)::after { display: block; top: auto; right: auto; bottom: -1.05rem; left: 50%; transform: translateX(-50%) rotate(135deg); }
+  :where(.figure-cycle.figure-full-44) .figure-loop { padding: .35rem 0 .2rem 1rem; text-align: left; }
+  :where(.figure-cycle.figure-full-44) .figure-loop::before { top: 0; bottom: 0; left: 0; right: auto; width: 0; height: auto; border: 0; border-left: 1.5px solid var(--rule); border-radius: 0; }
+  :where(.figure-cycle.figure-full-44) .figure-loop::after { top: -.1rem; left: 0; }
+}
+@container figure (max-width: 37.99rem) {
+  :where(.figure-cycle.figure-full-38) .figure-steps { --figure-cols: 1; --figure-gap: 1.5rem; }
+  :where(.figure-cycle.figure-full-38) .figure-step:nth-child(n)::after { display: block; top: auto; right: auto; bottom: -1.05rem; left: 50%; transform: translateX(-50%) rotate(135deg); }
+  :where(.figure-cycle.figure-full-38) .figure-loop { padding: .35rem 0 .2rem 1rem; text-align: left; }
+  :where(.figure-cycle.figure-full-38) .figure-loop::before { top: 0; bottom: 0; left: 0; right: auto; width: 0; height: auto; border: 0; border-left: 1.5px solid var(--rule); border-radius: 0; }
+  :where(.figure-cycle.figure-full-38) .figure-loop::after { top: -.1rem; left: 0; }
+}
+@container figure (max-width: 33.99rem) {
+  :where(.figure-flow.figure-two-34) .figure-steps { --figure-cols: 1; --figure-gap: 1.5rem; }
+  :where(.figure-flow.figure-two-34) .figure-step:nth-child(n)::after { display: block; top: auto; right: auto; bottom: -1.05rem; left: 50%; transform: translateX(-50%) rotate(135deg); }
+}
+@container figure (max-width: 31.99rem) {
+  :where(.figure-cycle.figure-full-32) .figure-steps { --figure-cols: 1; --figure-gap: 1.5rem; }
+  :where(.figure-cycle.figure-full-32) .figure-step:nth-child(n)::after { display: block; top: auto; right: auto; bottom: -1.05rem; left: 50%; transform: translateX(-50%) rotate(135deg); }
+  :where(.figure-cycle.figure-full-32) .figure-loop { padding: .35rem 0 .2rem 1rem; text-align: left; }
+  :where(.figure-cycle.figure-full-32) .figure-loop::before { top: 0; bottom: 0; left: 0; right: auto; width: 0; height: auto; border: 0; border-left: 1.5px solid var(--rule); border-radius: 0; }
+  :where(.figure-cycle.figure-full-32) .figure-loop::after { top: -.1rem; left: 0; }
+}
+@container figure (max-width: 29.99rem) {
+  :where(.figure-flow.figure-two-30) .figure-steps { --figure-cols: 1; --figure-gap: 1.5rem; }
+  :where(.figure-flow.figure-two-30) .figure-step:nth-child(n)::after { display: block; top: auto; right: auto; bottom: -1.05rem; left: 50%; transform: translateX(-50%) rotate(135deg); }
+  /* A compare row puts its bar under the label. */
+  .figure-card .figure-bars { --figure-bar-cols: minmax(0, 1fr); }
+}
+@container figure (max-width: 25.99rem) {
+  :where(.figure-card) .figure-steps { --figure-cols: 1; --figure-gap: 1.5rem; }
+  :where(.figure-card) .figure-step:nth-child(n)::after { display: block; top: auto; right: auto; bottom: -1.05rem; left: 50%; transform: translateX(-50%) rotate(135deg); }
+  :where(.figure-card) .figure-loop { padding: .35rem 0 .2rem 1rem; text-align: left; }
+  :where(.figure-card) .figure-loop::before { top: 0; bottom: 0; left: 0; right: auto; width: 0; height: auto; border: 0; border-left: 1.5px solid var(--rule); border-radius: 0; }
+  :where(.figure-card) .figure-loop::after { top: -.1rem; left: 0; }
+  .figure-teen .figure-grid { font-size: .875rem; }
+  .figure-teen .figure-grid th, .figure-teen .figure-grid td { padding: .45rem .25rem; }
+}
+/* The scale as a vertical ladder: the start above, the end below, a tick per step. */
+:where(.figure-scale.figure-full-99) .figure-scale-wrap { display: block; }
+:where(.figure-scale.figure-full-99) .figure-end { padding: 0 0 .35rem; }
+:where(.figure-scale.figure-full-99) .figure-end-end { padding: .35rem 0 0; text-align: left; }
+:where(.figure-scale.figure-full-99) .figure-scale { grid-auto-flow: row; padding: 0 0 0 1.75rem; }
+:where(.figure-scale.figure-full-99) .figure-scale::before { top: 0; right: auto; bottom: 0; left: .5rem; border-top: 0; border-left: 1.5px solid var(--rule); }
+:where(.figure-scale.figure-full-99) .figure-tick { padding: .45rem 0; text-align: left; }
+:where(.figure-scale.figure-full-99) .figure-tick::before { top: 1.05rem; left: -1.25rem; width: .75rem; height: 0; border-left: 0; border-top: 1.5px solid var(--rule); }
+:where(.figure-scale.figure-full-99) .figure-tick.is-marked::before { border-left: 0; border-top: 3px solid var(--accent); transform: translateY(-.75px); }
+@container figure (max-width: 43.99rem) {
+  :where(.figure-scale.figure-full-44) .figure-scale-wrap { display: block; }
+  :where(.figure-scale.figure-full-44) .figure-end { padding: 0 0 .35rem; }
+  :where(.figure-scale.figure-full-44) .figure-end-end { padding: .35rem 0 0; text-align: left; }
+  :where(.figure-scale.figure-full-44) .figure-scale { grid-auto-flow: row; padding: 0 0 0 1.75rem; }
+  :where(.figure-scale.figure-full-44) .figure-scale::before { top: 0; right: auto; bottom: 0; left: .5rem; border-top: 0; border-left: 1.5px solid var(--rule); }
+  :where(.figure-scale.figure-full-44) .figure-tick { padding: .45rem 0; text-align: left; }
+  :where(.figure-scale.figure-full-44) .figure-tick::before { top: 1.05rem; left: -1.25rem; width: .75rem; height: 0; border-left: 0; border-top: 1.5px solid var(--rule); }
+  :where(.figure-scale.figure-full-44) .figure-tick.is-marked::before { border-left: 0; border-top: 3px solid var(--accent); transform: translateY(-.75px); }
+}
+@container figure (max-width: 37.99rem) {
+  :where(.figure-scale.figure-full-38) .figure-scale-wrap { display: block; }
+  :where(.figure-scale.figure-full-38) .figure-end { padding: 0 0 .35rem; }
+  :where(.figure-scale.figure-full-38) .figure-end-end { padding: .35rem 0 0; text-align: left; }
+  :where(.figure-scale.figure-full-38) .figure-scale { grid-auto-flow: row; padding: 0 0 0 1.75rem; }
+  :where(.figure-scale.figure-full-38) .figure-scale::before { top: 0; right: auto; bottom: 0; left: .5rem; border-top: 0; border-left: 1.5px solid var(--rule); }
+  :where(.figure-scale.figure-full-38) .figure-tick { padding: .45rem 0; text-align: left; }
+  :where(.figure-scale.figure-full-38) .figure-tick::before { top: 1.05rem; left: -1.25rem; width: .75rem; height: 0; border-left: 0; border-top: 1.5px solid var(--rule); }
+  :where(.figure-scale.figure-full-38) .figure-tick.is-marked::before { border-left: 0; border-top: 3px solid var(--accent); transform: translateY(-.75px); }
+}
+@container figure (max-width: 31.99rem) {
+  :where(.figure-scale.figure-full-32) .figure-scale-wrap { display: block; }
+  :where(.figure-scale.figure-full-32) .figure-end { padding: 0 0 .35rem; }
+  :where(.figure-scale.figure-full-32) .figure-end-end { padding: .35rem 0 0; text-align: left; }
+  :where(.figure-scale.figure-full-32) .figure-scale { grid-auto-flow: row; padding: 0 0 0 1.75rem; }
+  :where(.figure-scale.figure-full-32) .figure-scale::before { top: 0; right: auto; bottom: 0; left: .5rem; border-top: 0; border-left: 1.5px solid var(--rule); }
+  :where(.figure-scale.figure-full-32) .figure-tick { padding: .45rem 0; text-align: left; }
+  :where(.figure-scale.figure-full-32) .figure-tick::before { top: 1.05rem; left: -1.25rem; width: .75rem; height: 0; border-left: 0; border-top: 1.5px solid var(--rule); }
+  :where(.figure-scale.figure-full-32) .figure-tick.is-marked::before { border-left: 0; border-top: 3px solid var(--accent); transform: translateY(-.75px); }
+}
+@container figure (max-width: 25.99rem) {
+  :where(.figure-card) .figure-scale-wrap { display: block; }
+  :where(.figure-card) .figure-end { padding: 0 0 .35rem; }
+  :where(.figure-card) .figure-end-end { padding: .35rem 0 0; text-align: left; }
+  :where(.figure-card) .figure-scale { grid-auto-flow: row; padding: 0 0 0 1.75rem; }
+  :where(.figure-card) .figure-scale::before { top: 0; right: auto; bottom: 0; left: .5rem; border-top: 0; border-left: 1.5px solid var(--rule); }
+  :where(.figure-card) .figure-tick { padding: .45rem 0; text-align: left; }
+  :where(.figure-card) .figure-tick::before { top: 1.05rem; left: -1.25rem; width: .75rem; height: 0; border-left: 0; border-top: 1.5px solid var(--rule); }
+  :where(.figure-card) .figure-tick.is-marked::before { border-left: 0; border-top: 3px solid var(--accent); transform: translateY(-.75px); }
+}
+/* No container-query support: the width-dependent rules above never apply, so a browser without
+   container-type would keep the multi-column base layout at 320 px. Fall back to the single-column layout
+   (the same rules as the narrowest container above). This block is skipped entirely where container
+   queries work, so those browsers render exactly as before. Placed before the last-box rule below so
+   that rule still wins. */
+@supports not (container-type: inline-size) {
+  :where(.figure-card) .figure-steps { --figure-cols: 1; --figure-gap: 1.5rem; }
+  :where(.figure-card) .figure-step:nth-child(n)::after { display: block; top: auto; right: auto; bottom: -1.05rem; left: 50%; transform: translateX(-50%) rotate(135deg); }
+  :where(.figure-card) .figure-loop { padding: .35rem 0 .2rem 1rem; text-align: left; }
+  :where(.figure-card) .figure-loop::before { top: 0; bottom: 0; left: 0; right: auto; width: 0; height: auto; border: 0; border-left: 1.5px solid var(--rule); border-radius: 0; }
+  :where(.figure-card) .figure-loop::after { top: -.1rem; left: 0; }
+  .figure-card .figure-bars { --figure-bar-cols: minmax(0, 1fr); }
+  :where(.figure-card) .figure-scale-wrap { display: block; }
+  :where(.figure-card) .figure-end { padding: 0 0 .35rem; }
+  :where(.figure-card) .figure-end-end { padding: .35rem 0 0; text-align: left; }
+  :where(.figure-card) .figure-scale { grid-auto-flow: row; padding: 0 0 0 1.75rem; }
+  :where(.figure-card) .figure-scale::before { top: 0; right: auto; bottom: 0; left: .5rem; border-top: 0; border-left: 1.5px solid var(--rule); }
+  :where(.figure-card) .figure-tick { padding: .45rem 0; text-align: left; }
+  :where(.figure-card) .figure-tick::before { top: 1.05rem; left: -1.25rem; width: .75rem; height: 0; border-left: 0; border-top: 1.5px solid var(--rule); }
+  :where(.figure-card) .figure-tick.is-marked::before { border-left: 0; border-top: 3px solid var(--accent); transform: translateY(-.75px); }
+  .figure-teen .figure-grid { font-size: .875rem; }
+  .figure-teen .figure-grid th, .figure-teen .figure-grid td { padding: .45rem .25rem; }
+}
+/* The last box never points onward, whatever the layout. */
+:where(.figure-card) .figure-step:last-child::after { display: none; }
+
+.plain-companion .figure-card { margin: .5rem 0 2.25rem; }
+.plain-companion-idea { color: var(--ink); font-size: 1.25rem; line-height: 1.45; }
+
 /* Interactive calculators: a soft panel with the controls, then the results on hairlines. */
 .lab-card { margin: 2.75rem 0; padding: 1.25rem 1.5rem 1.5rem; border-radius: var(--radius-lg); background: var(--panel); font: .9375rem/1.5 var(--font-body); }
 .lab-card :is(h2, h3, h4) { margin: 0 0 .4rem; font-weight: var(--weight-subheading); font-size: clamp(1.25rem, 1.1rem + .6vw, 1.5rem); }
@@ -997,6 +1234,7 @@ fieldset, .quiz-question, .quiz-scenario, .quiz-body { min-width: 0; max-width: 
   .palette-results { max-height: none; flex: 1 1 auto; }
   .palette-hint { display: none; }
   .plain-companion-words > div { grid-template-columns: minmax(0, 1fr); }
+  .content-section .table-wrap.figure-table-wrap { overflow-x: auto; }
 
   /* Term and comparison tables stack into labelled entries; the table roles stay for assistive tech. */
   .content-section .table-wrap { overflow: visible; }
@@ -1033,7 +1271,12 @@ fieldset, .quiz-question, .quiz-scenario, .quiz-body { min-width: 0; max-width: 
   .course-overview, .module-view, .site-info-view { max-width: none; padding: 0; }
   .module-view > #moduleContent > *, .lesson-page-body > *, .prose, .plain-companion, .persona-guide { max-width: none; }
   .content-section { display: block; }
-  .callout, .equation-card, .diagram-card, .lab-card, .quiz-question, .command-example, .persona-example, .persona-recap, .quiz-result-panel { break-inside: avoid; }
+  .callout, .equation-card, .diagram-card, .lab-card, .quiz-question, .command-example, .persona-example, .persona-recap, .quiz-result-panel, .figure-card { break-inside: avoid; }
+  /* Figures print with borders instead of fills; a marked item keeps its heavier border. */
+  .figure-card .figure-step.is-marked, .figure-card .figure-bar-row.is-marked, .figure-card .figure-block.is-marked, .figure-card .figure-tick.is-marked .figure-label, .figure-card .figure-grid td.is-marked { background: none; }
+  .figure-card .figure-bar-fill { min-height: 0; border: 1px solid var(--ink); background: none; }
+  .figure-card .figure-bar-row.is-marked .figure-bar-fill { border-width: 2px; background: none; }
+  .figure-card .figure-grid td.is-marked { outline: 2px solid var(--ink); outline-offset: -3px; }
   .command-example pre { overflow: visible; white-space: pre-wrap; }
   .command-example code { width:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
   .table-wrap, .diagram-stage { overflow: visible; }
@@ -1102,4 +1345,7 @@ body.static-export { --measure: 46rem; min-width: 0; }
   .timeline::before { forced-color-adjust: none; background: CanvasText; }
   .timeline li::before { forced-color-adjust: none; border-color: CanvasText; background: Canvas; }
   .timeline li[aria-current]::before { background: Highlight; border-color: Highlight; }
+  .figure-card .figure-bar-fill { forced-color-adjust: none; background: CanvasText; }
+  .figure-card .figure-bar-row.is-marked .figure-bar-fill { background: Highlight; }
+  .figure-card .figure-step.is-marked, .figure-card .figure-bar-row.is-marked, .figure-card .figure-block.is-marked, .figure-card .figure-tick.is-marked .figure-label, .figure-card .figure-grid td.is-marked { outline: 2px solid Highlight; outline-offset: -2px; }
 }

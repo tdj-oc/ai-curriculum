@@ -14,7 +14,7 @@ const root = path.resolve(__dirname, '..');
 const COURSE_FILES = [
   'course-data.js', 'course-data-practical.js', 'course-data-advanced.js', 'course-data-hosting-labs.js',
   'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-  'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js'
+  'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js'
 ];
 const lib = () => import(pathToFileURL(path.join(root, 'scripts', 'lib', 'plain-companion.mjs')).href);
 const script = () => import(pathToFileURL(path.join(root, 'scripts', 'plain-companion.mjs')).href);
@@ -111,6 +111,15 @@ test('tryIt is a range problem: import accepts a draft without it, check and the
   assert.ok(entryShapeProblems({ basedOn: '00000000', ...writerEntry({ tryIt: '  ' }) }).range.some((problem) => /tryIt/.test(problem)));
 });
 
+test('idea and sketch are required: a missing one is reported by the shape rule, an invalid one is structural', async () => {
+  const { entryShapeProblems } = await lib();
+  const { idea, ...withoutIdea } = writerEntry();
+  assert.ok(entryShapeProblems({ basedOn: '00000000', ...withoutIdea }).range.some((problem) => /idea is required/.test(problem)));
+  const { sketch, ...withoutSketch } = writerEntry();
+  assert.ok(entryShapeProblems({ basedOn: '00000000', ...withoutSketch }).range.some((problem) => /sketch is required/.test(problem)));
+  assert.ok(entryShapeProblems({ basedOn: '00000000', ...writerEntry({ idea: '  ' }) }).structural.some((problem) => /idea must be non-empty/.test(problem)));
+});
+
 test('picture families: no module repeats a family in more than two section pictures unless it says "Same ... as before"', async () => {
   const { pictureFamilyProblems } = await lib();
   const course = loadAll(false).LOCAL_AI_COURSE;
@@ -198,7 +207,7 @@ const FIXTURE_COURSE = `window.LOCAL_AI_COURSE = { modules: [
     { id: 'lab', title: 'Beta lab', body: '<pre><code>docker run --rm hello</code></pre>' } ] }
 ] };`;
 function writerEntry(extra) {
-  return { plain: ['This is a short paragraph.', 'Here is another short one.'], analogy: { picture: 'A school timetable.', maps: [['period', 'step'], ['bell', 'signal']], breaks: 'A timetable is fixed; this is not.' }, words: [['term', 'a plain meaning']], tryIt: 'Count the bells today.', ...extra };
+  return { idea: 'Small steps add up.', sketch: { form: 'flow', title: 'Three steps', caption: 'One leads to the next.', items: [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }] }, plain: ['This is a short paragraph.', 'Here is another short one.'], analogy: { picture: 'A school timetable.', maps: [['period', 'step'], ['bell', 'signal']], breaks: 'A timetable is fixed; this is not.' }, words: [['term', 'a plain meaning']], tryIt: 'Count the bells today.', ...extra };
 }
 const fixtureDirs = [];
 test.after(() => { for (const dir of fixtureDirs) fs.rmSync(dir, { recursive: true, force: true }); });
@@ -412,4 +421,53 @@ test('script: check reports a picture family used in more than two section pictu
   fs.writeFileSync(path.join(writers, 'alpha.json'), JSON.stringify({ moduleId: 'alpha', intro: 'Alpha is short. It is one thing.', sections }));
   assert.equal(run(dir, 'import', writers, '--fingerprints', prints).status, 0);
   assert.equal(run(dir, 'check').status, 0, 'a "Same ... as before" picture is not counted');
+});
+
+test('script: import keeps the big idea and sketch in field order; check counts them; stale shows them', async () => {
+  const { dir, writers } = makeFixture();
+  const sketch = { form: 'flow', title: 'Three steps', caption: 'One leads to the next.', items: [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }] };
+  fs.writeFileSync(path.join(writers, 'alpha.json'), JSON.stringify({ moduleId: 'alpha', intro: 'Alpha is about one thing. It matters.', sections: { primer: writerEntry(), one: writerEntry({ idea: 'Small steps add up.', sketch }) } }));
+  const prints = path.join(writers, 'fingerprints-at-dump.json');
+  fs.writeFileSync(prints, JSON.stringify(await fixtureFingerprints(dir)));
+  const imported = run(dir, 'import', writers, '--fingerprints', prints);
+  assert.equal(imported.status, 0, imported.out);
+  const generated = fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8');
+  const keys = ['"basedOn"', '"idea"', '"sketch"', '"plain"', '"analogy"', '"words"', '"tryIt"'].map((key) => generated.indexOf(key, generated.indexOf('"one": {')));
+  assert.deepEqual(keys, [...keys].sort((a, b) => a - b), 'basedOn, idea, sketch, plain, analogy, words, tryIt');
+  const check = run(dir, 'check');
+  assert.equal(check.status, 0, check.out);
+  assert.match(check.out, /4 with a big idea, 4 with a sketch/);
+  fs.writeFileSync(path.join(dir, 'course-data.js'), FIXTURE_COURSE.replace('BODY_ONE', 'Changed lesson.'));
+  const stale = run(dir, 'stale');
+  assert.match(stale.out, /\[idea\] Small steps add up\./);
+  assert.match(stale.out, /\[sketch\] Three steps \(flow\)/);
+  assert.match(stale.out, /\[sketch\] Caption: One leads to the next\./);
+  const before = fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8').split('\n');
+  const stamped = run(dir, 'stamp', 'alpha/one');
+  assert.equal(stamped.status, 0, stamped.out);
+  const after = fs.readFileSync(path.join(dir, 'course-data-plain-companion.js'), 'utf8').split('\n');
+  const changed = after.map((line, index) => (line !== before[index] ? index : -1)).filter((index) => index >= 0);
+  assert.equal(changed.length, 1, 'stamping an entry with a sketch changes only its basedOn line');
+  assert.match(after[changed[0]], /"basedOn"/);
+  assert.equal(run(dir, 'check').status, 0);
+});
+
+test('script: a figure-only lesson change makes its entry stale, and stale prints the lesson figure as text', async () => {
+  const { dir, writers } = makeFixture();
+  const { renderFiguresSource } = await import(pathToFileURL(path.join(root, 'scripts', 'lib', 'figures.mjs')).href);
+  const figure = (caption) => ({ form: 'flow', title: 'Bells in order', caption, items: [{ label: 'First bell' }, { label: 'Second bell', note: 'lunch starts' }, { label: 'Last bell' }] });
+  fs.writeFileSync(path.join(dir, 'course-data-figures.js'), renderFiguresSource([['alpha', [['one', figure('The original caption.')]]]]));
+  const prints = path.join(writers, 'fingerprints-at-dump.json');
+  fs.writeFileSync(prints, JSON.stringify(await fixtureFingerprints(dir)));
+  assert.equal(run(dir, 'import', writers, '--fingerprints', prints).status, 0);
+  assert.equal(run(dir, 'check').status, 0, 'current before the figure changes');
+  // Only the figure caption changes: the lesson body is identical, so the figure lines are the only visible change.
+  fs.writeFileSync(path.join(dir, 'course-data-figures.js'), renderFiguresSource([['alpha', [['one', figure('An edited caption.')]]]]));
+  const stale = run(dir, 'stale');
+  assert.equal(stale.status, 1);
+  assert.match(stale.out, /alpha\/one/);
+  assert.doesNotMatch(stale.out, /alpha\/primer/);
+  assert.match(stale.out, /\[figure\] Bells in order \(flow\)/);
+  assert.match(stale.out, /\[figure\] 2\. Second bell — lunch starts/);
+  assert.match(stale.out, /\[figure\] Caption: An edited caption\./);
 });

@@ -127,10 +127,10 @@
       why: 'Documents current CMake, compiler, CUDA, Metal, Windows, and other backend requirements for producing a reviewed local binary.'
     },
     piLlamaCpp: {
-      title: 'Pi coding agent: llama.cpp router guide',
+      title: 'Pi coding agent: llama.cpp router guide (version 0.84.4)',
       kind: 'Official project guide',
-      href: 'https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/llama-cpp.md',
-      why: 'Documents router mode, explicit model loading, local provider configuration, context controls, and troubleshooting for a Pi-to-llama.cpp workflow.'
+      href: 'https://github.com/earendil-works/pi/blob/v0.84.4/packages/coding-agent/docs/llama-cpp.md',
+      why: 'Documents router mode, explicit model loading, local provider configuration, context controls, and troubleshooting for a Pi-to-llama.cpp workflow, at the Pi version the course pins; later versions describe different commands.'
     },
     vllm: {
       title: 'vLLM documentation',
@@ -232,7 +232,7 @@
       title: 'DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning',
       kind: 'Research paper',
       href: 'https://arxiv.org/abs/2501.12948',
-      why: 'Describes the R1 distills the course runs, the runnable members of a model family whose current flagship is DeepSeek V4, and the training, evaluation, and limits of interpreting visible thinking text.'
+      why: 'Describes the R1 distills (small models trained to imitate a larger one; no course lab runs one) from a model family whose current flagship is DeepSeek V4, and the training, evaluation, and limits of interpreting visible thinking text.'
     },
     hubSecurity: {
       title: 'Hugging Face Hub security',

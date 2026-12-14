@@ -1,10 +1,12 @@
 # One-GPU llama.cpp overlay for exercises/compose.yaml. Apply with:
 #   docker compose -f exercises/compose.yaml -f exercises/compose.llama-1gpu.yaml up -d
 # Ollama stays in the base file (idle, no VRAM) so you can compare both servers.
-# Pin the image to a reviewed tag or immutable digest before running this in
-# anything but a throwaway lab; the lesson that introduces this file records
-# the digest it validated against (hosting-labs, "Lab B: serve one GGUF with
-# llama.cpp", records it: build b10920, CUDA 12.8.1, pulled 2026-09-12).
+# Export MODELS_DIR (the folder that holds the model file) before every docker compose command: the base file has no default
+# for it, because a relative default would resolve inside exercises/ and mount an empty folder.
+# The image below is already pinned by digest to the build the course ran
+# (build b10920, CUDA 12.8.1, pulled 2026-09-12; recorded in hosting-labs,
+# "Lab B: serve one GGUF with llama.cpp"). Change that pin only deliberately,
+# after reviewing the new digest, and record the one you use.
 # Memory: this overlay offloads every layer to one GPU, so the model file plus
 # its KV cache must fit in that card's VRAM; pick the model rung with the
 # hardware-lanes lesson "Choose your model size from your hardware".
@@ -14,10 +16,19 @@ services:
     # server-cuda moves; the digest names exactly one image. Re-pin deliberately.
     image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:6ac921528d613deb0fd142c654735e594a446a1c37a069eeab08d8fd974d4bec
     restart: unless-stopped
+    # no-new-privileges is the same line as the base file: it stops a process in the container from gaining extra privileges.
+    # cap_drop removes every Linux capability (special powers such as changing file owners) that the server does not need.
+    # The course ran these two settings as docker run flags (--security-opt no-new-privileges --cap-drop ALL) on 2026-12-14:
+    # the pinned llama.cpp CUDA container started and served. The same day the llama service of this overlay was started
+    # alone with Compose (up -d --no-deps llama): it answered /health and showed both settings in docker inspect.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
       - "127.0.0.1:${LLAMA_PORT:-8080}:8080"
     volumes:
-      - ${MODELS_DIR:-./models}:/models:ro
+      - ${MODELS_DIR:?set MODELS_DIR to the full path of the folder that holds the model file, for example export MODELS_DIR=/path/to/models}:/models:ro
     environment:
       # This variable is what isolates the GPU: the deploy block below asks for
       # `count: all`, so the container can see every card, and this variable
@@ -42,6 +53,7 @@ services:
       - --parallel
       - "1"
       - --host
+      # 0.0.0.0 is inside the container's own network; the published port above is the loopback-only door.
       - 0.0.0.0
       - --port
       - "8080"
@@ -57,6 +69,9 @@ services:
   open-webui:
     environment:
       OPENAI_API_BASE_URLS: http://llama:8080/v1
+      # llama-server here is started without --api-key, so it ignores this value. Publishing on 127.0.0.1
+      # keeps other computers out but is not a login: other local programs, accounts and web pages can still
+      # reach the port. See hosting-labs Lab B for --api-key-file.
       OPENAI_API_KEYS: not-a-secret-local-only
       # Open WebUI copies connection settings into its data volume on first
       # start and then ignores these variables; turning persistent config off

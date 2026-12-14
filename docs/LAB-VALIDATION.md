@@ -173,6 +173,11 @@ Images: the pinned llama.cpp server image (digest above, build b10920, CUDA 12.8
 Open WebUI v0.11.4, LiteLLM v1.100.3 (the three already on the machine). Model: the pinned
 `qwen2.5-coder-7b-instruct-q4_k_m.gguf`, 4,683,073,536 bytes.
 
+*Update 2026-11-30:* the course's LiteLLM pin moved to v1.100.5
+(`sha256:4ccf5b803be3d8d3b932a21d41230b5e9713962e567a5562a66cc75af545801a`) because v1.100.3 is affected by
+GHSA-7hp6-4w63-5g45 (fixed in 1.100.4). The record above stays true for the run that used v1.100.3; the
+course lab steps have not been re-run on v1.100.5, so lesson output is representative until re-run.
+
 **What ran.**
 
 - Tier one, all eight labs: `ollama`, `llama-1gpu`, `llama-2gpu` (with the four-cell split matrix),
@@ -200,7 +205,7 @@ Open WebUI v0.11.4, LiteLLM v1.100.3 (the three already on the machine). Model: 
   was not done); the vLLM statements in the lessons are the vendor page's claims, labelled so.
 - Open WebUI first-account signup and the model list (a manual browser step); the driver's in-network
   health check passed for both backends.
-- The Pi harness against the local model.
+- The Pi harness against the local model (run on 2026-11-22: see "Run of 2026-11-22" below).
 - `hf download` commands (the tool is not installed on the capture machine; the files were already on disk and `sha256sum -c` was run as written).
 
 **Five driver changes made during the run, and why.**
@@ -356,6 +361,95 @@ F. **Quantities the new lessons assert and that need a real run**: the 4.85-bit 
    default (the lessons state it as disabled, per the llama.cpp README read on 2026-11-15), the default
    port (resolved 2026-11-21: the pinned build defaults to 8080 while the current README says 9931; the lessons say so and still pass `--port`), and
    the prefix-cache behaviour described in the serving lessons.
+
+## Run of 2026-11-22: the module 25 live path and the module 24 Pi lessons
+
+Setup: one NVIDIA card under WSL2, the pinned llama.cpp image (build b10920), an 8,192-token window, one
+slot, `--jinja`, Pi 0.84.4. The evidence is held outside this repository and has not been added to it.
+
+**Module 25 live path.**
+
+- Qwen2.5-Coder-7B Q4_K_M made no structured tool call in 5 of 5 lesson runs and in 0 of 20 probe
+  requests, and the agent still printed `status: final` and exited 0.
+- Qwen2.5-7B-Instruct Q4_K_M made structured calls in 5 of 5 runs (`list_files` then `read_file`, 3 turns)
+  and in 20 of 20 probes.
+- Across the two days the probe sent 30 requests to each model (10 on 2026-11-21, recorded under "Run of
+  2026-11-21" above, and 20 on 2026-11-22): the Coder model returned no structured call in any of the 30,
+  and the Instruct model returned one in all 30. The lessons that say "30 probe requests" mean these.
+- `run_tests` was refused when denied and ran when approved.
+- In the injection drill the model requested the injected path, the harness refused it, and the fake secret
+  did not appear.
+- Without `--jinja` the server answered HTTP 500 `tools param requires --jinja flag`.
+- Router mode needs the `model` field.
+
+**Module 24 Pi.**
+
+- Pi's built-in llama.cpp provider did not resolve the model in a non-interactive offline run, and a custom
+  provider entry was used. The interactive `/login`, `/llama`, `/model` flow was not run.
+- The Coder model made no tool call in the read-only lab or the capstone.
+- The Instruct model passed the read-only lab (it used `read`; a create-file attempt produced no file).
+- The Instruct capstone run failed: the edit did not match and the file was unchanged; the model ran
+  `node --test src/summarize.js`, saw 1 pass and claimed success; the independent test still showed 1 failing.
+- Every Pi run was wrapped in a read-only filesystem sandbox except the lab folder. One run per cell.
+- Not run: the Pi install command, Open WebUI, Oh My Pi against a model, and the no-network container steps.
+  Oh My Pi was not run against any model; the help output of an installed copy listed the same four approval
+  modes as its documentation (`always-ask`, `always-ask-cached`, `write`, `yolo`).
+
+### Corrections of 2026-11-22 that were not executed
+
+The corrections of 2026-11-22 (the tools-and-route lesson, the image pins, the Modelfile import route, the
+macOS forms and the pinned package versions) were written from vendor documentation and were not executed,
+on any operating system.
+
+### Not run on 2026-11-30
+
+The following lesson steps were written or changed on 2026-11-30 and were not executed. Where a lesson shows
+output for them, that output is representative, not recorded.
+
+- The local-wheel install.
+- The `merge.py` tokenizer line.
+- The needle test with the 2,040 and 8,040 counts.
+- The `run-eval.mjs --threshold 0` procedure, which uses two ports.
+- The zsh `setopt interactivecomments` lines (macOS).
+- The two-line regex.
+
+## Run of 2026-12-14: the front door and the llama-server flags
+
+Setup: one NVIDIA card under WSL2, shared with other work (nothing was stopped), the pinned llama.cpp image
+(the server reports build b10920), `qwen2.5-coder-7b-instruct-q4_k_m.gguf` mounted read-only, one container
+published on loopback at a free port. One run used `--n-gpu-layers 0 --threads 4` (CPU only). The flags
+were passed with `docker run`; the one-GPU Compose overlay was started separately (see below), the two-GPU overlay and
+the full stack were not. The evidence is held outside this
+repository and has not been added to it.
+
+- With `--ctx-size 8192 --parallel 4`, `/props` reports `n_ctx: 2048` and `total_slots: 4`, and `/slots`
+  reports `n_ctx: 2048` for each of the four slots. A 3,035-token request returned HTTP 400
+  `exceed_context_size_error` ("request (3035 tokens) exceeds the available context size (2048 tokens)"); a
+  1,535-token request returned 200. On this build the window is divided across the slots: each request
+  gets 2,048 tokens.
+- The container started and served with `--security-opt no-new-privileges --cap-drop ALL`.
+- `MODELS_DIR` fails closed (2026-12-14; `docker compose config`, and afterwards the `llama` service of the one-GPU overlay was started alone once more: refused with the message when `MODELS_DIR` was unset, healthy after 5 s when it was set, then removed; nothing pulled): with `MODELS_DIR` unset, `WEBUI_SECRET_KEY=x docker compose -f compose.yaml config` and both llama overlays (with `GPU_A=x GPU_B=y MODEL_FILE=m.gguf`) exit 1 with `required variable MODELS_DIR is missing a value: set MODELS_DIR to the full path of the folder that holds the model file, for example export MODELS_DIR=/path/to/models`; with `MODELS_DIR=/mnt/nvme/ai-curriculum-lab/models` all three render and exit 0. Before the change an unset variable rendered `./models` relative to `exercises/`.
+- With `--api-key-file`, a request without the key got 401; a request whose header came from a file
+  (`curl -H @file`, the file holding `Authorization: Bearer <key>`, written under `umask 077` with `printf`) got 200.
+- `exercises/front-door.mjs` in front of the real server with `UPSTREAM_API_KEY` set: a wrong client key
+  got 401; `{"messages":"hi"}` got 400 `messages must be a list`; a 5-character key in `CLIENT_KEYS` was
+  refused at start with the 24-character message; a long-story request with `max_tokens: 9999`, `n_predict: 4000`,
+  `max_completion_tokens: 4000` and `n: 3` returned 200 with one choice, `completion_tokens: 128` and
+  `finish_reason: length` (the cap held and the extra fields were dropped; the same body sent straight to
+  llama-server returned 3 choices and 1,206 completion tokens); a body announced as 9,000 bytes got 413; `UPSTREAM_TIMEOUT_MS=60` returned 504 `model server too slow`.
+- Client disconnect through the front door (CPU run, where the full 128-token answer takes 14.4 s): the
+  client left at 1.5 s, the slot was still busy 0.5 s later and idle 1 s later; the server log showed
+  `cancel task` and `stop processing: n_tokens = 69` (49 prompt tokens, so about 20 generated instead of
+  128). Cancellation lags by up to about a second. Direct to llama-server (GPU run): the client left at
+  0.5 s of a 6.2 s generation, the slot was idle within about 1.3 s, and the log showed `cancel task`.
+- One run of each case; times are single measurements.
+
+Also run that day: the `llama` service of `exercises/compose.llama-1gpu.yaml`, started alone with Compose
+(`up -d --no-deps llama`, a separate project name) with `no-new-privileges` and `cap_drop: ALL`: it answered
+`/health` with 200 and `docker inspect` showed both settings and a loopback-only published port.
+
+Not run: the two-GPU overlay, the full Compose stack, Open WebUI, Ollama, LiteLLM, the LoRA lab, anything on a
+second GPU, and Windows or macOS. None of the items in "Not run on 2026-11-30" was covered by this run.
 
 ## Tier 2 (ask before stopping; restore after)
 

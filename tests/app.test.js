@@ -18,7 +18,7 @@ function metrics(values) {
 test('weight-memory lab computes raw size and quantization ratio', () => {
   const result = metrics({ params: 7, bits: 4 });
   assert.equal(result['raw weights'], '3.50 GB');
-  assert.equal(result['compression vs FP16'], '4.0×');
+  assert.equal(result['smaller than the 16-bit original by'], '4.0×');
 });
 
 test('course time formatter reports hours and remaining minutes', () => {
@@ -43,7 +43,7 @@ test('context lab accounts for every budget category and reports overflow', () =
 
 test('capability and adapter labs produce scenario-specific metrics', () => {
   const capability = metrics({ references: 3, tools: 2, steps: 8 });
-  assert.equal(capability['maximum tool calls'], '16');
+  assert.equal(capability['at most (tool calls)'], '16');
   const adapter = metrics({ 'training-samples': 1000, epochs: 3, 'adapter-rank': 16 });
   assert.equal(adapter['sample exposures'], '3,000');
   assert.notEqual(adapter['overfit signal'], 'exploratory');
@@ -85,7 +85,7 @@ test('training and RAG labs calculate effective work and retrieval fan-out', () 
 test('performance lab separates aggregate bandwidth ceiling from per-sequence share', () => {
   const result = metrics({ 'model-size': 8, bandwidth: 800, utilization: 75, concurrency: 4 });
   assert.equal(result['bandwidth ceiling'], '75.0 tok/s');
-  assert.equal(result['ceiling per sequence'], '18.8 tok/s');
+  assert.equal(result['if requests take turns (no batching), each gets'], '18.8 tok/s');
 });
 
 test('diagram rendering binds concrete data and respects branch-aware trace order', () => {
@@ -94,7 +94,7 @@ test('diagram rendering binds concrete data and respects branch-aware trace orde
     'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js',
     'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
+    'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), traceSandbox, { filename });
   }
@@ -115,7 +115,7 @@ test('lesson routes move from terms through lessons, quiz, and the next module',
   for (const filename of [
     'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
+    'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), routeSandbox, { filename });
   }
@@ -526,7 +526,7 @@ function loadFullSandbox() {
   for (const filename of [
     'persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
+    'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), fullSandbox, { filename });
   }
@@ -1174,7 +1174,7 @@ function fullWithStorage(storage) {
   for (const filename of [
     'persona-data.js', 'course-data.js', 'course-data-practical.js', 'course-data-advanced.js',
     'course-data-hosting-labs.js', 'course-data-hardware-practicals.js', 'course-data-primers.js', 'course-data-math-notes.js',
-    'course-data-flow-examples.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
+    'course-data-flow-examples.js', 'course-data-figures.js', 'course-data-resources.js', 'course-data-quiz-bank.js', 'course-data-plain-companion.js', 'course-data-lens-examples.js', 'app.js'
   ]) {
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', filename), 'utf8'), box, { filename });
   }
